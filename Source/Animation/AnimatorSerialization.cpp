@@ -296,7 +296,7 @@ void Animator::Deserialize(const std::string& path)
 
                 if (jState.contains("callbacks"))
                 {
-					// ここでは識別情報だけ復元する。onEnter/onExitは読み込み後にBindCallbacksで設定する。
+					// ここでは識別情報だけ復元する。onEnter/onExit/onStayは読み込み後にBindCallbacksで設定する。
                     for (const auto& jCb : jState["callbacks"])
                     {
                         stateRef.AddCallback(

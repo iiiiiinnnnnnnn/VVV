@@ -48,7 +48,7 @@
 
 Aracore::Aracore(Player* player_init,
 	const Transform& transform, Terrain* terrain_init, const std::string& modelPath)
-	: Entity("Aracore", "Enemy", true, transform, 3000.0f, 3000.0f),
+	: Entity("Aracore", "Enemy", true, transform, 1500.0f, 1500.0f),
 	  modelPath(modelPath), player(player_init), terrain(terrain_init), spawnPosition(transform.position)
 {}
 
@@ -874,7 +874,6 @@ void Aracore::OnCollisionEnter(
 	if (IsDead()) return;
 	if (!PhysicsComponent::IsLive(self) || !PhysicsComponent::IsLive(other)) return;
 	if (!self->IsActive() || !other->IsActive()) return;
-	PushPlayer(self, other);
 
 	Actor* otherActor = dynamic_cast<Actor*>(other->GetOwner());
 	if (!otherActor) return;
@@ -909,22 +908,12 @@ void Aracore::OnCollisionEnter(
 	}
 }
 
-void Aracore::OnCollisionStay(
-	PhysicsComponent* self, PhysicsComponent* other, const Vector3& point, const Vector3& normal)
-{
-	if (IsDead()) return;
-	if (!PhysicsComponent::IsLive(self) || !PhysicsComponent::IsLive(other)) return;
-	if (!self->IsActive() || !other->IsActive()) return;
-	PushPlayer(self, other);
-}
-
 void Aracore::OnTriggerEnter(
 	PhysicsComponent* self, PhysicsComponent* other, const Vector3& point, const Vector3& normal)
 {
 	if (IsDead()) return;
 	if (!PhysicsComponent::IsLive(self) || !PhysicsComponent::IsLive(other)) return;
 	if (!self->IsActive() || !other->IsActive()) return;
-	PushPlayer(self, other);
 
 	Actor* otherActor = dynamic_cast<Actor*>(other->GetOwner());
 	if (!otherActor || otherActor->IsPendingDestroy()) return;
@@ -963,25 +952,6 @@ void Aracore::OnTriggerEnter(
 		}
 		return;
 	}
-}
-
-bool Aracore::PushPlayer(PhysicsComponent* self, PhysicsComponent* other)
-{
-	if (!self || !other || self->CompareName("Enemy")) return false;
-
-	Entity* player = dynamic_cast<Entity*>(other->GetOwner());
-	if (!player || !player->CompareTag("Player")) return false;
-
-	Vector3 direction = player->transform.position - transform.position;
-	direction.y = 0.0f;
-	if (direction.LengthSquared() <= eps) direction = transform.GetForward();
-	direction.Normalize();
-
-	constexpr float pushSpeed = 10.0f;
-	const float currentSpeed = player->GetKnockBackVelocity().Dot(direction);
-	if (currentSpeed < pushSpeed)
-		player->AddKnockBack(direction * (pushSpeed - currentSpeed));
-	return true;
 }
 
 void Aracore::OnDamaged(const DamageData& damageData)

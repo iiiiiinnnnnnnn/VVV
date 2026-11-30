@@ -1,3 +1,4 @@
+#include "Core/Foundation/StrUtils.h"
 #include "Core/Foundation/Random.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
@@ -32,32 +33,9 @@
 #include <cmath>
 #include "Application/Tools/GamePadVib.h"
 
-void RemapQuickshiftWindTracks(VMDLModel& model)
-{
-	auto& particleData = model.GetVmdlParticleData();
-	const auto findEmitter = [&particleData](const char* name) {
-		for (int i = 0; i < static_cast<int>(particleData.emitters.size()); ++i)
-			if (::_stricmp(particleData.emitters[i].name.c_str(), name) == 0) return i;
-		return -1;
-	};
-	const int front = findEmitter("WIND_F");
-	const int back = findEmitter("WIND_B");
-	const int left = findEmitter("WIND_L");
-	const int right = findEmitter("WIND_R");
-	if (front < 0 || back < 0 || left < 0 || right < 0) return;
-
-	for (auto& track : particleData.tracks)
-	{
-		if (track.animationName == "SS_Quickshift_F") track.emitterIndex = back;
-		else if (track.animationName == "SS_Quickshift_B") track.emitterIndex = front;
-		else if (track.animationName == "SS_Quickshift_L") track.emitterIndex = right;
-		else if (track.animationName == "SS_Quickshift_R") track.emitterIndex = left;
-	}
-}
-
 // 生成と初期設定
 
-Player::Player() : Entity("Player", "Player", true, Transform(), 100.0f, 100.0f) {}
+Player::Player() : Entity("Player", "Player", true, Transform(), 200.0f, 200.0f) {}
 
 void Player::OnAwake()
 {
@@ -146,10 +124,35 @@ void Player::InitializeMovement()
 	lockOnComponent->SetRotationSpeed(6.0f);
 }
 
+void Player::RemapQuickshiftWindTracks(VMDLModel& model)
+{
+	auto& particleData = model.GetVmdlParticleData();
+
+	const auto findEmitter = [&particleData](const char* name) {
+		for (int i = 0; i < static_cast<int>(particleData.emitters.size()); ++i)
+			if (EqualsIgnoreCase(particleData.emitters[i].name, name)) return i;
+		return -1;
+	};
+	const int front = findEmitter("WIND_F");
+	const int back = findEmitter("WIND_B");
+	const int left = findEmitter("WIND_L");
+	const int right = findEmitter("WIND_R");
+	if (front < 0 || back < 0 || left < 0 || right < 0) return;
+
+	for (auto& track : particleData.tracks)
+	{
+		if (track.animationName == "SS_Quickshift_F") track.emitterIndex = back;
+		else if (track.animationName == "SS_Quickshift_B") track.emitterIndex = front;
+		else if (track.animationName == "SS_Quickshift_L") track.emitterIndex = right;
+		else if (track.animationName == "SS_Quickshift_R") track.emitterIndex = left;
+	}
+}
+
 void Player::RegisterAnimationCallbacks()
 {
 	// 遷移先の開始時に両方のフラグを更新し、攻撃中断や連続攻撃にも対応する。
 	anim->AddCallbackFunc("LockOnAttack", [this](const Animator::State&) {
+		if (!justDodgeSkillActive) lockOnComponent->LockOnNearestEnemy();
 		lockOnComponent->SetAimActive(true);
 		lockOnComponent->SetRotationPaused(justDodgeSkillActive);
 	}, {});
@@ -161,16 +164,75 @@ void Player::RegisterAnimationCallbacks()
 		lockOnComponent->SetAimActive(false);
 		lockOnComponent->SetRotationPaused(justDodgeSkillActive);
 	}, {});
+	anim->AddCallbackFunc("DodgeStart", [this](const Animator::State&) {
+		dodgeInputBufferTimer.Stop();
+		dodgeCooldownTimer.Reset(dodgeCooldownDuration);
+		SetDodgeInvincibility(false);
+		justDodgeWindowActive = false;
+		justDodgeTriggered = false;
+		justDodgeAttacker = nullptr;
+		justDodgeSkillActive = false;
+		crouching = false;
+		sprinting = false;
+		anim->SetFloat("Speed", 0.0f);
+		anim->SetBool("IsSprinting", false);
+		anim->SetBool("IsCrouching", false);
+	}, {});
+	anim->AddCallbackFunc("JustDodgeRetreatStart", [this](const Animator::State&) {
+		Actor* target = GetJustDodgeTarget();
+		if (!target) return;
+		Vector3 direction = target->transform.position - transform.position;
+		direction.y = 0.0f;
+		if (direction.LengthSquared() > eps * eps)
+			transform.SetRotation(Quaternion::CreateFromYawPitchRoll(atan2f(direction.x, direction.z), 0.0f, 0.0f));
+		if (cameraController) cameraController->RequestAlignToPlayerForward();
+		justDodgeTriggered = false;
+		justDodgeSkillTarget = target->weak_from_this();
+		justDodgeSkillActive = true;
+		dodgeInputBufferTimer.Stop();
+		SetDodgeInvincibility(true);
+		crouching = false;
+		sprinting = false;
+		dodgeCooldownTimer.Reset(dodgeCooldownDuration);
+		lockOnComponent->LockOn(target);
+		lockOnComponent->SetRotationPaused(true);
+		anim->SetFloat("Speed", 0.0f);
+		anim->SetBool("IsSprinting", false);
+		anim->SetBool("IsCrouching", false);
+	}, {});
 	anim->AddCallbackFunc("DodgeInvincible", [this](const Animator::State&) {
 		justDodgeWindowActive = true;
-		dodgeInvincible = true;
+		SetDodgeInvincibility(true);
 	}, [this](const Animator::State&) {
 		justDodgeWindowActive = false;
-		dodgeInvincible = justDodgeSkillActive;
+		SetDodgeInvincibility(justDodgeSkillActive);
 	});
 	anim->AddCallbackFunc("JustDodgeSkillStart", [this](const Animator::State&) {
 		ActivateJustDodgeSkill();
 	}, {});
+	anim->AddCallbackFunc("SkillContinueState", {}, {});
+	anim->AddCallbackFunc("SkillContinueWindow", {}, {});
+	anim->AddCallbackFunc("SkillContinueStart", [this](const Animator::State&) {
+		Actor* target = lockOnComponent ? lockOnComponent->GetTarget() : nullptr;
+		if (!target || !target->CompareTag("Enemy")) return;
+		justDodgeSkillTarget = target->weak_from_this();
+		Vector3 direction = target->transform.position - transform.position;
+		direction.y = 0.0f;
+		if (direction.LengthSquared() > eps * eps)
+			transform.SetRotation(Quaternion::CreateFromYawPitchRoll(atan2f(direction.x, direction.z), 0.0f, 0.0f));
+	}, {});
+	anim->AddCallbackFunc("MovementInput", {}, {}, [this](const Animator::State&) {
+		UpdateInput(InputMode::Movement);
+	});
+	anim->AddCallbackFunc("ActionInput", {}, {}, [this](const Animator::State&) {
+		UpdateInput(InputMode::Action);
+	});
+	anim->AddCallbackFunc("DodgeInput", {}, {}, [this](const Animator::State&) {
+		UpdateInput(InputMode::Dodge);
+	});
+	anim->AddCallbackFunc("SkillInput", {}, {}, [this](const Animator::State&) {
+		UpdateInput(InputMode::Skill);
+	});
 	anim->BindCallbacks();
 }
 
@@ -198,7 +260,6 @@ void Player::OnUpdate()
 	UpdateAttackContacts();
 	UpdateWaterDamage();
 	UpdateFootSound();
-	UpdateMovement();
 	UpdateBattleStatus();
 	UpdateHealth();
 	if (dodgeInvincible)
@@ -343,114 +404,93 @@ void Player::UpdateWaterDamage()
 	}
 }
 
-void Player::UpdateMovement()
+void Player::UpdateInput(InputMode mode)
 {
-	actionInputThisFrame = false;
+	UpdateDodgeState(mode);
 	auto* playerInput = GetPlayerInput();
-	if (!playerInput)
-	{
-		dodgeInputBufferTimer.Stop();
-		sprinting = false;
-		return;
-	}
-
-	const InputContext input = playerInput->IsActive() ? playerInput->Poll() : InputContext{};
-	const ActionState state = GetActionState();
-	const float inputLengthSquared = input.moveX * input.moveX + input.moveZ * input.moveZ;
-	const float inputLength = sqrtf(inputLengthSquared);
-	const bool quickStepHeld = input.Held(PlayerAction::QuickForward) || input.Held(PlayerAction::QuickBackward) ||
-		input.Held(PlayerAction::QuickLeft) || input.Held(PlayerAction::QuickRight);
-	const bool quickStepStarted = input.Down(PlayerAction::QuickForward) || input.Down(PlayerAction::QuickBackward) ||
-		input.Down(PlayerAction::QuickLeft) || input.Down(PlayerAction::QuickRight) || input.Down(PlayerAction::QuickDefaultForward);
+	const InputContext input = playerInput && playerInput->IsActive() && !IsDead()
+		? playerInput->Poll() : InputContext{};
+	const float inputLength = sqrtf(input.moveX * input.moveX + input.moveZ * input.moveZ);
+	const Vector3 dodgeDirection = GetDodgeInputDirection(input);
 
 	if (input.Held(PlayerAction::AlignCamera) && cameraController)
 		cameraController->RequestAlignToPlayerForward();
 
-	const bool actionBlocksCrouch = state.frozen || IsDead() || state.attacking ||
-		state.dodging || state.skill || state.hit;
-	const bool inputBlocksCrouch = input.Down(PlayerAction::Attack) || quickStepStarted;
-	crouching = input.Held(PlayerAction::Crouch) && !actionBlocksCrouch && !inputBlocksCrouch;
-
-	actionInputThisFrame = inputLength > 0.1f || input.Held(PlayerAction::Crouch) || input.Held(PlayerAction::Sprint) ||
-		input.Down(PlayerAction::Attack) || quickStepHeld || quickStepStarted;
-
-	UpdateDodgeState(state);
-	// 移動による旋回の前に、カメラ基準の回避方向を確定する。
-	Vector3 quickShiftDirection(0.0f, 0.0f, 0.0f);
-	if (input.Down(PlayerAction::QuickDefaultForward))
-		quickShiftDirection = transform.GetForward();
-	else if (quickStepStarted)
-	{
-		const float directionX = (input.Down(PlayerAction::QuickRight) ? 1.0f : 0.0f) -
-			(input.Down(PlayerAction::QuickLeft) ? 1.0f : 0.0f);
-		const float directionZ = (input.Down(PlayerAction::QuickForward) ? 1.0f : 0.0f) -
-			(input.Down(PlayerAction::QuickBackward) ? 1.0f : 0.0f);
-		if (fabsf(directionX) > eps || fabsf(directionZ) > eps)
-			quickShiftDirection = GetCameraRelativeDirection(directionX, directionZ);
-	}
-	// 回避終了直前の押下を短時間保持し、操作可能になった最初のフレームで使う。
-	dodgeInputBufferTimer.Update(Game::Time::unscaledDeltaTime);
-	if (!playerInput->IsActive() || IsDead() || state.frozen || justDodgeSkillActive)
-		dodgeInputBufferTimer.Stop();
-	else if (quickStepStarted && quickShiftDirection.LengthSquared() > eps * eps)
-	{
-		bufferedDodgeDirection = quickShiftDirection;
-		dodgeInputBufferTimer.Reset(dodgeInputBufferDuration);
-	}
-	UpdateMoveDirection(input, inputLength, state);
-	UpdateMovementAnimation(input, inputLength, state);
-	HandleAttackInput(input, state);
+	// 回避方向は移動による旋回より先に確定する。
+	UpdateDodgeInputBuffer(dodgeDirection);
+	UpdateLocomotionInput(input, inputLength, mode, dodgeDirection.LengthSquared() > eps * eps);
+	HandleAttackInput(input);
 	if (dodgeInputBufferTimer.GetRemaining() > 0.0f) QuickShift(bufferedDodgeDirection);
 }
 
-Player::ActionState Player::GetActionState() const
+Vector3 Player::GetDodgeInputDirection(const InputContext& input) const
 {
-	const std::string current = anim ? anim->GetCurrentStateName() : "";
-	const std::string next = anim ? anim->GetNextStateName() : "";
+	if (input.Down(PlayerAction::QuickDefaultForward)) return transform.GetForward();
+	const float x = (input.Down(PlayerAction::QuickRight) ? 1.0f : 0.0f) -
+		(input.Down(PlayerAction::QuickLeft) ? 1.0f : 0.0f);
+	const float z = (input.Down(PlayerAction::QuickForward) ? 1.0f : 0.0f) -
+		(input.Down(PlayerAction::QuickBackward) ? 1.0f : 0.0f);
+	return fabsf(x) > eps || fabsf(z) > eps ? GetCameraRelativeDirection(x, z) : Vector3::Zero;
+}
 
-	ActionState state;
-	state.frozen = current.find("Freeze") != std::string::npos;
-	state.dodging = current.find("Quickshift") != std::string::npos ||
-		next.find("Quickshift") != std::string::npos;
-	state.skill = current.starts_with("SpSkill") || next.starts_with("SpSkill");
-	state.attacking = current.starts_with("Attack") || next.starts_with("Attack");
-	state.hit = current.starts_with("Hit_") || next.starts_with("Hit_");
-	return state;
+void Player::UpdateDodgeInputBuffer(const Vector3& direction)
+{
+	dodgeInputBufferTimer.Update(Game::Time::unscaledDeltaTime);
+	auto* playerInput = GetPlayerInput();
+	if (!playerInput || !playerInput->IsActive() || IsDead() || justDodgeSkillActive)
+	{
+		dodgeInputBufferTimer.Stop();
+		return;
+	}
+	if (direction.LengthSquared() <= eps * eps) return;
+	bufferedDodgeDirection = direction;
+	dodgeInputBufferTimer.Reset(dodgeInputBufferDuration);
+}
+
+void Player::UpdateLocomotionInput(const InputContext& input, float inputLength, InputMode mode, bool dodgePressed)
+{
+	crouching = mode == InputMode::Movement && input.Held(PlayerAction::Crouch) &&
+		!input.Down(PlayerAction::Attack) && !dodgePressed;
+	UpdateMoveDirection(input, inputLength, mode);
+	UpdateMovementAnimation(input, inputLength, mode);
 }
 
 float Player::GetJustDodgeInputRemaining() const
 {
 	if (!justDodgeTriggered || justDodgeSkillActive || IsDead() || !anim) return 0.0f;
-	return anim->GetMatchingAnimationRemainingTime("Quickshift");
+	return anim->GetCallbackRemainingTime("DodgeInput");
 }
 
-void Player::UpdateDodgeState(const ActionState& state)
+void Player::UpdateDodgeState(InputMode mode)
 {
 	// 歩行へ戻った後まで、固定クールタイムだけが残らないようにする。
-	if (dodgeWasActive && !state.dodging) dodgeCooldownTimer.Stop();
-	dodgeWasActive = state.dodging;
+	if (dodgeWasActive && mode != InputMode::Dodge) dodgeCooldownTimer.Stop();
+	dodgeWasActive = mode == InputMode::Dodge;
 
 	// ジャスト回避から派生したスキル中は、残像と同じく無敵もアニメーション終了まで延長する
 	if (justDodgeSkillActive &&
-		!state.skill &&
-		!state.dodging)
+		mode != InputMode::Skill &&
+		mode != InputMode::Dodge)
 	{
 		justDodgeSkillActive = false;
 		justDodgeSkillTarget.reset();
 		lockOnComponent->SetRotationPaused(false);
 	}
-	if (!state.dodging) justDodgeWindowActive = false;
-	dodgeInvincible = justDodgeWindowActive || justDodgeSkillActive;
-	if (!state.dodging && !justDodgeSkillActive)
+	if (mode != InputMode::Dodge) justDodgeWindowActive = false;
+	SetDodgeInvincibility(justDodgeWindowActive || justDodgeSkillActive);
+	if (mode != InputMode::Dodge && !justDodgeSkillActive)
 	{
 		justDodgeTriggered = false;
 		justDodgeAttacker = nullptr;
 	}
-	if (cc)
-	{
-		cc->SetLayerIgnored(Layers::Get("Enemy"), dodgeInvincible);
-		cc->SetActorTagIgnored("Enemy", dodgeInvincible);
-	}
+}
+
+void Player::SetDodgeInvincibility(bool enabled)
+{
+	dodgeInvincible = enabled;
+	if (!cc) return;
+	cc->SetLayerIgnored(Layers::Get("Enemy"), enabled);
+	cc->SetActorTagIgnored("Enemy", enabled);
 }
 
 Vector3 Player::GetCameraRelativeDirection(float inputX, float inputZ) const
@@ -466,13 +506,13 @@ Vector3 Player::GetCameraRelativeDirection(float inputX, float inputZ) const
 	return direction;
 }
 
-void Player::UpdateMoveDirection(const InputContext& input, float inputLength, const ActionState& state)
+void Player::UpdateMoveDirection(const InputContext& input, float inputLength, InputMode mode)
 {
 	if (inputLength <= 0.1f) return;
 
 	const Vector3 moveDirection = GetCameraRelativeDirection(input.moveX, input.moveZ);
 	if (!justDodgeSkillActive) lockOnComponent->ReleaseIfMovingAway(moveDirection);
-	if (state.frozen || state.dodging || justDodgeSkillActive) return;
+	if (mode != InputMode::Movement || justDodgeSkillActive) return;
 
 	const float turnSpeed = input.Held(PlayerAction::Sprint) ? 8.0f : 12.0f;
 	const float targetYaw = atan2f(moveDirection.x, moveDirection.z);
@@ -485,23 +525,18 @@ void Player::UpdateMoveDirection(const InputContext& input, float inputLength, c
 	transform.SetRotation(nextRotation);
 }
 
-void Player::UpdateMovementAnimation(const InputContext& input, float inputLength, const ActionState& state)
+void Player::UpdateMovementAnimation(const InputContext& input, float inputLength, InputMode mode)
 {
-	// Speed / Sprint パラメータをAnimatorへ
-	sprinting =
-		!crouching &&
-		!state.dodging && !justDodgeSkillActive &&
-		input.Held(PlayerAction::Sprint) &&
-		inputLength > 0.1f;
-	float speedParam = 0.0f;
-	if (!state.dodging && !justDodgeSkillActive && inputLength >= 0.1f)
-		speedParam = sprinting ? 1.5f : inputLength;
+	// 移動要求は常に渡し、アクションを解除できる進行度はAnimatorの遷移条件で判定する。
+	const bool sprintRequested = !crouching && input.Held(PlayerAction::Sprint) && inputLength > 0.1f;
+	sprinting = mode == InputMode::Movement && sprintRequested;
+	const float speedParam = inputLength >= 0.1f ? (sprintRequested ? 1.5f : inputLength) : 0.0f;
 
 	anim->SetFloat("Speed", speedParam);
-	anim->SetBool("IsSprinting", sprinting);
+	anim->SetBool("IsSprinting", sprintRequested);
 	anim->SetBool("IsCrouching", crouching);
 	anim->SetBool("IsDead", IsDead());
-	anim->SetBool("IsJustDodge", false);
+	anim->SetBool("IsJustDodge", justDodgeSkillActive);
 	if (motor)
 	{
 		// 水に入ってたらゆっくり
@@ -510,29 +545,24 @@ void Player::UpdateMovementAnimation(const InputContext& input, float inputLengt
 		motor->SetRootMotionScale(rootMotionScale);
 	}
 
-	anim->SetCurrentAnimationSpeed(isInWater ? 0.8f : 1.0f);
+	anim->SetPlaybackSpeedScale(isInWater ? 0.8f : 1.0f);
 }
 
 bool Player::CanContinueJustDodgeSkill() const
 {
-	if (IsDead() || !justDodgeSkillActive || !anim || anim->IsTransitioning()) return false;
-	if (anim->GetCurrentStateName() != "SpSkill2Freeze" || IsJustDodgeSkillContinuationQueued()) return false;
+	if (IsDead() || !justDodgeSkillActive || !anim || IsJustDodgeSkillContinuationQueued()) return false;
 	Actor* target = lockOnComponent ? lockOnComponent->GetTarget() : nullptr;
-	if (!target || !target->CompareTag("Enemy")) return false;
-	const float progress = anim->GetCurrentAnimationProgress();
-	return progress >= SkillContinueStart && progress <= SkillContinueEnd;
+	return target && target->CompareTag("Enemy") && anim->GetCallbackRemainingTime("SkillContinueWindow") > 0.0f;
 }
 
 float Player::GetJustDodgeSkillInputRemaining() const
 {
-	if (!CanContinueJustDodgeSkill()) return 0.0f;
-	return anim->GetCurrentAnimationRemainingTime(SkillContinueEnd);
+	return CanContinueJustDodgeSkill() ? anim->GetCallbackRemainingTime("SkillContinueWindow") : 0.0f;
 }
 
-void Player::HandleAttackInput(const InputContext& input, const ActionState& state)
+void Player::HandleAttackInput(const InputContext& input)
 {
-	// もしSpSkill2Freezeなら、0.235f~0.345fにクリックすると続きの攻撃(剣で刺すやつ)になります
-	const bool skillContinuationWindow = anim->GetCurrentStateName() == "SpSkill2Freeze";
+	const bool skillContinuationWindow = anim->GetCallbackRemainingTime("SkillContinueState") > 0.0f;
 	// 一段目で敵を倒していても、受付前に次のロックオン対象を確保する。
 	if (skillContinuationWindow && justDodgeSkillActive && lockOnComponent)
 		lockOnComponent->LockOnNearestEnemy();
@@ -540,21 +570,12 @@ void Player::HandleAttackInput(const InputContext& input, const ActionState& sta
 	if (!input.Down(PlayerAction::Attack)) return;
 	if (skillContinuationWindow)
 	{
-		if (CanContinueJustDodgeSkill())
-		{
-			Actor* target = lockOnComponent->GetTarget();
-			justDodgeSkillTarget = target->weak_from_this();
-			Vector3 direction = target->transform.position - transform.position;
-			direction.y = 0.0f;
-			if (direction.LengthSquared() > eps * eps)
-				transform.SetRotation(Quaternion::CreateFromYawPitchRoll(atan2f(direction.x, direction.z), 0.0f, 0.0f));
-			anim->SetBool("SkillContinue", true);
-		}
+		if (CanContinueJustDodgeSkill()) anim->SetBool("SkillContinue", true);
 		return;
 	}
 
 	Actor* target = GetJustDodgeTarget();
-	const bool canUseSkill = justDodgeTriggered && target && state.dodging &&
+	const bool canUseSkill = justDodgeTriggered && target &&
 		!justDodgeSkillActive && !IsDead();
 	if (canUseSkill)
 	{
@@ -562,8 +583,6 @@ void Player::HandleAttackInput(const InputContext& input, const ActionState& sta
 		return;
 	}
 
-	if (state.dodging || justDodgeSkillActive) return;
-	lockOnComponent->LockOnNearestEnemy();
 	anim->SetTrigger("Attack");
 }
 
@@ -581,32 +600,7 @@ Actor* Player::GetJustDodgeTarget() const
 
 void Player::StartJustDodgeSkill(Actor* target)
 {
-	if (!target || !anim || !model || IsDead()) return;
-	const std::string retreatState = "SpSkill" + std::to_string(anim->GetInt("SkillVariant")) + "QuickshiftB";
-	if (!anim->HasState(retreatState)) return;
-
-	// 対象へ向ける処理だけを行い、後方回避から必殺技への接続はAnimatorに任せる。
-	Vector3 direction = target->transform.position - transform.position;
-	direction.y = 0.0f;
-	if (direction.LengthSquared() > eps * eps)
-	{
-		const float targetYaw = atan2f(direction.x, direction.z);
-		transform.SetRotation(Quaternion::CreateFromYawPitchRoll(targetYaw, 0.0f, 0.0f));
-	}
-	cameraController->RequestAlignToPlayerForward();
-	justDodgeTriggered = false;
-	justDodgeSkillTarget = target->weak_from_this();
-	justDodgeSkillActive = true;
-	dodgeInputBufferTimer.Stop();
-	dodgeInvincible = true;
-	crouching = false;
-	sprinting = false;
-	dodgeCooldownTimer.Reset(dodgeCooldownDuration);
-	lockOnComponent->LockOn(target);
-	lockOnComponent->SetRotationPaused(true);
-	anim->SetFloat("Speed", 0.0f);
-	anim->SetBool("IsSprinting", false);
-	anim->SetBool("IsCrouching", false);
+	if (!target || !anim || IsDead()) return;
 	anim->SetBool("IsJustDodge", true);
 	anim->SetTrigger("Attack");
 }
@@ -618,7 +612,7 @@ void Player::FinishMovie()
 	justDodgeTriggered = false;
 	justDodgeAttacker = nullptr;
 	justDodgeWindowActive = false;
-	dodgeInvincible = false;
+	SetDodgeInvincibility(false);
 	dodgeWasActive = false;
 	dodgeInputBufferTimer.Stop();
 	attackContacts.clear();
@@ -675,6 +669,9 @@ void Player::ActivateJustDodgeSkill()
 
 void Player::TakeDamage(const DamageData& damageData)
 {
+	if (IsTutorial())
+		return;
+
 	// Aracoreが全員倒されていれば、クリア後のダメージを無効にする。
 	if (const auto* manager = ActorManager::GetActive())
 	{
@@ -821,7 +818,7 @@ void Player::HandleAttackContact(
 	Vector3 hitNormal = normal;
 	ResolveAttackHit(attack, target, hitPosition, hitNormal);
 
-	const bool skillAttack = justDodgeSkillActive || GetActionState().skill;
+	const bool skillAttack = justDodgeSkillActive || anim->GetCallbackRemainingTime("SkillInput") > 0.0f;
 	const bool kick = self->CompareName("kick");
 	const float damage = GetAttackDamage(target, skillAttack, kick);
 	target->TakeDamage({
@@ -925,49 +922,20 @@ void Player::PlayAttackHitEffect(const Vector3& position)
 void Player::QuickShift(const Vector3& direction, bool force)
 {
 	if (!anim || IsDead()) return;
-	if (!force)
-	{
-		if (dodgeCooldownTimer.GetRemaining() > 0.0f || justDodgeSkillActive) return;
-		const ActionState state = GetActionState();
-		if (state.frozen || state.dodging || state.hit) return;
-		if (anim->IsTransitioning())
-		{
-			const auto isMovementState = [](const std::string& name) {
-				return name == "Idle" || name == "Walk" || name == "Run" ||
-					name == "Sprint" || name == "CrouchIdle" || name == "CrouchWalk";
-			};
-			if (!isMovementState(anim->GetCurrentStateName()) ||
-				!isMovementState(anim->GetNextStateName())) return;
-		}
-	}
+	if (!force && (dodgeCooldownTimer.GetRemaining() > 0.0f || justDodgeSkillActive)) return;
 
 	Vector3 dodgeDirection = direction;
 	dodgeDirection.y = 0.0f;
 	if (dodgeDirection.LengthSquared() <= eps * eps) return;
 	dodgeDirection.Normalize();
 
-	dodgeInputBufferTimer.Stop();
-
 	// 向きを判断
 	const float localRight = dodgeDirection.Dot(transform.GetRight());
 	const float localForward = dodgeDirection.Dot(transform.GetForward());
 	const char* trigger;
-	if (fabsf(localForward) >= fabsf(localRight)) trigger = localForward >= 0.0f ? "QF" : "QB";
+	if (fabsf(localForward) >= fabsf(localRight)) trigger = localForward >= 0.0f ? "QF" : "QB" /*わけがわからないよ*/;
 	else trigger = localRight >= 0.0f ? "QR" : "QL";
 
-	dodgeCooldownTimer.Reset(dodgeCooldownDuration);
-	dodgeInvincible = false;
-	justDodgeWindowActive = false;
-	justDodgeTriggered = false;
-	justDodgeAttacker = nullptr;
-	justDodgeSkillActive = false;
-	crouching = false;
-	sprinting = false;
-	actionInputThisFrame = true;
-
-	anim->SetFloat("Speed", 0.0f);
-	anim->SetBool("IsSprinting", false);
-	anim->SetBool("IsCrouching", false);
 	anim->SetTrigger(trigger);
 }
 

@@ -22,7 +22,7 @@
 #include "Gameplay/Scene/TimeScaleController.h"
 
 Deer::Deer(const Transform& transform, const std::string& modelPath, bool inBossField)
-	: Entity(inBossField ? "BossFieldDeer" : "Deer", "Enemy", true, transform, 200.0f, 200.0f),
+	: Entity(inBossField ? "BossFieldDeer" : "Deer", "Enemy", true, transform, 170.0f, 170.0f),
 	  modelPath(modelPath)
 {}
 

@@ -439,6 +439,8 @@ void TestPlayScene::OnUpdate()
 			Vector2::Lerp(xboxControllerWidget->rect.position,
 				DefaultXboxControllerPos + Vector2(0, 0), blend);
 	}
+
+	player->SetTutorial(omote <= 0);
 }
 
 void TestPlayScene::OnDrawGUI()

@@ -32,6 +32,7 @@ class VMDLModelComponent : public Component
 	const char* GetDebugName() const override { return ICON_FA_CUBES " モデル描画"; }
 
 	VMDLModel* GetModel() const { return model.get(); }
+	const std::shared_ptr<VMDLModel>& GetSharedModel() const { return model; }
 	void SetModel(std::shared_ptr<VMDLModel> model) { this->model = model; }
 	void SetAutoUpdateTransform(bool value) { autoUpdateTransform = value; }
 	void SetModelYawOffset(float radians) { modelYawOffset = radians; }

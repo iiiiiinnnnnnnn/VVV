@@ -5,17 +5,97 @@
 #include <ImGuiToolKit/Drag.h>
 
 #include <algorithm>
-#include <cfloat>
 #include <filesystem>
 #include <utility>
 
 #include "Application/Tools/Dialog.h"
 #include "Rendering/Core/Graphics.h"
 #include "Gameplay/Scene/SceneManager.h"
+#include "Gameplay/Actor/ActorManager.h"
+#include "Rendering/Component/VMDLModelComponent.h"
 
 #include <imgui_node_editor.h>
 
 namespace ed = ax::NodeEditor;
+
+const Animator* Animator::GetMonitoredAnimator() const
+{
+    const auto actor = previewVmdlOwner.lock();
+    const auto* manager = ActorManager::GetActive();
+    if (!actor || actor->IsPendingDestroy() || !manager || !manager->Contains(actor.get())) return nullptr;
+    for (const auto* animator : actor->GetComponents<Animator>())
+        if (animator->GetModel() == NowPreviewVMDLModel) return animator;
+    return nullptr;
+}
+
+void Animator::DrawPreviewModelSelector()
+{
+    ActorManager* manager = ActorManager::GetActive();
+    auto selectedOwner = previewVmdlOwner.lock();
+    if (previewModelFromScene && (!selectedOwner || selectedOwner->IsPendingDestroy() ||
+        !manager || !manager->Contains(selectedOwner.get())))
+    {
+        NowPreviewVMDLModel.reset();
+        previewVmdlOwner.reset();
+        selectedOwner.reset();
+    }
+
+    constexpr float comboWidth = 240.0f;
+    ImGui::SameLine();
+    const float available = ImGui::GetContentRegionAvail().x;
+    const float width = std::max(1.0f, std::min(comboWidth, available * 0.5f));
+    const float pathWidth = std::max(1.0f, available - width - ImGui::GetStyle().ItemSpacing.x);
+    ImGui::BeginChild("AnimatorPath", ImVec2(pathWidth, ImGui::GetFrameHeight()), false,
+        ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse);
+    ImGui::TextDisabled("%s", currentAnimatorPath.empty() ? "（未保存）" : currentAnimatorPath.c_str());
+    if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", currentAnimatorPath.c_str());
+    ImGui::EndChild();
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(width);
+    const char* label = selectedOwner ? selectedOwner->GetName().c_str()
+        : NowPreviewVMDLModel ? "選択中のVMDL" : "監視VMDLを選択";
+    if (ImGui::BeginCombo("##PreviewVMDL", label))
+    {
+        if (ImGui::Selectable("（なし）", !NowPreviewVMDLModel))
+        {
+            NowPreviewVMDLModel.reset();
+            previewVmdlOwner.reset();
+            previewModelFromScene = false;
+        }
+        if (manager)
+        {
+            int modelIndex = 0;
+            for (Actor* actor : manager->GetActors())
+            {
+                if (!actor || actor->IsPendingDestroy()) continue;
+                for (auto* renderer : actor->GetComponents<VMDLModelComponent>())
+                {
+                    if (!renderer->GetModel()) continue;
+                    ImGui::PushID(renderer);
+                    const bool selected = selectedOwner.get() == actor &&
+                        NowPreviewVMDLModel == renderer->GetSharedModel();
+                    const std::string itemLabel = actor->GetName() + " [" + std::to_string(++modelIndex) + "]";
+                    if (ImGui::Selectable(itemLabel.c_str(), selected))
+                    {
+                        NowPreviewVMDLModel = renderer->GetSharedModel();
+                        previewVmdlOwner = actor->weak_from_this();
+                        previewModelFromScene = true;
+                        // 空の編集画面から選んだ場合は、対象の定義を開いて遷移グラフを表示する。
+                        if (GetLastPath().empty() && parameters.empty() && triggers.empty() &&
+                            std::all_of(layers.begin(), layers.end(), [](const AnimatorLayer& value) { return value.states.empty(); }))
+                            if (const Animator* monitored = GetMonitoredAnimator())
+                                if (Scene* scene = SceneManager::Instance().GetCurrentScene())
+                                    scene->OpenAnimatorEditor(monitored->GetLastPath(), NowPreviewVMDLModel, actor->weak_from_this());
+                    }
+                    if (selected) ImGui::SetItemDefaultFocus();
+                    ImGui::PopID();
+                }
+            }
+        }
+        ImGui::EndCombo();
+    }
+}
+
 void Animator::DrawEditor(bool* pOpen)
     {
         if (!pOpen || !*pOpen) return;
@@ -43,7 +123,7 @@ void Animator::DrawEditor(bool* pOpen)
                 Game::Graphics::Instance().GetWindowHandle()) == DialogResult::OK)
             {
                 if (Scene* scene = SceneManager::Instance().GetCurrentScene())
-                    scene->OpenAnimatorEditor(path);
+                    scene->OpenAnimatorEditor(path, NowPreviewVMDLModel);
             }
         }
         ImGui::SameLine();
@@ -91,16 +171,14 @@ void Animator::DrawEditor(bool* pOpen)
                 Save(currentAnimatorPath.c_str());
             }
         }
-        ImGui::SameLine();
-        ImGui::TextDisabled(
-            currentAnimatorPath.empty() ? "（未保存）" : currentAnimatorPath.c_str());
+        DrawPreviewModelSelector();
         ImGui::Separator();
 
         const int layerCount = (int)GetLayerCount();
         if (layerCount == 0)
         {
             ImGui::TextDisabled("レイヤーがありません。");
-            if (ImGui::Button("+ レイヤーを追加"))
+            if (ImGui::Button(ICON_FA_PLUS " レイヤーを追加"))
                 AddLayer("基本レイヤー", Animator::BlendMode::Override, 1.0f, {});
             ImGui::End();
             return;
@@ -124,7 +202,7 @@ void Animator::DrawEditor(bool* pOpen)
                     bool canRight = (li < layerCount - 1);
 
                     if (!canLeft)  ImGui::BeginDisabled();
-                    if (ImGui::Button("<"))
+                    if (ImGui::ArrowButton("##LayerMoveLeft", ImGuiDir_Left))
                     {
                         SwapLayers(li, li - 1);
                         if (selectedTransition.layerIndex == li)       selectedTransition.layerIndex = li - 1;
@@ -137,7 +215,7 @@ void Animator::DrawEditor(bool* pOpen)
                     ImGui::SameLine();
 
                     if (!canRight) ImGui::BeginDisabled();
-                    if (ImGui::Button(">"))
+                    if (ImGui::ArrowButton("##LayerMoveRight", ImGuiDir_Right))
                     {
                         SwapLayers(li, li + 1);
                         if (selectedTransition.layerIndex == li)       selectedTransition.layerIndex = li + 1;
@@ -158,7 +236,7 @@ void Animator::DrawEditor(bool* pOpen)
                 }
             }
 
-            if (ImGui::TabItemButton("+", ImGuiTabItemFlags_Trailing))
+            if (ImGui::TabItemButton(ICON_FA_PLUS, ImGuiTabItemFlags_Trailing))
                 AddLayer("新規レイヤー", Animator::BlendMode::Override, 1.0f, {});
 
             ImGui::EndTabBar();
@@ -177,7 +255,7 @@ void Animator::DrawEditor(bool* pOpen)
             ImGui::Separator();
 
             const std::vector<VMDLModel::Node> emptyNodes;
-            const auto& nodes = model ? model->GetNodes() : emptyNodes;
+            const auto& nodes = NowPreviewVMDLModel ? NowPreviewVMDLModel->GetNodes() : emptyNodes;
             ImGui::BeginChild("BoneList", ImVec2(0, 300), true);
             for (int ni = 0; ni < (int)nodes.size(); ++ni)
             {
@@ -305,6 +383,21 @@ void Animator::DrawLayerEditor(Animator::AnimatorLayer& layer, int li)
     // -------------------------------------------------------------------
 void Animator::DrawNodes(Animator::AnimatorLayer& layer, int li)
     {
+        const Animator* monitoredAnimator = GetMonitoredAnimator();
+        const AnimatorLayer* monitoredLayer = nullptr;
+        if (monitoredAnimator)
+            for (const auto& candidate : monitoredAnimator->layers)
+                if (candidate.name == layer.name)
+                {
+                    monitoredLayer = &candidate;
+                    break;
+                }
+        const State* monitoredCurrent = monitoredLayer && monitoredLayer->currentStateIndex >= 0 &&
+            monitoredLayer->currentStateIndex < static_cast<int>(monitoredLayer->states.size())
+            ? &monitoredLayer->states[monitoredLayer->currentStateIndex] : nullptr;
+        const State* monitoredNext = monitoredLayer && monitoredLayer->isTransitioning &&
+            monitoredLayer->nextStateIndex >= 0 && monitoredLayer->nextStateIndex < static_cast<int>(monitoredLayer->states.size())
+            ? &monitoredLayer->states[monitoredLayer->nextStateIndex] : nullptr;
         if (pendingNodePlacement && pendingNodeStateIndex >= 0 &&
             pendingNodeStateIndex < (int)layer.states.size())
         {
@@ -394,8 +487,8 @@ void Animator::DrawNodes(Animator::AnimatorLayer& layer, int li)
                 }
             }
 
-            bool isCurrent = (layer.currentStateIndex == si);
-            bool isNext = (layer.isTransitioning && layer.nextStateIndex == si);
+            const bool isCurrent = monitoredCurrent && monitoredCurrent->name == state.name;
+            const bool isNext = monitoredNext && monitoredNext->name == state.name;
 
             if (isCurrent)
             {
@@ -416,17 +509,20 @@ void Animator::DrawNodes(Animator::AnimatorLayer& layer, int li)
             if (isCurrent)
                 ImGui::TextColored(ImVec4(0.25f, 1.0f, 0.35f, 1.0f), ">> 再生中 <<");
 
-            const std::string animationName =
-                GetStateAnimationName(state);
+            const std::vector<VMDLModel::Animation> emptyAnimations;
+            const auto& animations = NowPreviewVMDLModel ? NowPreviewVMDLModel->GetAnimations() : emptyAnimations;
+            const std::string animationName = state.animationIndex >= 0 &&
+                state.animationIndex < static_cast<int>(animations.size())
+                ? animations[state.animationIndex].name : "（なし）";
             ImGui::TextDisabled("%s", animationName.c_str());
 
             if (isCurrent)
             {
-                const float length = GetStateLength(state);
+                const float length = monitoredAnimator->GetStateLength(*monitoredCurrent);
                 if (length > 0.0f)
                 {
                     const float progress = std::clamp(
-                        layer.currentTime / length,
+                        monitoredLayer->currentTime / length,
                         0.0f,
                         1.0f);
                     const std::string progressId =
@@ -632,6 +728,13 @@ void Animator::HandleInteractions(Animator::AnimatorLayer& layer, int li)
 						// 状態を消すと後続インデックスが一つずれるため、参照する全遷移と
 						// currentStateIndexを同じ規則で補正する。
                         layer.states.erase(layer.states.begin() + nv);
+                        const auto remapTransition = [nv](Animator::Transition& transition) {
+                            if (transition.toStateIndex > nv) --transition.toStateIndex;
+                            auto& excluded = transition.excludedFromStateIndices;
+                            excluded.erase(std::remove(excluded.begin(), excluded.end(), nv), excluded.end());
+                            for (int& index : excluded)
+                                if (index > nv) --index;
+                        };
                         for (auto& s : layer.states)
                         {
                             s.transitions.erase(
@@ -640,8 +743,7 @@ void Animator::HandleInteractions(Animator::AnimatorLayer& layer, int li)
                                 return t.toStateIndex == nv;
                             }),
                                 s.transitions.end());
-                            for (auto& t : s.transitions)
-                                if (t.toStateIndex > nv) --t.toStateIndex;
+                            for (auto& t : s.transitions) remapTransition(t);
                         }
                         layer.anyStateTransitions.erase(
                             std::remove_if(layer.anyStateTransitions.begin(), layer.anyStateTransitions.end(),
@@ -649,8 +751,7 @@ void Animator::HandleInteractions(Animator::AnimatorLayer& layer, int li)
                             return t.toStateIndex == nv;
                         }),
                             layer.anyStateTransitions.end());
-                        for (auto& t : layer.anyStateTransitions)
-                            if (t.toStateIndex > nv) --t.toStateIndex;
+                        for (auto& t : layer.anyStateTransitions) remapTransition(t);
 
                         if (layer.currentStateIndex == nv) layer.currentStateIndex = 0;
                         else if (layer.currentStateIndex > nv) --layer.currentStateIndex;
@@ -676,7 +777,7 @@ void Animator::HandleInteractions(Animator::AnimatorLayer& layer, int li)
 
         if (ImGui::BeginPopup("BackgroundContextMenu"))
         {
-            if (ImGui::MenuItem("+ ステートを追加"))
+            if (ImGui::MenuItem(ICON_FA_PLUS " ステートを追加"))
             {
                 pendingNodePlacement = true;
                 pendingNodeStateIndex = AddState(li, "新規ステート", 0, true, 1.0f);
@@ -716,13 +817,13 @@ void Animator::DrawParameterPanel()
         static int  newParamType = 0; // 0=Float 1=Int 2=Bool 3=Trigger
         const char* typeLabels[] = { "Float", "Int", "Bool", "Trigger" };
 
-        ImGui::SetNextItemWidth(100.0f);
+        ImGui::SetNextItemWidth(130.0f);
         ImGui::InputText("##newname", &newParamName);
         ImGui::SameLine();
-        ImGui::SetNextItemWidth(70.0f);
+        ImGui::SetNextItemWidth(100.0f);
         ImGui::Combo("##newtype", &newParamType, typeLabels, 4);
         ImGui::SameLine();
-        if (ImGui::Button("+ 追加") && !newParamName.empty())
+        if (ImGui::Button(ICON_FA_PLUS) && !newParamName.empty())
         {
             switch (newParamType)
             {
@@ -746,7 +847,7 @@ void Animator::DrawParameterPanel()
             ImGui::PushID(name.c_str());
 
             ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.6f, 0.1f, 0.1f, 1.0f));
-            if (ImGui::Button("x")) toDelete = name;
+            if (ImGui::Button(ICON_FA_TIMES)) toDelete = name;
             ImGui::PopStyleColor();
             ImGui::SameLine();
 
@@ -757,7 +858,6 @@ void Animator::DrawParameterPanel()
                 if (ImGui::DragFloat("##v", &v, 0.01f))
                     SetFloat(name, v);
                 ImGui::SameLine();
-                ImGui::TextDisabled("[F]"); ImGui::SameLine();
                 ImGui::TextUnformatted(name.c_str());
             }
             else if (std::holds_alternative<int>(val))
@@ -767,7 +867,6 @@ void Animator::DrawParameterPanel()
                 if (ImGui::DragInt("##v", &v))
                     SetInt(name, v);
                 ImGui::SameLine();
-                ImGui::TextDisabled("[I]"); ImGui::SameLine();
                 ImGui::TextUnformatted(name.c_str());
             }
             else if (std::holds_alternative<bool>(val))
@@ -776,7 +875,6 @@ void Animator::DrawParameterPanel()
                 if (ImGui::Checkbox("##v", &v))
                     SetBool(name, v);
                 ImGui::SameLine();
-                ImGui::TextDisabled("[B]"); ImGui::SameLine();
                 ImGui::TextUnformatted(name.c_str());
             }
             ImGui::PopID();
@@ -792,18 +890,16 @@ void Animator::DrawParameterPanel()
             ImGui::PushID(("trigger_" + name).c_str());
 
             ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.6f, 0.1f, 0.1f, 1.0f));
-            if (ImGui::Button("x")) toDeleteTrigger = name;
+            if (ImGui::Button(ICON_FA_TIMES)) toDeleteTrigger = name;
             ImGui::PopStyleColor();
             ImGui::SameLine();
 
             ImGui::PushStyleColor(ImGuiCol_Button,
                                   fired ? ImVec4(0.8f, 0.3f, 0.1f, 1.0f)
                                   : ImVec4(0.3f, 0.3f, 0.3f, 1.0f));
-            if (ImGui::Button(name.c_str(), ImVec2(80, 0)))
+            if (ImGui::Button(name.c_str(), ImVec2(160, 0)))
                 SetTrigger(name);
             ImGui::PopStyleColor();
-            ImGui::SameLine();
-            ImGui::TextDisabled("[T]");
 
             ImGui::PopID();
         }
@@ -835,7 +931,7 @@ void Animator::DrawLayerSettings(Animator::AnimatorLayer& layer, int li)
         ImGui::Spacing();
         ImGui::TextDisabled("ボーンマスク");
         const std::vector<VMDLModel::Node> emptyNodes;
-        const auto& nodes = model ? model->GetNodes() : emptyNodes;
+        const auto& nodes = NowPreviewVMDLModel ? NowPreviewVMDLModel->GetNodes() : emptyNodes;
         ImGui::BeginChild("BoneMask", ImVec2(0, 120), true);
         for (int ni = 0; ni < (int)nodes.size(); ++ni)
         {
@@ -883,12 +979,12 @@ void Animator::DrawLayerSettings(Animator::AnimatorLayer& layer, int li)
 
             ImGui::TableSetupColumn("トランジション",
                 ImGuiTableColumnFlags_WidthStretch);
+			ImGui::TableSetupColumn("##AnyStateMove", ImGuiTableColumnFlags_WidthFixed,
+				rowHeight * 2.0f + ImGui::GetStyle().ItemSpacing.x);
             ImGui::TableSetupColumn(
                 "##AnyStateDelete",
                 ImGuiTableColumnFlags_WidthFixed,
                 rowHeight);
-			ImGui::TableSetupColumn("##AnyStateMove", ImGuiTableColumnFlags_WidthFixed,
-				rowHeight * 2.0f + ImGui::GetStyle().ItemSpacing.x);
 
             for (int ti = 0;
                  ti < static_cast<int>(layer.anyStateTransitions.size());
@@ -957,7 +1053,7 @@ void Animator::DrawLayerSettings(Animator::AnimatorLayer& layer, int li)
                     label.c_str());
                 drawList->PopClipRect();
 
-                ImGui::TableSetColumnIndex(1);
+                ImGui::TableSetColumnIndex(2);
                 ImGui::PushStyleColor(
                     ImGuiCol_Button,
                     ImVec4(0.55f, 0.15f, 0.15f, 1.0f));
@@ -965,14 +1061,16 @@ void Animator::DrawLayerSettings(Animator::AnimatorLayer& layer, int li)
                     ImGuiCol_ButtonHovered,
                     ImVec4(0.75f, 0.20f, 0.20f, 1.0f));
 
-                if (ImGui::Button("x", ImVec2(rowHeight, rowHeight)))
-                {
-                    anyDeleteIndex = ti;
-                    suppressNodeEditorInteractions = true;
-                }
+                ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(2.0f, 2.0f));
+				if (ImGui::Button(ICON_FA_TIMES, ImVec2(rowHeight, rowHeight)))
+				{
+					anyDeleteIndex = ti;
+					suppressNodeEditorInteractions = true;
+				}
+				ImGui::PopStyleVar();
 
                 ImGui::PopStyleColor(2);
-				ImGui::TableSetColumnIndex(2);
+				ImGui::TableSetColumnIndex(1);
 				ImGui::BeginDisabled(ti == 0);
 				if (ImGui::ArrowButton("##MoveUp", ImGuiDir_Up))
 				{
@@ -1107,7 +1205,7 @@ void Animator::DrawStateDetail(Animator::AnimatorLayer& layer, int li)
         ImGui::Spacing();
 
         const std::vector<VMDLModel::Animation> emptyAnimations;
-        const auto& animations = model ? model->GetAnimations() : emptyAnimations;
+        const auto& animations = NowPreviewVMDLModel ? NowPreviewVMDLModel->GetAnimations() : emptyAnimations;
         const char* currentAnimationName =
             (state.animationIndex >= 0 &&
              state.animationIndex < static_cast<int>(animations.size()))
@@ -1137,19 +1235,19 @@ void Animator::DrawStateDetail(Animator::AnimatorLayer& layer, int li)
         }
 
         ImGui::Spacing();
-        if (!model)
+        if (!NowPreviewVMDLModel)
         {
             ImGui::TextDisabled("モデル未選択のため、クリップ番号で編集します。");
             if (ImGui::InputInt("クリップ番号", &state.animationIndex))
                 state.animationIndex = std::max(state.animationIndex, -1);
         }
         ImGuiToolKit::DragSpeedFloat("再生速度", &state.speed, 0.01f, 0.0f, 10.0f, "%.2f");
-        ImGui::TextDisabled("再生区間（元クリップの0〜1）");
-        ImGui::SetNextItemWidth(-1.0f);
+        ImGui::TextDisabled("再生区間（0〜1）");
+        ImGui::SetNextItemWidth(100.0f);
         if (ImGui::DragFloat("開始##playbackStart", &state.playbackStart, 0.001f,
             0.0f, 1.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp))
-            state.playbackEnd = std::max(state.playbackEnd, state.playbackStart);
-        ImGui::SetNextItemWidth(-1.0f);
+			state.playbackEnd = std::max(state.playbackEnd, state.playbackStart);
+		ImGui::SetNextItemWidth(100.0f);
         ImGui::DragFloat("終了##playbackEnd", &state.playbackEnd, 0.001f,
             state.playbackStart, 1.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
 
@@ -1268,7 +1366,7 @@ void Animator::DrawStateDetail(Animator::AnimatorLayer& layer, int li)
             ImGui::PushID(ci);
 
             ImGui::SetNextItemWidth(120.0f);
-            ImGui::InputText("ラベル##cblabel", &cb.label);
+            if (ImGui::InputText("ラベル##cblabel", &cb.label)) BindCallbacks();
 
             ImGui::SameLine();
 
@@ -1284,13 +1382,15 @@ void Animator::DrawStateDetail(Animator::AnimatorLayer& layer, int li)
 
             ImGui::SameLine();
 
-            if (ImGui::Button("x"))
+            if (ImGui::Button(ICON_FA_TIMES))
                 removeIdx = ci;
 
             ImGui::Indent();
             ImGui::TextDisabled("onEnter: %s", cb.onEnter ? "登録済み" : "（なし）");
             ImGui::SameLine();
             ImGui::TextDisabled("onExit: %s",  cb.onExit  ? "登録済み" : "（なし）");
+            ImGui::SameLine();
+            ImGui::TextDisabled("onStay: %s", cb.onStay ? "登録済み" : "（なし）");
             ImGui::Unindent();
 
             ImGui::PopID();
@@ -1299,7 +1399,7 @@ void Animator::DrawStateDetail(Animator::AnimatorLayer& layer, int li)
         if (removeIdx >= 0)
             callbacks.erase(callbacks.begin() + removeIdx);
 
-        if (ImGui::Button("+ コールバックを追加"))
+        if (ImGui::Button(ICON_FA_PLUS " コールバックを追加"))
             state.callbacks.push_back({ "(unnamed)", 0.0f, 1.0f, nullptr, nullptr });
     }
 
@@ -1331,38 +1431,22 @@ void Animator::DrawTransitionDetail(Animator::AnimatorLayer& layer)
         ImGui::TextColored(ImVec4(1, 0.8f, 0.2f, 1), "トランジション");
         ImGui::Text("%s -> %s", fromName.c_str(), toName.c_str());
 
-        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.65f, 0.18f, 0.18f, 1.0f));
-        if (ImGui::Button("トランジションを削除", ImVec2(-1.0f, 0.0f)))
-        {
-            suppressNodeEditorInteractions = true;
-
-            if (si == ANY_STATE_INDEX)
-            {
-                layer.anyStateTransitions.erase(
-                    layer.anyStateTransitions.begin() + ti);
-            }
-            else
-            {
-                layer.states[si].transitions.erase(
-                    layer.states[si].transitions.begin() + ti);
-            }
-
-            selectedTransition = {};
-            ImGui::PopStyleColor();
-            return;
-        }
-        ImGui::PopStyleColor();
-
         ImGui::Separator();
 
+		ImGui::SetNextItemWidth(100.0f);
         ImGuiToolKit::DragDelayFloat("トランジション時間", &tr.transitionDuration, 0.01f, 0.0f, 5.0f);
         ImGui::Checkbox("ExitTimeを使用", &tr.hasExitTime);
-        if (tr.hasExitTime)
-            ImGui::DragFloat("Exit Time", &tr.exitTime, 0.01f, 0.0f, 1.0f);
+		if (tr.hasExitTime)
+		{
+			ImGui::SetNextItemWidth(100.0f);
+			ImGui::DragFloat("Exit Time", &tr.exitTime, 0.01f, 0.0f, 1.0f);
+		}
         ImGui::Checkbox("再生進行度を問わない", &tr.isAny);
         if (!tr.isAny)
         {
-            ImGui::DragFloat("開始進行度", &tr.sourceProgressMin, 0.01f, 0.0f, 1.0f, "%.2f");
+			ImGui::SetNextItemWidth(100.0f);
+			ImGui::DragFloat("開始進行度", &tr.sourceProgressMin, 0.01f, 0.0f, 1.0f, "%.2f");
+			ImGui::SetNextItemWidth(100.0f);
             ImGui::DragFloat("終了進行度",   &tr.sourceProgressMax, 0.01f, 0.0f, 1.0f, "%.2f");
             if (tr.sourceProgressMin > tr.sourceProgressMax) tr.sourceProgressMax = tr.sourceProgressMin;
         }
@@ -1470,7 +1554,7 @@ void Animator::DrawTransitionDetail(Animator::AnimatorLayer& layer)
                 std::vector<const char*> modeLabels;
                 for (const auto& e : validModes) modeLabels.push_back(e.label);
 
-                ImGui::SetNextItemWidth(60.0f);
+                ImGui::SetNextItemWidth(100.0f);
                 if (!modeLabels.empty() &&
                     ImGui::Combo("##mode", &modeIdx, modeLabels.data(), (int)modeLabels.size()))
                 {
@@ -1509,22 +1593,29 @@ void Animator::DrawTransitionDetail(Animator::AnimatorLayer& layer)
             }
 
             ImGui::SameLine();
-            if (ImGui::Button("^") && ci > 0)
+            ImGui::BeginDisabled(ci == 0);
+            if (ImGui::ArrowButton("##MoveUp", ImGuiDir_Up))
                 std::swap(tr.conditions[ci], tr.conditions[ci - 1]);
+            ImGui::EndDisabled();
             ImGui::SameLine();
-            if (ImGui::Button("v") && ci < (int)tr.conditions.size() - 1)
+            ImGui::BeginDisabled(ci + 1 == static_cast<int>(tr.conditions.size()));
+            if (ImGui::ArrowButton("##MoveDown", ImGuiDir_Down))
                 std::swap(tr.conditions[ci], tr.conditions[ci + 1]);
+            ImGui::EndDisabled();
             ImGui::SameLine();
-            if (ImGui::Button("x"))
+            const float buttonSize = ImGui::GetFrameHeight();
+            ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(2.0f, 2.0f));
+            if (ImGui::Button(ICON_FA_TIMES, ImVec2(buttonSize, buttonSize)))
             {
                 tr.conditions.erase(tr.conditions.begin() + ci);
                 --ci;
             }
+            ImGui::PopStyleVar();
 
             ImGui::PopID();
         }
 
-        if (ImGui::Button("+ 条件を追加"))
+        if (ImGui::Button(ICON_FA_PLUS " 条件を追加"))
         {
             Animator::Condition newC;
             if (!params.empty())
@@ -1555,6 +1646,29 @@ void Animator::DrawTransitionDetail(Animator::AnimatorLayer& layer)
             tr.conditions.push_back(newC);
         }
 
+		ImGui::Separator();
+
+        ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.65f, 0.18f, 0.18f, 1.0f));
+		if (ImGui::Button("トランジションを削除", ImVec2(-1.0f, 0.0f)))
+		{
+			suppressNodeEditorInteractions = true;
+
+			if (si == ANY_STATE_INDEX)
+			{
+				layer.anyStateTransitions.erase(
+					layer.anyStateTransitions.begin() + ti);
+			}
+			else
+			{
+				layer.states[si].transitions.erase(
+					layer.states[si].transitions.begin() + ti);
+			}
+
+			selectedTransition = {};
+			ImGui::PopStyleColor();
+			return;
+		}
+		ImGui::PopStyleColor();
     }
 
     // -------------------------------------------------------------------

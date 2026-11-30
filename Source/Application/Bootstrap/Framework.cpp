@@ -94,9 +94,9 @@ Framework::Framework(HWND hWnd, const wchar_t* commandLine) : hWnd(hWnd)
 	// もしコマンドで実行されたとき引数によって起動するシーンを切り替え(一応)
 	std::unique_ptr<Scene> initialScene;
 	auto lowerArg = ToLowerWString(startupMode);
-	if (!_wcsicmp(lowerArg.c_str(), L"vmdl"))
+	if (lowerArg == L"vmdl")
 		initialScene = std::make_unique<VmdlEditorScene>();
-	else if (!_wcsicmp(lowerArg.c_str(), L"vstg"))
+	else if (lowerArg == L"vstg")
 		initialScene = std::make_unique<VstgEditorScene>();
 	else
 		initialScene = std::make_unique<TitleScene>();

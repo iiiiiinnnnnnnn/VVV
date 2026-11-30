@@ -45,7 +45,7 @@ class Player : public Entity
 	bool IsJustDodgeSkillContinuationQueued() const { return anim && anim->GetBool("SkillContinue"); }
 	bool IsUsingJustDodgeSkill() const { return justDodgeSkillActive; }
 	bool IsSprinting() const { return sprinting; }
-	// ワールド座標の方向へ回避する。forceでクールダウンと行動制限を無視する（死亡時は不可）。
+	// ワールド座標の方向へ回避する。forceでクールダウンを無視する（遷移可否はAnimatorで判定）。
 	void QuickShift(const Vector3& direction, bool force = false);
 
 	void OnTriggerEnter(PhysicsComponent* self, PhysicsComponent* other, const Vector3& point,
@@ -75,21 +75,15 @@ class Player : public Entity
 
 	Vector3 GetHPGaugePosition() const;
 
-  private:
-	static constexpr float SkillContinueStart = 0.235f;
-	static constexpr float SkillContinueEnd = 0.345f;
+	void SetTutorial(bool enabled) { isTutorial = enabled; }
+	bool IsTutorial() const {return isTutorial;}
 
-	struct ActionState
-	{
-		bool frozen = false;
-		bool dodging = false;
-		bool skill = false;
-		bool attacking = false;
-		bool hit = false;
-	};
+  private:
+	enum class InputMode { Movement, Action, Dodge, Skill };
 
 	void InitializeModel();
 	void InitializeMovement();
+	void RemapQuickshiftWindTracks(VMDLModel& model);
 	void RegisterAnimationCallbacks();
 	void UpdateAttackContacts();
 	bool RegisterAttackContact(PhysicsComponent* attack, PhysicsComponent* other, Actor* target);
@@ -99,15 +93,15 @@ class Player : public Entity
 	void HandleAttackContact(PhysicsComponent* self, PhysicsComponent* other, const Vector3& point,
 		const Vector3& normal);
 	void UpdateTerrainDeformInput();
-	ActionState GetActionState() const;
-	void UpdateDodgeState(const ActionState& state);
+	void UpdateDodgeState(InputMode mode);
+	void SetDodgeInvincibility(bool enabled);
 	Vector3 GetCameraRelativeDirection(float inputX, float inputZ) const;
 	void UpdateMoveDirection(
-		const InputContext& input, float inputLength, const ActionState& state);
+		const InputContext& input, float inputLength, InputMode mode);
 	void UpdateMovementAnimation(
-		const InputContext& input, float inputLength, const ActionState& state);
+		const InputContext& input, float inputLength, InputMode mode);
 	Actor* GetJustDodgeTarget() const;
-	void HandleAttackInput(const InputContext& input, const ActionState& state);
+	void HandleAttackInput(const InputContext& input);
 	void StartJustDodgeSkill(Actor* target);
 	void ActivateJustDodgeSkill();
 
@@ -118,7 +112,10 @@ class Player : public Entity
 	};
 	std::unordered_map<PhysicsComponent*, std::unordered_map<Actor*, AttackContact>> attackContacts;
 	void UpdateWaterDamage();
-	void UpdateMovement();
+	void UpdateInput(InputMode mode);
+	Vector3 GetDodgeInputDirection(const InputContext& input) const;
+	void UpdateDodgeInputBuffer(const Vector3& direction);
+	void UpdateLocomotionInput(const InputContext& input, float inputLength, InputMode mode, bool dodgePressed);
 	void UpdateHealth();
 	void UpdateDeathSequence();
 	void UpdateFootSound();
@@ -136,6 +133,8 @@ class Player : public Entity
 	Animator* anim = nullptr;
 	VMDL* vmdl = nullptr;
 
+	bool isTutorial = false;
+
 	ThirdPersonCameraController* cameraController = nullptr;
 	bool isFirstPerson = false;
 	float spineAngleX = 0.0f;
@@ -149,7 +148,7 @@ class Player : public Entity
 	bool justDodgeSkillActive = false;
 	std::weak_ptr<Actor> justDodgeSkillTarget;
 	Game::Timer dodgeCooldownTimer{0.0f};
-	float dodgeCooldownDuration = 0.35f;
+	float dodgeCooldownDuration = 0.05f;
 	bool dodgeWasActive = false;
 	Game::Timer dodgeInputBufferTimer{0.0f};
 	const float dodgeInputBufferDuration = 0.2f;
@@ -172,7 +171,6 @@ class Player : public Entity
 	float crouchRootMotionScale = 0.75f;
 	float waterMoveSpeedScale = 0.6f; // 水中の歩行・走行速度の倍率（1.0で通常速度）
 	bool terrainDeformKeyHeld = false;
-	bool actionInputThisFrame = false;
 	Game::Timer healthRecoveryTimer{2.0f};
 	float healthRecoveryAmount = 5.0f;
 	bool deathSequenceActive = false;

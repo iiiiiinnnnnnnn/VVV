@@ -1,6 +1,10 @@
 #pragma once
 
+#include <algorithm>
+#include <cctype>
+#include <cwctype>
 #include <string>
+#include <string_view>
 
 inline std::wstring Utf8ToWide(const std::string& text)
 {
@@ -60,4 +64,10 @@ inline std::string ToUpperString(std::string text)
 		[](unsigned char c) { return static_cast<char>(std::toupper(c)); });
 
 	return text;
+}
+
+inline bool EqualsIgnoreCase(std::string_view left, std::string_view right)
+{
+	return std::equal(left.begin(), left.end(), right.begin(), right.end(),
+		[](unsigned char a, unsigned char b) { return std::tolower(a) == std::tolower(b); });
 }

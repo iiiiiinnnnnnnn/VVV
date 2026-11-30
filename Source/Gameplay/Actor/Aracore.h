@@ -67,8 +67,6 @@ public:
 
 	void OnCollisionEnter(PhysicsComponent* self, PhysicsComponent* other,
 		const Vector3& point, const Vector3& normal) override;
-	void OnCollisionStay(PhysicsComponent* self, PhysicsComponent* other,
-		const Vector3& point, const Vector3& normal) override;
 	void OnTriggerEnter(PhysicsComponent* self, PhysicsComponent* other,
 		const Vector3& point, const Vector3& normal) override;
 
@@ -276,7 +274,6 @@ private:
 	void UpdateDeathSequence();
 
 	// 接触・追跡BGM・HUD。
-	bool PushPlayer(PhysicsComponent* self, PhysicsComponent* other);
 	void UpdateChaseState();
 	void SetPlayerDetected(bool detected);
 

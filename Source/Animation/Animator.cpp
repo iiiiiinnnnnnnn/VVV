@@ -299,6 +299,13 @@ void Animator::UpdateLayer(
         layer.currentStateIndex < static_cast<int>(layer.states.size()),
         L"Invalid current state index in layer");
 
+    const int activeIndex = layer.isTransitioning ? layer.nextStateIndex : layer.currentStateIndex;
+    State& activeState = layer.states[activeIndex];
+    EvaluateCallbacks(activeState, layer.isTransitioning ? layer.nextTime : layer.currentTime,
+        GetStateLength(activeState));
+    // Enterで初期化した状態をStayが使用し、その入力を同じ更新の遷移判定に反映する。
+    EvaluateStayCallbacks(layer);
+
     State& curState =
         layer.states[layer.currentStateIndex];
 
@@ -314,7 +321,7 @@ void Animator::UpdateLayer(
         ? Game::Time::unscaledDeltaTime
         : Game::Time::deltaTime;
 
-    layer.currentTime += dt * curState.speed;
+    layer.currentTime += dt * curState.speed * playbackSpeedScale;
 
     float transitionNormalizedTime =
         curAnim.secondsLength > 0.0f
@@ -323,10 +330,10 @@ void Animator::UpdateLayer(
             : layer.currentTime / curAnim.secondsLength)
         : 0.0f;
 
-    EvaluateCallbacks(
-        curState,
-        curState.playbackEnd < 1.0f ? std::min(layer.currentTime, playbackEnd) : layer.currentTime,
-        curAnim.secondsLength);
+    if (!layer.isTransitioning)
+        EvaluateCallbacks(curState,
+            curState.playbackEnd < 1.0f ? std::min(layer.currentTime, playbackEnd) : layer.currentTime,
+            curAnim.secondsLength);
 
     bool looped = false;
 
@@ -468,7 +475,7 @@ void Animator::UpdateLayer(
         const float previousNextTime = layer.nextTime;
 
         layer.nextTime +=
-            dt * nextState.speed;
+            dt * nextState.speed * playbackSpeedScale;
 
         bool nextLooped = false;
 
@@ -574,20 +581,6 @@ void Animator::UpdateLayer(
 
         if (weight >= 1.0f && !interruptTransition)
         {
-            for (auto& callback :
-                curState.callbacks)
-            {
-                if (!callback.entering)
-                    continue;
-
-                if (callback.onExit)
-                {
-                    callback.onExit(curState);
-                }
-
-                callback.entering = false;
-            }
-
             layer.currentStateIndex =
                 layer.nextStateIndex;
 
@@ -636,39 +629,7 @@ void Animator::UpdateLayer(
 
             if (interruptTransition)
             {
-                const Transition& transition = *interruptTransition;
-                for (auto& callback :
-                    layer.states[
-                        layer.nextStateIndex]
-                    .callbacks)
-                {
-                    callback.entering = false;
-                }
-
-                layer.nextStateIndex =
-                    transition.toStateIndex;
-
-                layer.nextTime = GetStateStartTime(layer.states[layer.nextStateIndex]);
-                layer.blendTime = 0.0f;
-
-                layer.blendDuration =
-                    transition.transitionDuration;
-
-                for (auto& callback :
-                    layer.states[
-                        layer.nextStateIndex]
-                    .callbacks)
-                {
-                    callback.entering = false;
-                }
-
-                layer.isTransitioning = transition.transitionDuration > 0.0f;
-                if (!layer.isTransitioning)
-                {
-                    layer.currentStateIndex = layer.nextStateIndex;
-                    layer.currentTime = layer.nextTime;
-                    layer.nextStateIndex = -1;
-                }
+                StartTransition(layer, *interruptTransition);
             }
         }
     }
@@ -719,35 +680,7 @@ void Animator::UpdateLayer(
                     continue;
                 }
 
-                for (auto& callback :
-                    layer.states[
-                        transition.toStateIndex]
-                    .callbacks)
-                {
-                    callback.entering = false;
-                }
-
-                layer.nextStateIndex =
-                    transition.toStateIndex;
-
-                layer.nextTime = GetStateStartTime(layer.states[layer.nextStateIndex]);
-                layer.blendTime = 0.0f;
-
-                layer.blendDuration =
-                    transition.transitionDuration;
-
-                layer.isTransitioning =
-                    transition.transitionDuration >
-                    0.0f;
-
-                if (!layer.isTransitioning)
-                {
-                    layer.currentStateIndex =
-                        layer.nextStateIndex;
-
-                    layer.currentTime = layer.nextTime;
-                    layer.nextStateIndex = -1;
-                }
+                StartTransition(layer, transition);
 
                 anyStateTransitionStarted =
                     true;
@@ -777,35 +710,7 @@ void Animator::UpdateLayer(
                     continue;
                 }
 
-                for (auto& callback :
-                    layer.states[
-                        transition.toStateIndex]
-                    .callbacks)
-                {
-                    callback.entering = false;
-                }
-
-                layer.nextStateIndex =
-                    transition.toStateIndex;
-
-                layer.nextTime = GetStateStartTime(layer.states[layer.nextStateIndex]);
-                layer.blendTime = 0.0f;
-
-                layer.blendDuration =
-                    transition.transitionDuration;
-
-                layer.isTransitioning =
-                    transition.transitionDuration >
-                    0.0f;
-
-                if (!layer.isTransitioning)
-                {
-                    layer.currentStateIndex =
-                        layer.nextStateIndex;
-
-                    layer.currentTime = layer.nextTime;
-                    layer.nextStateIndex = -1;
-                }
+                StartTransition(layer, transition);
 
                 break;
             }
@@ -887,10 +792,64 @@ void Animator::BindCallbacks()
                 auto it = g_AnimCallbackRegistry.find(cb.label);
                 if (it != g_AnimCallbackRegistry.end())
                 {
-                    cb.onEnter = it->second.a;
-                    cb.onExit  = it->second.b;
+                    cb.onEnter = it->second.enter;
+                    cb.onExit  = it->second.exit;
+                    cb.onStay  = it->second.stay;
+                }
+                else
+                {
+                    cb.onEnter = {};
+                    cb.onExit = {};
+                    cb.onStay = {};
                 }
             }
+}
+
+void Animator::StartTransition(AnimatorLayer& layer, const Transition& transition)
+{
+    // 描画上のブレンド元ではなく、論理上の遷移元を終了する。
+    State& previous = layer.states[layer.isTransitioning ? layer.nextStateIndex : layer.currentStateIndex];
+    for (auto& callback : previous.callbacks)
+    {
+        if (!callback.entering) continue;
+        callback.entering = false;
+        if (callback.onExit) callback.onExit(previous);
+    }
+
+    layer.nextStateIndex = transition.toStateIndex;
+    State& next = layer.states[layer.nextStateIndex];
+    for (auto& callback : next.callbacks) callback.entering = false;
+    layer.nextTime = GetStateStartTime(next);
+    layer.blendTime = 0.0f;
+    layer.blendDuration = transition.transitionDuration;
+    layer.isTransitioning = transition.transitionDuration > 0.0f;
+    if (!layer.isTransitioning)
+    {
+        layer.currentStateIndex = layer.nextStateIndex;
+        layer.currentTime = layer.nextTime;
+        layer.nextStateIndex = -1;
+    }
+    // 即時遷移もブレンド遷移も、成立したフレームから開始処理を有効にする。
+    EvaluateCallbacks(next, GetStateStartTime(next), GetStateLength(next));
+}
+
+void Animator::EvaluateStayCallbacks(AnimatorLayer& layer)
+{
+    // ブレンド中は遷移先だけを使用し、入力を二重に処理しない。
+    const int index = layer.isTransitioning ? layer.nextStateIndex : layer.currentStateIndex;
+    if (index < 0 || index >= static_cast<int>(layer.states.size())) return;
+    const auto& state = layer.states[index];
+    const float time = layer.isTransitioning ? layer.nextTime : layer.currentTime;
+    const float length = GetStateLength(state);
+    for (const auto& callback : state.callbacks)
+    {
+        if (!callback.onStay) continue;
+        const float progress = callback.useSeconds
+            ? time / std::max(fabsf(state.speed * playbackSpeedScale), 0.0001f)
+            : length > 0.0f ? time / length : 0.0f;
+        if (progress > callback.enterTimePer && progress < callback.exitTimePer)
+            callback.onStay(state);
+    }
 }
 
 void Animator::Play(int layerIndex, int animationIndex, bool loop)
@@ -1082,7 +1041,7 @@ void Animator::EvaluateCallbacks(State& state, float currentTime, float animLeng
     for (auto& callback : state.callbacks)
     {
           float nowPer = callback.useSeconds
-              ? currentTime / std::max(fabsf(state.speed), 0.0001f)
+              ? currentTime / std::max(fabsf(state.speed * playbackSpeedScale), 0.0001f)
               : animLength > 0.0f ? currentTime / animLength : 0.0f;
         if (nowPer > callback.enterTimePer && nowPer < callback.exitTimePer)
         {
@@ -1180,7 +1139,27 @@ float Animator::GetCurrentAnimationRemainingTime(float endProgress, int layerInd
     const auto& state = layer.states[layer.currentStateIndex];
     const float end = std::min(GetStateLength(state) * std::clamp(endProgress, 0.0f, 1.0f),
         GetStateEndTime(state));
-    return std::max(end - layer.currentTime, 0.0f) / std::max(state.speed, eps);
+    return std::max(end - layer.currentTime, 0.0f) / std::max(state.speed * playbackSpeedScale, eps);
+}
+
+float Animator::GetCallbackRemainingTime(const std::string& label, int layerIndex) const
+{
+    if (layerIndex < 0 || layerIndex >= static_cast<int>(layers.size())) return 0.0f;
+    const auto& layer = layers[layerIndex];
+    const int index = layer.isTransitioning ? layer.nextStateIndex : layer.currentStateIndex;
+    if (index < 0 || index >= static_cast<int>(layer.states.size())) return 0.0f;
+    const auto& state = layer.states[index];
+    const float time = layer.isTransitioning ? layer.nextTime : layer.currentTime;
+    for (const auto& callback : state.callbacks)
+    {
+        if (callback.label != label) continue;
+        const float length = GetStateLength(state);
+        const float start = callback.useSeconds ? callback.enterTimePer * std::max(fabsf(state.speed * playbackSpeedScale), 0.0001f) : callback.enterTimePer * length;
+        const float end = callback.useSeconds ? callback.exitTimePer * std::max(fabsf(state.speed * playbackSpeedScale), 0.0001f) : std::min(callback.exitTimePer, 1.0f) * length;
+        if (time <= start) return 0.0f;
+        return std::max(std::min(end, GetStateEndTime(state)) - time, 0.0f) / std::max(state.speed * playbackSpeedScale, eps);
+    }
+    return 0.0f;
 }
 
 float Animator::GetMatchingAnimationRemainingTime(const std::string& namePart, int layerIndex) const
@@ -1209,7 +1188,7 @@ float Animator::GetMatchingAnimationRemainingTime(const std::string& namePart, i
         transitionDuration = transition.transitionDuration;
         break;
     }
-    return std::max(endTime - time, 0.0f) / std::max(state.speed, eps) + transitionDuration;
+    return std::max(endTime - time, 0.0f) / std::max(state.speed * playbackSpeedScale, eps) + transitionDuration;
 }
 
 void Animator::SetCurrentAnimationTime(float time, int layerIndex)
@@ -1220,6 +1199,12 @@ void Animator::SetCurrentAnimationTime(float time, int layerIndex)
         layer.currentStateIndex >= static_cast<int>(layer.states.size())) return;
     const auto& state = layer.states[layer.currentStateIndex];
     layer.currentTime = std::clamp(time, GetStateStartTime(state), GetStateEndTime(state));
+}
+
+void Animator::SetPlaybackSpeedScale(float scale)
+{
+    if (!std::isfinite(scale)) return;
+    playbackSpeedScale = std::max(scale, 0.0f);
 }
 
 void Animator::SetCurrentAnimationSpeed(float speed, int layerIndex)
@@ -1245,7 +1230,7 @@ void Animator::SetStateTimeHold(const std::string& name, float time, bool enable
             if (state.speed == 0.0f) state.speed = 1.0f;
             return;
         }
-        if (currentTime < time && currentTime + deltaTime * state.speed < time) return;
+        if (currentTime < time && currentTime + deltaTime * state.speed * playbackSpeedScale < time) return;
         currentTime = time;
         state.speed = 0.0f;
     };
@@ -1324,4 +1309,5 @@ void Animator::Load(const std::string& path)
 {
     m_lastPath = ResourceManager::Instance().ResolveResourcePath(path, ResourceManager::ResourceType::Animator);
     Deserialize(ResourcePath::Text(ResourceManager::Instance().ResolveEditPath(m_lastPath, ResourceManager::ResourceType::Animator)));
+    BindCallbacks();
 }

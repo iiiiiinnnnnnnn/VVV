@@ -13,7 +13,7 @@ std::string VmdlComponentEditor::MakeMeshLabel(const VMDLModel& model, int meshI
 
 bool VmdlComponentEditor::DrawTransform(VMDLModel& model, VMDLModel::VmdlComponentTransform& transform)
 {
-	ImGui::SeparatorText("Transform Offset");
+	ImGui::SeparatorText("トランスフォーム");
 	bool changed = false;
 	Vector3 position = model.GetScaledAttachmentVector(transform.position);
 	if (ImGuiToolKit::DragPosFloat3("位置", &position.x, 0.01f))

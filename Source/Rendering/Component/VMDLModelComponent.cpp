@@ -1,3 +1,4 @@
+#include "Core/Foundation/StrUtils.h"
 #include "Rendering/Shader/ModelMaterialParameters.h"
 #include "Core/Foundation/Random.h"
 #include "Core/Foundation/Logger.h"
@@ -149,7 +150,7 @@ PhysicsComponent* VMDLModelComponent::GetAttachmentCollider(const std::string& n
 	}
 	for (VMDLColliderComponent* collider : attachmentColliders)
 	{
-		if (collider && ::_stricmp(collider->GetName().c_str(), name.c_str()) == 0) return collider;
+		if (collider && EqualsIgnoreCase(collider->GetName(), name)) return collider;
 	}
 	return nullptr;
 }
@@ -159,7 +160,7 @@ bool VMDLModelComponent::PlayParticleEmitter(const std::string& name, bool detac
 	bool played = false;
 	for (VMDLParticleEmitterComponent* emitter : attachmentParticleEmitters)
 	{
-		if (!emitter || ::_stricmp(emitter->GetEmitterName().c_str(), name.c_str()) != 0)
+		if (!emitter || !EqualsIgnoreCase(emitter->GetEmitterName(), name))
 			continue;
 		emitter->Awake();
 		if (!emitter->IsValid()) continue;
@@ -174,7 +175,7 @@ bool VMDLModelComponent::SetParticleEmitterSettings(
 {
 	for (VMDLParticleEmitterComponent* emitter : attachmentParticleEmitters)
 	{
-		if (!emitter || ::_stricmp(emitter->GetEmitterName().c_str(), name.c_str()) != 0)
+		if (!emitter || !EqualsIgnoreCase(emitter->GetEmitterName(), name))
 			continue;
 		emitter->SetSettings(settings);
 		return true;
@@ -523,7 +524,7 @@ bool VMDLModelComponent::PlayPresentation(
 	const auto& data = model->GetVmdlPresentationData();
 	for (const auto& value : data.cameraShakes)
 	{
-		if (!name.empty() && ::_stricmp(value.name.c_str(), name.c_str()) != 0) continue;
+		if (!name.empty() && !EqualsIgnoreCase(value.name, name)) continue;
 		const float strength = strengthAt(value.nodeIndex, value.range, value.distanceAttenuation);
 		if (strength <= 0.0f) continue;
 		CameraEffectController::Request(value.duration, value.intensity * strength);
@@ -531,7 +532,7 @@ bool VMDLModelComponent::PlayPresentation(
 	}
 	for (const auto& value : data.radialBlurs)
 	{
-		if (!name.empty() && ::_stricmp(value.name.c_str(), name.c_str()) != 0) continue;
+		if (!name.empty() && !EqualsIgnoreCase(value.name, name)) continue;
 		const float strength = strengthAt(value.nodeIndex, value.range, value.distanceAttenuation);
 		if (strength <= 0.0f) continue;
 		PostProcessController::Instance().RequestThreaten(value.duration,

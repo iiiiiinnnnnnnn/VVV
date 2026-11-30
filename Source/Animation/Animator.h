@@ -15,6 +15,8 @@
 
 #define ANIM(name) model->GetAnimationIndex(name)
 
+class Actor;
+
 class Animator : public Component
 {
 public:
@@ -76,6 +78,7 @@ public:
             std::function<void(const State& state)> onExit;
             bool entering = false;
             bool useSeconds = false;
+            std::function<void(const State& state)> onStay;
         };
 
         std::string             name;
@@ -218,10 +221,14 @@ public:
     float GetCurrentAnimationProgress(int layerIndex = 0) const;
     // 指定進行率までの残り秒数。ステートの再生終了位置と再生速度を考慮する。
     float GetCurrentAnimationRemainingTime(float endProgress = 1.0f, int layerIndex = 0) const;
+    // 現在の遷移先（遷移中でなければ現在状態）のコールバック区間内で、終了までの残り秒数を返す。
+    float GetCallbackRemainingTime(const std::string& label, int layerIndex = 0) const;
     // 名前に指定文字列を含む状態群を抜けるまでの残り秒数。無条件の終了遷移とブレンドを含む。
     float GetMatchingAnimationRemainingTime(const std::string& namePart, int layerIndex = 0) const;
     void SetCurrentAnimationTime(float time, int layerIndex = 0);
     void SetCurrentAnimationSpeed(float speed, int layerIndex = 0);
+    // ステートに保存した速度を変更せず、実行時の再生倍率を設定する。
+    void SetPlaybackSpeedScale(float scale);
     // 現在と遷移先の指定状態を指定秒で止める。解除時は停止中の速度を1に戻す。
     void SetStateTimeHold(const std::string& name, float time, bool enabled, int layerIndex = 0);
     bool GetAnimationControlState(int& animationIndex, float& time,
@@ -272,9 +279,10 @@ public:
     Quaternion GetRootMotionRot() const { return rootMotionRot; }
 
     void BindCallbacks();
-    void AddCallbackFunc(const std::string& label, std::function<void(const Animator::State&)> enter, std::function<void(const Animator::State&)> exit)
+    void AddCallbackFunc(const std::string& label, std::function<void(const Animator::State&)> enter, std::function<void(const Animator::State&)> exit,
+        std::function<void(const Animator::State&)> stay = {})
     {
-        g_AnimCallbackRegistry[label] = {enter, exit};
+        g_AnimCallbackRegistry[label] = {enter, exit, stay};
     }
 
 private:
@@ -304,8 +312,16 @@ private:
 	bool HasActiveTriggerCondition(const Transition& transition) const;
     void EvaluateCallbacks(State& state, float currentTime, float animLength);
     void UpdateLayer(AnimatorLayer& layer, std::vector<VMDLModel::NodePose>& finalPoses);
+    void EvaluateStayCallbacks(AnimatorLayer& layer);
+    void StartTransition(AnimatorLayer& layer, const Transition& transition);
     std::shared_ptr<VMDLModel> model;
+    std::shared_ptr<VMDLModel> NowPreviewVMDLModel;
+    std::weak_ptr<Actor> previewVmdlOwner;
+    bool previewModelFromScene = false;
+    void DrawPreviewModelSelector();
+    const Animator* GetMonitoredAnimator() const;
     bool unscaledTime = false;
+    float playbackSpeedScale = 1.0f;
 
     std::vector<AnimatorLayer> layers;
 
@@ -339,14 +355,14 @@ private:
     ax::NodeEditor::NodeId deleteNodeId;
     ax::NodeEditor::LinkId deleteLinkId;
     bool suppressNodeEditorInteractions = false;
-    float editorLeftPanelWidth = 230.0f;
+    float editorLeftPanelWidth = 400.0f;
     bool addLayerPopupOpen = false;
     std::string addLayerName = "新規レイヤー";
     std::vector<bool> maskSelection;
     int contextLayerIndex = -1;
 
-    struct two { std::function<void(const Animator::State&)> a, b; };
-    std::unordered_map<std::string, two> g_AnimCallbackRegistry;
+    struct CallbackFunctions { std::function<void(const State&)> enter, exit, stay; };
+    std::unordered_map<std::string, CallbackFunctions> g_AnimCallbackRegistry;
 
     // root motion
 

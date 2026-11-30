@@ -96,6 +96,7 @@ void Scene::DrawAnimatorEditor()
 	if (animatorOpenRequested)
 	{
 		animatorOpenRequested = false;
+		const auto previousLiveOwner = liveAnimatorOwner;
 		liveAnimatorOwner = std::move(pendingLiveAnimatorOwner);
 		const auto liveOwner = liveAnimatorOwner.lock();
 		Animator* liveAnimator = liveOwner && !liveOwner->IsPendingDestroy()
@@ -103,25 +104,30 @@ void Scene::DrawAnimatorEditor()
 		if (liveAnimator)
 		{
 			if (animatorEditor) animatorEditor->editorOpen = false;
+			if (auto* renderer = liveOwner->GetComponent<VMDLModelComponent>())
+				liveAnimator->NowPreviewVMDLModel = renderer->GetSharedModel();
+			else
+				liveAnimator->NowPreviewVMDLModel = liveAnimator->GetModel();
+			liveAnimator->previewVmdlOwner = liveOwner;
+			liveAnimator->previewModelFromScene = true;
 			liveAnimator->OpenEditorWindow();
 		}
 		else
 		{
 			if (!animatorEditor || !pendingAnimatorPath.empty() ||
-				(pendingAnimatorModel && animatorEditor->GetModel() != pendingAnimatorModel))
+				(pendingAnimatorModel && animatorEditor->NowPreviewVMDLModel != pendingAnimatorModel))
 			{
-				auto model = std::move(pendingAnimatorModel);
-				if (!model && !pendingAnimatorPath.empty())
-				{
-					const auto modelPath = ResourceManager::GetResourceDirectory(ResourceManager::ResourceType::Model) /
-						(std::filesystem::path(pendingAnimatorPath).stem().string() + ".vmdl");
-					// ソースの絶対パスはマニフェストの検索キーと一致しないため、直接読み込む
-					if (std::filesystem::is_regular_file(modelPath))
-						model = std::make_shared<VMDLModel>(modelPath.string().c_str());
-				}
+				auto model = pendingAnimatorModel ? std::move(pendingAnimatorModel)
+					: animatorEditor ? animatorEditor->NowPreviewVMDLModel : nullptr;
+				const auto previewOwner = !previousLiveOwner.expired() ? previousLiveOwner
+					: animatorEditor ? animatorEditor->previewVmdlOwner : std::weak_ptr<Actor>{};
+				const bool fromScene = !previewOwner.expired();
 
 				// 再生中のコンポーネントではなく、Scene専用の編集データを保持する。
-				animatorEditor = std::make_unique<Animator>(nullptr, std::move(model), true);
+				animatorEditor = std::make_unique<Animator>(nullptr, nullptr, true);
+				animatorEditor->NowPreviewVMDLModel = std::move(model);
+				animatorEditor->previewVmdlOwner = previewOwner;
+				animatorEditor->previewModelFromScene = fromScene;
 				if (!pendingAnimatorPath.empty())
 					animatorEditor->Load(pendingAnimatorPath);
 				else
@@ -598,7 +604,6 @@ void Scene::Render()
 void Scene::DrawWindowMenu()
 {
 	if (!ImGui::BeginMenu(ICON_FA_WINDOW_MAXIMIZE " " "ウィンドウ")) return;
-	if (ImGui::MenuItem(ICON_FA_PROJECT_DIAGRAM " " "アニメーター")) OpenAnimatorEditor();
 	ImGui::MenuItem(ICON_FA_KEYBOARD " " "入力アクション", nullptr, &showInputSystemWindow);
 	ImGui::MenuItem(ICON_FA_LAYER_GROUP " " "物理レイヤー", nullptr, &showPhysicsLayerWindow);
 	ImGui::MenuItem(ICON_FA_WAVE_SQUARE " " "負荷プロファイラ", nullptr, &showProfilerWindow);
@@ -734,6 +739,8 @@ void Scene::DrawGUI(RenderContext& rc)
 			if (ImGui::MenuItem(ICON_FA_STOP "##StopGame", nullptr, false, Game::Time::scale > 0.0f))
 				SwitchToDebugMode();
 			if (ImGui::IsItemHovered()) ImGui::SetTooltip("停止 (F4)");
+			if (ImGui::MenuItem(ICON_FA_FILM "##AnimatorEditor")) OpenAnimatorEditor();
+			if (ImGui::IsItemHovered()) ImGui::SetTooltip("アニメーター");
 
 			DrawEditorText();
 			ImGui::EndMainMenuBar();

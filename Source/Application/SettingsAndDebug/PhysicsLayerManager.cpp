@@ -289,10 +289,10 @@ void PhysicsLayerManager::DrawGUI(bool* open)
 
 LayerId PhysicsLayerManager::GetLayerId(const char* name) const
 {
-	if (strcmp(name, "Everything") == 0)
+	if (std::string_view(name) == "Everything")
 		return EverythingLayerId;
 
-	if (strcmp(name, "Nothing") == 0)
+	if (std::string_view(name) == "Nothing")
 		return NothingLayerId;
 
 	for (int i = 0; i < EditableLayerCount; ++i)

@@ -39,9 +39,7 @@
                         8,
                         10,
                         9,
-                        20,
-                        21,
-                        22
+                        18
                     ],
                     "exitTime": 1.0,
                     "hasExitTime": false,
@@ -65,9 +63,7 @@
                         9,
                         10,
                         8,
-                        20,
-                        21,
-                        22
+                        18
                     ],
                     "exitTime": 1.0,
                     "hasExitTime": false,
@@ -102,11 +98,8 @@
                         9,
                         10,
                         15,
-                        16,
-                        17,
-                        20,
-                        21,
-                        22
+                        18,
+                        19
                     ],
                     "exitTime": 1.0,
                     "hasExitTime": false,
@@ -114,7 +107,7 @@
                     "priority": 8,
                     "sourceProgressMax": 1.0,
                     "sourceProgressMin": 0.0,
-                    "toStateIndex": 21,
+                    "toStateIndex": 18,
                     "transitionDuration": 0.0
                 },
                 {
@@ -131,12 +124,16 @@
                         5,
                         6,
                         7,
-                        10,
-                        9,
                         8,
-                        20,
-                        21,
-                        22
+                        9,
+                        10,
+                        11,
+                        12,
+                        13,
+                        14,
+                        15,
+                        18,
+                        19
                     ],
                     "exitTime": 1.0,
                     "hasExitTime": false,
@@ -157,12 +154,15 @@
                         }
                     ],
                     "excludedFromStateIndices": [
-                        9,
                         8,
+                        9,
                         10,
-                        20,
-                        21,
-                        22
+                        11,
+                        12,
+                        13,
+                        14,
+                        15,
+                        18
                     ],
                     "exitTime": 1.0,
                     "hasExitTime": false,
@@ -183,12 +183,15 @@
                         }
                     ],
                     "excludedFromStateIndices": [
-                        10,
-                        9,
                         8,
-                        20,
-                        21,
-                        22
+                        9,
+                        10,
+                        11,
+                        12,
+                        13,
+                        14,
+                        15,
+                        18
                     ],
                     "exitTime": 1.0,
                     "hasExitTime": false,
@@ -209,12 +212,15 @@
                         }
                     ],
                     "excludedFromStateIndices": [
-                        10,
-                        9,
                         8,
-                        20,
-                        21,
-                        22
+                        9,
+                        10,
+                        11,
+                        12,
+                        13,
+                        14,
+                        15,
+                        18
                     ],
                     "exitTime": 1.0,
                     "hasExitTime": false,
@@ -235,12 +241,15 @@
                         }
                     ],
                     "excludedFromStateIndices": [
-                        10,
-                        9,
                         8,
-                        20,
-                        21,
-                        22
+                        9,
+                        10,
+                        11,
+                        12,
+                        13,
+                        14,
+                        15,
+                        18
                     ],
                     "exitTime": 1.0,
                     "hasExitTime": false,
@@ -266,9 +275,7 @@
                         }
                     ],
                     "excludedFromStateIndices": [
-                        20,
-                        21,
-                        22
+                        18
                     ],
                     "exitTime": 1.0,
                     "hasExitTime": false,
@@ -276,7 +283,7 @@
                     "priority": 1,
                     "sourceProgressMax": 1.0,
                     "sourceProgressMin": 0.0,
-                    "toStateIndex": 19,
+                    "toStateIndex": 17,
                     "transitionDuration": 0.11999999731779099
                 },
                 {
@@ -294,9 +301,7 @@
                         }
                     ],
                     "excludedFromStateIndices": [
-                        20,
-                        21,
-                        22
+                        18
                     ],
                     "exitTime": 1.0,
                     "hasExitTime": false,
@@ -304,7 +309,7 @@
                     "priority": 0,
                     "sourceProgressMax": 1.0,
                     "sourceProgressMin": 0.0,
-                    "toStateIndex": 18,
+                    "toStateIndex": 16,
                     "transitionDuration": 0.11999999731779099
                 }
             ],
@@ -321,12 +326,18 @@
                         {
                             "enterTimePer": -1.0,
                             "exitTimePer": 3.4028234663852886e+38,
+                            "label": "MovementInput",
+                            "useSeconds": false
+                        },
+                        {
+                            "enterTimePer": -1.0,
+                            "exitTimePer": 3.4028234663852886e+38,
                             "label": "LockOnIdle",
                             "useSeconds": false
                         }
                     ],
-                    "editorPosX": 100.0,
-                    "editorPosY": -12.0,
+                    "editorPosX": 150.0,
+                    "editorPosY": 84.0,
                     "hasEditorPosition": true,
                     "loop": true,
                     "name": "Idle",
@@ -378,6 +389,12 @@
                     "animationIndex": 29,
                     "blockAnyStateTransitions": false,
                     "callbacks": [
+                        {
+                            "enterTimePer": -1.0,
+                            "exitTimePer": 3.4028234663852886e+38,
+                            "label": "MovementInput",
+                            "useSeconds": false
+                        },
                         {
                             "enterTimePer": -1.0,
                             "exitTimePer": 3.4028234663852886e+38,
@@ -441,6 +458,12 @@
                         {
                             "enterTimePer": -1.0,
                             "exitTimePer": 3.4028234663852886e+38,
+                            "label": "MovementInput",
+                            "useSeconds": false
+                        },
+                        {
+                            "enterTimePer": -1.0,
+                            "exitTimePer": 3.4028234663852886e+38,
                             "label": "LockOnIdle",
                             "useSeconds": false
                         }
@@ -452,7 +475,7 @@
                     "name": "Run",
                     "playbackEnd": 1.0,
                     "playbackStart": 0.0,
-                    "speed": 1.100000023841858,
+                    "speed": 1.0,
                     "transitions": [
                         {
                             "canInterrupt": false,
@@ -520,6 +543,12 @@
                         {
                             "enterTimePer": -1.0,
                             "exitTimePer": 3.4028234663852886e+38,
+                            "label": "MovementInput",
+                            "useSeconds": false
+                        },
+                        {
+                            "enterTimePer": -1.0,
+                            "exitTimePer": 3.4028234663852886e+38,
                             "label": "LockOnIdle",
                             "useSeconds": false
                         }
@@ -531,7 +560,7 @@
                     "name": "Sprint",
                     "playbackEnd": 1.0,
                     "playbackStart": 0.0,
-                    "speed": 1.100000023841858,
+                    "speed": 1.0,
                     "transitions": [
                         {
                             "canInterrupt": false,
@@ -578,6 +607,12 @@
                     "blockAnyStateTransitions": false,
                     "callbacks": [
                         {
+                            "enterTimePer": -1.0,
+                            "exitTimePer": 3.4028234663852886e+38,
+                            "label": "ActionInput",
+                            "useSeconds": false
+                        },
+                        {
                             "enterTimePer": 0.25,
                             "exitTimePer": 0.3499999940395355,
                             "label": "OnAnim",
@@ -594,10 +629,10 @@
                     "editorPosY": 323.0,
                     "hasEditorPosition": true,
                     "loop": false,
-                    "name": "Attack1Freeze",
+                    "name": "Attack1",
                     "playbackEnd": 1.0,
                     "playbackStart": 0.0,
-                    "speed": 1.4500000476837158,
+                    "speed": 1.399999976158142,
                     "transitions": [
                         {
                             "canInterrupt": false,
@@ -638,6 +673,12 @@
                     "blockAnyStateTransitions": false,
                     "callbacks": [
                         {
+                            "enterTimePer": -1.0,
+                            "exitTimePer": 3.4028234663852886e+38,
+                            "label": "ActionInput",
+                            "useSeconds": false
+                        },
+                        {
                             "enterTimePer": 0.10000000149011612,
                             "exitTimePer": 0.20000000298023224,
                             "label": "OnAnim",
@@ -654,10 +695,10 @@
                     "editorPosY": 291.0,
                     "hasEditorPosition": true,
                     "loop": false,
-                    "name": "Attack2Freeze",
+                    "name": "Attack2",
                     "playbackEnd": 1.0,
                     "playbackStart": 0.0,
-                    "speed": 1.4500000476837158,
+                    "speed": 1.399999976158142,
                     "transitions": [
                         {
                             "canInterrupt": false,
@@ -698,6 +739,12 @@
                     "blockAnyStateTransitions": false,
                     "callbacks": [
                         {
+                            "enterTimePer": -1.0,
+                            "exitTimePer": 3.4028234663852886e+38,
+                            "label": "ActionInput",
+                            "useSeconds": false
+                        },
+                        {
                             "enterTimePer": 0.20000000298023224,
                             "exitTimePer": 0.4000000059604645,
                             "label": "OnAnim",
@@ -714,10 +761,10 @@
                     "editorPosY": 243.0,
                     "hasEditorPosition": true,
                     "loop": false,
-                    "name": "Attack3Freeze",
+                    "name": "Attack3",
                     "playbackEnd": 1.0,
                     "playbackStart": 0.0,
-                    "speed": 1.4500000476837158,
+                    "speed": 1.399999976158142,
                     "transitions": [
                         {
                             "canInterrupt": false,
@@ -758,6 +805,12 @@
                     "blockAnyStateTransitions": false,
                     "callbacks": [
                         {
+                            "enterTimePer": -1.0,
+                            "exitTimePer": 3.4028234663852886e+38,
+                            "label": "ActionInput",
+                            "useSeconds": false
+                        },
+                        {
                             "enterTimePer": 0.10000000149011612,
                             "exitTimePer": 0.25,
                             "label": "OnAnim",
@@ -780,10 +833,10 @@
                     "editorPosY": 179.0,
                     "hasEditorPosition": true,
                     "loop": false,
-                    "name": "Attack4Freeze",
+                    "name": "Attack4",
                     "playbackEnd": 1.0,
                     "playbackStart": 0.0,
-                    "speed": 1.4500000476837158,
+                    "speed": 1.399999976158142,
                     "transitions": [
                         {
                             "canInterrupt": false,
@@ -807,15 +860,21 @@
                         {
                             "enterTimePer": -1.0,
                             "exitTimePer": 3.4028234663852886e+38,
+                            "label": "ActionInput",
+                            "useSeconds": false
+                        },
+                        {
+                            "enterTimePer": -1.0,
+                            "exitTimePer": 3.4028234663852886e+38,
                             "label": "LockOnHit",
                             "useSeconds": false
                         }
                     ],
-                    "editorPosX": -184.0,
+                    "editorPosX": -250.0,
                     "editorPosY": 355.0,
                     "hasEditorPosition": true,
                     "loop": false,
-                    "name": "Hit_RFreeze",
+                    "name": "Hit_R",
                     "playbackEnd": 1.0,
                     "playbackStart": 0.0,
                     "speed": 1.0,
@@ -832,6 +891,82 @@
                             "sourceProgressMin": 0.0,
                             "toStateIndex": 0,
                             "transitionDuration": 0.10000000149011612
+                        },
+                        {
+                            "canInterrupt": true,
+                            "conditions": [
+                                {
+                                    "mode": 6,
+                                    "paramName": "QR",
+                                    "threshold": 0.0
+                                }
+                            ],
+                            "excludedFromStateIndices": [],
+                            "exitTime": 1.0,
+                            "hasExitTime": false,
+                            "isAny": false,
+                            "priority": 0,
+                            "sourceProgressMax": 1.0,
+                            "sourceProgressMin": 0.20000000298023224,
+                            "toStateIndex": 13,
+                            "transitionDuration": 0.0
+                        },
+                        {
+                            "canInterrupt": true,
+                            "conditions": [
+                                {
+                                    "mode": 6,
+                                    "paramName": "QL",
+                                    "threshold": 0.0
+                                }
+                            ],
+                            "excludedFromStateIndices": [],
+                            "exitTime": 1.0,
+                            "hasExitTime": false,
+                            "isAny": false,
+                            "priority": 0,
+                            "sourceProgressMax": 1.0,
+                            "sourceProgressMin": 0.20000000298023224,
+                            "toStateIndex": 14,
+                            "transitionDuration": 0.0
+                        },
+                        {
+                            "canInterrupt": true,
+                            "conditions": [
+                                {
+                                    "mode": 6,
+                                    "paramName": "QB",
+                                    "threshold": 0.0
+                                }
+                            ],
+                            "excludedFromStateIndices": [],
+                            "exitTime": 1.0,
+                            "hasExitTime": false,
+                            "isAny": false,
+                            "priority": 0,
+                            "sourceProgressMax": 1.0,
+                            "sourceProgressMin": 0.4000000059604645,
+                            "toStateIndex": 12,
+                            "transitionDuration": 0.0
+                        },
+                        {
+                            "canInterrupt": true,
+                            "conditions": [
+                                {
+                                    "mode": 6,
+                                    "paramName": "QF",
+                                    "threshold": 0.0
+                                }
+                            ],
+                            "excludedFromStateIndices": [],
+                            "exitTime": 1.0,
+                            "hasExitTime": false,
+                            "isAny": false,
+                            "priority": 0,
+                            "sourceProgressMax": 1.0,
+                            "sourceProgressMin": 0.20000000298023224,
+                            "toStateIndex": 11,
+                            "transitionDuration": 0.0
                         }
                     ]
                 },
@@ -842,15 +977,21 @@
                         {
                             "enterTimePer": -1.0,
                             "exitTimePer": 3.4028234663852886e+38,
+                            "label": "ActionInput",
+                            "useSeconds": false
+                        },
+                        {
+                            "enterTimePer": -1.0,
+                            "exitTimePer": 3.4028234663852886e+38,
                             "label": "LockOnHit",
                             "useSeconds": false
                         }
                     ],
-                    "editorPosX": -268.0,
+                    "editorPosX": -478.0,
                     "editorPosY": 227.0,
                     "hasEditorPosition": true,
                     "loop": false,
-                    "name": "Hit_LFreeze",
+                    "name": "Hit_L",
                     "playbackEnd": 1.0,
                     "playbackStart": 0.0,
                     "speed": 1.0,
@@ -867,6 +1008,63 @@
                             "sourceProgressMin": 0.0,
                             "toStateIndex": 0,
                             "transitionDuration": 0.10000000149011612
+                        },
+                        {
+                            "canInterrupt": true,
+                            "conditions": [
+                                {
+                                    "mode": 6,
+                                    "paramName": "QR",
+                                    "threshold": 0.0
+                                }
+                            ],
+                            "excludedFromStateIndices": [],
+                            "exitTime": 1.0,
+                            "hasExitTime": false,
+                            "isAny": false,
+                            "priority": 0,
+                            "sourceProgressMax": 1.0,
+                            "sourceProgressMin": 0.20000000298023224,
+                            "toStateIndex": 13,
+                            "transitionDuration": 0.0
+                        },
+                        {
+                            "canInterrupt": true,
+                            "conditions": [
+                                {
+                                    "mode": 6,
+                                    "paramName": "QL",
+                                    "threshold": 0.0
+                                }
+                            ],
+                            "excludedFromStateIndices": [],
+                            "exitTime": 1.0,
+                            "hasExitTime": false,
+                            "isAny": false,
+                            "priority": 0,
+                            "sourceProgressMax": 1.0,
+                            "sourceProgressMin": 0.20000000298023224,
+                            "toStateIndex": 14,
+                            "transitionDuration": 0.0
+                        },
+                        {
+                            "canInterrupt": true,
+                            "conditions": [
+                                {
+                                    "mode": 6,
+                                    "paramName": "QB",
+                                    "threshold": 0.0
+                                }
+                            ],
+                            "excludedFromStateIndices": [],
+                            "exitTime": 1.0,
+                            "hasExitTime": false,
+                            "isAny": false,
+                            "priority": 0,
+                            "sourceProgressMax": 1.0,
+                            "sourceProgressMin": 0.20000000298023224,
+                            "toStateIndex": 12,
+                            "transitionDuration": 0.0
                         }
                     ]
                 },
@@ -874,6 +1072,12 @@
                     "animationIndex": 7,
                     "blockAnyStateTransitions": false,
                     "callbacks": [
+                        {
+                            "enterTimePer": -1.0,
+                            "exitTimePer": 3.4028234663852886e+38,
+                            "label": "ActionInput",
+                            "useSeconds": false
+                        },
                         {
                             "enterTimePer": -1.0,
                             "exitTimePer": 3.4028234663852886e+38,
@@ -885,7 +1089,7 @@
                     "editorPosY": 467.0,
                     "hasEditorPosition": true,
                     "loop": false,
-                    "name": "DeadFreeze",
+                    "name": "Dead",
                     "playbackEnd": 1.0,
                     "playbackStart": 0.0,
                     "speed": 1.0,
@@ -895,6 +1099,18 @@
                     "animationIndex": 14,
                     "blockAnyStateTransitions": false,
                     "callbacks": [
+                        {
+                            "enterTimePer": -1.0,
+                            "exitTimePer": 3.4028234663852886e+38,
+                            "label": "DodgeInput",
+                            "useSeconds": false
+                        },
+                        {
+                            "enterTimePer": -1.0,
+                            "exitTimePer": 3.4028234663852886e+38,
+                            "label": "DodgeStart",
+                            "useSeconds": false
+                        },
                         {
                             "enterTimePer": -1.0,
                             "exitTimePer": 3.4028234663852886e+38,
@@ -908,14 +1124,14 @@
                             "useSeconds": true
                         }
                     ],
-                    "editorPosX": -140.0,
-                    "editorPosY": -285.0,
+                    "editorPosX": -142.0,
+                    "editorPosY": -349.0,
                     "hasEditorPosition": true,
                     "loop": false,
                     "name": "QuickshiftF",
                     "playbackEnd": 1.0,
                     "playbackStart": 0.0,
-                    "speed": 2.0,
+                    "speed": 1.0,
                     "transitions": [
                         {
                             "canInterrupt": false,
@@ -928,11 +1144,11 @@
                             ],
                             "excludedFromStateIndices": [],
                             "exitTime": 1.0,
-                            "hasExitTime": true,
-                            "isAny": true,
+                            "hasExitTime": false,
+                            "isAny": false,
                             "priority": 2,
                             "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMin": 0.30000001192092896,
                             "toStateIndex": 2,
                             "transitionDuration": 0.10000000149011612
                         },
@@ -947,11 +1163,11 @@
                             ],
                             "excludedFromStateIndices": [],
                             "exitTime": 1.0,
-                            "hasExitTime": true,
-                            "isAny": true,
+                            "hasExitTime": false,
+                            "isAny": false,
                             "priority": 1,
                             "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMin": 0.30000001192092896,
                             "toStateIndex": 1,
                             "transitionDuration": 0.10000000149011612
                         },
@@ -977,6 +1193,18 @@
                         {
                             "enterTimePer": -1.0,
                             "exitTimePer": 3.4028234663852886e+38,
+                            "label": "DodgeInput",
+                            "useSeconds": false
+                        },
+                        {
+                            "enterTimePer": -1.0,
+                            "exitTimePer": 3.4028234663852886e+38,
+                            "label": "DodgeStart",
+                            "useSeconds": false
+                        },
+                        {
+                            "enterTimePer": -1.0,
+                            "exitTimePer": 3.4028234663852886e+38,
                             "label": "LockOnIdle",
                             "useSeconds": false
                         },
@@ -987,14 +1215,14 @@
                             "useSeconds": true
                         }
                     ],
-                    "editorPosX": -184.0,
-                    "editorPosY": -157.0,
+                    "editorPosX": -190.0,
+                    "editorPosY": -205.0,
                     "hasEditorPosition": true,
                     "loop": false,
                     "name": "QuickshiftB",
                     "playbackEnd": 1.0,
                     "playbackStart": 0.0,
-                    "speed": 2.0,
+                    "speed": 1.0,
                     "transitions": [
                         {
                             "canInterrupt": false,
@@ -1007,11 +1235,11 @@
                             ],
                             "excludedFromStateIndices": [],
                             "exitTime": 1.0,
-                            "hasExitTime": true,
-                            "isAny": true,
+                            "hasExitTime": false,
+                            "isAny": false,
                             "priority": 2,
                             "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMin": 0.30000001192092896,
                             "toStateIndex": 2,
                             "transitionDuration": 0.10000000149011612
                         },
@@ -1026,11 +1254,11 @@
                             ],
                             "excludedFromStateIndices": [],
                             "exitTime": 1.0,
-                            "hasExitTime": true,
-                            "isAny": true,
+                            "hasExitTime": false,
+                            "isAny": false,
                             "priority": 1,
                             "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMin": 0.30000001192092896,
                             "toStateIndex": 1,
                             "transitionDuration": 0.10000000149011612
                         },
@@ -1056,6 +1284,18 @@
                         {
                             "enterTimePer": -1.0,
                             "exitTimePer": 3.4028234663852886e+38,
+                            "label": "DodgeInput",
+                            "useSeconds": false
+                        },
+                        {
+                            "enterTimePer": -1.0,
+                            "exitTimePer": 3.4028234663852886e+38,
+                            "label": "DodgeStart",
+                            "useSeconds": false
+                        },
+                        {
+                            "enterTimePer": -1.0,
+                            "exitTimePer": 3.4028234663852886e+38,
                             "label": "LockOnIdle",
                             "useSeconds": false
                         },
@@ -1066,14 +1306,14 @@
                             "useSeconds": true
                         }
                     ],
-                    "editorPosX": -408.0,
-                    "editorPosY": -61.0,
+                    "editorPosX": -426.0,
+                    "editorPosY": -77.0,
                     "hasEditorPosition": true,
                     "loop": false,
                     "name": "QuickshiftR",
                     "playbackEnd": 1.0,
                     "playbackStart": 0.0,
-                    "speed": 2.0,
+                    "speed": 1.0,
                     "transitions": [
                         {
                             "canInterrupt": false,
@@ -1086,11 +1326,11 @@
                             ],
                             "excludedFromStateIndices": [],
                             "exitTime": 1.0,
-                            "hasExitTime": true,
-                            "isAny": true,
+                            "hasExitTime": false,
+                            "isAny": false,
                             "priority": 2,
                             "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMin": 0.30000001192092896,
                             "toStateIndex": 2,
                             "transitionDuration": 0.10000000149011612
                         },
@@ -1105,11 +1345,11 @@
                             ],
                             "excludedFromStateIndices": [],
                             "exitTime": 1.0,
-                            "hasExitTime": true,
-                            "isAny": true,
+                            "hasExitTime": false,
+                            "isAny": false,
                             "priority": 1,
                             "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMin": 0.30000001192092896,
                             "toStateIndex": 1,
                             "transitionDuration": 0.10000000149011612
                         },
@@ -1135,6 +1375,18 @@
                         {
                             "enterTimePer": -1.0,
                             "exitTimePer": 3.4028234663852886e+38,
+                            "label": "DodgeInput",
+                            "useSeconds": false
+                        },
+                        {
+                            "enterTimePer": -1.0,
+                            "exitTimePer": 3.4028234663852886e+38,
+                            "label": "DodgeStart",
+                            "useSeconds": false
+                        },
+                        {
+                            "enterTimePer": -1.0,
+                            "exitTimePer": 3.4028234663852886e+38,
                             "label": "LockOnIdle",
                             "useSeconds": false
                         },
@@ -1145,14 +1397,14 @@
                             "useSeconds": true
                         }
                     ],
-                    "editorPosX": -408.0,
-                    "editorPosY": -237.0,
+                    "editorPosX": -414.0,
+                    "editorPosY": -301.0,
                     "hasEditorPosition": true,
                     "loop": false,
                     "name": "QuickshiftL",
                     "playbackEnd": 1.0,
                     "playbackStart": 0.0,
-                    "speed": 2.0,
+                    "speed": 1.0,
                     "transitions": [
                         {
                             "canInterrupt": false,
@@ -1165,11 +1417,11 @@
                             ],
                             "excludedFromStateIndices": [],
                             "exitTime": 1.0,
-                            "hasExitTime": true,
-                            "isAny": true,
+                            "hasExitTime": false,
+                            "isAny": false,
                             "priority": 2,
                             "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMin": 0.30000001192092896,
                             "toStateIndex": 2,
                             "transitionDuration": 0.10000000149011612
                         },
@@ -1184,11 +1436,11 @@
                             ],
                             "excludedFromStateIndices": [],
                             "exitTime": 1.0,
-                            "hasExitTime": true,
-                            "isAny": true,
+                            "hasExitTime": false,
+                            "isAny": false,
                             "priority": 1,
                             "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMin": 0.30000001192092896,
                             "toStateIndex": 1,
                             "transitionDuration": 0.10000000149011612
                         },
@@ -1214,44 +1466,21 @@
                         {
                             "enterTimePer": -1.0,
                             "exitTimePer": 3.4028234663852886e+38,
-                            "label": "LockOnAttack",
+                            "label": "SkillInput",
                             "useSeconds": false
                         },
                         {
-                            "enterTimePer": -0.0010000000474974513,
+                            "enterTimePer": -1.0,
                             "exitTimePer": 3.4028234663852886e+38,
-                            "label": "JustDodgeSkillStart",
+                            "label": "SkillContinueState",
                             "useSeconds": false
-                        }
-                    ],
-                    "editorPosX": -105.0,
-                    "editorPosY": -390.0,
-                    "hasEditorPosition": true,
-                    "loop": false,
-                    "name": "SpSkill1Freeze",
-                    "playbackEnd": 1.0,
-                    "playbackStart": 0.0,
-                    "speed": 1.0,
-                    "transitions": [
+                        },
                         {
-                            "canInterrupt": false,
-                            "conditions": [],
-                            "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
-                            "hasExitTime": true,
-                            "isAny": true,
-                            "priority": 0,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
-                            "toStateIndex": 0,
-                            "transitionDuration": 0.10000000149011612
-                        }
-                    ]
-                },
-                {
-                    "animationIndex": 21,
-                    "blockAnyStateTransitions": false,
-                    "callbacks": [
+                            "enterTimePer": 0.23499999940395355,
+                            "exitTimePer": 0.5,
+                            "label": "SkillContinueWindow",
+                            "useSeconds": false
+                        },
                         {
                             "enterTimePer": -1.0,
                             "exitTimePer": 3.4028234663852886e+38,
@@ -1265,14 +1494,14 @@
                             "useSeconds": false
                         }
                     ],
-                    "editorPosX": 164.0,
-                    "editorPosY": -701.0,
+                    "editorPosX": 118.0,
+                    "editorPosY": -525.0,
                     "hasEditorPosition": true,
                     "loop": false,
-                    "name": "SpSkill2Freeze",
+                    "name": "SpSkill2",
                     "playbackEnd": 0.3449999988079071,
                     "playbackStart": 0.0,
-                    "speed": 1.600000023841858,
+                    "speed": 1.0,
                     "transitions": [
                         {
                             "canInterrupt": false,
@@ -1290,7 +1519,7 @@
                             "priority": 1,
                             "sourceProgressMax": 1.0,
                             "sourceProgressMin": 0.0,
-                            "toStateIndex": 23,
+                            "toStateIndex": 19,
                             "transitionDuration": 0.0
                         },
                         {
@@ -1309,50 +1538,15 @@
                     ]
                 },
                 {
-                    "animationIndex": 22,
+                    "animationIndex": 4,
                     "blockAnyStateTransitions": false,
                     "callbacks": [
                         {
                             "enterTimePer": -1.0,
                             "exitTimePer": 3.4028234663852886e+38,
-                            "label": "LockOnAttack",
+                            "label": "MovementInput",
                             "useSeconds": false
                         },
-                        {
-                            "enterTimePer": -0.0010000000474974513,
-                            "exitTimePer": 3.4028234663852886e+38,
-                            "label": "JustDodgeSkillStart",
-                            "useSeconds": false
-                        }
-                    ],
-                    "editorPosX": 285.0,
-                    "editorPosY": -390.0,
-                    "hasEditorPosition": true,
-                    "loop": false,
-                    "name": "SpSkill3Freeze",
-                    "playbackEnd": 1.0,
-                    "playbackStart": 0.0,
-                    "speed": 1.0,
-                    "transitions": [
-                        {
-                            "canInterrupt": false,
-                            "conditions": [],
-                            "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
-                            "hasExitTime": true,
-                            "isAny": true,
-                            "priority": 0,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
-                            "toStateIndex": 0,
-                            "transitionDuration": 0.10000000149011612
-                        }
-                    ]
-                },
-                {
-                    "animationIndex": 4,
-                    "blockAnyStateTransitions": false,
-                    "callbacks": [
                         {
                             "enterTimePer": -1.0,
                             "exitTimePer": 3.4028234663852886e+38,
@@ -1426,6 +1620,12 @@
                         {
                             "enterTimePer": -1.0,
                             "exitTimePer": 3.4028234663852886e+38,
+                            "label": "MovementInput",
+                            "useSeconds": false
+                        },
+                        {
+                            "enterTimePer": -1.0,
+                            "exitTimePer": 3.4028234663852886e+38,
                             "label": "LockOnIdle",
                             "useSeconds": false
                         }
@@ -1496,38 +1696,15 @@
                         {
                             "enterTimePer": -1.0,
                             "exitTimePer": 3.4028234663852886e+38,
-                            "label": "LockOnIdle",
+                            "label": "SkillInput",
                             "useSeconds": false
-                        }
-                    ],
-                    "editorPosX": -105.0,
-                    "editorPosY": -520.0,
-                    "hasEditorPosition": true,
-                    "loop": false,
-                    "name": "SpSkill1QuickshiftB",
-                    "playbackEnd": 1.0,
-                    "playbackStart": 0.0,
-                    "speed": 2.0,
-                    "transitions": [
+                        },
                         {
-                            "canInterrupt": false,
-                            "conditions": [],
-                            "excludedFromStateIndices": [],
-                            "exitTime": 0.14000000059604645,
-                            "hasExitTime": true,
-                            "isAny": false,
-                            "priority": 0,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
-                            "toStateIndex": 15,
-                            "transitionDuration": 0.02500000037252903
-                        }
-                    ]
-                },
-                {
-                    "animationIndex": 13,
-                    "blockAnyStateTransitions": false,
-                    "callbacks": [
+                            "enterTimePer": -1.0,
+                            "exitTimePer": 3.4028234663852886e+38,
+                            "label": "JustDodgeRetreatStart",
+                            "useSeconds": false
+                        },
                         {
                             "enterTimePer": -1.0,
                             "exitTimePer": 3.4028234663852886e+38,
@@ -1535,14 +1712,14 @@
                             "useSeconds": false
                         }
                     ],
-                    "editorPosX": -28.0,
-                    "editorPosY": -701.0,
+                    "editorPosX": -74.0,
+                    "editorPosY": -525.0,
                     "hasEditorPosition": true,
                     "loop": false,
                     "name": "SpSkill2QuickshiftB",
                     "playbackEnd": 1.0,
                     "playbackStart": 0.0,
-                    "speed": 3.0,
+                    "speed": 1.0,
                     "transitions": [
                         {
                             "canInterrupt": false,
@@ -1554,43 +1731,8 @@
                             "priority": 0,
                             "sourceProgressMax": 1.0,
                             "sourceProgressMin": 0.0,
-                            "toStateIndex": 16,
+                            "toStateIndex": 15,
                             "transitionDuration": 0.10000000149011612
-                        }
-                    ]
-                },
-                {
-                    "animationIndex": 13,
-                    "blockAnyStateTransitions": false,
-                    "callbacks": [
-                        {
-                            "enterTimePer": -1.0,
-                            "exitTimePer": 3.4028234663852886e+38,
-                            "label": "LockOnIdle",
-                            "useSeconds": false
-                        }
-                    ],
-                    "editorPosX": 285.0,
-                    "editorPosY": -520.0,
-                    "hasEditorPosition": true,
-                    "loop": false,
-                    "name": "SpSkill3QuickshiftB",
-                    "playbackEnd": 1.0,
-                    "playbackStart": 0.0,
-                    "speed": 2.0,
-                    "transitions": [
-                        {
-                            "canInterrupt": false,
-                            "conditions": [],
-                            "excludedFromStateIndices": [],
-                            "exitTime": 0.14000000059604645,
-                            "hasExitTime": true,
-                            "isAny": false,
-                            "priority": 0,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
-                            "toStateIndex": 17,
-                            "transitionDuration": 0.02500000037252903
                         }
                     ]
                 },
@@ -1601,19 +1743,69 @@
                         {
                             "enterTimePer": -1.0,
                             "exitTimePer": 3.4028234663852886e+38,
+                            "label": "SkillInput",
+                            "useSeconds": false
+                        },
+                        {
+                            "enterTimePer": -1.0,
+                            "exitTimePer": 3.4028234663852886e+38,
+                            "label": "SkillContinueStart",
+                            "useSeconds": false
+                        },
+                        {
+                            "enterTimePer": -1.0,
+                            "exitTimePer": 3.4028234663852886e+38,
                             "label": "LockOnAttack",
                             "useSeconds": false
                         }
                     ],
-                    "editorPosX": 84.0,
-                    "editorPosY": -589.0,
+                    "editorPosX": 34.0,
+                    "editorPosY": -413.0,
                     "hasEditorPosition": true,
                     "loop": false,
-                    "name": "SpSkill2Freeze2",
+                    "name": "SpSkill2Followup",
                     "playbackEnd": 1.0,
                     "playbackStart": 0.3449999988079071,
-                    "speed": 1.0,
+                    "speed": 1.399999976158142,
                     "transitions": [
+                        {
+                            "canInterrupt": false,
+                            "conditions": [
+                                {
+                                    "mode": 0,
+                                    "paramName": "Speed",
+                                    "threshold": 0.800000011920929
+                                }
+                            ],
+                            "excludedFromStateIndices": [],
+                            "exitTime": 1.0,
+                            "hasExitTime": false,
+                            "isAny": false,
+                            "priority": 2,
+                            "sourceProgressMax": 1.0,
+                            "sourceProgressMin": 0.800000011920929,
+                            "toStateIndex": 2,
+                            "transitionDuration": 0.10000000149011612
+                        },
+                        {
+                            "canInterrupt": false,
+                            "conditions": [
+                                {
+                                    "mode": 0,
+                                    "paramName": "Speed",
+                                    "threshold": 0.10000000149011612
+                                }
+                            ],
+                            "excludedFromStateIndices": [],
+                            "exitTime": 1.0,
+                            "hasExitTime": false,
+                            "isAny": false,
+                            "priority": 1,
+                            "sourceProgressMax": 1.0,
+                            "sourceProgressMin": 0.800000011920929,
+                            "toStateIndex": 1,
+                            "transitionDuration": 0.10000000149011612
+                        },
                         {
                             "canInterrupt": false,
                             "conditions": [],

@@ -28,7 +28,7 @@ void RegisterGameEditorSettingsHandler()
 		*static_cast<GameEditorLayoutSettings*>(value->UserData) = {};
 	};
 	handler.ReadOpenFn = [](ImGuiContext*, ImGuiSettingsHandler* value, const char* name) -> void* {
-		if (strcmp(name, "Layout") != 0) return nullptr;
+		if (std::string_view(name) != "Layout") return nullptr;
 		auto* settings = static_cast<GameEditorLayoutSettings*>(value->UserData);
 		settings->loaded = true;
 		return settings;
@@ -64,7 +64,7 @@ void RegisterVstgEditorSettingsHandler()
 		*static_cast<VstgEditorSettings*>(value->UserData) = {};
 	};
 	handler.ReadOpenFn = [](ImGuiContext*, ImGuiSettingsHandler* value, const char* name) -> void* {
-		if (strcmp(name, "Settings") != 0) return nullptr;
+		if (std::string_view(name) != "Settings") return nullptr;
 		auto* settings = static_cast<VstgEditorSettings*>(value->UserData);
 		settings->loaded = true;
 		return settings;
@@ -73,9 +73,9 @@ void RegisterVstgEditorSettingsHandler()
 		auto* settings = static_cast<VstgEditorSettings*>(entry);
 		if (sscanf_s(line, "InspectorWidth=%f", &settings->inspectorWidth) == 1) return;
 		if (sscanf_s(line, "HierarchyWidth=%f", &settings->hierarchyWidth) == 1) return;
-		constexpr const char* prefix = "RecentStagePath=";
-		if (strncmp(line, prefix, strlen(prefix)) == 0)
-			static_cast<VstgEditorSettings*>(entry)->recentStagePath = line + strlen(prefix);
+		constexpr std::string_view prefix = "RecentStagePath=";
+		if (std::string_view(line).starts_with(prefix))
+			static_cast<VstgEditorSettings*>(entry)->recentStagePath = line + prefix.size();
 	};
 	handler.WriteAllFn = [](ImGuiContext*, ImGuiSettingsHandler* value, ImGuiTextBuffer* output) {
 		const auto* settings = static_cast<VstgEditorSettings*>(value->UserData);
@@ -97,7 +97,7 @@ void RegisterVmdlEditorSettingsHandler()
 		static_cast<VmdlEditorLayoutSettings*>(value->UserData)->loaded = false;
 	};
 	handler.ReadOpenFn = [](ImGuiContext*, ImGuiSettingsHandler* value, const char* name) -> void* {
-		if (strcmp(name, "Layout") != 0) return nullptr;
+		if (std::string_view(name) != "Layout") return nullptr;
 		auto* settings = static_cast<VmdlEditorLayoutSettings*>(value->UserData);
 		settings->loaded = true;
 		return settings;
@@ -114,9 +114,9 @@ void RegisterVmdlEditorSettingsHandler()
 			settings->windowMaximized = maximized != 0;
 			return;
 		}
-		constexpr const char* prefix = "RecentModelPath=";
-		if (strncmp(line, prefix, strlen(prefix)) == 0)
-			settings->recentModelPath = line + strlen(prefix);
+		constexpr std::string_view prefix = "RecentModelPath=";
+		if (std::string_view(line).starts_with(prefix))
+			settings->recentModelPath = line + prefix.size();
 	};
 	handler.WriteAllFn = [](ImGuiContext*, ImGuiSettingsHandler* value, ImGuiTextBuffer* output) {
 		const auto* settings = static_cast<VmdlEditorLayoutSettings*>(value->UserData);
