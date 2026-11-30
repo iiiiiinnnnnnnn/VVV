@@ -408,6 +408,7 @@ void VmdlEditorScene::OnDrawGUI()
 	ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 1.0f);
 	DrawMenuBar();
 	DrawSerialViewer();
+
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(6.0f, 6.0f));
 
 	constexpr float gap = 3.0f;
@@ -2982,6 +2983,25 @@ void VmdlEditorScene::DrawProperty()
 		bool changed = ImGuiToolKit::DragPosFloat3("位置", &footIkTestStagePosition.x, 0.1f);
 		changed |= ImGuiToolKit::DragRotFloat3("回転", &footIkTestStageRotation.x, 0.1f);
 		changed |= ImGuiToolKit::DragSizeFloat("スケール", &footIkTestStageSize, 0.1f, 0.01f, 100000.0f);
+		ImGui::Separator();
+		ImGui::SetNextItemWidth(200.0f);
+		if (ImGui::Button(ICON_FA_DICE))
+		{
+			footIkTestStagePosition = Random::RangeVector3(Vector3::Zero, 5.0f);
+			footIkTestStagePosition.y = 0;
+			footIkTestStageRotation = Vector3(0.0f, Random::Range(0.0f, 360.0f), 0.0f);
+			changed = true;
+		}
+		if (ImGui::IsItemHovered()) ImGui::SetTooltip("ランダム設置");
+		ImGui::SameLine();
+		if (ImGui::Button(ICON_FA_UNDO))
+		{
+			footIkTestStagePosition = Vector3::Zero;
+			footIkTestStageRotation = Vector3::Zero;
+			footIkTestStageSize = 1.0f;
+			changed = true;
+		}
+		if (ImGui::IsItemHovered()) ImGui::SetTooltip("リセット");
 		if (changed) UpdateFootIkTestStage();
 		return;
 	}
