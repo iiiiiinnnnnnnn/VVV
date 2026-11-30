@@ -669,9 +669,6 @@ void Player::ActivateJustDodgeSkill()
 
 void Player::TakeDamage(const DamageData& damageData)
 {
-	if (IsTutorial())
-		return;
-
 	// Aracoreが全員倒されていれば、クリア後のダメージを無効にする。
 	if (const auto* manager = ActorManager::GetActive())
 	{
@@ -709,6 +706,15 @@ void Player::TakeDamage(const DamageData& damageData)
 		}
 		return;
 	}
+
+	
+	if (IsTutorial())
+	{
+		DamageData tutorialDamage = damageData;
+		tutorialDamage.damage = 0.0f;
+		Entity::TakeDamage(tutorialDamage);
+	}
+
 	Entity::TakeDamage(damageData);
 }
 
