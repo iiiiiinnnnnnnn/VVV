@@ -120,6 +120,8 @@ class VmdlEditorScene : public EditorScene
 	void DrawBatchComponentProperties();
 	int GetComponentNodeIndex(int componentIndex) const;
 	void DrawNodeContextMenu(int nodeIndex);
+	const char* GetAnimationNameError(const std::string& name) const;
+	void RenameSelectedAnimation(const std::string& name);
 	void DrawAnimationCurves();
 	void DrawAnimationEventEditor();
 

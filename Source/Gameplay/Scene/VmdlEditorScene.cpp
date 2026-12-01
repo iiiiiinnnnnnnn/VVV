@@ -3625,6 +3625,41 @@ void VmdlEditorScene::DrawAttachedData(int nodeIndex)
 	if (duplicatePending) DuplicateSelectedAttachedComponent();
 }
 
+const char* VmdlEditorScene::GetAnimationNameError(const std::string& name) const
+{
+	if (name.find_first_not_of(" \t\r\n") == std::string::npos) return "名前を入力してください";
+	for (const auto& animation : model->GetAnimations())
+		if (animation.name == name) return "同じ名前のアニメーションが存在します";
+	return nullptr;
+}
+
+void VmdlEditorScene::RenameSelectedAnimation(const std::string& name)
+{
+	auto& animation = model->GetAnimations()[selectedAnimation];
+	const std::string oldName = animation.name;
+	const auto renameTracks = [&oldName, &name](auto& tracks) {
+		for (auto& track : tracks)
+			if (track.animationName == oldName) track.animationName = name;
+	};
+	auto& editorData = model->GetVmdlAnimationEditorData();
+	renameTracks(editorData.ikContactOffsetTracks);
+	const std::string footWeightPrefix = oldName + "::FootWeight:";
+	for (auto& track : editorData.footWeightTracks)
+		if (track.animationName.starts_with(footWeightPrefix))
+			track.animationName = name + "::FootWeight:" + track.animationName.substr(footWeightPrefix.size());
+	auto& controlData = model->GetVmdlAnimationControlData();
+	renameTracks(controlData.colliderTracks);
+	renameTracks(controlData.morphTracks);
+	renameTracks(model->GetMaterialAnimationTracks());
+	renameTracks(model->GetVmdlTrailData().tracks);
+	renameTracks(model->GetVmdlParticleData().tracks);
+	renameTracks(model->GetVmdlSoundData().tracks);
+	auto& presentation = model->GetVmdlPresentationData();
+	renameTracks(presentation.cameraShakeTracks);
+	renameTracks(presentation.radialBlurTracks);
+	animation.name = name;
+}
+
 void VmdlEditorScene::DrawTimeline()
 {
 	PROFILE_FUNCTION();
@@ -3643,10 +3678,7 @@ void VmdlEditorScene::DrawTimeline()
 	ImGui::AlignTextToFramePadding();
 	ImGui::TextUnformatted("アニメーション");
 	ImGui::SameLine();
-	const float deleteAnimationButtonWidth = ImGui::GetFrameHeight();
-	ImGui::SetNextItemWidth(
-		std::max(80.0f, ImGui::GetContentRegionAvail().x - deleteAnimationButtonWidth * 2.0f -
-							ImGui::GetStyle().ItemSpacing.x * 2.0f));
+
 	if (ImGui::BeginCombo("##Animation", preview))
 	{
 		for (int i = 0; i < Count(animations); ++i)
@@ -3672,31 +3704,41 @@ void VmdlEditorScene::DrawTimeline()
 		}
 		ImGui::EndCombo();
 	}
-	ImGui::SameLine();
-	const bool canDeleteAnimation =
-		selectedAnimation >= 0 && selectedAnimation < Count(animations);
-	ImGui::BeginDisabled(!canDeleteAnimation);
-	if (ImGui::Button(ICON_FA_TIMES "##DeleteAnimation", ImVec2(deleteAnimationButtonWidth, 0.0f)))
-		ImGui::OpenPopup("アニメーションを削除");
-	ImGui::EndDisabled();
 
 	ImGui::SameLine();
-	if (ImGui::Button(ICON_FA_PLUS "##AddAnimation", ImVec2(deleteAnimationButtonWidth, 0.0f)))
+	if (ImGui::Button(ICON_FA_PLUS "##AddAnimation"))
 	{
 		newAnimationName.clear();
 		ImGui::OpenPopup("アニメーションを追加");
 	}
+
+	const bool canDeleteAnimation =
+		selectedAnimation >= 0 && selectedAnimation < Count(animations);
+
+	ImGui::SameLine();
+	ImGui::BeginDisabled(!canDeleteAnimation);
+	if (ImGui::Button(ICON_FA_PEN "##RenameAnimation"))
+	{
+		newAnimationName = animations[selectedAnimation].name;
+		ImGui::OpenPopup("アニメーションを名前変更");
+	}
+	ImGui::EndDisabled();
+
+	ImGui::SameLine();
+	ImGui::BeginDisabled(!canDeleteAnimation);
+	if (ImGui::Button(ICON_FA_TIMES "##DeleteAnimation"))
+	{
+		ImGui::OpenPopup("アニメーションを削除");
+	}
+	ImGui::EndDisabled();
+
 	if (ImGui::BeginPopupModal("アニメーションを追加", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
 	{
 		if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
 		ImGui::InputText("名前", &newAnimationName);
-		const bool emptyName = newAnimationName.find_first_not_of(" \t\r\n") == std::string::npos;
-		const bool duplicateName = std::any_of(
-			animations.begin(), animations.end(), [this](const auto& animation) {
-				return animation.name == newAnimationName;
-			});
-		if (duplicateName) ImGui::TextDisabled("同じ名前のアニメーションが存在します");
-		ImGui::BeginDisabled(emptyName || duplicateName);
+		const char* nameError = GetAnimationNameError(newAnimationName);
+		if (nameError) ImGui::TextDisabled("%s", nameError);
+		ImGui::BeginDisabled(nameError);
 		if (ImGui::Button("追加", ImVec2(120.0f, 0.0f)))
 		{
 			VMDLModel::Animation animation{};
@@ -3728,7 +3770,7 @@ void VmdlEditorScene::DrawTimeline()
 	{
 		if (canDeleteAnimation)
 		{
-			ImGui::Text("「%s」を削除しますか", animations[selectedAnimation].name.c_str());
+			ImGui::Text("「%s」を削除しますか？", animations[selectedAnimation].name.c_str());
 			ImGui::TextDisabled("関連するIKウェイトとイベント設定も削除されます");
 			if (ImGui::Button("削除", ImVec2(120.0f, 0.0f)))
 			{
@@ -3800,6 +3842,36 @@ void VmdlEditorScene::DrawTimeline()
 			ImGui::CloseCurrentPopup();
 		ImGui::EndPopup();
 	}
+
+	if (ImGui::BeginPopupModal("アニメーションを名前変更", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+	{
+		if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
+		ImGui::InputText("名前", &newAnimationName);
+		const char* nameError = GetAnimationNameError(newAnimationName);
+		if (nameError) ImGui::TextDisabled("%s", nameError);
+		ImGui::BeginDisabled(nameError);
+		if (ImGui::Button("変更", ImVec2(120.0f, 0.0f)))
+		{
+			RenameSelectedAnimation(newAnimationName);
+			animationTime = 0.0f;
+			animationPlaying = false;
+			draggingAnimationKey = false;
+			scrubbingAnimationTime = false;
+			selectedKeyTrack = -1;
+			selectedKeyIndex = -1;
+			timelineEventContextKind = -1;
+			ResetAnimationControlPreview();
+			ApplyAnimationPreview();
+			MarkDirty();
+			ImGui::CloseCurrentPopup();
+		}
+		ImGui::EndDisabled();
+		ImGui::SameLine();
+		if (ImGui::Button("キャンセル", ImVec2(120.0f, 0.0f)))
+			ImGui::CloseCurrentPopup();
+		ImGui::EndPopup();
+	}
+
 	if (selectedAnimation < 0 || selectedAnimation >= Count(animations)) return;
 
 	VMDLModel::Animation& animation = animations[selectedAnimation];
