@@ -489,7 +489,7 @@ std::shared_ptr<SoundSystem::SoundData> SoundSystem::LoadPathSound(const std::st
 #if defined(_DEBUG) || defined(VVV_DEVELOPMENT)
 	auto runtimeWave = requested;
 	runtimeWave.replace_extension(".wav");
-	if (source != runtimeWave)
+	if (source != std::filesystem::weakly_canonical(std::filesystem::absolute(runtimeWave)))
 	{
 		Log("Source WAV was not found: " + path);
 		return nullptr;
