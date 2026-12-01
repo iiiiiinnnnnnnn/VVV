@@ -214,6 +214,7 @@ class VmdlEditorScene : public EditorScene
 
 	// アニメーション選択
 	int selectedAnimation = -1;
+	std::string newAnimationName;
 	float animationTime = 0.0f;
 	float playbackSpeed = 1.0f;
 

@@ -6,6 +6,27 @@
             "anyStateEditorPosY": 105.0,
             "anyStateTransitions": [
                 {
+                    "canInterrupt": true,
+                    "conditions": [
+                        {
+                            "mode": 4,
+                            "paramName": "Dead",
+                            "threshold": 0.0
+                        }
+                    ],
+                    "excludedFromStateIndices": [
+                        5
+                    ],
+                    "exitTime": 1.0,
+                    "hasExitTime": false,
+                    "isAny": true,
+                    "priority": 7,
+                    "sourceProgressMax": 1.0,
+                    "sourceProgressMin": 0.0,
+                    "toStateIndex": 5,
+                    "transitionDuration": 0.0
+                },
+                {
                     "canInterrupt": false,
                     "conditions": [
                         {
@@ -28,7 +49,7 @@
                     "sourceProgressMax": 1.0,
                     "sourceProgressMin": 0.0,
                     "toStateIndex": 11,
-                    "transitionDuration": 0.04
+                    "transitionDuration": 0.03999999910593033
                 },
                 {
                     "canInterrupt": false,
@@ -135,27 +156,6 @@
                     "sourceProgressMin": 0.0,
                     "toStateIndex": 6,
                     "transitionDuration": 0.10000000149011612
-                },
-                {
-                    "canInterrupt": true,
-                    "conditions": [
-                        {
-                            "mode": 4,
-                            "paramName": "Dead",
-                            "threshold": 0.0
-                        }
-                    ],
-                    "excludedFromStateIndices": [
-                        5
-                    ],
-                    "exitTime": 1.0,
-                    "hasExitTime": false,
-                    "isAny": true,
-                    "priority": 7,
-                    "sourceProgressMax": 1.0,
-                    "sourceProgressMin": 0.0,
-                    "toStateIndex": 5,
-                    "transitionDuration": 0.0
                 },
                 {
                     "canInterrupt": false,
@@ -378,7 +378,7 @@
                     "name": "run",
                     "playbackEnd": 1.0,
                     "playbackStart": 0.0,
-                    "speed": 0.699999988079071,
+                    "speed": 0.800000011920929,
                     "transitions": [
                         {
                             "canInterrupt": false,
@@ -607,7 +607,7 @@
                     "name": "turn_left",
                     "playbackEnd": 1.0,
                     "playbackStart": 0.0,
-                    "speed": 0.800000011920929,
+                    "speed": 1.0,
                     "transitions": [
                         {
                             "canInterrupt": false,
@@ -699,7 +699,7 @@
                     "name": "turn_right",
                     "playbackEnd": 1.0,
                     "playbackStart": 0.0,
-                    "speed": 0.800000011920929,
+                    "speed": 1.0,
                     "transitions": [
                         {
                             "canInterrupt": false,
@@ -880,7 +880,7 @@
                             "sourceProgressMax": 1.0,
                             "sourceProgressMin": 0.0,
                             "toStateIndex": 0,
-                            "transitionDuration": 0.08
+                            "transitionDuration": 0.07999999821186066
                         }
                     ]
                 }
@@ -890,17 +890,12 @@
     ],
     "parameters": [
         {
-            "name": "turnLeft",
-            "type": "bool",
-            "value": false
-        },
-        {
             "name": "Dead",
             "type": "bool",
             "value": false
         },
         {
-            "name": "turnRight",
+            "name": "turnLeft",
             "type": "bool",
             "value": false
         },
@@ -910,14 +905,19 @@
             "value": 0.0
         },
         {
+            "name": "turnRight",
+            "type": "bool",
+            "value": false
+        },
+        {
             "name": "attackRand",
             "type": "int",
             "value": 0
         }
     ],
     "triggers": [
-        "Attack",
         "Jump",
+        "Attack",
         "Damage",
         "Threat",
         "JustDodge"

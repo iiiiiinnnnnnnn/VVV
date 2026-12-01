@@ -3645,8 +3645,8 @@ void VmdlEditorScene::DrawTimeline()
 	ImGui::SameLine();
 	const float deleteAnimationButtonWidth = ImGui::GetFrameHeight();
 	ImGui::SetNextItemWidth(
-		std::max(80.0f, ImGui::GetContentRegionAvail().x - deleteAnimationButtonWidth -
-							ImGui::GetStyle().ItemSpacing.x));
+		std::max(80.0f, ImGui::GetContentRegionAvail().x - deleteAnimationButtonWidth * 2.0f -
+							ImGui::GetStyle().ItemSpacing.x * 2.0f));
 	if (ImGui::BeginCombo("##Animation", preview))
 	{
 		for (int i = 0; i < Count(animations); ++i)
@@ -3676,9 +3676,53 @@ void VmdlEditorScene::DrawTimeline()
 	const bool canDeleteAnimation =
 		selectedAnimation >= 0 && selectedAnimation < Count(animations);
 	ImGui::BeginDisabled(!canDeleteAnimation);
-	if (ImGui::Button("×##DeleteAnimation", ImVec2(deleteAnimationButtonWidth, 0.0f)))
+	if (ImGui::Button(ICON_FA_TIMES "##DeleteAnimation", ImVec2(deleteAnimationButtonWidth, 0.0f)))
 		ImGui::OpenPopup("アニメーションを削除");
 	ImGui::EndDisabled();
+
+	ImGui::SameLine();
+	if (ImGui::Button(ICON_FA_PLUS "##AddAnimation", ImVec2(deleteAnimationButtonWidth, 0.0f)))
+	{
+		newAnimationName.clear();
+		ImGui::OpenPopup("アニメーションを追加");
+	}
+	if (ImGui::BeginPopupModal("アニメーションを追加", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+	{
+		if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
+		ImGui::InputText("名前", &newAnimationName);
+		const bool emptyName = newAnimationName.find_first_not_of(" \t\r\n") == std::string::npos;
+		const bool duplicateName = std::any_of(
+			animations.begin(), animations.end(), [this](const auto& animation) {
+				return animation.name == newAnimationName;
+			});
+		if (duplicateName) ImGui::TextDisabled("同じ名前のアニメーションが存在します");
+		ImGui::BeginDisabled(emptyName || duplicateName);
+		if (ImGui::Button("追加", ImVec2(120.0f, 0.0f)))
+		{
+			VMDLModel::Animation animation{};
+			animation.name = newAnimationName;
+			animation.secondsLength = 1.0f;
+			animation.nodeAnims.resize(model->GetNodes().size());
+			animations.push_back(std::move(animation));
+			selectedAnimation = Count(animations) - 1;
+			animationTime = 0.0f;
+			animationPlaying = false;
+			draggingAnimationKey = false;
+			scrubbingAnimationTime = false;
+			selectedKeyTrack = -1;
+			selectedKeyIndex = -1;
+			timelineEventContextKind = -1;
+			ResetAnimationControlPreview();
+			ApplyAnimationPreview();
+			MarkDirty();
+			ImGui::CloseCurrentPopup();
+		}
+		ImGui::EndDisabled();
+		ImGui::SameLine();
+		if (ImGui::Button("キャンセル", ImVec2(120.0f, 0.0f)))
+			ImGui::CloseCurrentPopup();
+		ImGui::EndPopup();
+	}
 
 	if (ImGui::BeginPopupModal("アニメーションを削除", nullptr, ImGuiWindowFlags_AlwaysAutoResize))
 	{
