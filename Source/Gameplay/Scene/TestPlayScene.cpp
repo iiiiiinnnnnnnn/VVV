@@ -6,6 +6,8 @@
 #include "Gameplay/Scene/TestPlayScene.h"
 
 #include <algorithm>
+#include <format>
+#include <vector>
 
 #include "Application/Time/GameTime.h"
 #include <InputKit/InputKit.h>
@@ -140,7 +142,7 @@ void TestPlayScene::OnInit()
 					 "[F7] この文字を表示/非表示",
 		22.0f, "NotoSansJP");
 	developText->AddComponent<WidgetShadow>(Vector2(2.0f, 2.0f), Color(0.0f, 0.0f, 0.0f, 1.0f));
-	developText->rect.position = {48.1f, -143.0f};
+	developText->rect.position = {1525.1f, 382.0f};
 	developText->rect.size = {499.200f, 864.000f};
 	developText->rect.anchor = Vector2::Zero;
 	gameHud->AddChild(developText);
@@ -151,6 +153,20 @@ void TestPlayScene::OnInit()
 	xboxControllerWidget = std::make_shared<XboxControllerWidget>(
 		"XboxControllerWidget", player, DefaultXboxControllerPos + Vector2(0, 400.0f), Vector2{0.4f, 0.4f});
 	gameHud->AddChild(xboxControllerWidget);
+
+	scoreText = std::make_shared<TextWidget>(
+		"Score",
+		"TIME: 00:00:00",
+		25.0f, "Isometra");
+	scoreText->AddComponent<WidgetShadow>(Vector2(2.0f, 2.0f), Color(0.0f, 0.0f, 0.0f, 1.0f));
+	scoreText->rect.position = {0.0f, 500.0f};
+	scoreText->rect.size = {1920.0f, 1080.0f};
+	scoreText->rect.anchor = Vector2::Zero;
+	scoreText->SetAlignment(UITextAlignment::Center);
+	gameHud->AddChild(scoreText);
+	widgetManager.Register(scoreText);
+
+	scoreTimer = 0.0f;
 }
 
 TestPlayScene::~TestPlayScene()
@@ -217,16 +233,45 @@ bool TestPlayScene::ShouldUpdateWorld() const
 void TestPlayScene::OnUpdate()
 {
 	PROFILE_FUNCTION();
+	std::vector<Aracore*> aracores;
+	if (currentStage)
+	{
+		for (Actor* actor : currentStage->GetActorManager().GetActors())
+			if (auto* boss = dynamic_cast<Aracore*>(actor)) aracores.push_back(boss);
+	}
 	moviePreviewTransition = false;
+
+	// ボス生きている間はタイム加算
+	bool bossIsAlive = false;
+	for (auto& boss : aracores)
+	{
+		if (boss->IsActive() && !boss->IsPendingDestroy())
+		{
+			if (!boss->IsDead())
+			{
+				bossIsAlive = true;
+			}
+		}
+	}
+	if (bossIsAlive)
+	{
+		scoreTimer += Game::Time::deltaTime;
+	}
+	if (scoreText)
+	{
+		scoreText->SetText(std::format("TIME: {:02}:{:02}:{:02}",
+			int(scoreTimer / 60),
+			int(scoreTimer) % 60,
+			int(scoreTimer * 100) % 100));
+	}
 
 	if (movieCmdWidget && (!movieCamera || !movieCamera->IsEditing())) movieCmdWidget->SetExternalPrompt(0.0f, 0.0f);
 	if (movieCamera && !movieCamera->IsEditing() && currentStage && player &&
 		(!pauseMenu || !pauseMenu->IsPaused()))
 	{
-		for (Actor* actor : currentStage->GetActorManager().GetActors())
+		for (Aracore* boss : aracores)
 		{
-			auto* boss = dynamic_cast<Aracore*>(actor);
-			if (!boss || !boss->IsActive() || boss->IsPendingDestroy() || !boss->IsDefeatMovieRequested()) continue;
+			if (!boss->IsActive() || boss->IsPendingDestroy() || !boss->IsDefeatMovieRequested()) continue;
 			if (movieCamera->BeginPlayback(*currentStage, *player, *boss, postProcess))
 			{
 				boss->ClearDefeatMovieRequest();
@@ -252,10 +297,10 @@ void TestPlayScene::OnUpdate()
 		else if (currentStage && player)
 		{
 			Actor* boss = nullptr;
-			for (Actor* actor : currentStage->GetActorManager().GetActors())
-				if (dynamic_cast<Aracore*>(actor) && !actor->IsPendingDestroy())
+			for (Aracore* aracore : aracores)
+				if (!aracore->IsPendingDestroy())
 				{
-					boss = actor;
+					boss = aracore;
 					break;
 				}
 			movieCamera->Begin(*currentStage, *player, boss, postProcess);
@@ -392,11 +437,7 @@ void TestPlayScene::OnUpdate()
 	// スポナーが後から生成したボスにもHUDを接続する
 	if (currentStage && bossBar)
 	{
-		for (Actor* actor : currentStage->GetActorManager().GetActors())
-		{
-			Aracore* boss = dynamic_cast<Aracore*>(actor);
-			if (boss) boss->SetBossBar(bossBar.get());
-		}
+		for (Aracore* boss : aracores) boss->SetBossBar(bossBar.get());
 	}
 
 	const bool playerDead = player && player->IsDead();

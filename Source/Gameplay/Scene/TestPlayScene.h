@@ -44,6 +44,7 @@ private:
 #ifndef _RELEASE // ちょうデバッグ
 	std::shared_ptr<TextWidget> developText;
 #endif
+	std::shared_ptr<TextWidget> scoreText;
 	std::shared_ptr<LocalPlayer> player;
 	std::shared_ptr<WidgetGroup> gameHud;
 	std::shared_ptr<WidgetGroup> playerHudGroup;
@@ -58,6 +59,8 @@ private:
 	CharacterController*  playerCC= nullptr;
 	bool moviePreviewTransition = false;
 	Aracore* movieBoss = nullptr;
+
+	float scoreTimer = 0.0f;
 
 	bool showDevelopText = true;
 
