@@ -129,11 +129,8 @@ class Player : public Entity
 	void OnUninit() override;
 	std::shared_ptr<VMDLModel> model = nullptr;
 
-	// 描画
 	Animator* anim = nullptr;
 	VMDL* vmdl = nullptr;
-
-	bool isTutorial = false;
 
 	ThirdPersonCameraController* cameraController = nullptr;
 	bool isFirstPerson = false;
@@ -150,13 +147,18 @@ class Player : public Entity
 	Game::Timer dodgeCooldownTimer{0.0f};
 	float dodgeCooldownDuration = 0.05f;
 	bool dodgeWasActive = false;
-	Game::Timer dodgeInputBufferTimer{0.0f};
-	const float dodgeInputBufferDuration = 0.2f;
-	Vector3 bufferedDodgeDirection = Vector3::Zero;
-	Game::Timer inBattleTimer{0.0f}; // バトル中(idleモーションが変わったり自動回復止まったりする)
-	const float BattleTimerDuration = 10.0f;
 
-	// 水に触れたらダメージ
+	bool isTutorial = false;
+	const float BattleTimerDuration = 10.0f;
+	Game::Timer inBattleTimer{0.0f};
+
+	// 先行入力系
+	Game::Timer savedInputDodgeTimer{0.0f};
+	const float savedInputDuration = 0.25f;
+	Vector3 savedInputDodge = Vector3::Zero;
+	Game::Timer savedInputAttackTimer{0.0f};
+
+	// 水系処理
 	const float damageWaterAmount = 3.0f;
 	Game::Timer damageLowerHeightTimer{2.0f};
 	bool isInWater = false;

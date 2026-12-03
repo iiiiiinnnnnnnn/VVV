@@ -35,6 +35,11 @@ public:
 	void RequestBossDefeatFocus(Actor* target, float duration);
 	void RequestAlignToPlayerForward();
 
+	void SetBossJumping(bool jumping)
+	{
+		bossJumping = jumping;
+	}
+
 protected:
 	// プレイ中のカーソル解放はScene側で管理するため、ImGuiの残留フォーカスでは止めない
 	bool BlocksOnImGuiFocus() const override { return false; }
@@ -59,6 +64,10 @@ private:
 	Actor* bossDefeatTarget = nullptr;
 	Game::Timer bossDefeatFocusTimer{0.0f};
 	float bossDefeatFocusDuration = 0.0f;
+
+	const float BossJumpFOVMaxOffset = 20.0f;
+	float bossJumpFOVOffset = 0.0f;
+	bool bossJumping = false;
 
 	const float FOV_DEFAULT = 85.0f;
 	float fovYDegrees = FOV_DEFAULT;

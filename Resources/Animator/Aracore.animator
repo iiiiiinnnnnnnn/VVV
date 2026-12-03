@@ -56,70 +56,6 @@
                     "conditions": [
                         {
                             "mode": 6,
-                            "paramName": "Attack",
-                            "threshold": 0.0
-                        },
-                        {
-                            "mode": 2,
-                            "paramName": "attackRand",
-                            "threshold": 0.0
-                        }
-                    ],
-                    "excludedFromStateIndices": [
-                        3,
-                        5,
-                        4,
-                        7,
-                        6,
-                        10,
-                        11
-                    ],
-                    "exitTime": 1.0,
-                    "hasExitTime": false,
-                    "isAny": true,
-                    "priority": 5,
-                    "sourceProgressMax": 1.0,
-                    "sourceProgressMin": 0.0,
-                    "toStateIndex": 3,
-                    "transitionDuration": 0.10000000149011612
-                },
-                {
-                    "canInterrupt": false,
-                    "conditions": [
-                        {
-                            "mode": 6,
-                            "paramName": "Attack",
-                            "threshold": 0.0
-                        },
-                        {
-                            "mode": 2,
-                            "paramName": "attackRand",
-                            "threshold": 1
-                        }
-                    ],
-                    "excludedFromStateIndices": [
-                        3,
-                        5,
-                        4,
-                        6,
-                        7,
-                        10,
-                        11
-                    ],
-                    "exitTime": 1.0,
-                    "hasExitTime": false,
-                    "isAny": true,
-                    "priority": 4,
-                    "sourceProgressMax": 1.0,
-                    "sourceProgressMin": 0.0,
-                    "toStateIndex": 10,
-                    "transitionDuration": 0.10000000149011612
-                },
-                {
-                    "canInterrupt": false,
-                    "conditions": [
-                        {
-                            "mode": 6,
                             "paramName": "Damage",
                             "threshold": 0.0
                         }
@@ -177,6 +113,27 @@
                     "sourceProgressMin": 0.0,
                     "toStateIndex": 7,
                     "transitionDuration": 0.10000000149011612
+                },
+                {
+                    "canInterrupt": false,
+                    "conditions": [
+                        {
+                            "mode": 6,
+                            "paramName": "Attack",
+                            "threshold": 0.0
+                        }
+                    ],
+                    "excludedFromStateIndices": [
+                        12
+                    ],
+                    "exitTime": 1.0,
+                    "hasExitTime": false,
+                    "isAny": true,
+                    "priority": 0,
+                    "sourceProgressMax": 1.0,
+                    "sourceProgressMin": 0.0,
+                    "toStateIndex": 12,
+                    "transitionDuration": 0.0
                 }
             ],
             "blendMode": 0,
@@ -883,6 +840,59 @@
                             "transitionDuration": 0.07999999821186066
                         }
                     ]
+                },
+                {
+                    "animationIndex": 12,
+                    "blockAnyStateTransitions": false,
+                    "callbacks": [],
+                    "editorPosX": 18.0,
+                    "editorPosY": -77.0,
+                    "hasEditorPosition": true,
+                    "loop": false,
+                    "name": "ready",
+                    "playbackEnd": 1.0,
+                    "playbackStart": 0.0,
+                    "speed": 2.0,
+                    "transitions": [
+                        {
+                            "canInterrupt": false,
+                            "conditions": [
+                                {
+                                    "mode": 2,
+                                    "paramName": "attackRand",
+                                    "threshold": 0.0
+                                }
+                            ],
+                            "excludedFromStateIndices": [],
+                            "exitTime": 1.0,
+                            "hasExitTime": true,
+                            "isAny": true,
+                            "priority": 0,
+                            "sourceProgressMax": 1.0,
+                            "sourceProgressMin": 0.0,
+                            "toStateIndex": 3,
+                            "transitionDuration": 0.10000000149011612
+                        },
+                        {
+                            "canInterrupt": false,
+                            "conditions": [
+                                {
+                                    "mode": 2,
+                                    "paramName": "attackRand",
+                                    "threshold": 1
+                                }
+                            ],
+                            "excludedFromStateIndices": [],
+                            "exitTime": 1.0,
+                            "hasExitTime": true,
+                            "isAny": true,
+                            "priority": 0,
+                            "sourceProgressMax": 1.0,
+                            "sourceProgressMin": 0.0,
+                            "toStateIndex": 10,
+                            "transitionDuration": 0.10000000149011612
+                        }
+                    ]
                 }
             ],
             "weight": 1.0
@@ -902,7 +912,7 @@
         {
             "name": "speed",
             "type": "float",
-            "value": 0.0
+            "value": 10.5
         },
         {
             "name": "turnRight",
@@ -912,7 +922,7 @@
         {
             "name": "attackRand",
             "type": "int",
-            "value": 0
+            "value": 1
         }
     ],
     "triggers": [

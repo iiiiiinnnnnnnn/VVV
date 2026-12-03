@@ -1124,8 +1124,8 @@
                             "useSeconds": true
                         }
                     ],
-                    "editorPosX": -142.0,
-                    "editorPosY": -349.0,
+                    "editorPosX": -362.0,
+                    "editorPosY": -572.0,
                     "hasEditorPosition": true,
                     "loop": false,
                     "name": "QuickshiftF",
@@ -1494,8 +1494,8 @@
                             "useSeconds": false
                         }
                     ],
-                    "editorPosX": 118.0,
-                    "editorPosY": -525.0,
+                    "editorPosX": 294.0,
+                    "editorPosY": -589.0,
                     "hasEditorPosition": true,
                     "loop": false,
                     "name": "SpSkill2",
@@ -1712,8 +1712,8 @@
                             "useSeconds": false
                         }
                     ],
-                    "editorPosX": -74.0,
-                    "editorPosY": -525.0,
+                    "editorPosX": 6.0,
+                    "editorPosY": -589.0,
                     "hasEditorPosition": true,
                     "loop": false,
                     "name": "SpSkill2QuickshiftB",
@@ -1759,8 +1759,8 @@
                             "useSeconds": false
                         }
                     ],
-                    "editorPosX": 34.0,
-                    "editorPosY": -413.0,
+                    "editorPosX": 146.0,
+                    "editorPosY": -461.0,
                     "hasEditorPosition": true,
                     "loop": false,
                     "name": "SpSkill2Followup",
@@ -1827,7 +1827,7 @@
     ],
     "parameters": [
         {
-            "name": "SkillContinue",
+            "name": "IsDead",
             "type": "bool",
             "value": false
         },
@@ -1837,7 +1837,7 @@
             "value": 1
         },
         {
-            "name": "IsDead",
+            "name": "SkillContinue",
             "type": "bool",
             "value": false
         },
@@ -1872,8 +1872,8 @@
         "Hit_R",
         "Hit_L",
         "QF",
-        "QR",
         "QB",
+        "QR",
         "QL"
     ]
 }

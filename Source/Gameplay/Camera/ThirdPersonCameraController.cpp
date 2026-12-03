@@ -2,6 +2,7 @@
 #include <ImGuiToolKit/Drag.h>
 #include <InputKit/InputKit.h>
 #include "Application/Time/GameTime.h"
+#include "Core/Foundation/Easing.h"
 #include "Gameplay/Scene/CameraEffectController.h"
 #include "Gameplay/Actor/Actor.h"
 #include "Gameplay/Actor/CrystalPart.h"
@@ -137,7 +138,7 @@ void ThirdPersonCameraController::SyncControllerToCamera(Camera& camera)
     camera.SetPerspectiveFov(
         DirectX::XMConvertToRadians(
 			bossFocusFov + CameraEffectController::UpdateFovOffset() +
-			skillFocusFovOffset * skillFocusWeight),
+			skillFocusFovOffset * skillFocusWeight + bossJumpFOVOffset),
         aspectRatio,
         nearClip,
         farClip
@@ -219,6 +220,13 @@ void ThirdPersonCameraController::SyncControllerToCamera(Camera& camera)
 
 void ThirdPersonCameraController::UpdateCamera()
 {
+	const float bossJumpFOVTarget = bossJumping ? BossJumpFOVMaxOffset : 0.0f;
+	const float bossJumpFOVBlend = Easing::Evaluate(
+		std::clamp(Game::Time::unscaledDeltaTime * 3.0f, 0.0f, 1.0f), Easing::Type::OutQuad);
+	bossJumpFOVOffset = std::lerp(bossJumpFOVOffset, bossJumpFOVTarget, bossJumpFOVBlend);
+	if (fabsf(bossJumpFOVOffset - bossJumpFOVTarget) < 0.001f)
+		bossJumpFOVOffset = bossJumpFOVTarget;
+
     InputKit::Mouse& mouse = InputKit::InputSystem::Instance().GetMouse();
 	InputKit::GamePad& gamePad = InputKit::InputSystem::Instance().GetGamePad();
     mouse.SetCursorLock(true);

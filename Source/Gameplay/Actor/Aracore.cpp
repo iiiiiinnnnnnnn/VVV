@@ -541,6 +541,14 @@ void Aracore::BeginRecovery()
 
 void Aracore::BeginJump()
 {
+	if (player)
+	{
+		auto* cameraController = player->GetCameraController();
+		if (!cameraController) return;
+
+		cameraController->SetBossJumping(true);
+	}
+
 	controller->StopMovement();
 	navigation.Stop();
 	controller->SetBool("ActionFinished", false);
@@ -586,6 +594,14 @@ void Aracore::UpdateJump()
 
 void Aracore::EndJump()
 {
+	if (player)
+	{
+		auto* cameraController = player->GetCameraController();
+		if (!cameraController) return;
+
+		cameraController->SetBossJumping(false);
+	}
+
 	jump.SetWaitingForLanding(false);
 	characterController->SetPosition(jump.GetLandingPosition());
 	characterController->SetUseGravity(true);

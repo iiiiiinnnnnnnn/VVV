@@ -21,8 +21,8 @@ void LocalPlayerInput::ResetRuntime()
 {
     previousInput = {};
     rawStates = {};
-    bufferedDirections = 0;
-    bufferTimer.Stop();
+    savedInputDodge = 0;
+    savedInputDodgeTimer.Stop();
     sprintLatched = false;
 }
 
@@ -89,9 +89,9 @@ InputContext LocalPlayerInput::Poll()
     context.Set(PlayerAction::Sprint, sprintLatched, sprintLatched && !previousInput.Held(PlayerAction::Sprint));
 
     // 回避方向は移動の優先順位とは独立して、両方のデバイスを受け付ける。
-    bufferTimer.Update(Game::Time::unscaledDeltaTime);
-    if (bufferTimer.GetRemaining() <= 0.0f) bufferedDirections = 0;
-    unsigned int pressed = bufferedDirections;
+    savedInputDodgeTimer.Update(Game::Time::unscaledDeltaTime);
+    if (savedInputDodgeTimer.GetRemaining() <= 0.0f) savedInputDodge = 0;
+    unsigned int pressed = savedInputDodge;
     unsigned int started = 0;
     const bool dodgeDown = rawStates[static_cast<size_t>(Action::QuickShift)].down;
     if (dodgeDown)
@@ -102,8 +102,8 @@ InputContext LocalPlayerInput::Poll()
 		if (input.IsPressed("PlayerInput/DodgeLeft")) started |= 1u << 2;
 		if (input.IsPressed("PlayerInput/DodgeRight")) started |= 1u << 3;
         pressed |= started;
-        bufferedDirections = started;
-        bufferTimer.Reset(0.2f);
+        savedInputDodge = started;
+        savedInputDodgeTimer.Reset(0.2f);
     }
     const PlayerAction directions[] = { PlayerAction::QuickForward, PlayerAction::QuickBackward,
         PlayerAction::QuickLeft, PlayerAction::QuickRight };

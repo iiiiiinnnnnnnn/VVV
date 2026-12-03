@@ -165,7 +165,7 @@ void Player::RegisterAnimationCallbacks()
 		lockOnComponent->SetRotationPaused(justDodgeSkillActive);
 	}, {});
 	anim->AddCallbackFunc("DodgeStart", [this](const Animator::State&) {
-		dodgeInputBufferTimer.Stop();
+		savedInputDodgeTimer.Stop();
 		dodgeCooldownTimer.Reset(dodgeCooldownDuration);
 		SetDodgeInvincibility(false);
 		justDodgeWindowActive = false;
@@ -189,7 +189,8 @@ void Player::RegisterAnimationCallbacks()
 		justDodgeTriggered = false;
 		justDodgeSkillTarget = target->weak_from_this();
 		justDodgeSkillActive = true;
-		dodgeInputBufferTimer.Stop();
+		savedInputAttackTimer.Stop();
+		savedInputDodgeTimer.Stop();
 		SetDodgeInvincibility(true);
 		crouching = false;
 		sprinting = false;
@@ -257,6 +258,7 @@ void Player::OnUpdate()
 	PROFILE_FUNCTION();
 	START_PROFILER("Player::OnUpdate");
 	Entity::OnUpdate();
+	savedInputAttackTimer.Update(Game::Time::unscaledDeltaTime);
 	UpdateAttackContacts();
 	UpdateWaterDamage();
 	UpdateFootSound();
@@ -420,7 +422,7 @@ void Player::UpdateInput(InputMode mode)
 	UpdateDodgeInputBuffer(dodgeDirection);
 	UpdateLocomotionInput(input, inputLength, mode, dodgeDirection.LengthSquared() > eps * eps);
 	HandleAttackInput(input);
-	if (dodgeInputBufferTimer.GetRemaining() > 0.0f) QuickShift(bufferedDodgeDirection);
+	if (savedInputDodgeTimer.GetRemaining() > 0.0f) QuickShift(savedInputDodge);
 }
 
 Vector3 Player::GetDodgeInputDirection(const InputContext& input) const
@@ -435,16 +437,16 @@ Vector3 Player::GetDodgeInputDirection(const InputContext& input) const
 
 void Player::UpdateDodgeInputBuffer(const Vector3& direction)
 {
-	dodgeInputBufferTimer.Update(Game::Time::unscaledDeltaTime);
+	savedInputDodgeTimer.Update(Game::Time::unscaledDeltaTime);
 	auto* playerInput = GetPlayerInput();
 	if (!playerInput || !playerInput->IsActive() || IsDead() || justDodgeSkillActive)
 	{
-		dodgeInputBufferTimer.Stop();
+		savedInputDodgeTimer.Stop();
 		return;
 	}
 	if (direction.LengthSquared() <= eps * eps) return;
-	bufferedDodgeDirection = direction;
-	dodgeInputBufferTimer.Reset(dodgeInputBufferDuration);
+	savedInputDodge = direction;
+	savedInputDodgeTimer.Reset(savedInputDuration);
 }
 
 void Player::UpdateLocomotionInput(const InputContext& input, float inputLength, InputMode mode, bool dodgePressed)
@@ -562,15 +564,27 @@ float Player::GetJustDodgeSkillInputRemaining() const
 
 void Player::HandleAttackInput(const InputContext& input)
 {
+	const bool attackDown = input.Down(PlayerAction::Attack);
+	const bool canSaveAttack = dodgeWasActive || justDodgeSkillActive;
+	auto* playerInput = GetPlayerInput();
+	if (!canSaveAttack || !playerInput || !playerInput->IsActive() || IsDead())
+		savedInputAttackTimer.Stop();
+	else if (attackDown)
+		savedInputAttackTimer.Reset(savedInputDuration);
+
 	const bool skillContinuationWindow = anim->GetCallbackRemainingTime("SkillContinueState") > 0.0f;
 	// 一段目で敵を倒していても、受付前に次のロックオン対象を確保する。
 	if (skillContinuationWindow && justDodgeSkillActive && lockOnComponent)
 		lockOnComponent->LockOnNearestEnemy();
 	if (!skillContinuationWindow) anim->SetBool("SkillContinue", false);
-	if (!input.Down(PlayerAction::Attack)) return;
+	if (!attackDown && !savedInputAttackTimer.IsRunning()) return;
 	if (skillContinuationWindow)
 	{
-		if (CanContinueJustDodgeSkill()) anim->SetBool("SkillContinue", true);
+		if (CanContinueJustDodgeSkill())
+		{
+			anim->SetBool("SkillContinue", true);
+			savedInputAttackTimer.Stop();
+		}
 		return;
 	}
 
@@ -579,11 +593,12 @@ void Player::HandleAttackInput(const InputContext& input)
 		!justDodgeSkillActive && !IsDead();
 	if (canUseSkill)
 	{
+		savedInputAttackTimer.Stop();
 		StartJustDodgeSkill(target);
 		return;
 	}
 
-	anim->SetTrigger("Attack");
+	if (attackDown) anim->SetTrigger("Attack");
 }
 
 Actor* Player::GetJustDodgeTarget() const
@@ -607,6 +622,7 @@ void Player::StartJustDodgeSkill(Actor* target)
 
 void Player::FinishMovie()
 {
+	savedInputAttackTimer.Stop();
 	justDodgeSkillActive = false;
 	justDodgeSkillTarget.reset();
 	justDodgeTriggered = false;
@@ -614,7 +630,7 @@ void Player::FinishMovie()
 	justDodgeWindowActive = false;
 	SetDodgeInvincibility(false);
 	dodgeWasActive = false;
-	dodgeInputBufferTimer.Stop();
+	savedInputDodgeTimer.Stop();
 	attackContacts.clear();
 	knockBackVelocity = Vector3::Zero;
 	if (motor) motor->SetExternalVelocity(Vector3::Zero);
@@ -814,7 +830,9 @@ void Player::HandleAttackContact(
 	Entity* target = dynamic_cast<Entity*>(other->GetOwner());
 	if (!target || target->IsDead()) return;
 	if (!target->IsActive() || target->IsPendingDestroy()) return;
-	if (!target->CompareTag("Enemy") && !target->CompareTag("Crystal")) return;
+	bool isEnemy = target->CompareTag("Enemy");
+	bool isCrystal = target->CompareTag("Crystal");
+	if (!isEnemy && !isCrystal) return;
 
 	auto* attack = dynamic_cast<VMDLColliderComponent*>(self);
 	if (!attack) return;
@@ -858,6 +876,9 @@ void Player::HandleAttackContact(
 		}
 		lockOnComponent->LockOn(target);
 	}
+
+	if (isCrystal)
+		requestStopTime *= 0.3f;
 
 	TimeScaleController::Request(requestStopTime, 0.0f);
 	GamePadVib::Instance().Vibrate(requestVibPower, requestVibPower, requestStopTime);
@@ -962,7 +983,8 @@ void Player::UpdateHealth()
 
 void Player::OnDead(const DamageData& damageData)
 {
-	dodgeInputBufferTimer.Stop();
+	savedInputDodgeTimer.Stop();
+	savedInputAttackTimer.Stop();
 	justDodgeSkillTarget.reset();
 	justDodgeWindowActive = false;
 	justDodgeAttacker = nullptr;

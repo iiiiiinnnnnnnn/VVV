@@ -31,7 +31,7 @@ private:
 
     InputContext previousInput;
     std::array<ButtonState, static_cast<size_t>(Action::Count)> rawStates{};
-    unsigned int bufferedDirections = 0;
-    Game::Timer bufferTimer{0.0f};
+    unsigned int savedInputDodge = 0;
+    Game::Timer savedInputDodgeTimer{0.0f};
     bool sprintLatched = false;
 };
