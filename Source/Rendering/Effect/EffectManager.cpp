@@ -73,6 +73,7 @@ void EffectManager::Initialize()
 	// Effekseerレンダラ生成
 	effekseerRenderer = EffekseerRendererDX11::Renderer::Create(graphics.GetDevice(),
 		graphics.GetDeviceContext(), 2048);
+	effekseerRenderer->SetMaintainGammaColorInLinearColorSpace(true);
 	InitializeFog();
 
 	// Effekseerマネージャー生成
