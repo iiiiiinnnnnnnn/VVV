@@ -1,6 +1,6 @@
 #include "TerrainGrass.hlsli"
 
-[maxvertexcount(3)]
+[maxvertexcount(8)]
 void main(point GrassGSInput input[1], inout TriangleStream<GrassPSInput> stream)
 {
 	// 地形変形やペイントで消された場所は草を展開しない
@@ -61,23 +61,35 @@ void main(point GrassGSInput input[1], inout TriangleStream<GrassPSInput> stream
     const float angleSin = sin(angle);
     const float3 bladeRight = surfaceRight * angleCos + surfaceForward * angleSin;
     const float halfBladeWidth = cardWidth * 0.5f;
+    const float3 middleCenter = base + up * (cardHeight * 0.5f)
+    + windOffset * 0.25f;
+    const float middleHalfWidth = halfBladeWidth * 0.5f;
     const float3 tipCenter = base + up * cardHeight + windOffset;
-    const float3 positions[3] =
+
+    const float3 positions[5] =
     {
         base - bladeRight * halfBladeWidth,
         base + bladeRight * halfBladeWidth,
+        middleCenter - bladeRight * middleHalfWidth,
+        middleCenter + bladeRight * middleHalfWidth,
         tipCenter
     };
     [unroll]
-    for (int vertex = 0; vertex < 3; ++vertex)
+    for (int vertex = 0; vertex < 8; ++vertex)
     {
+        const float t = (vertex / 2) / 3.0f;
+        const float side = vertex % 2 == 0 ? -1.0f : 1.0f;
+        const float3 center = base + up * (cardHeight * t)
+        + windOffset * (t * t);
+        const float halfWidth = halfBladeWidth * lerp(1.0f, 0.05f, t);
+        const float3 position = center + bladeRight * (halfWidth * side);
+
         GrassPSInput output;
-        output.position = mul(float4(positions[vertex], 1.0f), viewProjection);
-        output.worldPosition = positions[vertex];
-        const float minimumBrightness = 0.68f;
-        const float brightnessRange = 0.32f;
-        output.shade = minimumBrightness + random * brightnessRange;
+        output.position = mul(float4(position, 1.0f), viewProjection);
+        output.worldPosition = position;
+        output.shade = 0.68f + random * 0.32f;
         stream.Append(output);
     }
+    stream.RestartStrip();
     stream.RestartStrip();
 }
