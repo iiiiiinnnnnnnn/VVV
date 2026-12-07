@@ -552,7 +552,9 @@ void Aracore::BeginJump()
 	controller->StopMovement();
 	navigation.Stop();
 	controller->SetBool("ActionFinished", false);
-	jump.Begin(transform.position, player ? player->transform.position : transform.position);
+	Vector3 landingPos = player ? player->transform.position : transform.position;
+	landingPos.y = terrain ? terrain->GetHeightByWorldPos(landingPos) : landingPos.y;
+	jump.Begin(transform.position, player ? landingPos : transform.position);
 	controller->SetBool("JumpLanded", false);
 	characterController->SetUseGravity(false);
 	if (anim->GetCurrentStateName() == "Jump" && anim->GetNextStateName().empty())

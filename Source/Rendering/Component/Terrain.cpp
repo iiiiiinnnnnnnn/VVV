@@ -1144,6 +1144,19 @@ float Terrain::GetHeightByUV(float u, float v) const
 	return pixel.x * tesselation_constant.height_scaler;
 }
 
+float Terrain::GetHeightByWorldPos(const Vector3& worldPosition) const
+{
+	const Transform* transform = owner ? owner->GetTransform() : nullptr;
+	if (!transform || terrainPixels.empty() || terrainSize <= 0.0f) return worldPosition.y;
+
+	const Matrix world = transform->GetMatrix();
+	Vector3 localPosition = Vector3::Transform(worldPosition, world.Invert());
+	const float u = localPosition.x / terrainSize + 0.5f;
+	const float v = localPosition.z / terrainSize + 0.5f;
+	localPosition.y = GetHeightByUV(u, v);
+	return Vector3::Transform(localPosition, world).y;
+}
+
 float Terrain::GetNavigationHeightByUV(float u, float v) const
 {
 	// 保存済みの変形前の高さを優先し、ナビメッシュの基準面を維持する。

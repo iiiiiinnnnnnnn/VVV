@@ -114,6 +114,7 @@ void Player::InitializeMovement()
 	cc->SetContactOffset(0.05f);
 	cc->SetOwnerAnchorAtCenter(false);
 	cc->SetOwnerAnchorOffsetY(0.0f);
+	cc->SetConstrainedClimbing(true);
 
 	motor = AddComponent<CharacterMotorComponent>(anim, cc);
 	motor->SetRootMotionNode("root");
@@ -167,7 +168,7 @@ void Player::RegisterAnimationCallbacks()
 	anim->AddCallbackFunc("DodgeStart", [this](const Animator::State&) {
 		savedInputDodgeTimer.Stop();
 		dodgeCooldownTimer.Reset(dodgeCooldownDuration);
-		SetDodgeInvincibility(false);
+		dodgeInvincible = false;
 		justDodgeWindowActive = false;
 		justDodgeTriggered = false;
 		justDodgeAttacker = nullptr;
@@ -191,7 +192,7 @@ void Player::RegisterAnimationCallbacks()
 		justDodgeSkillActive = true;
 		savedInputAttackTimer.Stop();
 		savedInputDodgeTimer.Stop();
-		SetDodgeInvincibility(true);
+		dodgeInvincible = true;
 		crouching = false;
 		sprinting = false;
 		dodgeCooldownTimer.Reset(dodgeCooldownDuration);
@@ -203,10 +204,10 @@ void Player::RegisterAnimationCallbacks()
 	}, {});
 	anim->AddCallbackFunc("DodgeInvincible", [this](const Animator::State&) {
 		justDodgeWindowActive = true;
-		SetDodgeInvincibility(true);
+		dodgeInvincible = true;
 	}, [this](const Animator::State&) {
 		justDodgeWindowActive = false;
-		SetDodgeInvincibility(justDodgeSkillActive);
+		dodgeInvincible = justDodgeSkillActive;
 	});
 	anim->AddCallbackFunc("JustDodgeSkillStart", [this](const Animator::State&) {
 		ActivateJustDodgeSkill();
@@ -479,20 +480,12 @@ void Player::UpdateDodgeState(InputMode mode)
 		lockOnComponent->SetRotationPaused(false);
 	}
 	if (mode != InputMode::Dodge) justDodgeWindowActive = false;
-	SetDodgeInvincibility(justDodgeWindowActive || justDodgeSkillActive);
+	dodgeInvincible = justDodgeWindowActive || justDodgeSkillActive;
 	if (mode != InputMode::Dodge && !justDodgeSkillActive)
 	{
 		justDodgeTriggered = false;
 		justDodgeAttacker = nullptr;
 	}
-}
-
-void Player::SetDodgeInvincibility(bool enabled)
-{
-	dodgeInvincible = enabled;
-	if (!cc) return;
-	cc->SetLayerIgnored(Layers::Get("Enemy"), enabled);
-	cc->SetActorTagIgnored("Enemy", enabled);
 }
 
 Vector3 Player::GetCameraRelativeDirection(float inputX, float inputZ) const
@@ -628,7 +621,7 @@ void Player::FinishMovie()
 	justDodgeTriggered = false;
 	justDodgeAttacker = nullptr;
 	justDodgeWindowActive = false;
-	SetDodgeInvincibility(false);
+	dodgeInvincible = false;
 	dodgeWasActive = false;
 	savedInputDodgeTimer.Stop();
 	attackContacts.clear();

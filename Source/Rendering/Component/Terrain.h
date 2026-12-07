@@ -57,6 +57,7 @@ public:
 	// 地形変形
 
 	float GetHeightByUV(float u, float v) const;
+	float GetHeightByWorldPos(const Vector3& worldPosition) const;
 	float GetSurfaceHeightByUV(float u, float v, bool navigationBase = false) const;
 	float GetNavigationHeightByUV(float u, float v) const;
 	void GetNavigationHeightRange(float& minHeight, float& maxHeight) const;

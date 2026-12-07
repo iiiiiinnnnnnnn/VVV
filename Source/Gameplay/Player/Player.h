@@ -94,7 +94,6 @@ class Player : public Entity
 		const Vector3& normal);
 	void UpdateTerrainDeformInput();
 	void UpdateDodgeState(InputMode mode);
-	void SetDodgeInvincibility(bool enabled);
 	Vector3 GetCameraRelativeDirection(float inputX, float inputZ) const;
 	void UpdateMoveDirection(
 		const InputContext& input, float inputLength, InputMode mode);
