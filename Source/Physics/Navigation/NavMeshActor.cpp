@@ -452,7 +452,7 @@ bool NavMeshActor::FindNextPoint(
 	if (dtStatusFailed(navQuery->closestPointOnPoly(
 		path[pathCount - 1], nearestGoal, pathEnd, nullptr))) return false;
 
-	points[maxPathPoints * 3] = {};
+	std::fill_n(points, maxPathPoints * 3, 0);
 	pointCount = 0;
 	if (dtStatusFailed(navQuery->findStraightPath(nearestStart, pathEnd,
 		path, pathCount, points, nullptr, nullptr, &pointCount, maxPathPoints)) || !pointCount) return false;
