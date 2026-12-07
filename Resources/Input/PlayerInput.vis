@@ -14,7 +14,7 @@
             },
             {
               "axis": "None",
-              "code": 4096,
+              "code": 16384,
               "device": "GamePad",
               "downOnly": false,
               "negative": false,
@@ -22,7 +22,7 @@
             },
             {
               "axis": "None",
-              "code": 8192,
+              "code": 32768,
               "device": "GamePad",
               "downOnly": false,
               "negative": false,
@@ -64,7 +64,7 @@
             },
             {
               "axis": "None",
-              "code": 32768,
+              "code": 8192,
               "device": "GamePad",
               "downOnly": false,
               "negative": false,
@@ -90,7 +90,7 @@
           "bindings": [],
           "type": "Vector2",
           "vector2": {
-            "deadZone": 0.00009999999747378752,
+            "deadZone": 9.999999747378752e-05,
             "directions": [
               [],
               [],
@@ -433,20 +433,20 @@
         "Pause": {
           "bindings": [
             {
-              "device": "Keyboard",
-              "code": 27,
-              "downOnly": false,
               "axis": "None",
-              "threshold": 0.35,
-              "negative": false
+              "code": 27,
+              "device": "Keyboard",
+              "downOnly": false,
+              "negative": false,
+              "threshold": 0.3499999940395355
             },
             {
-              "device": "GamePad",
-              "code": 256,
-              "downOnly": false,
               "axis": "None",
-              "threshold": 0.35,
-              "negative": false
+              "code": 256,
+              "device": "GamePad",
+              "downOnly": false,
+              "negative": false,
+              "threshold": 0.3499999940395355
             }
           ],
           "type": "Button",
@@ -476,7 +476,7 @@
             },
             {
               "axis": "None",
-              "code": 16384,
+              "code": 4096,
               "device": "GamePad",
               "downOnly": false,
               "negative": false,

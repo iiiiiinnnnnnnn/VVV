@@ -401,7 +401,7 @@ void TestPlayScene::OnUpdate()
 			auto& acts = currentStage->GetActorManager();
 			for (auto& enem : acts.GetActorsByTag("Enemy"))
 			{
-				reinterpret_cast<Entity*>(enem)->TakeDamage(DamageData{.damage = 1000000.0f});
+				reinterpret_cast<Entity*>(enem)->TakeDamage(DamageData{.damage = 1000000.0f, .specialAttack = true});
 			}
 		}
 		// クリスタル破壊
@@ -410,7 +410,7 @@ void TestPlayScene::OnUpdate()
 			auto& acts = currentStage->GetActorManager();
 			for (auto& enem : acts.GetActorsByTag("Crystal"))
 			{
-				reinterpret_cast<Entity*>(enem)->TakeDamage(DamageData{.damage = 1000000.0f});
+				reinterpret_cast<Entity*>(enem)->TakeDamage(DamageData{.damage = 1000000.0f, .specialAttack = true});
 			}
 		}
 		// デカール

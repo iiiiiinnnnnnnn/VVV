@@ -1,5 +1,6 @@
 #include "Gameplay/Actor/CrystalPart.h"
 
+#include "Core/Foundation/Logger.h"
 #include "Gameplay/Actor/ActorManager.h"
 #include "Physics/Collider/VMDLColliderComponent.h"
 #include "Rendering/Component/VMDL.h"
@@ -25,15 +26,6 @@ void CrystalPart::OnAwake()
 	vmdl->UpdateTransform(transform.GetMatrix());
 }
 
-/// <summary>
-/// 
-/// </summary>
-/// <param name="position"></param>
-/// <param name="velocity"></param>
-/// <param name="size"></param>
-/// <param name="rotationSpeed"></param>
-/// <param name="source"></param>
-/// <returns></returns>
 std::shared_ptr<CrystalPart> CrystalPart::Spawn(const Vector3& position, const Vector3& velocity,
 	float size, const Vector3& rotationSpeed, Actor* source)
 {
@@ -68,16 +60,6 @@ std::shared_ptr<CrystalPart> CrystalPart::Spawn(const Vector3& position, const V
 	return fragment;
 }
 
-/// <summary>
-/// 
-/// </summary>
-/// <param name="position"></param>
-/// <param name="velocity"></param>
-/// <param name="count"></param>
-/// <param name="size"></param>
-/// <param name="outwardSpeed"></param>
-/// <param name="radius"></param>
-/// <param name="source"></param>
 void CrystalPart::Spawn(const Vector3& position, const Vector3& velocity, int count,
 	float size, float outwardSpeed, float radius, Actor* source)
 {
@@ -90,16 +72,6 @@ void CrystalPart::Spawn(const Vector3& position, const Vector3& velocity, int co
 	}
 }
 
-/// <summary>
-/// 
-/// </summary>
-/// <param name="transform"></param>
-/// <param name="center"></param>
-/// <param name="size"></param>
-/// <param name="velocity"></param>
-/// <param name="outwardSpeed"></param>
-/// <param name="fragmentSize"></param>
-/// <param name="source"></param>
 void CrystalPart::Spawn(const Transform& transform, const Vector3& center, const Vector3& size,
 	const Vector3& velocity, float outwardSpeed, float fragmentSize, Actor* source)
 {
@@ -164,7 +136,12 @@ void CrystalPart::OnUpdate()
 	}
 
 	constexpr float shrinkDuration = 1.0f;
-	if (lifetimeTimer.Update()) { Destroy(); return; }
+	if (lifetimeTimer.Update())
+	{
+		Log("[CrystalPart] Despawn: lifetime expired (6 seconds)");
+		Destroy();
+		return;
+	}
 	const float remainingTime = lifetimeTimer.GetRemaining();
 	if (remainingTime > shrinkDuration) return;
 	if (!shrinking)
@@ -181,5 +158,16 @@ void CrystalPart::OnCollisionEnter(PhysicsComponent* self, PhysicsComponent* oth
 	if (contactPending || IsPendingDestroy()) return;
 	const auto source = sourceActor.lock();
 	if (source && other && other->GetOwner() == source.get()) return;
+	const auto* otherOwner = other ? other->GetOwner() : nullptr;
+	auto& layers = PhysicsLayerManager::Instance();
+	Log(
+		"[CrystalPart] Break: age=%.3f self=%s layer=%s other=%s collider=%s layer=%s "
+		"position=(%.3f, %.3f, %.3f) contact=(%.3f, %.3f, %.3f)\n",
+		lifetimeTimer.GetElapsed(), self ? self->GetName().c_str() : "<null>",
+		self ? layers.GetLayerDisplayName(self->GetLayerId()).c_str() : "<null>",
+		otherOwner ? otherOwner->GetName().c_str() : "<null>",
+		other ? other->GetName().c_str() : "<null>",
+		other ? layers.GetLayerDisplayName(other->GetLayerId()).c_str() : "<null>",
+		transform.position.x, transform.position.y, transform.position.z, point.x, point.y, point.z);
 	contactPending = true;
 }

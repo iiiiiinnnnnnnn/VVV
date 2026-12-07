@@ -13,14 +13,11 @@
 #include <string_view>
 #include <windows.h>
 
-//#define USE_LOG
-
 class Logger
 {
   public:
 	static void Initialize()
 	{
-#if (defined(_DEBUG) || defined(VVV_DEVELOPMENT)) && defined(USE_LOG)
 		const std::lock_guard lock(mutex);
 		if (stream.is_open()) return;
 		auto root = std::filesystem::absolute(std::filesystem::path(__FILE__)).parent_path();
@@ -43,14 +40,13 @@ class Logger
 		path = root / "Log" / name.str();
 		stream.open(path, std::ios::binary | std::ios::out);
 		if (!stream) throw std::runtime_error("Logger: cannot create log file.");
-#endif
 	}
 
 	static void Write(const char* file, int line, std::string_view message) noexcept
 	{
-#if (defined(_DEBUG) || defined(VVV_DEVELOPMENT)) && defined(USE_LOG)
 		try
 		{
+			Initialize();
 			const std::lock_guard lock(mutex);
 			if (!stream.is_open()) return;
 			const auto now = std::chrono::system_clock::now();
@@ -68,14 +64,12 @@ class Logger
 		catch (...)
 		{
 		}
-#endif
 	}
 
 	template <class... Args>
 		requires(sizeof...(Args) > 0)
 	static void Write(const char* file, int line, const char* format, Args... args) noexcept
 	{
-#if (defined(_DEBUG) || defined(VVV_DEVELOPMENT)) && defined(USE_LOG)
 		try
 		{
 			const int length = std::snprintf(nullptr, 0, format, args...);
@@ -88,7 +82,6 @@ class Logger
 		catch (...)
 		{
 		}
-#endif
 	}
 
 	static std::filesystem::path GetPath()
@@ -103,8 +96,4 @@ class Logger
 	inline static std::filesystem::path path;
 };
 
-#if (defined(_DEBUG) || defined(VVV_DEVELOPMENT)) && defined(USE_LOG)
 #define Log(...) Logger::Write(__FILE__, __LINE__, __VA_ARGS__)
-#else
-#define Log(...) ((void)0)
-#endif

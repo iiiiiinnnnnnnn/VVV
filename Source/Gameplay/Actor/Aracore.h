@@ -299,6 +299,7 @@ private:
 	bool chasingPlayer = false;
 
 	float battleTime = 0.0f;
+	bool endedMovie = false;
 
 	// シーン側から渡される参照と、ボス全体の情報。
 	Player* player = nullptr;

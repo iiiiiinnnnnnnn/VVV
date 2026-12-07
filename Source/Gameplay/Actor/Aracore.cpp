@@ -689,8 +689,10 @@ void Aracore::UpdateReactionAnimation()
 		{
 			SoundSystem::Instance().Play("SE/Threat");
 			phase.AnimationStarted();
+
 			CrystalPart::Spawn(transform.position + Vector3(0.0f, 3.0f, 0.0f),
-				{0.0f, 7.0f, 0.0f}, 6, 2.5f, 7.0f, 2.0f, this);
+				{0.0f, 7.0f, 0.0f}, 15, 0.5f, 8.0f, 2.0f, this);
+
 			vmdl->GetRenderer()->PlaySoundSource("DAMAGED");
 			CameraEffectController::Request(0.5f, 0.15f);
 		}
@@ -873,6 +875,15 @@ void Aracore::TakeDamage(const DamageData& damageData)
 		}
 	}
 
+	Vector3 hitPos = damageData.hitPosition.value_or(transform.position + Vector3(0, 2.0f, 0));
+	Vector3 cpvec = (hitPos)-player->transform.position;
+	cpvec.Normalize();
+	cpvec *= 3.0f;
+	CrystalPart::Spawn(
+		hitPos,
+		cpvec,
+		Random::Range(1, 3), 0.5f, 4.0f, 0.0f, this);
+
 	if (life <= 0.0f) return;
 
 	DamageData realDMG = damageData;
@@ -1053,8 +1064,8 @@ void Aracore::OnDead(const DamageData& damageData)
 	SoundSystem::Instance().Play("SE/Dead");
 
 	// 飛び散りますの
-	CrystalPart::Spawn(transform.position + Vector3(0.0f, 10.0f, 0.0f),
-		{0.0f, 7.0f, 0.0f}, 10, 2.5f, 7.0f, 2.0f, this);
+	CrystalPart::Spawn(transform.position + Vector3{0, 2, 0},
+		{0.0f, 7.0f, 0.0f}, 15, 0.5f, 8.0f, 2.0f, this);
 }
 
 void Aracore::UpdateDeathSequence()

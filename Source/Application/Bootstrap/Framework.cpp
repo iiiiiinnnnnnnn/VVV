@@ -27,7 +27,6 @@ static constexpr double TargetFrameSeconds = 1.0 / 60.0;
 // コンストラクタ
 Framework::Framework(HWND hWnd, const wchar_t* commandLine) : hWnd(hWnd)
 {
-	Logger::Initialize();
 	Log("Game started");
 
 	// ImGuiとTimelineProfilerを使う表示バックエンドを登録する。
