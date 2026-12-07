@@ -293,18 +293,10 @@ bool NavMeshActor::BuildTile(int tileX, int tileZ, Terrain& terrain)
 	NavMeshBuilder::TileData result;
 	if (!NavMeshBuilder::BuildTile(input, settings, buildTile, result))
 	{
-		statusMessage = std::format("NavMesh tile ({}, {}) failed: {} (mask={}, compact={}, polygons={})",
-			tileX, tileZ, result.stats.stage, result.stats.maskedCells, result.stats.compactCells, result.stats.polygons);
-		OutputDebugStringA((statusMessage + "\n").c_str());
 		return false;
 	}
 
 	NavTile& tile = navTiles[tileZ * tileCountX + tileX];
-	tile.stats = result.stats;
-	tile.inputWalkableCells = 0;
-	for (int z = tileZ * CellsPerTile; z < std::min((tileZ + 1) * CellsPerTile, grid); ++z)
-		for (int x = tileX * CellsPerTile; x < std::min((tileX + 1) * CellsPerTile, grid); ++x)
-			if (masks[static_cast<size_t>(z - minZ) * (input.width - 1) + x - minX]) ++tile.inputWalkableCells;
 	if (tile.reference)
 	{
 		if (dtStatusFailed(navMesh->removeTile(tile.reference, nullptr, nullptr))) return false;
@@ -314,9 +306,6 @@ bool NavMeshActor::BuildTile(int tileX, int tileZ, Terrain& terrain)
 	const dtStatus addStatus = navMesh->addTile(result.data.get(), result.size, DT_TILE_FREE_DATA, 0, &tile.reference);
 	if (dtStatusFailed(addStatus))
 	{
-		statusMessage = std::format("Detour addTile ({}, {}) failed: 0x{:08X}, polygons={}",
-			tileX, tileZ, addStatus, result.stats.polygons);
-		OutputDebugStringA((statusMessage + "\n").c_str());
 		return false;
 	}
 
@@ -387,25 +376,7 @@ void NavMeshActor::RefreshDebugCells()
 {
 	debugCells.clear();
 	if (!navMesh) return;
-	NavMeshBuilder::BuildStats totals;
 	int inputCells = 0;
-	for (const NavTile& tile : navTiles)
-	{
-		inputCells += tile.inputWalkableCells;
-		totals.inputTriangles += tile.stats.inputTriangles;
-		totals.walkableTriangles += tile.stats.walkableTriangles;
-		totals.upwardTriangles += tile.stats.upwardTriangles;
-		totals.rasterizedCells += tile.stats.rasterizedCells;
-		totals.maskedCells += tile.stats.maskedCells;
-		totals.compactCells += tile.stats.compactCells;
-		totals.distanceFieldCells += tile.stats.distanceFieldCells;
-		totals.regionCells += tile.stats.regionCells;
-		totals.contourCells += tile.stats.contourCells;
-		totals.meshCells += tile.stats.meshCells;
-		totals.contours += tile.stats.contours;
-		totals.polygons += tile.stats.polygons;
-		totals.detailTriangles += tile.stats.detailTriangles;
-	}
 	int registeredPolygons = 0;
 	int externalLinks = 0;
 	int populatedTiles = 0;
@@ -441,17 +412,6 @@ void NavMeshActor::RefreshDebugCells()
 			}
 		}
 	}
-	buildDiagnostics = std::format(
-		"[NavMesh] input mask cells={}\n"
-		"triangles: input={}, walkable={}, upward={}\n"
-		"cells: raster={} -> mask={} -> compact={} -> distance={} -> regions={} -> contours={} -> mesh={}\n"
-		"contours={}, polygons: Recast={} / Detour={}, tiles={}, external links={}\n"
-		"mask cell delta={}; height bounds=[{}, {}]; slope/ledge/headroom/radius filters=OFF\n",
-		inputCells, totals.inputTriangles, totals.walkableTriangles, totals.upwardTriangles,
-		totals.rasterizedCells, totals.maskedCells, totals.compactCells, totals.distanceFieldCells,
-		totals.regionCells, totals.contourCells, totals.meshCells, totals.contours,
-		totals.polygons, registeredPolygons, populatedTiles, externalLinks, inputCells - totals.maskedCells, buildMinY, buildMaxY);
-	OutputDebugStringA(buildDiagnostics.c_str());
 }
 
 bool NavMeshActor::FindNextPoint(
@@ -852,12 +812,6 @@ void NavMeshActor::DrawGUI()
 		}
 	}
 	ImGui::Text("生成ポリゴン数：%d", polygonCount);
-
-	if (ImGui::TreeNode("生成診断"))
-	{
-		ImGui::TextUnformatted(buildDiagnostics.c_str());
-		ImGui::TreePop();
-	}
 
 	// 生成状態と手動再生成
 	ImGui::Text("%s", statusMessage.c_str());

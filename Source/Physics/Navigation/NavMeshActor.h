@@ -5,7 +5,6 @@
 #include "Core/Object/Component.h"
 #include "DetourNavMesh.h"
 #include "DetourNavMeshQuery.h"
-#include "Physics/Navigation/NavMeshBuilder.h"
 
 class Terrain;
 struct RenderContext;
@@ -60,8 +59,6 @@ class NavMeshActor : public Component
 	struct NavTile
 	{
 		dtTileRef reference = 0;
-		NavMeshBuilder::BuildStats stats;
-		int inputWalkableCells = 0;
 	};
 
 	void Build();
@@ -98,7 +95,6 @@ class NavMeshActor : public Component
 	std::vector<NavTile> navTiles;
 	float buildMinY = -100.0f;
 	float buildMaxY = 100.0f;
-	std::string buildDiagnostics;
 	Vector3 rebuildRegionMin = Vector3::Zero;
 	Vector3 rebuildRegionMax = Vector3::Zero;
 	static constexpr int maxPathPoints = 256;

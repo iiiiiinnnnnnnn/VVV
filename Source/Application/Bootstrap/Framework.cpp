@@ -209,9 +209,6 @@ int Framework::Run()
 	const LONGLONG targetFrameTicks =
 		static_cast<LONGLONG>(performanceFrequency.QuadPart * TargetFrameSeconds);
 
-	float sampleSeconds = 0.0f;
-	double updateSeconds = 0.0, renderSeconds = 0.0;
-	int sampleFrames = 0;
 	while (WM_QUIT != msg.message)
 	{
 		if (PeekMessage(&msg, NULL, 0, 0, PM_REMOVE))
@@ -224,36 +221,11 @@ int Framework::Run()
 			timer.Tick();
 
 			float elapsedTime = timer.TimeInterval();
-			LARGE_INTEGER updateBegin, renderBegin, renderEnd;
-
-			QueryPerformanceCounter(&updateBegin);
-
 			Profiler::BeginFrame(); // BEGIN PROFILER
 			Update(elapsedTime); // UPDATE SCENE
 
-			QueryPerformanceCounter(&renderBegin);
-
 			Render(elapsedTime); // RENDER SCENE
 			Profiler::EndFrame(); // END PROFILER
-
-			QueryPerformanceCounter(&renderEnd);
-
-			sampleSeconds += elapsedTime;
-			updateSeconds += static_cast<double>(renderBegin.QuadPart - updateBegin.QuadPart) / performanceFrequency.QuadPart;
-			renderSeconds += static_cast<double>(renderEnd.QuadPart - renderBegin.QuadPart) / performanceFrequency.QuadPart;
-			++sampleFrames;
-			if (sampleSeconds >= 2.0f)
-			{
-				if (sampleSeconds / sampleFrames > 0.025f || Game::Time::scale < 0.99f)
-
-					Log("Performance: %.1f FPS, update %.2f ms, render/present %.2f ms, scale %.3f, paused %d",
-						sampleFrames / sampleSeconds, updateSeconds * 1000.0 / sampleFrames,
-						renderSeconds * 1000.0 / sampleFrames, Game::Time::scale, Game::Time::paused ? 1 : 0);
-
-				sampleSeconds = 0.0f;
-				updateSeconds = renderSeconds = 0.0;
-				sampleFrames = 0;
-			}
 
 			nextFrameTime.QuadPart += targetFrameTicks;
 			LARGE_INTEGER currentTime;

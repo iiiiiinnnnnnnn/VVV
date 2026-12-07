@@ -138,7 +138,6 @@ void CrystalPart::OnUpdate()
 	constexpr float shrinkDuration = 1.0f;
 	if (lifetimeTimer.Update())
 	{
-		Log("[CrystalPart] Despawn: lifetime expired (6 seconds)");
 		Destroy();
 		return;
 	}
@@ -160,6 +159,7 @@ void CrystalPart::OnCollisionEnter(PhysicsComponent* self, PhysicsComponent* oth
 	if (source && other && other->GetOwner() == source.get()) return;
 	const auto* otherOwner = other ? other->GetOwner() : nullptr;
 	auto& layers = PhysicsLayerManager::Instance();
+	#if 0
 	Log(
 		"[CrystalPart] Break: age=%.3f self=%s layer=%s other=%s collider=%s layer=%s "
 		"position=(%.3f, %.3f, %.3f) contact=(%.3f, %.3f, %.3f)\n",
@@ -169,5 +169,6 @@ void CrystalPart::OnCollisionEnter(PhysicsComponent* self, PhysicsComponent* oth
 		other ? other->GetName().c_str() : "<null>",
 		other ? layers.GetLayerDisplayName(other->GetLayerId()).c_str() : "<null>",
 		transform.position.x, transform.position.y, transform.position.z, point.x, point.y, point.z);
+	#endif
 	contactPending = true;
 }

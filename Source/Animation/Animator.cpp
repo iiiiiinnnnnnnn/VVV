@@ -257,17 +257,6 @@ void Animator::DrawGUI()
 
 }
 
-void Animator::_print() const
-{
-    if (!model)
-        return;
-
-    for (const auto& anim : model->GetAnimations())
-    {
-        Log("Anim: %s, length=%.2f\n", anim.name.c_str(), anim.secondsLength);
-    }
-}
-
 void Animator::OpenEditor()
 {
 	if (Scene* scene = SceneManager::Instance().GetCurrentScene())

@@ -1,4 +1,4 @@
-﻿#include "Rendering/Shader/ModelMaterialParameters.h"
+#include "Rendering/Shader/ModelMaterialParameters.h"
 #include <array>
 #include "Core/Foundation/Logger.h"
 #include <cmath>
@@ -1018,12 +1018,16 @@ void GLTFImporter::LoadLights(LightManager& lightData, const NodeList& nodes)
 			globalTransforms[i] = local;
 	}
 
+	// 初期にやってたglbに埋まってるライトの情報出すやつ。
+	// ステージ変えたからほぼいらないけど一応残す
+	#if 0
 	for (auto& l : gltfModel.lights)
 	{
 		const std::string output = "light: " + l.name + " type: " + l.type +
 			" intensity: " + std::to_string(l.intensity) + "\n";
 		Log(output.c_str());
 	}
+	#endif
 
 	bool importedDirectional = false;
 	for (int nodeIdx = 0; nodeIdx < (int)gltfModel.nodes.size(); ++nodeIdx)

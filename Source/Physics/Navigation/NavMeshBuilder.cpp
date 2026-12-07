@@ -9,39 +9,13 @@
 #include "DetourNavMesh.h"
 #include "DetourNavMeshBuilder.h"
 
-// ボーダーを除いたセル数を数え、各段階を同じ範囲で比較する。
-static int CountWalkableCells(const rcHeightfield& field, int border)
+static bool HasWalkableCells(const rcHeightfield& field, int border)
 {
-	int count = 0;
 	for (int z = border; z < field.height - border; ++z)
 		for (int x = border; x < field.width - border; ++x)
 			for (const rcSpan* span = field.spans[z * field.width + x]; span; span = span->next)
-				if (span->area != RC_NULL_AREA)
-				{
-					++count;
-					break;
-				}
-	return count;
-}
-
-static int CountWalkableCells(const rcCompactHeightfield& field, int border, bool requireRegion = false)
-{
-	int count = 0;
-	for (int z = border; z < field.height - border; ++z)
-	{
-		for (int x = border; x < field.width - border; ++x)
-		{
-			const rcCompactCell& cell = field.cells[z * field.width + x];
-			for (unsigned int i = cell.index; i < cell.index + cell.count; ++i)
-				if (field.areas[i] != RC_NULL_AREA && (!requireRegion ||
-					(field.spans[i].reg && !(field.spans[i].reg & RC_BORDER_REG))))
-				{
-					++count;
-					break;
-				}
-		}
-	}
-	return count;
+				if (span->area != RC_NULL_AREA) return true;
+	return false;
 }
 
 void NavMeshBuilder::DataDeleter::operator()(unsigned char* data) const
@@ -181,32 +155,23 @@ bool NavMeshBuilder::BuildFromMesh(const Mesh& input, const BuildSettings& setti
 	std::unique_ptr<rcPolyMeshDetail, decltype(&rcFreePolyMeshDetail)> detail(rcAllocPolyMeshDetail(), rcFreePolyMeshDetail);
 	if (!field || !compact || !contours || !mesh || !detail) return false;
 
-	BuildStats& stats = result.stats;
-	stats.stage = "triangles";
+	const char*& stage = result.stage;
+	stage = "triangles";
 	const int triangleCount = static_cast<int>(input.indices.size() / 3);
 	const int vertexCount = static_cast<int>(input.vertices.size() / 3);
-	stats.inputTriangles = triangleCount;
 	std::vector<unsigned char> areas(triangleCount, RC_NULL_AREA);
 	for (int i = 0; i < triangleCount; ++i)
 	{
-		const float* a = &input.vertices[input.indices[i * 3] * 3];
-		const float* b = &input.vertices[input.indices[i * 3 + 1] * 3];
-		const float* c = &input.vertices[input.indices[i * 3 + 2] * 3];
-		const float normalY = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
-		if (normalY > 0.0f) ++stats.upwardTriangles;
 		if (!input.walkableTriangles.empty() && !input.walkableTriangles[i]) continue;
 		areas[i] = RC_WALKABLE_AREA;
-		++stats.walkableTriangles;
 	}
 
-	stats.stage = "heightfield";
+	stage = "heightfield";
 	if (!rcCreateHeightfield(&context, *field, config.width, config.height,
 		config.bmin, config.bmax, config.cs, config.ch)) return false;
-	stats.stage = "rasterize";
+	stage = "rasterize";
 	if (!rcRasterizeTriangles(&context, input.vertices.data(), vertexCount, input.indices.data(),
 		areas.data(), triangleCount, *field, config.walkableClimb)) return false;
-
-	stats.rasterizedCells = CountWalkableCells(*field, config.borderSize);
 
 	// ラスタライズ時の境界へのにじみで、赤いマスクのセルが復活しないようにする。
 	const CellMask& mask = input.cellMask;
@@ -227,15 +192,14 @@ bool NavMeshBuilder::BuildFromMesh(const Mesh& input, const BuildSettings& setti
 			}
 		}
 	}
-	stats.maskedCells = CountWalkableCells(*field, config.borderSize);
-	if (!stats.maskedCells)
+	if (!HasWalkableCells(*field, config.borderSize))
 	{
-		stats.stage = "complete";
+		stage = "complete";
 		return true;
 	}
 
 	// 傾斜・段差・頭上空間・半径による自動削除は行わない。
-	stats.stage = "compact";
+	stage = "compact";
 	if (!rcBuildCompactHeightfield(&context, config.walkableHeight, config.walkableClimb,
 		*field, *compact)) return false;
 	// ハイトマップには天井がない。Recastの8bit天井空間による暗黙の段差制限も外す。
@@ -259,26 +223,19 @@ bool NavMeshBuilder::BuildFromMesh(const Mesh& input, const BuildSettings& setti
 			}
 		}
 	}
-	stats.compactCells = CountWalkableCells(*compact, config.borderSize);
 	field.reset();
 
-	stats.stage = "distance field";
+	stage = "distance field";
 	if (!rcBuildDistanceField(&context, *compact)) return false;
-	stats.distanceFieldCells = CountWalkableCells(*compact, config.borderSize);
-	stats.stage = "regions";
+	stage = "regions";
 	if (!rcBuildRegions(&context, *compact, config.borderSize,
 		config.minRegionArea, config.mergeRegionArea)) return false;
-	stats.regionCells = CountWalkableCells(*compact, config.borderSize, true);
-	stats.stage = "contours";
+	stage = "contours";
 	if (!rcBuildContours(&context, *compact, config.maxSimplificationError,
 		config.maxEdgeLen, *contours)) return false;
-	stats.contourCells = CountWalkableCells(*compact, config.borderSize, true);
-	stats.contours = contours->nconts;
-	stats.stage = "polygon mesh";
+	stage = "polygon mesh";
 	if (!rcBuildPolyMesh(&context, *contours, config.maxVertsPerPoly, *mesh)) return false;
-	stats.meshCells = CountWalkableCells(*compact, config.borderSize, true);
-	stats.polygons = mesh->npolys;
-	stats.stage = "detail mesh";
+	stage = "detail mesh";
 	if (mesh->npolys && !rcBuildPolyMeshDetail(&context, *mesh, *compact,
 		config.detailSampleDist, config.detailSampleMaxError, *detail)) return false;
 
@@ -312,13 +269,12 @@ bool NavMeshBuilder::BuildFromMesh(const Mesh& input, const BuildSettings& setti
 	params.ch = config.ch;
 	params.buildBvTree = true;
 
-	stats.detailTriangles = detail->ntris;
-	stats.stage = "Detour data";
+	stage = "Detour data";
 	unsigned char* data = nullptr;
 	int dataSize = 0;
 	if (mesh->npolys && !dtCreateNavMeshData(&params, &data, &dataSize)) return false;
 	result.data.reset(data);
 	result.size = dataSize;
-	stats.stage = "complete";
+	stage = "complete";
 	return true;
 }

@@ -293,7 +293,7 @@ void CharacterController::Move(const Vector3& velocity)
 {
     PROFILE_FUNCTION();
     hitSideOnLastMove = false;
-    if (!controller || !hitReport || !IsFinite(velocity)) return;
+    if (!controller || !hitReport) return;
 
     static CCFilterCallback      ccFilter;
     Actor* actor = dynamic_cast<Actor*>(owner);
@@ -304,11 +304,7 @@ void CharacterController::Move(const Vector3& velocity)
         !std::isfinite(velocity.LengthSquared()))
         return;
 
-    if (!IsUsableControllerPosition(controller->getPosition()))
-    {
-        Log("CharacterController: skipped move because its PhysX position is invalid.\n");
-        return;
-    }
+    if (!IsUsableControllerPosition(controller->getPosition())) return;
 
     CCShapeFilterCallback shapeFilter(actor, layerId);
 

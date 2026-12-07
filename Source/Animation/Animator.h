@@ -27,7 +27,6 @@ public:
     void DrawGUI() override;
 	const char* GetDebugName() const override { return ICON_FA_FILM " アニメーター"; }
     int GetUpdateOrder() const override { return 100; }
-    void _print() const;
 
     // =========================================================
     // =========================================================

@@ -92,30 +92,12 @@ public:
 		void operator()(unsigned char* data) const;
 	};
 
-	struct BuildStats
-	{
-		const char* stage = "input";
-		int inputTriangles = 0;
-		int walkableTriangles = 0;
-		int upwardTriangles = 0;
-		int rasterizedCells = 0;
-		int maskedCells = 0;
-		int compactCells = 0;
-		int distanceFieldCells = 0;
-		int regionCells = 0;
-		int contourCells = 0;
-		int meshCells = 0;
-		int contours = 0;
-		int polygons = 0;
-		int detailTriangles = 0;
-	};
-
 	struct TileData
 	{
 		// Detourへ登録するまではこの結果が所有する。空の成功結果は通行領域なし。
 		std::unique_ptr<unsigned char, DataDeleter> data;
 		int size = 0;
-		BuildStats stats;
+		const char* stage = "input";
 	};
 
 	static int GetBorderSize();
