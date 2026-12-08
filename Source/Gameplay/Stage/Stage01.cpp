@@ -70,15 +70,17 @@ void Stage01::OnAwake()
 	// 鹿
 	stageLoader->RegisterSpawnerFactory("Deer",
 		[](const Transform& transform, const std::string& modelPath, const std::string& spawnTag) {
-			return std::make_shared<Deer>(
-				transform, modelPath, spawnTag == "BossField" ? true : false);
+			auto deer = std::make_shared<Deer>(
+				transform, modelPath, spawnTag == "BossField");
+			deer->SetMonban(spawnTag == "門番");
+			return std::move(deer);
 		});
 
 	// Golden鹿
 	stageLoader->RegisterSpawnerFactory("GoldenDeer",
 		[](const Transform& transform, const std::string& modelPath, const std::string& spawnTag) {
 			return std::make_shared<Deer>(
-				transform, modelPath, spawnTag == "BossField" ? true : false);
+				transform, modelPath, spawnTag == "BossField");
 		});
 
 	// ボス
@@ -94,7 +96,7 @@ void Stage01::OnAwake()
 	// 結晶
 	stageLoader->RegisterSpawnerFactory("Crystal",
 		[](const Transform& transform, const std::string& modelPath, const std::string& spawnTag) {
-			return std::make_shared<Crystal>(transform, modelPath);
+			return std::make_shared<Crystal>(transform, modelPath, spawnTag == "立ち入り禁止");
 		});
 }
 

@@ -39,6 +39,14 @@ public:
     float GetLife() const { return life; }
     float GetMaxLife() const { return maxLife; }
 
+	void SetMaxLife(float value) { maxLife = value; }
+	void SetLife(float value) { life = std::clamp(value, 0.0f, maxLife); }
+	void SetMaxLifeAndLife(float value)
+	{
+		SetMaxLife(value);
+		SetLife(value);
+	}
+
     Vector3 GetKnockBackVelocity() const { return knockBackVelocity; }
     void AddKnockBack(const Vector3& velocity) { knockBackVelocity += velocity; }
 

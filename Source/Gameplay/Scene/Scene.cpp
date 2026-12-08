@@ -371,6 +371,8 @@ void Scene::ApplyMouseCursorMode()
 
 void Scene::SelectPausedActor()
 {
+	if (!isCursorReleased) return;
+
 	auto& io = ImGui::GetIO();
 	if (!UsesGameDebugGUI() || !showGameEditorGUI || !currentStage || Game::Time::scale > 0.0f)
 		return;
@@ -964,7 +966,7 @@ void Scene::DrawGUI(RenderContext& rc)
 			else
 			{
 				ImGui::Combo("設定カテゴリ", &sceneSettingsPage,
-					"カメラ\0時間\0環境\0画面効果\0シーン固有\0");
+					"シーン固有\0時間\0カメラ\0環境\0画面効果\0");
 				ImGui::Separator();
 				if (sceneSettingsPage == 2)
 					ImGuiToolKit::ColorEdit3("環境光", &lightManager.GetAmbientColor().x);

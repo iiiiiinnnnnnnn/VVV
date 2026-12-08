@@ -11,8 +11,10 @@ class HitstopVibrationComponent;
 class Crystal : public Entity
 {
 public:
-	Crystal(const Transform& transform, const std::string& modelPath = "Crystal");
+	Crystal(const Transform& transform, const std::string& modelPath = "Crystal", bool plsEndTutorial = false);
 	~Crystal() override;
+
+	void TakeDamage(const DamageData& damageData) override;
 
 private:
 	void OnAwake() override;
@@ -29,4 +31,5 @@ private:
 	Vector3 crystalCenter = Vector3::Zero;
 	Vector3 crystalSize = Vector3::Zero;
 	bool deathCleanupPending = false;
+	bool plsEndTutorial = false;
 };

@@ -20,6 +20,16 @@ public:
 	void OnDrawGUI() override;
 	void OnCollisionEnter(PhysicsComponent* self, PhysicsComponent* other, const Vector3& point, const Vector3& normal) override;
 	void OnTriggerEnter(PhysicsComponent* self, PhysicsComponent* other, const Vector3& point, const Vector3& normal) override;
+	void TakeDamage(const DamageData& damageData) override;
+	void SetMonban(bool value)
+	{
+		monban = value;
+		SetMaxLifeAndLife(GetMaxLife() * 3);
+	}
+	bool IsMonban() const
+	{
+		return monban;
+	}
 
   private:
 	void BreakCrystalOnContact(PhysicsComponent* self, PhysicsComponent* other, const Vector3& point, const Vector3& normal);
@@ -50,4 +60,5 @@ public:
 	bool charging = false;
 	bool deathCleanupPending = false;
 	bool isFemare = false;
+	bool monban = false;
 };

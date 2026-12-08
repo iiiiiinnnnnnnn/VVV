@@ -299,6 +299,8 @@ void Deer::OnDrawGUI()
 
 	ImGui::Text("Status: %s", navMeshAgent->GetStatusMessage().c_str());
 	ImGui::Text("Animation: %s", anim->GetCurrentStateName().c_str());
+
+	Entity::OnDrawGUI();
 }
 
 void Deer::OnCollisionEnter(
@@ -361,6 +363,22 @@ void Deer::OnTriggerEnter(
 		};
 		player->TakeDamage(damageData);
 	}
+}
+
+void Deer::TakeDamage(const DamageData& damageData)
+{
+	DamageData newDamageData = damageData;
+
+	// 門番deerは通常攻撃じゃほぼ倒せない
+	if (monban)
+	{
+		if (!newDamageData.specialAttack && !newDamageData.isForceDamage)
+		{
+			newDamageData.damage *= 0.1f;
+		}
+	}
+
+	Entity::TakeDamage(newDamageData);
 }
 
 void Deer::OnDamaged(const DamageData& damageData)

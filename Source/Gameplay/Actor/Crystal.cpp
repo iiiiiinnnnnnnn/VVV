@@ -10,9 +10,10 @@
 #include "Rendering/Component/HitstopVibrationComponent.h"
 #include <algorithm>
 #include <cmath>
+#include "Deer.h"
 
-Crystal::Crystal(const Transform& transform, const std::string& modelPath)
-	: Entity("Crystal", "Crystal", true, transform), modelPath(modelPath)
+Crystal::Crystal(const Transform& transform, const std::string& modelPath, bool plsEndTutorial)
+	: Entity("Crystal", "Crystal", true, transform), modelPath(modelPath), plsEndTutorial(plsEndTutorial)
 {}
 
 Crystal::~Crystal()
@@ -79,6 +80,29 @@ void Crystal::OnDead(const DamageData& damageData)
 		if (collider) collider->SetActive(false);
 	PlayBreakSound();
 	PlayBreakParticle();
+}
+
+void Crystal::TakeDamage(const DamageData& damageData)
+{
+	DamageData d = damageData;
+
+	if (plsEndTutorial)
+	{
+		auto list = ActorManager::GetActive()->GetActorsByTag("Enemy");
+		for (auto& e : list)
+		{
+			if (auto deer = dynamic_cast<Deer*>(e))
+			{
+				if (deer->IsMonban())
+				{
+					d.damage = 0.0f;
+					break;
+				}
+			}
+		}
+	}
+
+	Entity::TakeDamage(d);
 }
 
 bool Crystal::PlayBreakSound()
