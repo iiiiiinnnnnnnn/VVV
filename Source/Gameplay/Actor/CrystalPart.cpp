@@ -1,7 +1,7 @@
-#include "Gameplay/Actor/CrystalPart.h"
+#include "CrystalPart.h"
 
 #include "Core/Foundation/Logger.h"
-#include "Gameplay/Actor/ActorManager.h"
+#include "ActorManager.h"
 #include "Physics/Collider/VMDLColliderComponent.h"
 #include "Rendering/Component/VMDL.h"
 #include "Rendering/Component/VMDLModelComponent.h"

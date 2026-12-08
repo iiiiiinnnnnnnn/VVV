@@ -3,7 +3,7 @@
 #include <imgui_stdlib.h>
 #include <ImGuiToolKit/Alert.h>
 #include <ProfileKit/ProfileKit.h>
-#include "Gameplay/Scene/TestPlayScene.h"
+#include "TestPlayScene.h"
 
 #include <algorithm>
 #include <format>
@@ -18,10 +18,10 @@
 #include "Gameplay/Camera/ThirdPersonCameraController.h"
 #include "Gameplay/Player/LocalPlayer.h"
 #include "Gameplay/Player/LocalPlayerInput.h"
-#include "Gameplay/Scene/SceneManager.h"
-#include "Gameplay/Scene/TitleScene.h"
-#include "Gameplay/Scene/TimeScaleController.h"
-#include "Gameplay/Scene/PostProcessController.h"
+#include "SceneManager.h"
+#include "TitleScene.h"
+#include "TimeScaleController.h"
+#include "PostProcessController.h"
 #include "Gameplay/Stage/Stage01.h"
 #include "Rendering/Core/Graphics.h"
 #include "UI/BossBarWidget.h"

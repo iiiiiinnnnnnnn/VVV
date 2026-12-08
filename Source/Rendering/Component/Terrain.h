@@ -17,8 +17,9 @@
 
 #include "Core/Object/Transform.h"
 #include "Core/Object/Component.h"
-#include "Gameplay/Lighting/CbLightData.h"
-#include "Rendering/Component/TerrainGrassRenderer.h"
+#include "../Shader/LightData.h"
+#include "../Shader/FogData.h"
+#include "TerrainGrassRenderer.h"
 #include "Rendering/Core/RenderContext.h"
 #include "Application/SettingsAndDebug/PhysicsLayerManager.h"
 
@@ -215,9 +216,8 @@ private:
 		Matrix viewProjection;
 		Vector3 viewPosition;
 		float shadingMode = 0.0f;
-		CbLightData lightData;
-		Color distanceFogColor;
-		Vector4 distanceFogParams;
+		LightData lightData;
+		FogData fogData;
 	};
 
 	struct CbTerrainColliderBuild

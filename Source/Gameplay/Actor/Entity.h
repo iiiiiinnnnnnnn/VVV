@@ -4,7 +4,7 @@
 #include <optional>
 #include <string>
 #include "Gameplay/Stage/Stage.h"
-#include "Gameplay/Actor/Actor.h"
+#include "Actor.h"
 
 class PhysicsComponent;
 

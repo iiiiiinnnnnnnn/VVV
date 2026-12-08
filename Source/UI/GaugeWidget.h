@@ -6,7 +6,7 @@
 #include <string>
 #include <functional>
 
-#include "UI/DissolveWidget.h"
+#include "DissolveWidget.h"
 
 class SpriteRendererComponent;
 

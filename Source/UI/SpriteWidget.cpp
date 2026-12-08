@@ -1,4 +1,4 @@
-#include "UI/SpriteWidget.h"
+#include "SpriteWidget.h"
 #include <ImGuiToolKit/Color.h>
 #include "Resource/ResourceManager.h"
 #include "Rendering/Core/Graphics.h"

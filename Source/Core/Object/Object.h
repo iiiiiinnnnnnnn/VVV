@@ -2,8 +2,8 @@
 
 #include "Application/Time/Timer.h"
 
-#include "Core/Object/Component.h"
-#include "Core/Object/Transform.h"
+#include "Component.h"
+#include "Transform.h"
 
 #include <memory>
 #include <optional>
@@ -96,4 +96,4 @@ private:
 	std::string componentSearch;
 };
 
-#include "Core/Object/Object.inl"
+#include "Object.inl"

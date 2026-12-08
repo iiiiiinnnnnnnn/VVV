@@ -1,11 +1,11 @@
-#include "Rendering/Shader/ModelMaterialParameters.h"
+#include "ModelMaterialParameters.h"
 #include "Resource/ResourceManager.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <ImGuiToolKit/Color.h>
 #include <Dx11Kit/Dx11Kit.h>
 #include "Rendering/Core/Graphics.h"
-#include "Rendering/Shader/PBRShader.h"
+#include "PBRShader.h"
 
 PBRShader::PBRShader(ID3D11Device* device)
 {

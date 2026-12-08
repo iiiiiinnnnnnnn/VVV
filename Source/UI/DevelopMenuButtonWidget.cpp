@@ -1,6 +1,6 @@
-#include "UI/DevelopMenuButtonWidget.h"
+#include "DevelopMenuButtonWidget.h"
 
-#include "UI/EventTrigger.h"
+#include "EventTrigger.h"
 
 #include <utility>
 

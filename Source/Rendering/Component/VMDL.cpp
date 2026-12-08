@@ -1,12 +1,12 @@
 #include <ProfileKit/ProfileKit.h>
-#include "Rendering/Component/VMDL.h"
+#include "VMDL.h"
 
 #include "Animation/HumanoidFootIK.h"
 #include "Animation/MultiLegFootIK.h"
 #include "Application/SettingsAndDebug/PhysicsLayerManager.h"
 #include "Core/Object/Object.h"
 #include "Physics/Core/PhysicsComponent.h"
-#include "Rendering/Component/VMDLModelComponent.h"
+#include "VMDLModelComponent.h"
 #include "Resource/ResourceManager.h"
 #include "Resource/ResourcePath.h"
 

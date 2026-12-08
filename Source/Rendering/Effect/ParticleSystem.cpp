@@ -4,7 +4,7 @@
 #include <ProfileKit/ProfileKit.h>
 #include <algorithm>
 
-#include "Rendering/Effect/ParticleSystem.h"
+#include "ParticleSystem.h"
 #include "Application/Time/GameTime.h"
 
 ParticleSystem::ParticleSystem(ID3D11Device* device, Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> shaderResourceView, int komax, int komay, int num)

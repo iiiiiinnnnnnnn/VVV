@@ -1,4 +1,4 @@
-#include "Gameplay/Scene/LoadingScene.h"
+#include "LoadingScene.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 
@@ -7,8 +7,8 @@
 
 #include <InputKit/InputKit.h>
 #include "Application/Time/GameTime.h"
-#include "Gameplay/Scene/SceneManager.h"
-#include "Gameplay/Scene/TitleScene.h"
+#include "SceneManager.h"
+#include "TitleScene.h"
 #include "UI/ColorWidget.h"
 #include "Rendering/Core/Graphics.h"
 #include "UI/SpriteWidget.h"

@@ -1,7 +1,7 @@
 #include <ProfileKit/ProfileKit.h>
 #include <ImGuiToolKit/Drag.h>
-#include "Animation/SpringBone.h"
-#include "Animation/SpringBoneCollider.h"
+#include "SpringBone.h"
+#include "SpringBoneCollider.h"
 #include "Gameplay/Component/ActorHitstopComponent.h"
 #include "Gameplay/Actor/Actor.h"
 #include "Rendering/Core/Graphics.h"

@@ -1,11 +1,11 @@
 #include <ProfileKit/ProfileKit.h>
 #include "Core/Foundation/Logger.h"
-#include "Resource/ResourceManager.h"
+#include "ResourceManager.h"
 #include "Core/Foundation/BinaryFile.h"
 #include "Rendering/Core/Graphics.h"
-#include "Resource/ResourcePath.h"
+#include "ResourcePath.h"
 #if defined(_DEBUG) || defined(VVV_DEVELOPMENT)
-#include "Resource/CacheBuilder.h"
+#include "CacheBuilder.h"
 #endif
 
 #include <Windows.h>

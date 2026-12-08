@@ -10,7 +10,8 @@
 
 #include "Resource/VMDLModel.h"
 #include "Rendering/Shader/Shader.h"
-#include "Gameplay/Lighting/CbLightData.h"
+
+#include "../Shader/CbScene.h"
 
 class MeshCache;
 
@@ -39,29 +40,6 @@ public:
 	void Render(const RenderContext& rc);
 
 private:
-	struct CbFogData
-	{
-		Color distanceFogColor;
-		Vector4 distanceFogParams;
-	};
-
-	struct CbTimeData
-	{
-		float time;				 // 起動してからの経過時間
-		float scale;			 // 時間のスケール
-		float deltaTime;		 // 前フレームからの経過時間
-		float unscaledDeltaTime; // 時間スケールの影響を受けない経過時間
-	};
-	
-	struct CbScene
-	{
-		Matrix		viewProjection;
-		Vector3		viewPosition;
-		float DUMMY;
-		CbLightData lightData;
-		CbFogData fogData;
-		CbTimeData timeData;
-	};
 
 	struct CbSkeleton
 	{

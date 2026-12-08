@@ -3,9 +3,9 @@
 #include <algorithm>
 
 #include "Rendering/Core/Graphics.h"
-#include "UI/SpriteWidget.h"
-#include "UI/GaugeWidget.h"
-#include "UI/TextWidget.h"
+#include "SpriteWidget.h"
+#include "GaugeWidget.h"
+#include "TextWidget.h"
 
 // 画面比率の座標をピクセルへ変換する。anchorはWidget内の基準点
 class UILayout

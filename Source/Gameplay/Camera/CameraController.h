@@ -3,7 +3,7 @@
 #include <cmath>
 #include "Core/Object/Component.h"
 #include "Core/Object/Object.h"
-#include "Gameplay/Camera/Camera.h"
+#include "Camera.h"
 #include <InputKit/InputKit.h>
 
 class CameraController : public Component

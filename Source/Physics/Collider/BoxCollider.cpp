@@ -1,4 +1,4 @@
-#include "Physics/Collider/BoxCollider.h"
+#include "BoxCollider.h"
 #include <ImGuiToolKit/Drag.h>
 #include <algorithm>
 #include "Rendering/Core/RenderContext.h"

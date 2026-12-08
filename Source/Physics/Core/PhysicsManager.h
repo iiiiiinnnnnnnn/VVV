@@ -42,7 +42,7 @@
 #include "pvd/PxPvdTransport.h"
 #include "pvd/PxPvdSceneClient.h"
 #include "Application/SettingsAndDebug/PhysicsLayerManager.h"
-#include "Physics/Core/PhysicsComponent.h"
+#include "PhysicsComponent.h"
 
 using namespace physx;
 

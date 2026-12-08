@@ -1,4 +1,4 @@
-#include "Physics/RigidBody/RigidbodyStatic.h"
+#include "RigidbodyStatic.h"
 
 RigidbodyStatic::~RigidbodyStatic()
 {

@@ -1,9 +1,9 @@
-#include "Gameplay/Actor/Spawner.h"
+#include "Spawner.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 
-#include "Gameplay/Actor/Actor.h"
-#include "Gameplay/Actor/ActorManager.h"
+#include "Actor.h"
+#include "ActorManager.h"
 
 Spawner::Spawner(Object* owner, std::string entityName)
 	: Component(owner), entityName(std::move(entityName))

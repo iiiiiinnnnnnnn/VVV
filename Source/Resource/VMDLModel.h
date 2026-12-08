@@ -5,7 +5,7 @@
 #include "Rendering/Core/ModelShaderId.h"
 #include "Rendering/Core/MaterialMap.h"
 
-#include "Resource/SerialArchive.h"
+#include "SerialArchive.h"
 #include <d3d11.h>
 #include <wrl.h>
 

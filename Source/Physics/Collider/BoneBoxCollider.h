@@ -1,7 +1,7 @@
 ﻿#pragma once
 
 #include "Physics/Core/CollidersDef.h"
-#include "Physics/Collider/BoneCollider.h"
+#include "BoneCollider.h"
 
 class VMDLModel;
 

@@ -1,12 +1,12 @@
 #include <ProfileKit/ProfileKit.h>
 #include <ImGuiToolKit/Drag.h>
-#include "Physics/Navigation/NavMeshAgent.h"
+#include "NavMeshAgent.h"
 
 #include "Gameplay/Actor/Actor.h"
 #include "Gameplay/Actor/ActorManager.h"
 #include "Physics/Collider/CharacterController.h"
 #include "Application/Time/GameTime.h"
-#include "Physics/Navigation/NavMeshActor.h"
+#include "NavMeshActor.h"
 
 #include "imgui.h"
 

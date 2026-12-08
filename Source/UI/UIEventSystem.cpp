@@ -1,8 +1,8 @@
-#include "UI/UIEventSystem.h"
+#include "UIEventSystem.h"
 
 #include <InputKit/InputKit.h>
 #include "Application/Time/GameTime.h"
-#include "UI/WidgetGroup.h"
+#include "WidgetGroup.h"
 
 #include <algorithm>
 #include <cmath>

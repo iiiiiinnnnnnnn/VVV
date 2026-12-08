@@ -1,10 +1,10 @@
-#include "UI/XboxControllerWidget.h"
+#include "XboxControllerWidget.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
-#include "UI/CustomLineWidget.h"
-#include "UI/SpriteWidget.h"
-#include "UI/TextWidget.h"
-#include "UI/WidgetShadow.h"
+#include "CustomLineWidget.h"
+#include "SpriteWidget.h"
+#include "TextWidget.h"
+#include "WidgetShadow.h"
 #include "Application/Tools/GamePadVib.h"
 #include "Application/Time/GameTime.h"
 #include "Core/Foundation/Easing.h"
@@ -252,10 +252,6 @@ void XboxControllerWidget::OnUpdate()
 		if (highlighted) group.offTimer = 0.1f; // 消灯タイマー(これがないとチカチカする)
 		for (const auto& widget : group.widgets)
 		{
-			// ボタンだけ黒くした方が綺麗だった
-			// if (auto* text = dynamic_cast<TextWidget*>(widget.get())) text->SetColor(color);
-			//if (auto* line = dynamic_cast<CustomLineWidget*>(widget.get()))
-			//	line->SetColor(color);
 			if (auto* sprite = dynamic_cast<SpriteWidget*>(widget.get()))
 				sprite->SetColor(color);
 		}

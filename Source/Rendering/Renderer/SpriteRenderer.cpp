@@ -1,7 +1,7 @@
 #include <ProfileKit/ProfileKit.h>
 #include <Dx11Kit/Dx11Kit.h>
 #include "Rendering/Core/Graphics.h"
-#include "Rendering/Renderer/SpriteRenderer.h"
+#include "SpriteRenderer.h"
 #include "Application/SettingsAndDebug/DebugUtil.h"
 #include "Rendering/Shader/BasicSpriteShader.h"
 #include "Rendering/Shader/DissolveSpriteShader.h"

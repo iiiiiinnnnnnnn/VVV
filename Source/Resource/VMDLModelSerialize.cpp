@@ -1,5 +1,5 @@
 // VMDLModelSerialize.cpp
-#include "Resource/VMDLModel.h"
+#include "VMDLModel.h"
 #include "Rendering/Shader/ModelMaterialParameters.h"
 #include <cereal/cereal.hpp>
 #include <cereal/archives/binary.hpp>

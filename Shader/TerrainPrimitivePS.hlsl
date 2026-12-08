@@ -1,5 +1,3 @@
-// TerrainPrimitivePS.hlsl
-
 #include "TerrainPrimitive.hlsli"
 #include "PBRFunctions.hlsli"
 #include "ShadowmapFunctions.hlsli"
@@ -199,44 +197,6 @@ float3 SampleTerrainNormalLayer(int layerIndex, float2 baseUV, float2 worldXZ)
 // Terrain PBR FUnction
 #define TERRAIN_PBR
 #ifdef TERRAIN_PBR
-void DirectBRDFShadowStrength(
-    float3 diffuse_reflectance,
-    float3 F0,
-    float3 normal,
-    float3 eye_vector,
-    float3 light_vector,
-    float3 light_color,
-    float roughnessValue,
-    float shadow_strength,
-    out float3 out_diffuse,
-    out float3 out_specular)
-{
-    float3 N = normal;
-    float3 L = light_vector;
-    float3 V = eye_vector;
-    float3 H = normalize(L + V);
-
-    float rawNdotL = dot(N, L);
-
-    float NdotV = max(0.0001f, dot(N, V));
-    float NdotL = max(0.0001f, rawNdotL);
-    float NdotH = max(0.0001f, dot(N, H));
-    float VdotH = max(0.0001f, dot(V, H));
-
-    // 光源に背を向けた地形へ白い直接光が回り込まないようにする
-    float lightFacingRate = saturate(rawNdotL);
-    float3 irradiance = light_color * lightFacingRate;
-
-    out_diffuse =
-        DiffuseBRDF(VdotH, F0, diffuse_reflectance)
-        * irradiance;
-
-    out_specular =
-        SpecularBRDF(NdotV, NdotL, NdotH, VdotH, F0, roughnessValue)
-        * irradiance;
-}
-
-
 float3 TerrainCalcShadowColorPCF(
     Texture2D tex,
     SamplerState samplerState,
@@ -315,7 +275,7 @@ float4 main(VS_OUT pin) : SV_TARGET
 {
     float2 tilingCoord = pin.texcoord * tilling_scale;
     float2 worldXZ = pin.position.xz;
-    float terrainDistanceFade = saturate(DistanceFogFactor(pin.position) / 0.82f);
+    float terrainDistanceFade = saturate(fogData.DistanceFogFactor(pin.position, viewPosition) / 0.82f);
 
     int layerCount = max(terrain_layer_count, 1);
     float layerRate = saturate(
@@ -386,175 +346,9 @@ float4 main(VS_OUT pin) : SV_TARGET
     
     float3 V = normalize(viewPosition - pin.position);
 
-    float3 totalDiffuse = 0.0f;
-    float3 totalSpecular = 0.0f;
-
-    for (uint directionalIndex = 0; directionalIndex < lightData.directionalLightCount && directionalIndex < MaxDirectionalLights; ++directionalIndex)
-    {
-        float3 L = normalize(-lightData.directionalLights[directionalIndex].direction);
-        float3 LC =
-            lightData.directionalLights[directionalIndex].color.rgb
-            * lightData.directionalLights[directionalIndex].color.a;
-
-        float3 d;
-        float3 s;
-
-        DirectBRDFShadowStrength(
-            diffuse_reflectance,
-            F0,
-            N,
-            V,
-            L,
-            LC,
-            finalRoughness,
-            shadowStrength,
-            d,
-            s);
-
-        totalDiffuse += d;
-        totalSpecular += s;
-    }
-
-    for (uint i = 0; i < lightData.pointLightCount && i < MaxPointLights; ++i)
-    {
-        float3 toLight = lightData.pointLights[i].position - pin.position;
-        float len = length(toLight);
-
-        if (len < lightData.pointLights[i].range)
-        {
-            float atten = 1.0f - len / lightData.pointLights[i].range;
-            atten *= atten;
-
-            float3 L = normalize(toLight);
-            float3 LC =
-                lightData.pointLights[i].color.rgb
-                * lightData.pointLights[i].color.a
-                * atten;
-
-            float3 d;
-            float3 s;
-
-            DirectBRDFShadowStrength(
-                diffuse_reflectance,
-                F0,
-                N,
-                V,
-                L,
-                LC,
-                finalRoughness,
-                shadowStrength,
-                d,
-                s);
-
-            totalDiffuse += d;
-            totalSpecular += s;
-        }
-    }
-
-    for (uint j = 0; j < lightData.spotLightCount && j < MaxSpotLights; ++j)
-    {
-        float3 toLight = lightData.spotLights[j].position - pin.position;
-        float len = length(toLight);
-
-        if (len < lightData.spotLights[j].range)
-        {
-            float atten = 1.0f - len / lightData.spotLights[j].range;
-            atten *= atten;
-
-            float3 L = normalize(toLight);
-            float3 spotDir = normalize(lightData.spotLights[j].direction);
-            float angle = dot(spotDir, -L);
-
-            float area =
-                lightData.spotLights[j].innerConeAngle
-                - lightData.spotLights[j].outerConeAngle;
-
-            atten *= saturate(
-                1.0f
-                - (lightData.spotLights[j].innerConeAngle - angle)
-                / area);
-
-            float3 LC =
-                lightData.spotLights[j].color.rgb
-                * lightData.spotLights[j].color.a
-                * atten;
-
-            float3 d;
-            float3 s;
-
-            DirectBRDFShadowStrength(
-                diffuse_reflectance,
-                F0,
-                N,
-                V,
-                L,
-                LC,
-                finalRoughness,
-                shadowStrength,
-                d,
-                s);
-
-            totalDiffuse += d;
-            totalSpecular += s;
-        }
-    }
-
-    for (uint k = 0; k < lightData.areaLightCount && k < MaxAreaLights; ++k)
-    {
-        float3 up = normalize(lightData.areaLights[k].direction);
-        float3 right = normalize(lightData.areaLights[k].right);
-        float3 toSurface = pin.position - lightData.areaLights[k].position;
-
-        float2 projection = float2(
-            dot(toSurface, right),
-            dot(toSurface, up));
-
-        float halfWidth = lightData.areaLights[k].width * 0.5f;
-        float halfHeight = lightData.areaLights[k].height * 0.5f;
-
-        float2 clampedProjection = float2(
-            clamp(projection.x, -halfWidth, halfWidth),
-            clamp(projection.y, -halfHeight, halfHeight));
-
-        float3 nearest =
-            lightData.areaLights[k].position
-            + right * clampedProjection.x
-            + up * clampedProjection.y;
-
-        float3 toLight = nearest - pin.position;
-        float len = length(toLight);
-
-        if (len < lightData.areaLights[k].range)
-        {
-            float atten = 1.0f - len / lightData.areaLights[k].range;
-            atten *= atten;
-            atten *= saturate(dot(normalize(-toSurface), up));
-
-            float3 L = normalize(toLight);
-            float3 LC =
-                lightData.areaLights[k].color.rgb
-                * lightData.areaLights[k].color.a
-                * atten;
-
-            float3 d;
-            float3 s;
-
-            DirectBRDFShadowStrength(
-                diffuse_reflectance,
-                F0,
-                N,
-                V,
-                L,
-                LC,
-                finalRoughness,
-                shadowStrength,
-                d,
-                s);
-
-            totalDiffuse += d;
-            totalSpecular += s;
-        }
-    }
+    float3 totalDiffuse, totalSpecular;
+    CalculatePbrLighting(lightData, pin.position, N, V,
+        diffuse_reflectance, F0, finalRoughness, totalDiffuse, totalSpecular);
 
     float3 shadow = 1.0f.xxx;
 
@@ -576,9 +370,7 @@ float4 main(VS_OUT pin) : SV_TARGET
         shadow,
         saturate(shadowStrength));
 
-    float3 ambient =
-    lightData.ambientColor.rgb
-    * lightData.ambientColor.a;
+    float3 ambient = GetAmbientLighting(lightData);
 
     float3 iblDiffuse =
         DiffuseIBL(
@@ -620,7 +412,7 @@ float4 main(VS_OUT pin) : SV_TARGET
 
     if (previewShadingMode > 2.5f && previewShadingMode < 3.5f) color = float3(0.08f, 0.08f, 0.08f);
 
-    color = ApplyDistanceFog(color, pin.position);
+    color = fogData.ApplyDistanceFog(color, pin.position, viewPosition);
 
     const float waterDepth = max(-0.5f - pin.position.y, 0.0f);
     color *= exp(-0.6f * waterDepth);

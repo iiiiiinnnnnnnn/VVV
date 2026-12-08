@@ -1,4 +1,4 @@
-#include "Gameplay/Actor/Actor.h"
+#include "Actor.h"
 #include "Rendering/Component/VMDL.h"
 
 #pragma once

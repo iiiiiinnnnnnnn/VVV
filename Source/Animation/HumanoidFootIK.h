@@ -3,7 +3,7 @@
 
 #include "Resource/VMDLModel.h"
 #include "Core/Object/Component.h"
-#include "Animation/FootIK.h"
+#include "FootIK.h"
 
 class Animator;
 

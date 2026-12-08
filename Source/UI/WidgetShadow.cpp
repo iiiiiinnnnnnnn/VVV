@@ -1,8 +1,8 @@
-#include "UI/WidgetShadow.h"
+#include "WidgetShadow.h"
 #include <ImGuiToolKit/Drag.h>
 #include <ImGuiToolKit/Color.h>
 
-#include "UI/Widget.h"
+#include "Widget.h"
 
 WidgetShadow::WidgetShadow(Object* owner, const Vector2& offset, const Color& color)
 	: Component(owner), offset(offset), color(color)

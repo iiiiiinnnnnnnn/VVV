@@ -3,7 +3,7 @@
 #include <imgui_stdlib.h>
 #include "Core/Foundation/Logger.h"
 #include "Gameplay/Component/ActorHitstopComponent.h"
-#include "Animation/Animator.h"
+#include "Animator.h"
 #include "Resource/ResourceManager.h"
 #include "Resource/ResourcePath.h"
 #include "Gameplay/Actor/Actor.h"

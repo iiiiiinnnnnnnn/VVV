@@ -81,10 +81,13 @@ bool InputKit::InputSystem::IsAnyDown(std::span<const int> excludedKeys, bool ig
 void InputKit::InputSystem::Update(bool acceptsInput, UINT _viewportWidth, UINT _viewportHeight)
 {
 	if (suppressionFrames > 0) --suppressionFrames;
+
 	previousKeys = keys;
 	enabled = acceptsInput;
+	
 	for (int key = 0; key < static_cast<int>(keys.size()); ++key)
 		keys[key] = enabled && (GetAsyncKeyState(key) & 0x8000) != 0;
+	
 	gamePad.Update(enabled);
 	mouse.Update(_viewportWidth, _viewportHeight);
 
@@ -236,6 +239,7 @@ InputKit::Vector2 InputKit::InputSystem::ReadVector2(const Vector2Binding& bindi
 		if (ReadBindings(binding.directions[2]).held) value.y = -1.0f;
 		if (ReadBindings(binding.directions[0]).held) value.x = -1.0f;
 		if (ReadBindings(binding.directions[1]).held) value.x = 1.0f;
+		
 		const float length = std::sqrt(value.x * value.x + value.y * value.y);
 		if (binding.normalize && length > 1.0f)
 		{
@@ -261,19 +265,24 @@ InputKit::ButtonState InputKit::InputSystem::ReadBindings(std::span<const Bindin
 		bool held = false;
 		bool down = false;
 		bool up = false;
+		
 		switch (binding.device)
 		{
 		case Device::Keyboard:
+		{
 			if (binding.code < 0 || binding.code >= static_cast<int>(keys.size())) continue;
 			held = keys[binding.code];
 			down = held && !previousKeys[binding.code];
 			up = !held && previousKeys[binding.code];
 			break;
+		}
 		case Device::Mouse:
+		{
 			held = (mouse.GetButton() & binding.code) != 0;
 			down = (mouse.GetButtonDown() & binding.code) != 0;
 			up = (mouse.GetButtonUp() & binding.code) != 0;
 			break;
+		}
 		case Device::Axis:
 		{
 			float value = ReadAxis(binding.axis);
@@ -282,11 +291,14 @@ InputKit::ButtonState InputKit::InputSystem::ReadBindings(std::span<const Bindin
 			break;
 		}
 		case Device::GamePad:
+		{
 			held = (gamePad.GetButton() & binding.code) != 0;
 			down = (gamePad.GetButtonDown() & binding.code) != 0;
 			up = (gamePad.GetButtonUp() & binding.code) != 0;
 			break;
 		}
+		}
+
 		// Pulse設定でも、押下・解放の判定には実際の押下状態を使う。
 		if (binding.downOnly && !physicalInput) held = down;
 		result.held = result.held || held;

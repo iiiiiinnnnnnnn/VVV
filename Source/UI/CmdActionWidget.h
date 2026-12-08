@@ -1,7 +1,7 @@
 #pragma once
 
-#include "UI/DissolveWidget.h"
-#include "UI/EffectWidget.h"
+#include "DissolveWidget.h"
+#include "EffectWidget.h"
 
 class Player;
 class Camera;

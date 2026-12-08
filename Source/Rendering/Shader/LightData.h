@@ -1,8 +1,7 @@
 #pragma once
 
-
 // コンスタントバッファに渡す用のライトデータ
-struct CbLightData
+struct LightData
 {
 	static constexpr int MaxLights = 150;
 	static constexpr int MaxDirectionalLights = MaxLights;
@@ -10,7 +9,7 @@ struct CbLightData
 	static constexpr int MaxSpotLights = MaxLights;
 	static constexpr int MaxAreaLights = MaxLights;
 
-	struct CbDirectionalLight
+	struct DirectionalLight
 	{
 		Vector3 direction;
 		float DUMMY;
@@ -18,7 +17,7 @@ struct CbLightData
 		Color color;
 	} directionalLights[MaxDirectionalLights];
 
-	struct CbPointLight
+	struct PointLight
 	{
 		Vector3 position;
 		float range;
@@ -26,7 +25,7 @@ struct CbLightData
 		Color color;
 	} pointLights[MaxPointLights];
 
-	struct CbSpotLight
+	struct SpotLight
 	{
 		Vector3 position;
 		float dummy0;
@@ -42,7 +41,7 @@ struct CbLightData
 		float dummy2;
 	} spotLights[MaxSpotLights];
 
-	struct CbAreaLight
+	struct AreaLight
 	{
 		Vector3 position;
 		float width;

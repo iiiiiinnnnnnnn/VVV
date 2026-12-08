@@ -1,6 +1,6 @@
 #pragma once
 
-#include "UI/LabelButton.h"
+#include "LabelButton.h"
 
 #include <functional>
 

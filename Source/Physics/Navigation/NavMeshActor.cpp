@@ -2,7 +2,7 @@
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <ProfileKit/ProfileKit.h>
-#include "Physics/Navigation/NavMeshActor.h"
+#include "NavMeshActor.h"
 
 #include "Gameplay/Actor/Actor.h"
 #include "Rendering/Core/Graphics.h"
@@ -12,7 +12,7 @@
 #include "Core/Foundation/Json.h"
 
 #include "DetourAlloc.h"
-#include "Physics/Navigation/NavMeshBuilder.h"
+#include "NavMeshBuilder.h"
 #include "DetourStatus.h"
 
 #include <cmath>

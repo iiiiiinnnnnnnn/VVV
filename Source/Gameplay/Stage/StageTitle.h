@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gameplay/Stage/Stage.h"
+#include "Stage.h"
 
 class StageTitle : public Stage
 {

@@ -4,7 +4,7 @@
 
 #include <memory>
 
-#include "Gameplay/Scene/Scene.h"
+#include "Scene.h"
 
 class SpriteWidget;
 class Widget;

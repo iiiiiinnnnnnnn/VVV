@@ -3,7 +3,7 @@
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <ImGuiToolKit/Drag.h>
-#include "Gameplay/Actor/Aracore.h"
+#include "Aracore.h"
 
 #include <algorithm>
 #include <cmath>
@@ -16,11 +16,11 @@
 #include "Audio/SoundSystem.h"
 
 #include "Gameplay/AI/EnemyAI.h"
-#include "Gameplay/Actor/ActorManager.h"
-#include "Gameplay/Actor/Crystal.h"
-#include "Gameplay/Actor/CrystalPart.h"
-#include "Gameplay/Actor/Deer.h"
-#include "Gameplay/Actor/Spawner.h"
+#include "ActorManager.h"
+#include "Crystal.h"
+#include "CrystalPart.h"
+#include "Deer.h"
+#include "Spawner.h"
 #include "Gameplay/Camera/ThirdPersonCameraController.h"
 #include "Gameplay/Player/Player.h"
 #include "Gameplay/Scene/CameraEffectController.h"

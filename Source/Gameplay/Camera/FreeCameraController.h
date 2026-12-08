@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Application/Time/Timer.h"
-#include "Gameplay/Camera/CameraController.h"
+#include "CameraController.h"
 
 class FreeCameraController : public CameraController
 {

@@ -4,8 +4,8 @@
 #include <vector>
 #include <ranges>
 
-#include "Gameplay/Lighting/Light.h"
-#include "Gameplay/Lighting/CbLightData.h"
+#include "Light.h"
+#include "../Shader/LightData.h"
 
 // 普通に管理する用のライトデータ
 class LightManager
@@ -92,7 +92,7 @@ public:
 	}
 
 	int GetLightCount() const;
-	bool CanAddLight() const { return GetLightCount() < CbLightData::MaxLights; }
+	bool CanAddLight() const { return GetLightCount() < LightData::MaxLights; }
 	auto GetDirectionalLights() { return std::ranges::subrange(directionalLights.begin(), directionalLights.end()); }
 	const std::deque<DirectionalLight>& GetDirectionalLights() const { return directionalLights; }
 	DirectionalLight* AddDirectionalLight();
@@ -108,7 +108,7 @@ public:
 		ambientColor = color;
 	}
 
-	CbLightData ConvertToCb() const;
+	LightData Convert() const;
 
 private:
 	std::deque<DirectionalLight> directionalLights{1};

@@ -1,6 +1,6 @@
 #include <ProfileKit/ProfileKit.h>
 #include <ImGuiToolKit/Drag.h>
-#include "Gameplay/Scene/PostProcessController.h"
+#include "PostProcessController.h"
 
 void PostProcessController::RequestThreaten(float duration, float power, float attackRate, Easing::Type attackEasing, Easing::Type releaseEasing)
 {

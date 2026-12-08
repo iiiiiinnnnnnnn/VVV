@@ -1,5 +1,5 @@
 ﻿#include "Resource/ResourceManager.h"
-#include "Rendering/Renderer/DebugSolidRenderer.h"
+#include "DebugSolidRenderer.h"
 #include <Dx11Kit/Dx11Kit.h>
 
 #include "Application/SettingsAndDebug/DebugUtil.h"

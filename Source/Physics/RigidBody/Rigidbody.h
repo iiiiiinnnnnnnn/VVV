@@ -27,5 +27,5 @@ public:
 	Quaternion GetRotation() const { return Conv::ToQuaternion(GetRigidActor()->getGlobalPose().q); }
 };
 
-#include "Physics/RigidBody/RigidbodyDynamic.h"
-#include "Physics/RigidBody/RigidbodyStatic.h"
+#include "RigidbodyDynamic.h"
+#include "RigidbodyStatic.h"

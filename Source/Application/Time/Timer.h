@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Application/Time/GameTime.h"
+#include "GameTime.h"
 
 #include <cmath>
 #include <cstddef>

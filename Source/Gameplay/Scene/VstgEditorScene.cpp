@@ -2,7 +2,7 @@
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <ProfileKit/ProfileKit.h>
-#include "Gameplay/Scene/VstgEditorScene.h"
+#include "VstgEditorScene.h"
 
 #include <algorithm>
 #include <cfloat>
@@ -17,9 +17,9 @@
 #include "Core/Object/Object.h"
 #include "Gameplay/Camera/Camera.h"
 #include "Gameplay/Camera/FreeCameraController.h"
-#include "Gameplay/Scene/TitleScene.h"
-#include "Gameplay/Scene/SceneManager.h"
-#include "Gameplay/Scene/VmdlEditorScene.h"
+#include "TitleScene.h"
+#include "SceneManager.h"
+#include "VmdlEditorScene.h"
 #include "Gameplay/Stage/Component/StageLoader.h"
 #include "Rendering/Component/Terrain.h"
 #include "Gameplay/Stage/Stage.h"
@@ -657,7 +657,7 @@ void VstgEditorScene::DrawHierarchy()
 		lightingSettingsSelected = false;
 	}
 	auto& lights = currentStage->GetLightManager();
-	ImGui::Text("ライト数: %d / %d", lights.GetLightCount(), CbLightData::MaxLights);
+	ImGui::Text("ライト数: %d / %d", lights.GetLightCount(), LightData::MaxLights);
 	if (!lights.CanAddLight()) ImGui::TextDisabled("ライト数の限界です。");
 	const auto group = [this](const char* icon, const char* label, auto&& values, EditorLightType type) {
 		int count = 0;

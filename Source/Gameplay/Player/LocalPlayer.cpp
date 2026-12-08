@@ -1,6 +1,6 @@
-#include "Gameplay/Player/LocalPlayer.h"
+#include "LocalPlayer.h"
 
-#include "Gameplay/Player/LocalPlayerInput.h"
+#include "LocalPlayerInput.h"
 
 LocalPlayer::LocalPlayer() = default;
 

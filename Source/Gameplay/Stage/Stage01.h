@@ -2,7 +2,7 @@
 
 #include "Application/Time/Timer.h"
 
-#include "Gameplay/Stage/Stage.h"
+#include "Stage.h"
 #include "Gameplay/Stage/Component/StageLoader.h"
 #include "Audio/SoundSystem.h"
 

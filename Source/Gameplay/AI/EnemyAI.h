@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gameplay/AI/LuaScript.h"
+#include "LuaScript.h"
 #include <functional>
 #include <unordered_map>
 

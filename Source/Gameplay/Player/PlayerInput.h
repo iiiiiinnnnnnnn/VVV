@@ -22,6 +22,7 @@ struct InputContext
     float moveX = 0.0f;
     float moveZ = 0.0f;
     int attackType = 0;
+	float quickShiftHeldTime = 0.0f;
 
     bool Held(PlayerAction action) const { return Get(action).held; }
     bool Down(PlayerAction action) const { return Get(action).down; }

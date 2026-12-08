@@ -3,7 +3,7 @@
 #include <ImGuiToolKit/Color.h>
 #include "Core/Foundation/Random.h"
 #include <ProfileKit/ProfileKit.h>
-#include "Gameplay/Stage/Stage01.h"
+#include "Stage01.h"
 #include "Resource/ResourceManager.h"
 #include "Rendering/Core/Graphics.h"
 #include "Gameplay/Actor/ActorManager.h"

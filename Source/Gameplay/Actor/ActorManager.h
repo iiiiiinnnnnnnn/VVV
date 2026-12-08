@@ -6,7 +6,7 @@
 #include <memory>
 #include <vector>
 
-#include "Gameplay/Actor/Actor.h"
+#include "Actor.h"
 
 class ActorManager
 {

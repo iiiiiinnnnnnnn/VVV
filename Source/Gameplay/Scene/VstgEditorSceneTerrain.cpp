@@ -1,4 +1,4 @@
-#include "Gameplay/Scene/VstgEditorScene.h"
+#include "VstgEditorScene.h"
 #include "Gameplay/Stage/Stage.h"
 #include "Physics/Navigation/NavMeshActor.h"
 #include "Resource/ResourceManager.h"

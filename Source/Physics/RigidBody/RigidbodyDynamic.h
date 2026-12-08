@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Physics/RigidBody/Rigidbody.h"
+#include "Rigidbody.h"
 
 class RigidbodyDynamic : public Rigidbody {
 public:

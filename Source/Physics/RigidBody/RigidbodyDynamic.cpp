@@ -1,4 +1,4 @@
-#include "Physics/RigidBody/RigidbodyDynamic.h"
+#include "RigidbodyDynamic.h"
 
 RigidbodyDynamic::~RigidbodyDynamic()
 {

@@ -1,9 +1,9 @@
 ﻿#include <ProfileKit/ProfileKit.h>
 #include "Core/Foundation/Logger.h"
-#include "Physics/Core/PhysicsManager.h"
+#include "PhysicsManager.h"
 #include "Application/Time/GameTime.h"
 #include "Gameplay/Actor/Actor.h"
-#include "Physics/Core/PhysicsComponent.h"
+#include "PhysicsComponent.h"
 #include "Application/SettingsAndDebug/PhysicsLayerManager.h"
 #include <cmath>
 

@@ -1,7 +1,7 @@
 #include <ProfileKit/ProfileKit.h>
 #include <imgui.h>
 #include <imgui_stdlib.h>
-#include "Core/Object/Object.h"
+#include "Object.h"
 #include "IconsFontAwesome5.h"
 #include "Application/Time/GameTime.h"
 #include "Rendering/Core/RenderContext.h"

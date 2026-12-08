@@ -4,7 +4,7 @@
 #include <Dx11Kit/Dx11Kit.h>
 #include <ProfileKit/ProfileKit.h>
 #include "Rendering/Core/Graphics.h"
-#include "Rendering/Renderer/ShadowMapRenderer.h"
+#include "ShadowMapRenderer.h"
 #include "Application/SettingsAndDebug/DebugUtil.h"
 #include "Rendering/Component/Terrain.h"
 

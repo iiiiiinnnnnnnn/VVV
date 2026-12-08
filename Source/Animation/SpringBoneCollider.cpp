@@ -1,4 +1,4 @@
-#include "Animation/SpringBoneCollider.h"
+#include "SpringBoneCollider.h"
 #include "Resource/VMDLModel.h"
 #include "Rendering/Core/Graphics.h"
 #include "Rendering/Renderer/ShapeRenderer.h"

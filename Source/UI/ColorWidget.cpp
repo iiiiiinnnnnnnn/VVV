@@ -1,4 +1,4 @@
-#include "UI/ColorWidget.h"
+#include "ColorWidget.h"
 #include "Rendering/Core/Graphics.h"
 
 ColorWidget::ColorWidget(const std::string& name, SpriteShaderId shaderId, const Color& color)

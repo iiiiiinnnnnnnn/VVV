@@ -2,7 +2,7 @@
 #include <ProfileKit/ProfileKit.h>
 #include <Dx11Kit/Dx11Kit.h>
 #include "Application/SettingsAndDebug/DebugUtil.h"
-#include "Rendering/Renderer/TrailRenderer.h"
+#include "TrailRenderer.h"
 
 // コンストラクタ
 TrailRenderer::TrailRenderer(ID3D11Device* device)

@@ -2,7 +2,7 @@
 #include <memory>
 #include <Dx11Kit/Dx11Kit.h>
 
-#include "Rendering/Shader/Shader.h"
+#include "Shader.h"
 
 // UV中心から外周へ暗色を重ねる、スプライト用Vignetteシェーダー。
 class VignetteSpriteShader : public SpriteShader

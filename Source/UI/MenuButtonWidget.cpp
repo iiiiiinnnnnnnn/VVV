@@ -1,7 +1,7 @@
-#include "UI/MenuButtonWidget.h"
+#include "MenuButtonWidget.h"
 
-#include "UI/EventTrigger.h"
-#include "UI/SpriteButton.h"
+#include "EventTrigger.h"
+#include "SpriteButton.h"
 
 #include <utility>
 

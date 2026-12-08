@@ -23,47 +23,6 @@ Texture2D lut_ggx : register(t17); // GGXルックアップテーブル
 TextureCube specular_pmrem : register(t18); // 事前計算鏡面反射キューブマップ
 TextureCube diffuse_iem : register(t19); // 事前計算拡散反射キューブマップ
 
-// -----------------------------------------------------------------------------
-// 入射角に応じて明るさが変わる直接光BRDF
-// shadowStrengthは後段のシャドウマップ合成で使用する
-// -----------------------------------------------------------------------------
-void DirectBRDFShadowStrength(
-    float3 diffuse_reflectance,
-    float3 F0,
-    float3 normal,
-    float3 eye_vector,
-    float3 light_vector,
-    float3 light_color,
-    float roughness,
-    float shadow_strength,
-    out float3 out_diffuse,
-    out float3 out_specular)
-{
-    float3 N = normal;
-    float3 L = light_vector;
-    float3 V = eye_vector;
-    float3 H = normalize(L + V);
-
-    float rawNdotL = dot(N, L);
-
-    float NdotV = max(0.0001f, dot(N, V));
-    float NdotL = max(0.0001f, rawNdotL);
-    float NdotH = max(0.0001f, dot(N, H));
-    float VdotH = max(0.0001f, dot(V, H));
-
-    // 光源に背を向けた面には直接光を当てない
-    float lightFacingRate = saturate(rawNdotL);
-    float3 irradiance = light_color * lightFacingRate;
-
-    out_diffuse =
-        DiffuseBRDF(VdotH, F0, diffuse_reflectance)
-        * irradiance;
-
-    out_specular =
-        SpecularBRDF(NdotV, NdotL, NdotH, VdotH, F0, roughness)
-        * irradiance;
-}
-
 float3 SamplePbrShadowCascade(int cascadeIndex, float3 worldPosition)
 {
     float3 coord = float3(0.0f, 0.0f, 0.0f);
@@ -166,169 +125,9 @@ float4 main(VS_OUT pin) : SV_TARGET
     float fresnel = pow(saturate(1.0f - dot(N, V)), max(fresnelPower, 0.0001f));
     float3 rimEmission = fresnelColor.rgb * fresnelColor.a * fresnel * fresnelStrength;
 
-    float3 totalDiffuse = 0.0f;
-    float3 totalSpecular = 0.0f;
-
-    // ディレクショナルライト
-    for (uint directionalIndex = 0; directionalIndex < lightData.directionalLightCount && directionalIndex < MaxDirectionalLights; ++directionalIndex)
-    {
-        float3 L = normalize(-lightData.directionalLights[directionalIndex].direction);
-        float3 LC = lightData.directionalLights[directionalIndex].color.rgb * lightData.directionalLights[directionalIndex].color.a;
-
-        float3 d, s;
-        DirectBRDFShadowStrength(
-            diffuse_reflectance,
-            F0,
-            N,
-            V,
-            L,
-            LC,
-            finalRoughness,
-            shadowStrength,
-            d,
-            s);
-
-        totalDiffuse += d;
-        totalSpecular += s;
-    }
-
-    // ポイントライト
-    for (uint i = 0; i < lightData.pointLightCount && i < MaxPointLights; ++i)
-    {
-        float3 toLight = lightData.pointLights[i].position - pin.position;
-        float len = length(toLight);
-
-        if (len < lightData.pointLights[i].range)
-        {
-            float atten = 1.0f - (len / lightData.pointLights[i].range);
-            atten *= atten;
-
-            float3 L = normalize(toLight);
-            float3 LC =
-                lightData.pointLights[i].color.rgb
-                * lightData.pointLights[i].color.a
-                * atten;
-
-            float3 d, s;
-            DirectBRDFShadowStrength(
-                diffuse_reflectance,
-                F0,
-                N,
-                V,
-                L,
-                LC,
-                finalRoughness,
-                shadowStrength,
-                d,
-                s);
-
-            totalDiffuse += d;
-            totalSpecular += s;
-        }
-    }
-
-    // スポットライト
-    for (uint j = 0; j < lightData.spotLightCount && j < MaxSpotLights; ++j)
-    {
-        float3 toLight = lightData.spotLights[j].position - pin.position;
-        float len = length(toLight);
-
-        if (len < lightData.spotLights[j].range)
-        {
-            float atten = 1.0f - (len / lightData.spotLights[j].range);
-            atten *= atten;
-
-            float3 L = normalize(toLight);
-            float3 spotDir = normalize(lightData.spotLights[j].direction);
-            float angle = dot(spotDir, -L);
-
-            float area =
-                lightData.spotLights[j].innerConeAngle
-                - lightData.spotLights[j].outerConeAngle;
-
-            atten *= saturate(
-                1.0f
-                - (lightData.spotLights[j].innerConeAngle - angle)
-                / area);
-
-            float3 LC =
-                lightData.spotLights[j].color.rgb
-                * lightData.spotLights[j].color.a
-                * atten;
-
-            float3 d, s;
-            DirectBRDFShadowStrength(
-                diffuse_reflectance,
-                F0,
-                N,
-                V,
-                L,
-                LC,
-                finalRoughness,
-                shadowStrength,
-                d,
-                s);
-
-            totalDiffuse += d;
-            totalSpecular += s;
-        }
-    }
-
-    // エリアライト（矩形面光源の近似：最近傍点法）
-    for (uint k = 0; k < lightData.areaLightCount && k < MaxAreaLights; ++k)
-    {
-        float3 up = normalize(lightData.areaLights[k].direction);
-        float3 right = normalize(lightData.areaLights[k].right);
-        float3 toSurf = pin.position - lightData.areaLights[k].position;
-
-        // 面上の最近傍点へのベクトルを求める
-        float2 proj = float2(dot(toSurf, right), dot(toSurf, up));
-        float hw = lightData.areaLights[k].width * 0.5f;
-        float hh = lightData.areaLights[k].height * 0.5f;
-
-        float2 clamped = float2(
-            clamp(proj.x, -hw, hw),
-            clamp(proj.y, -hh, hh));
-
-        float3 nearest =
-            lightData.areaLights[k].position
-            + right * clamped.x
-            + up * clamped.y;
-
-        float3 toLight = nearest - pin.position;
-        float len = length(toLight);
-
-        if (len < lightData.areaLights[k].range)
-        {
-            float atten = 1.0f - (len / lightData.areaLights[k].range);
-            atten *= atten;
-
-            // 面の向きと入射角による減衰
-            atten *= saturate(dot(normalize(-toSurf), up));
-
-            float3 L = normalize(toLight);
-            float3 LC =
-                lightData.areaLights[k].color.rgb
-                * lightData.areaLights[k].color.a
-                * atten;
-
-            float3 d, s;
-            DirectBRDFShadowStrength(
-                diffuse_reflectance,
-                F0,
-                N,
-                V,
-                L,
-                LC,
-                finalRoughness,
-                shadowStrength,
-                d,
-                s);
-
-            totalDiffuse += d;
-            totalSpecular += s;
-        }
-    }
+    float3 totalDiffuse, totalSpecular;
+    CalculatePbrLighting(lightData, pin.position, N, V,
+        diffuse_reflectance, F0, finalRoughness, totalDiffuse, totalSpecular);
 
     float3 shadow = 1.0f.xxx;
     float cameraDistance = dot(pin.position - viewPosition, camera_front.xyz);
@@ -350,9 +149,7 @@ float4 main(VS_OUT pin) : SV_TARGET
     shadow = lerp(1.0f.xxx, shadow, saturate(shadowStrength));
 
     // IBL（間接光）
-    float3 ambient =
-    lightData.ambientColor.rgb
-    * lightData.ambientColor.a;
+    float3 ambient = GetAmbientLighting(lightData);
 
     float3 iblDiffuse =
         DiffuseIBL(
@@ -404,16 +201,16 @@ float4 main(VS_OUT pin) : SV_TARGET
         float3 surfaceFresnel = CalcFresnel(F0, saturate(dot(N, V)));
         float3 surface = (totalDiffuse * (1.0f - transmission) + totalSpecular) * shadow
             + iblDiffuse * (1.0f - transmission) + iblSpecular + emissive * 0.12f;
-        float fog = DistanceFogFactor(pin.position);
+        float fog = fogData.DistanceFogFactor(pin.position, viewPosition);
         color = surface * (1.0f - fog)
             + backgroundColor * tint * transmission * (1.0f - surfaceFresnel);
-        color += DistanceFogColor() * fog * (1.0f - transmission * (1.0f - surfaceFresnel));
+        color += fogData.DistanceFogColor() * fog * (1.0f - transmission * (1.0f - surfaceFresnel));
         // Background is already included: keep reflection independent of material alpha.
         color = color * waterTransmittance + deepWaterColor * (1.0f - waterTransmittance);
         return float4(color, 1.0f);
     }
 
-    color = ApplyDistanceFog(color, pin.position);
+    color = fogData.ApplyDistanceFog(color, pin.position, viewPosition);
     color = color * waterTransmittance + deepWaterColor * (1.0f - waterTransmittance);
 
     return float4(color, albedo.a);

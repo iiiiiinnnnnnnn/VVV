@@ -1,7 +1,7 @@
-#include "Resource/SerialArchive.h"
-#include "Resource/SerialJson.h"
-#include "Resource/ResourceManager.h"
-#include "Resource/ResourcePath.h"
+#include "SerialArchive.h"
+#include "SerialJson.h"
+#include "ResourceManager.h"
+#include "ResourcePath.h"
 #include <compressapi.h>
 #include <array>
 #include <fstream>

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gameplay/Player/Player.h"
+#include "Player.h"
 
 class LocalPlayer : public Player
 {

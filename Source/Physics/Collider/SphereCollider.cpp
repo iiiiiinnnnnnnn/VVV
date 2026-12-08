@@ -1,4 +1,4 @@
-#include "Physics/Collider/SphereCollider.h"
+#include "SphereCollider.h"
 #include <ImGuiToolKit/Drag.h>
 #include "Rendering/Core/RenderContext.h"
 #include "Physics/RigidBody/Rigidbody.h"

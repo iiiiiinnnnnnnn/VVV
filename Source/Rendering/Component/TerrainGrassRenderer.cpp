@@ -2,64 +2,88 @@
 #include <Dx11Kit/Dx11Kit.h>
 #include "Rendering/Core/Graphics.h"
 #include <ProfileKit/ProfileKit.h>
-#include "Rendering/Component/TerrainGrassRenderer.h"
+#include "TerrainGrassRenderer.h"
 
 #include <algorithm>
 #include <cmath>
-#include <random>
 #include <vector>
 
 #include "Application/Time/GameTime.h"
+#include "Core/Foundation/Random.h"
 #include "Gameplay/Camera/Camera.h"
-#include "Rendering/Component/Terrain.h"
+#include "Terrain.h"
 #include "Rendering/Core/RenderContext.h"
+#include "Rendering/Lighting/LightManager.h"
 
 TerrainGrassRenderer::TerrainGrassRenderer(ID3D11Device* device) : device(device)
 {
-	if (!device) return;
 	const D3D11_INPUT_ELEMENT_DESC elements[] =
 	{
 		{"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0},
 		{"NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0},
 		{"TEXCOORD", 0, DXGI_FORMAT_R32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0},
 	};
-	vertexShader = std::make_unique<Gpu::VertexShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/TerrainGrassVS.cso").c_str(),
+
+	// VS
+	vertexShader =std::make_unique<Gpu::VertexShader>(
+		device, ResourceManager::Instance().ResolveShaderPath(
+		"TerrainGrassVS").c_str(),
 		elements);
-	geometryShader = std::make_unique<Gpu::GeometryShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/TerrainGrassGS.cso").c_str());
-	pixelShader = std::make_unique<Gpu::PixelShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/TerrainGrassPS.cso").c_str());
+
+	// GS
+	geometryShader = std::make_unique<Gpu::GeometryShader>(
+		device, ResourceManager::Instance().ResolveShaderPath(
+		"TerrainGrassGS").c_str());
+
+	// PS
+	pixelShader = std::make_unique<Gpu::PixelShader>(
+		device, ResourceManager::Instance().ResolveShaderPath(
+		"TerrainGrassPS").c_str());
+
+	// CB
 	constantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(Constants));
 }
 
 void TerrainGrassRenderer::Rebuild(const Terrain& terrain, const Settings& settings)
 {
 	PROFILE_FUNCTION();
+
 	vertexBuffer.reset();
 	tuftCount = 0;
+	
 	if (!device) return;
 	if (settings.density <= 0.0f) return;
 
 	const float terrainSize = terrain.GetTerrainSize();
 	const float terrainArea = terrainSize * terrainSize;
+
 	// UIの密度値を1平方メートル当たりの株数へ変換する
+
 	constexpr float densityToTuftsPerSquareMeter = 0.1f;
+
 	const float tuftsPerSquareMeter = settings.density * densityToTuftsPerSquareMeter;
+
 	const float requestedTuftCount = terrainArea * tuftsPerSquareMeter;
+
 	const float requestedAxisCount = std::sqrt(requestedTuftCount);
+
 	const int axisCount =
 		std::max(1, static_cast<int>(std::ceil(requestedAxisCount)));
-	std::mt19937 random(0x47524153u);
-	std::uniform_real_distribution<float> jitter(-0.42f, 0.42f);
-	std::uniform_real_distribution<float> variation(0.0f, 1.0f);
+
 	std::vector<Vertex> vertices;
 	vertices.reserve(static_cast<size_t>(axisCount) * static_cast<size_t>(axisCount));
 	for (int z = 0; z < axisCount; ++z)
 	{
 		for (int x = 0; x < axisCount; ++x)
 		{
-			const float randomX = jitter(random);
-			const float randomZ = jitter(random);
+			// 0回目は乱数リセット。以降同じ乱数配置の草が配置される
+			bool reset = x == 0 && z == 0;
+			const float randomX = Random::FixedRange(-0.42f, 0.42f, reset);
+			const float randomZ = Random::FixedRange(-0.42f, 0.42f);
+
 			const float gridU = (static_cast<float>(x) + 0.5f + randomX) / axisCount;
 			const float gridV = (static_cast<float>(z) + 0.5f + randomZ) / axisCount;
+
 			const float u = std::clamp(gridU, 0.0f, 1.0f);
 			const float v = std::clamp(gridV, 0.0f, 1.0f);
 
@@ -74,7 +98,7 @@ void TerrainGrassRenderer::Rebuild(const Terrain& terrain, const Settings& setti
 			Vertex vertex;
 			vertex.position = {localX, surfaceHeight + 0.015f, localZ};
 			vertex.normal = terrain.GetSurfaceNormalByUV(u, v);
-			vertex.random = variation(random);
+			vertex.random = Random::FixedRange(0.0f, 1.0f);
 			vertices.push_back(vertex);
 		}
 	}
@@ -99,9 +123,11 @@ void TerrainGrassRenderer::Render(
 	ID3D11ShaderResourceView* terrainDataView, float terrainSize)
 {
 	PROFILE_FUNCTION();
+
 	if (tuftCount <= 0) return;
 	if (!vertexBuffer || !constantBuffer) return;
 	if (!rc.camera || !rc.deviceContext || !rc.graphics) return;
+	
 	Constants constants{};
 	constants.world = world;
 	const Matrix view = rc.camera->GetView();
@@ -119,16 +145,21 @@ void TerrainGrassRenderer::Render(
 	constants.terrainSize = terrainSize;
 	constants.shadingMode = static_cast<float>(rc.renderSettings.shadingMode);
 	constants.tint = settings.tint;
-	constants.fogColor = rc.renderSettings.distanceFogColor;
-	float fogEnabled = 0.0f;
-	if (rc.renderSettings.distanceFogEnabled)
+
+	// 距離フォグ
 	{
-		fogEnabled = 1.0f;
+		constants.fogData.distanceFogColor = rc.renderSettings.distanceFogColor;
+		constants.fogData.distanceFogStart = rc.renderSettings.distanceFogStart;
+		constants.fogData.distanceFogEnd = rc.renderSettings.distanceFogEnd;
+		constants.fogData.distanceFogStrength = rc.renderSettings.distanceFogStrength;
+		constants.fogData.distanceFogEnabled = rc.renderSettings.distanceFogEnabled ? 1.0f : 0.0f;
 	}
-	constants.fogStart = rc.renderSettings.distanceFogStart;
-	constants.fogEnd = rc.renderSettings.distanceFogEnd;
-	constants.fogStrength = rc.renderSettings.distanceFogStrength;
-	constants.fogEnabled = fogEnabled;
+	
+	// ライト
+	{
+		constants.lightData = rc.lightManager->Convert();
+	}
+
 	constantBuffer->Update(rc.deviceContext, &constants);
 
 	rc.graphics->OpaqueBlendState->Bind(rc.deviceContext);

@@ -1,5 +1,5 @@
 // TerrainMeshCollider.cpp
-#include "Physics/Collider/TerrainMeshCollider.h"
+#include "TerrainMeshCollider.h"
 #include <ImGuiToolKit/Drag.h>
 #include "Rendering/Core/RenderContext.h"
 #include "Physics/RigidBody/Rigidbody.h"

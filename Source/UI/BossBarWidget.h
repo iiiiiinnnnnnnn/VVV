@@ -2,7 +2,7 @@
 
 #include <memory>
 
-#include "UI/GaugeWidget.h"
+#include "GaugeWidget.h"
 
 class Entity;
 class Actor;

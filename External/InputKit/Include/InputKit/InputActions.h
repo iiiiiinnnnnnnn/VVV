@@ -108,6 +108,7 @@ public:
 	}
 
 	void RemoveAction(std::string_view name) { actions.erase(std::string(name)); }
+
 	// パス区切りを含む名前や、同名への上書きは許可しない。
 	bool RenameAction(std::string_view oldName, std::string_view newName)
 	{
@@ -133,8 +134,11 @@ class InputActions
 {
 public:
 	InputActionMap& RegisterMap(const std::string& name) { return maps[name]; }
-	// 登録済みのマップを削除・改名する。
+
+	// 削除
 	bool RemoveMap(std::string_view name) { return maps.erase(std::string(name)) != 0; }
+
+	// 名前変更
 	bool RenameMap(std::string_view oldName, std::string_view newName)
 	{
 		if (newName.empty() || newName.find('/') != std::string_view::npos) return false;

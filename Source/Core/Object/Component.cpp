@@ -1,4 +1,4 @@
-#include "Core/Object/Component.h"
+#include "Component.h"
 
 #include "Resource/ResourceManager.h"
 

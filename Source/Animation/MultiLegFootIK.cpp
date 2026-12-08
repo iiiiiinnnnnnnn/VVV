@@ -1,11 +1,11 @@
 #include <ProfileKit/ProfileKit.h>
 #include <ImGuiToolKit/Drag.h>
 // MultiLegFootIK.cpp
-#include "Animation/MultiLegFootIK.h"
+#include "MultiLegFootIK.h"
 #include "Gameplay/Component/ActorHitstopComponent.h"
 
 #include "Gameplay/Actor/Actor.h"
-#include "Animation/Animator.h"
+#include "Animator.h"
 #include "Core/Object/Object.h"
 #include "Rendering/Component/VMDLModelComponent.h"
 

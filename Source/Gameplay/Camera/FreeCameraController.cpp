@@ -1,6 +1,6 @@
 #include <imgui.h>
 #include <cmath>
-#include "Gameplay/Camera/FreeCameraController.h"
+#include "FreeCameraController.h"
 #include "Application/Time/GameTime.h"
 
 FreeCameraController::FreeCameraController(Object* owner)

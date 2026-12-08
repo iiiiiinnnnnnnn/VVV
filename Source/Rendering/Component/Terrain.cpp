@@ -2,13 +2,13 @@
 #include <ProfileKit/ProfileKit.h>
 
 #include "IconsFontAwesome5.h"
-#include "Rendering/Component/Terrain.h"
+#include "Terrain.h"
 
 #include "Gameplay/Actor/Actor.h"
 #include "Rendering/Core/Graphics.h"
 #include "Resource/Texture.h"
 #include "Resource/ImageData.h"
-#include "Gameplay/Lighting/LightManager.h"
+#include "../Lighting/LightManager.h"
 #include "Application/Time/GameTime.h"
 #include "Application/SettingsAndDebug/DebugUtil.h"
 #include "Physics/Collider/TerrainMeshCollider.h"
@@ -411,13 +411,21 @@ void Terrain::UpdateTerrainSceneConstantBuffer(
 	cbScene.viewProjection = rc.camera->GetView() * rc.camera->GetProjection();
 	cbScene.viewPosition = rc.camera->GetEye();
 	cbScene.shadingMode = static_cast<float>(rc.renderSettings.shadingMode);
-	cbScene.lightData = rc.lightManager->ConvertToCb();
-	cbScene.distanceFogColor = rc.renderSettings.distanceFogColor;
-	cbScene.distanceFogParams = {
-		rc.renderSettings.distanceFogStart,
-		rc.renderSettings.distanceFogEnd,
-		rc.renderSettings.distanceFogStrength,
-		rc.renderSettings.distanceFogEnabled ? 1.0f : 0.0f};
+
+	// 距離フォグ
+	{
+		cbScene.fogData.distanceFogColor = rc.renderSettings.distanceFogColor;
+		cbScene.fogData.distanceFogStart = rc.renderSettings.distanceFogStart;
+		cbScene.fogData.distanceFogEnd = rc.renderSettings.distanceFogEnd;
+		cbScene.fogData.distanceFogStrength = rc.renderSettings.distanceFogStrength;
+		cbScene.fogData.distanceFogEnabled = rc.renderSettings.distanceFogEnabled ? 1.0f : 0.0f;
+	}
+
+	// ライト
+	{
+		cbScene.lightData = rc.lightManager->Convert();
+	}
+
 	terrainSceneConstantBuffer->Update(dc, &cbScene);
 }
 

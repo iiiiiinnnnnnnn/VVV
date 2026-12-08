@@ -3,7 +3,7 @@
 #include <imgui_impl_win32.h>
 #include <imgui_impl_dx11.h>
 #include <imgui_internal.h>
-#include "Rendering/Renderer/ImGuiRenderer.h"
+#include "ImGuiRenderer.h"
 #include "Resource/EmbeddedResources.h"
 #include "Resource/ResourceManager.h"
 #include <filesystem>

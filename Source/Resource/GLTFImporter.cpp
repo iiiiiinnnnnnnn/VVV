@@ -12,14 +12,14 @@
 #define STBI_MSC_SECURE_CRT
 
 #include "Application/SettingsAndDebug/DebugUtil.h"
-#include "Resource/Texture.h"
-#include "Resource/ResourceManager.h"
-#include "Resource/EmbeddedResources.h"
-#include "Resource/GLTFImporter.h"
+#include "Texture.h"
+#include "ResourceManager.h"
+#include "EmbeddedResources.h"
+#include "GLTFImporter.h"
 #include "Core/Foundation/BinaryFile.h"
 #include <DirectXTex.h>
 
-#include "Gameplay/Lighting/LightManager.h"
+#include "Rendering/Lighting/LightManager.h"
 
 bool LoadImageData(tinygltf::Image*, const int, std::string*,
 	std::string*, int, int,

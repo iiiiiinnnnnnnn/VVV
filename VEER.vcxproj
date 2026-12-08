@@ -49,9 +49,17 @@
     <ClCompile Include="Source\Gameplay\AI\LuaManager.cpp" />
     <ClInclude Include="Source\Gameplay\AI\LuaScript.h" />
     <ClInclude Include="Source\Gameplay\Player\PlayerInput.h" />
+    <ClInclude Include="Source\Rendering\Lighting\Light.h" />
+    <ClInclude Include="Source\Rendering\Lighting\LightManager.h" />
+    <ClInclude Include="Source\Rendering\Shader\FogData.h" />
+    <ClInclude Include="Source\Rendering\Shader\LightData.h" />
+    <ClInclude Include="Source\Rendering\Shader\CbScene.h" />
+    <ClInclude Include="Source\Rendering\Shader\TimeData.h" />
     <ClInclude Include="Source\Rendering\Shader\FunkyShader.h" />
     <ClInclude Include="Source\Resource\EmbeddedResources.h" />
     <ClCompile Include="Source\Gameplay\AI\LuaScript.cpp" />
+    <ClCompile Include="Source\Rendering\Lighting\Light.cpp" />
+    <ClCompile Include="Source\Rendering\Lighting\LightManager.cpp" />
     <ClCompile Include="Source\Rendering\Shader\FunkyShader.cpp" />
     <ClCompile Include="Source\Resource\CacheBuilder.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)'=='Release'">true</ExcludedFromBuild>
@@ -112,8 +120,6 @@
     <ClCompile Include="Source\Gameplay\Actor\Crystal.cpp" />
     <ClCompile Include="Source\Rendering\Component\AfterimageComponent.cpp" />
     <ClCompile Include="Source\Gameplay\Actor\Entity.cpp" />
-    <ClCompile Include="Source\Gameplay\Lighting\Light.cpp" />
-    <ClCompile Include="Source\Gameplay\Lighting\LightManager.cpp" />
     <ClCompile Include="Source\Gameplay\Scene\LoadingScene.cpp" />
     <ClCompile Include="Source\Gameplay\Scene\TitleScene.cpp" />
     <ClCompile Include="Source\Gameplay\Scene\PostProcessController.cpp" />
@@ -257,10 +263,7 @@
     <ClInclude Include="Source\Gameplay\Actor\Aracore.h" />
     <ClInclude Include="Source\Gameplay\Camera\Camera.h" />
     <ClInclude Include="Source\Gameplay\Camera\CameraController.h" />
-    <ClInclude Include="Source\Gameplay\Lighting\CbLightData.h" />
     <ClInclude Include="Source\Gameplay\Actor\Entity.h" />
-    <ClInclude Include="Source\Gameplay\Lighting\Light.h" />
-    <ClInclude Include="Source\Gameplay\Lighting\LightManager.h" />
     <ClInclude Include="Source\Gameplay\Scene\LoadingScene.h" />
     <ClInclude Include="Source\Gameplay\Scene\TitleScene.h" />
     <ClInclude Include="Source\Physics\Core\PhysicsComponent.h" />
@@ -373,9 +376,12 @@
     <None Include="Resources\AI\Aracore.lua" />
     <None Include="Resources\AI\Deer.lua" />
     <None Include="Shader\filter_functions.hlsli" />
+    <None Include="Shader\FogData.hlsli" />
     <None Include="Shader\GeometryParticle.hlsli" />
+    <None Include="Shader\LightData.hlsli" />
     <None Include="Shader\TerrainGrass.hlsli" />
     <None Include="Shader\PBR.hlsli" />
+    <None Include="Shader\TimeData.hlsli" />
     <None Include="Shader\Vibration.hlsli" />
     <None Include="Shader\PBRFunctions.hlsli" />
     <None Include="Shader\FullScreenQuad.hlsli" />

@@ -2,7 +2,7 @@
 #include <Dx11Kit/Dx11Kit.h>
 #include "Rendering/Core/Graphics.h"
 #include <ProfileKit/ProfileKit.h>
-#include "Rendering/Renderer/SkyBoxRenderer.h"
+#include "SkyBoxRenderer.h"
 #include "Application/SettingsAndDebug/DebugUtil.h"
 #include "Rendering/Core/RenderContext.h"
 #include <imgui.h>

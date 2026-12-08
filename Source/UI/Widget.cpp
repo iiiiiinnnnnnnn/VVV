@@ -2,9 +2,9 @@
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <ImGuiToolKit/Drag.h>
-#include "UI/Widget.h"
-#include "UI/WidgetAlpha.h"
-#include "UI/WidgetGroup.h"
+#include "Widget.h"
+#include "WidgetAlpha.h"
+#include "WidgetGroup.h"
 #include "Rendering/Core/Graphics.h"
 #include "IconsFontAwesome5.h"
 #include <cmath>

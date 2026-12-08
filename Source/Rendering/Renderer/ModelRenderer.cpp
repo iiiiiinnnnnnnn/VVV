@@ -5,12 +5,12 @@
 #include <Dx11Kit/Dx11Kit.h>
 #include <algorithm>
 #include "Application/SettingsAndDebug/DebugUtil.h"
-#include "Gameplay/Lighting/LightManager.h"
 #include "Resource/MeshCache.h"
-#include "Rendering/Renderer/ModelRenderer.h"
+#include "ModelRenderer.h"
 #include "Rendering/Shader/PBRShader.h"
 #include "Rendering/Shader/FunkyShader.h"
 #include "Resource/ResourceManager.h"
+#include "../Lighting/LightManager.h"
 
 // コンストラクタ
 ModelRenderer::ModelRenderer(ID3D11Device* device)
@@ -90,13 +90,12 @@ void ModelRenderer::Render(const RenderContext& rc)
 		Matrix P = rc.camera->GetProjection();
 		cbScene.viewProjection = V * P;
 		cbScene.viewPosition = rc.camera->GetEye();
-		cbScene.lightData = rc.lightManager->ConvertToCb();
+		cbScene.lightData = rc.lightManager->Convert();
 		cbScene.fogData.distanceFogColor = rc.renderSettings.distanceFogColor;
-		cbScene.fogData.distanceFogParams = {
-			rc.renderSettings.distanceFogStart,
-			rc.renderSettings.distanceFogEnd,
-			rc.renderSettings.distanceFogStrength,
-			rc.renderSettings.distanceFogEnabled ? 1.0f : 0.0f};
+		cbScene.fogData.distanceFogStart = rc.renderSettings.distanceFogStart;
+		cbScene.fogData.distanceFogEnd = rc.renderSettings.distanceFogEnd;
+		cbScene.fogData.distanceFogStrength = rc.renderSettings.distanceFogStrength;
+		cbScene.fogData.distanceFogEnabled = rc.renderSettings.distanceFogEnabled ? 1.0f : 0.0f;
 		cbScene.timeData.time = Game::Time::time;
 		cbScene.timeData.scale = Game::Time::scale;
 		cbScene.timeData.deltaTime = Game::Time::deltaTime;

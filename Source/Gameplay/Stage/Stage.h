@@ -5,7 +5,7 @@
 #include "Core/Object/Transform.h"
 
 #include "Gameplay/Actor/ActorManager.h"
-#include "Gameplay/Lighting/LightManager.h"
+#include "Rendering/Lighting/LightManager.h"
 #include "Gameplay/Camera/Camera.h"
 #include "Gameplay/Camera/CameraController.h"
 #include "Rendering/Effect/ParticleSystem.h"

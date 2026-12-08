@@ -5,7 +5,7 @@
 #include <ImGuiToolKit/Color.h>
 #include <Dx11Kit/Dx11Kit.h>
 #include <ProfileKit/ProfileKit.h>
-#include "Rendering/Shader/GamePostProcess.h"
+#include "GamePostProcess.h"
 #include <cmath>
 #include <stdexcept>
 

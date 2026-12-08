@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include "Gameplay/Camera/CameraController.h"
+#include "CameraController.h"
 #include "Audio/SoundSystem.h"
 #include "Core/Foundation/Easing.h"
 #include "Resource/VMDLModel.h"

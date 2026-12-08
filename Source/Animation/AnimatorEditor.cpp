@@ -1,5 +1,5 @@
 // AnimatorEditor.cpp
-#include "Animation/Animator.h"
+#include "Animator.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <ImGuiToolKit/Drag.h>

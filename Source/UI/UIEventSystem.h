@@ -2,8 +2,8 @@
 
 #include "Application/Time/Timer.h"
 
-#include "UI/EventTrigger.h"
-#include "UI/Widget.h"
+#include "EventTrigger.h"
+#include "Widget.h"
 
 #include <array>
 #include <memory>

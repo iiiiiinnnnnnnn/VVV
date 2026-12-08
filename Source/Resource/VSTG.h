@@ -1,7 +1,7 @@
 // VSTG.h
 #pragma once
 
-#include "Resource/SerialArchive.h"
+#include "SerialArchive.h"
 
 
 class LightManager;

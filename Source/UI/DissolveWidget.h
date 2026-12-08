@@ -1,7 +1,7 @@
 #pragma once
 #include <algorithm>
 
-#include "UI/Widget.h"
+#include "Widget.h"
 #include "Rendering/Core/SpriteRenderParams.h"
 
 class DissolveWidget : public Widget

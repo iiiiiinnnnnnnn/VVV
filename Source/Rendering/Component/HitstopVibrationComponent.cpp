@@ -2,7 +2,7 @@
 #include "pch.h"
 #include "HitstopVibrationComponent.h"
 #include "Core/Object/Object.h"
-#include "Rendering/Component/VMDLModelComponent.h"
+#include "VMDLModelComponent.h"
 
 #include <algorithm>
 #include <cmath>

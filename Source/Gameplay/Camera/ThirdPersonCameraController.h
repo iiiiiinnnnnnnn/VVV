@@ -5,7 +5,7 @@
 
 #include <algorithm>
 
-#include "Gameplay/Camera/CameraController.h"
+#include "CameraController.h"
 #include "Gameplay/Player/Player.h"
 
 class Actor;

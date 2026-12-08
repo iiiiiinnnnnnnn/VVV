@@ -7,7 +7,7 @@
 #include <string>
 
 #include "Core/Object/Component.h"
-#include "Gameplay/AI/LuaManager.h"
+#include "LuaManager.h"
 
 class LuaScript : public Component
 {

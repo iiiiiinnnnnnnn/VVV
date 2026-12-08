@@ -2,7 +2,7 @@
 #include <ImGuiToolKit/Drag.h>
 #include <imgui.h>
 #include <imgui_stdlib.h>
-#include "Gameplay/AI/EnemyAI.h"
+#include "EnemyAI.h"
 
 #include <algorithm>
 #include <limits>

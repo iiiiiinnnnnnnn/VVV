@@ -1,6 +1,6 @@
 #pragma once
 
-#include "UI/WidgetGroup.h"
+#include "WidgetGroup.h"
 #include "Gameplay/Player/LocalPlayerInput.h"
 #include <utility>
 

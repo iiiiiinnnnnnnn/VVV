@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gameplay/Actor/Entity.h"
+#include "Entity.h"
 
 class VMDL;
 class VMDLModel;

@@ -1,10 +1,10 @@
-#include "Gameplay/Scene/TitleScene.h"
+#include "TitleScene.h"
 
 #include <windows.h>
-#include "Gameplay/Scene/SceneManager.h"
-#include "Gameplay/Scene/TestPlayScene.h"
-#include "Gameplay/Scene/VmdlEditorScene.h"
-#include "Gameplay/Scene/VstgEditorScene.h"
+#include "SceneManager.h"
+#include "TestPlayScene.h"
+#include "VmdlEditorScene.h"
+#include "VstgEditorScene.h"
 #include "Rendering/Core/Graphics.h"
 #include "UI/WidgetGroup.h"
 #include "UI/TitleLogoWidget.h"

@@ -1,8 +1,8 @@
 #pragma once
 
 #include "Application/Time/Timer.h"
-#include "UI/WidgetGroup.h"
-#include "UI/SpriteWidget.h"
+#include "WidgetGroup.h"
+#include "SpriteWidget.h"
 
 #include <functional>
 #include <memory>

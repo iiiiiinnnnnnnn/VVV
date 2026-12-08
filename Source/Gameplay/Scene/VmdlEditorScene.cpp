@@ -5,7 +5,7 @@
 #include <ImGuiToolKit/Color.h>
 #include "Core/Foundation/Random.h"
 #include <ProfileKit/ProfileKit.h>
-#include "Gameplay/Scene/VmdlEditorScene.h"
+#include "VmdlEditorScene.h"
 #include "Gameplay/Scene/VmdlComponents/VmdlComponentEditor.h"
 
 #include "Application/SettingsAndDebug/PhysicsLayerManager.h"
@@ -3711,6 +3711,27 @@ void VmdlEditorScene::DrawTimeline()
 		newAnimationName.clear();
 		ImGui::OpenPopup("アニメーションを追加");
 	}
+	if (ImGui::IsItemHovered()) ImGui::SetTooltip("アニメーションを追加");
+
+	ImGui::SameLine();
+	if (ImGui::Button(ICON_FA_FILE "##DubAnimation"))
+	{
+		VMDLModel::Animation animation = animations[selectedAnimation];
+		animation.name += "のコピー";
+		animations.push_back(std::move(animation));
+		selectedAnimation = Count(animations) - 1;
+		animationTime = 0.0f;
+		animationPlaying = false;
+		draggingAnimationKey = false;
+		scrubbingAnimationTime = false;
+		selectedKeyTrack = -1;
+		selectedKeyIndex = -1;
+		timelineEventContextKind = -1;
+		ResetAnimationControlPreview();
+		ApplyAnimationPreview();
+		MarkDirty();
+	}
+	if (ImGui::IsItemHovered()) ImGui::SetTooltip("アニメーションを複製");
 
 	const bool canDeleteAnimation =
 		selectedAnimation >= 0 && selectedAnimation < Count(animations);
@@ -3722,6 +3743,7 @@ void VmdlEditorScene::DrawTimeline()
 		newAnimationName = animations[selectedAnimation].name;
 		ImGui::OpenPopup("アニメーションを名前変更");
 	}
+	if (ImGui::IsItemHovered()) ImGui::SetTooltip("アニメーションを名前変更");
 	ImGui::EndDisabled();
 
 	ImGui::SameLine();
@@ -3730,6 +3752,7 @@ void VmdlEditorScene::DrawTimeline()
 	{
 		ImGui::OpenPopup("アニメーションを削除");
 	}
+	if (ImGui::IsItemHovered()) ImGui::SetTooltip("アニメーションを削除");
 	ImGui::EndDisabled();
 
 	if (ImGui::BeginPopupModal("アニメーションを追加", nullptr, ImGuiWindowFlags_AlwaysAutoResize))

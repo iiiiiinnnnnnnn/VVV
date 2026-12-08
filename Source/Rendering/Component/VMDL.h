@@ -6,7 +6,7 @@
 #include "Application/SettingsAndDebug/PhysicsLayerManager.h"
 #include "Core/Object/Component.h"
 #include "Resource/VMDLModel.h"
-#include "Rendering/Component/VMDLModelComponent.h"
+#include "VMDLModelComponent.h"
 
 class Animator;
 class HumanoidFootIK;

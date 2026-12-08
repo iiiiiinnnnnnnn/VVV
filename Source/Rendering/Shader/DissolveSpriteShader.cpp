@@ -1,7 +1,7 @@
 #include "Resource/ResourceManager.h"
 #include <Dx11Kit/Dx11Kit.h>
 #include "Rendering/Core/Graphics.h"
-#include "Rendering/Shader/DissolveSpriteShader.h"
+#include "DissolveSpriteShader.h"
 #include <algorithm>
 #include "Resource/Texture.h"
 

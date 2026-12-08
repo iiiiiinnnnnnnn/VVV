@@ -2,8 +2,8 @@
 
 #include "Application/Time/Timer.h"
 
-#include "Gameplay/Lighting/LightManager.h"
-#include "Gameplay/Scene/EditorScene.h"
+#include "Rendering/Lighting/LightManager.h"
+#include "EditorScene.h"
 
 #include <filesystem>
 #include <memory>

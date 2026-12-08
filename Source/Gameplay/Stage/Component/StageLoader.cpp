@@ -3,7 +3,7 @@
 #include <imgui_stdlib.h>
 #include <ImGuiToolKit/Drag.h>
 #include <ImGuiToolKit/Color.h>
-#include "Gameplay/Stage/Component/StageLoader.h"
+#include "StageLoader.h"
 #include "IconsFontAwesome5.h"
 #include "Gameplay/Stage/Stage.h"
 #include "Gameplay/Camera/Camera.h"

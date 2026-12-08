@@ -1,13 +1,13 @@
-#include "Resource/VSTG.h"
-#include "Resource/SerialJson.h"
+#include "VSTG.h"
+#include "SerialJson.h"
 #include "Rendering/Core/Graphics.h"
-#include "Resource/ResourceManager.h"
-#include "Resource/ResourcePath.h"
+#include "ResourceManager.h"
+#include "ResourcePath.h"
 
 #include <sstream>
 #include <algorithm>
 
-#include "Gameplay/Lighting/LightManager.h"
+#include "Rendering/Lighting/LightManager.h"
 #include "Gameplay/Stage/Component/StageLoader.h"
 #include "Rendering/Component/Terrain.h"
 #include "Physics/Navigation/NavMeshActor.h"
@@ -257,7 +257,7 @@ bool VSTG::ApplyLightingJson(const std::string& text, LightManager& lights) cons
 			+ root.value("points", json::array()).size()
 			+ root.value("spots", json::array()).size()
 			+ root.value("areas", json::array()).size();
-		if (count > CbLightData::MaxLights)
+		if (count > LightData::MaxLights)
 		{
 			error = "VSTG lighting exceeds the shared limit of 150 lights.";
 			return false;

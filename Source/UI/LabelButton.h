@@ -1,6 +1,6 @@
 #pragma once
 
-#include "UI/TextWidget.h"
+#include "TextWidget.h"
 
 class LabelButton : public TextWidget
 {

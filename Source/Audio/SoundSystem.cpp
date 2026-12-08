@@ -1,8 +1,8 @@
 #include <ProfileKit/ProfileKit.h>
-#include "Audio/SoundSystem.h"
+#include "SoundSystem.h"
 #include "Core/Foundation/BinaryFile.h"
-#include "Audio/SoundPaths.h"
-#include "Audio/VSoundFormat.h"
+#include "SoundPaths.h"
+#include "VSoundFormat.h"
 
 #include "Resource/ResourceManager.h"
 #include "Gameplay/Actor/Actor.h"

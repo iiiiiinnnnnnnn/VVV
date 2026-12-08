@@ -1,4 +1,4 @@
-#include "Rendering/Component/SpriteRendererComponent.h"
+#include "SpriteRendererComponent.h"
 #include "UI/Widget.h"
 #include "Resource/ResourceManager.h"
 #include "Rendering/Core/Graphics.h"

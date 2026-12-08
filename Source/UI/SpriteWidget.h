@@ -1,6 +1,6 @@
 #pragma once
 
-#include "UI/Widget.h"
+#include "Widget.h"
 #include "Rendering/Renderer/SpriteRenderer.h"
 #include <algorithm>
 #include <filesystem>

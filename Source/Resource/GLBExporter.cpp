@@ -2,7 +2,7 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include "Resource/VMDLModel.h"
+#include "VMDLModel.h"
 #include "Rendering/Shader/ModelMaterialParameters.h"
 #include "Core/Foundation/Json.h"
 #include <DirectXTex.h>

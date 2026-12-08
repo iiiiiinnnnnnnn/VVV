@@ -5,7 +5,7 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include "Gameplay/Camera/MovieCameraController.h"
+#include "MovieCameraController.h"
 #include "Core/Foundation/Logger.h"
 
 #include <algorithm>
@@ -26,7 +26,7 @@
 #include "Core/Foundation/Json.h"
 #include "Gameplay/Actor/Actor.h"
 #include "Gameplay/Actor/Deer.h"
-#include "Gameplay/Camera/FreeCameraController.h"
+#include "FreeCameraController.h"
 #include "Gameplay/Stage/Stage.h"
 #include "Rendering/Component/Terrain.h"
 #include "Rendering/Component/VMDLModelComponent.h"

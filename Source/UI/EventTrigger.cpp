@@ -1,4 +1,4 @@
-#include "UI/EventTrigger.h"
+#include "EventTrigger.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 

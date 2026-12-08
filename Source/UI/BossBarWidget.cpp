@@ -1,4 +1,4 @@
-#include "UI/BossBarWidget.h"
+#include "BossBarWidget.h"
 #include "Rendering/Component/SpriteRendererComponent.h"
 
 #include <algorithm>

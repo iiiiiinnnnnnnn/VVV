@@ -1,6 +1,6 @@
 #include <ProfileKit/ProfileKit.h>
 #include <ImGuiToolKit/Drag.h>
-#include "Gameplay/Component/LockOnComponent.h"
+#include "LockOnComponent.h"
 
 #include "Application/Time/GameTime.h"
 #include "Gameplay/Actor/Actor.h"

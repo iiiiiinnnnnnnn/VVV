@@ -1,3 +1,4 @@
+#include "LightData.hlsli"
 #include "ShadingFunctions.hlsli"
 
 //--------------------------------------------
@@ -154,4 +155,57 @@ float3 SpecularIBL(float3 normal, float3 eye_vector, float roughness, float3 f0,
     float2 env_brdf = lut_ggx_map.Sample(state, brdf_sample_point).rg;
 
     return specular_light * (f0 * env_brdf.x + env_brdf.y);
+}
+
+// 直接光を共通のBRDFで合成する。影・IBLは呼び出し側で適用する。
+void CalculatePbrLighting(
+    LightData lights, float3 worldPosition, float3 normal, float3 eyeVector,
+    float3 diffuseReflectance, float3 F0, float roughnessValue,
+    out float3 totalDiffuse, out float3 totalSpecular)
+{
+    totalDiffuse = 0.0f;
+    totalSpecular = 0.0f;
+    for (int i = 0; i < lights.directionalLightCount && i < MaxDirectionalLights; ++i)
+    {
+        LightSample light = SampleDirectionalLight(lights.directionalLights[i], worldPosition);
+        if (!any(light.color)) continue;
+        float3 diffuse, specular;
+        DirectBRDF(diffuseReflectance, F0, normal, eyeVector,
+            light.direction, light.color, roughnessValue, diffuse, specular);
+        totalDiffuse += diffuse;
+        totalSpecular += specular;
+    }
+
+    for (int i = 0; i < lights.pointLightCount && i < MaxPointLights; ++i)
+    {
+        LightSample light = SamplePointLight(lights.pointLights[i], worldPosition);
+        if (!any(light.color)) continue;
+        float3 diffuse, specular;
+        DirectBRDF(diffuseReflectance, F0, normal, eyeVector,
+            light.direction, light.color, roughnessValue, diffuse, specular);
+        totalDiffuse += diffuse;
+        totalSpecular += specular;
+    }
+
+    for (int i = 0; i < lights.spotLightCount && i < MaxSpotLights; ++i)
+    {
+        LightSample light = SampleSpotLight(lights.spotLights[i], worldPosition);
+        if (!any(light.color)) continue;
+        float3 diffuse, specular;
+        DirectBRDF(diffuseReflectance, F0, normal, eyeVector,
+            light.direction, light.color, roughnessValue, diffuse, specular);
+        totalDiffuse += diffuse;
+        totalSpecular += specular;
+    }
+
+    for (int i = 0; i < lights.areaLightCount && i < MaxAreaLights; ++i)
+    {
+        LightSample light = SampleAreaLight(lights.areaLights[i], worldPosition);
+        if (!any(light.color)) continue;
+        float3 diffuse, specular;
+        DirectBRDF(diffuseReflectance, F0, normal, eyeVector,
+            light.direction, light.color, roughnessValue, diffuse, specular);
+        totalDiffuse += diffuse;
+        totalSpecular += specular;
+    }
 }

@@ -1,8 +1,8 @@
-#include "UI/LabelButton.h"
+#include "LabelButton.h"
 #include <ImGuiToolKit/Color.h>
 #include <ImGuiToolKit/Drag.h>
 
-#include "UI/EventTrigger.h"
+#include "EventTrigger.h"
 
 LabelButton::LabelButton(const std::string& name, const std::string& label, float fontSize,
 	const std::string& fontPath)

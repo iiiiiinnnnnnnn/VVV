@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Application/Time/Timer.h"
-#include "Gameplay/Actor/Actor.h"
+#include "Actor.h"
 #include <memory>
 
 class VMDL;

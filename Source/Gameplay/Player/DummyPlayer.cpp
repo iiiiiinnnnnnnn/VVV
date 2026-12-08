@@ -1,4 +1,4 @@
-#include "Gameplay/Player/DummyPlayer.h"
+#include "DummyPlayer.h"
 
 DummyPlayer::DummyPlayer() : Entity("DummyPlayer", "DummyPlayer", true, Transform(), 100.0f, 100.0f)
 {}

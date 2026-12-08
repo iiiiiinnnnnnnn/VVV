@@ -3,8 +3,8 @@
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <ProfileKit/ProfileKit.h>
-#include "Gameplay/Player/Player.h"
-#include "Gameplay/Player/PlayerInput.h"
+#include "Player.h"
+#include "PlayerInput.h"
 #include <InputKit/InputKit.h>
 #include "Gameplay/Camera/ThirdPersonCameraController.h"
 #include "Gameplay/Scene/SceneManager.h"
@@ -292,9 +292,20 @@ void Player::OnLateUpdate()
 void Player::OnDrawGUI()
 {
 	Entity::OnDrawGUI();
+
 	ImGui::Text("回避無敵時間: %s", dodgeInvincible ? "Yes" : "No");
 	ImGui::Text("ジャスト回避: %s", justDodgeTriggered ? "Yes" : "No");
 	ImGui::Text("回避待機時間: %.2f", dodgeCooldownTimer.GetRemaining());
+	ImGui::Text("ジャスト回避入力残り時間: %.2f", GetJustDodgeInputRemaining());
+	ImGui::Text("ジャスト回避スキル入力残り時間: %.2f", GetJustDodgeSkillInputRemaining());
+	ImGui::Text("ジャスト回避スキル継続可能: %s", CanContinueJustDodgeSkill() ? "Yes" : "No");
+	ImGui::Text("ジャスト回避スキル継続入力待機: %s", IsJustDodgeSkillContinuationQueued() ? "Yes" : "No");
+	ImGui::Text("ジャスト回避スキル使用中: %s", IsUsingJustDodgeSkill() ? "Yes" : "No");
+	ImGui::Text("しゃがみ中: %s", crouching ? "Yes" : "No");
+	ImGui::Text("走り中: %s", sprinting ? "Yes" : "No");
+	ImGui::Text("水中: %s", isInWater ? "Yes" : "No");
+	ImGui::Text("死亡シーケンス中: %s", deathSequenceActive ? "Yes" : "No");
+	ImGui::Text("死亡シーケンス残り時間: %.2f", deathSequenceTimer.GetRemaining());
 }
 
 void Player::UpdateAttackContacts()
@@ -536,7 +547,14 @@ void Player::UpdateMovementAnimation(const InputContext& input, float inputLengt
 	{
 		// 水に入ってたらゆっくり
 		float rootMotionScale = crouching ? crouchRootMotionScale : 1.0f;
-		if (isInWater) rootMotionScale *= waterMoveSpeedScale;
+		if (isInWater)
+		{
+			rootMotionScale *= waterMoveSpeedScale;
+		}
+		else if (mode == InputMode::Dodge && !justDodgeSkillActive)
+		{
+			rootMotionScale *= 1.0f + (input.quickShiftHeldTime * 3.0f);
+		}
 		motor->SetRootMotionScale(rootMotionScale);
 	}
 

@@ -7,14 +7,13 @@
 #include <string>
 #include <vector>
 
-#include "Gameplay/Player/PlayerInput.h"
+#include "PlayerInput.h"
 
 class LocalPlayerInput : public PlayerInput
 {
 public:
     enum class Control { None, Pause, Move, Camera, Attack, Sprint, Dodge, Crouch, AlignCamera };
     bool IsControlHeld(Control control) const;
-
 
     LocalPlayerInput(Object* owner);
     InputContext Poll() override;
@@ -32,6 +31,7 @@ private:
     InputContext previousInput;
     std::array<ButtonState, static_cast<size_t>(Action::Count)> rawStates{};
     unsigned int savedInputDodge = 0;
-    Game::Timer savedInputDodgeTimer{0.0f};
+	Game::Timer savedInputDodgeTimer{0.0f};
+	float quickShiftHeldTime = 0.0f;
     bool sprintLatched = false;
 };

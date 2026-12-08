@@ -1,5 +1,5 @@
 #include "Application/SettingsAndDebug/DebugUtil.h"
-#include "Rendering/Core/Graphics.h"
+#include "Graphics.h"
 #include "Resource/Texture.h"
 
 #include <d3d11_4.h>

@@ -1,6 +1,6 @@
 #include <ImGuiToolKit/ImGuiToolKit.h>
 #include "Core/Foundation/Logger.h"
-#include "Application/Bootstrap/Framework.h"
+#include "Framework.h"
 #include "Rendering/Core/Graphics.h"
 #include "Rendering/Renderer/ImGuiRenderer.h"
 #include "Resource/ResourceManager.h"

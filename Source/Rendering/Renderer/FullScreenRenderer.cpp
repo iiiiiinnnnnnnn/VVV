@@ -1,5 +1,5 @@
 #include "Resource/ResourceManager.h"
-#include "Rendering/Renderer/FullScreenRenderer.h"
+#include "FullScreenRenderer.h"
 #include <Dx11Kit/Dx11Kit.h>
 #include <cstddef>
 

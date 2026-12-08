@@ -1,4 +1,4 @@
-﻿#include "Gameplay/Lighting/Light.h"
+#include "Light.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <ImGuiToolKit/Drag.h>

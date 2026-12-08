@@ -1,10 +1,13 @@
 #pragma once
+
 #include <Dx11Kit/Dx11Kit.h>
 
 #include <d3d11.h>
 #include <memory>
 #include <wrl.h>
 
+#include "../Shader/FogData.h"
+#include "../Shader/LightData.h"
 
 struct RenderContext;
 class Terrain;
@@ -26,6 +29,7 @@ public:
 	};
 
 	TerrainGrassRenderer(ID3D11Device* device);
+
 	void Rebuild(const Terrain& terrain, const Settings& settings);
 	void Render(const RenderContext& rc, const Matrix& world, const Settings& settings,
 		ID3D11ShaderResourceView* terrainDataView, float terrainSize);
@@ -54,11 +58,8 @@ private:
 		float terrainSize;
 		float shadingMode;
 		Color tint;
-		Color fogColor;
-		float fogStart;
-		float fogEnd;
-		float fogStrength;
-		float fogEnabled;
+		FogData fogData;
+		LightData lightData;
 	};
 
 	Microsoft::WRL::ComPtr<ID3D11Device> device;

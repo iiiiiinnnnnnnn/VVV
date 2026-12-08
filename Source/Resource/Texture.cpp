@@ -1,11 +1,11 @@
-#include "Resource/Texture.h"
-#include "Resource/ImageData.h"
+#include "Texture.h"
+#include "ImageData.h"
 #if defined(_DEBUG) || defined(VVV_DEVELOPMENT)
-#include "Resource/CacheBuilder.h"
+#include "CacheBuilder.h"
 #endif
 #include "Rendering/Core/Graphics.h"
-#include "Resource/ResourceManager.h"
-#include "Resource/EmbeddedResources.h"
+#include "ResourceManager.h"
+#include "EmbeddedResources.h"
 #include <stdexcept>
 
 Texture::Texture(ID3D11Device* device, const Color& color)

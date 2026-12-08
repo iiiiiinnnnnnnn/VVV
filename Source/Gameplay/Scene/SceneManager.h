@@ -2,7 +2,7 @@
 #include <memory>
 #include <string>
 
-#include "Gameplay/Scene/Scene.h"
+#include "Scene.h"
 #include "Physics/Core/PhysicsManager.h"
 
 #include <atomic>

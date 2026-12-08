@@ -1,9 +1,9 @@
 // HumanoidFootIK.cpp
-#include "Animation/HumanoidFootIK.h"
+#include "HumanoidFootIK.h"
 #include <ImGuiToolKit/Drag.h>
 #include "Gameplay/Component/ActorHitstopComponent.h"
 
-#include "Animation/Animator.h"
+#include "Animator.h"
 #include "Application/Time/GameTime.h"
 #include "Core/Object/Object.h"
 

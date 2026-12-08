@@ -1,5 +1,5 @@
 #pragma once
-#include "Rendering/Shader/Shader.h"
+#include "Shader.h"
 
 class FunkyShader : public ModelShader
 {

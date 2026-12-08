@@ -1,7 +1,7 @@
 #include <ProfileKit/ProfileKit.h>
 #include <ImGuiToolKit/Drag.h>
 #include "Core/Foundation/Logger.h"
-#include "Physics/Collider/CharacterController.h"
+#include "CharacterController.h"
 #include "Gameplay/Actor/Actor.h"
 #include "Rendering/Core/Graphics.h"
 #include "Application/Time/GameTime.h"

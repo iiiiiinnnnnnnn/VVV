@@ -1,4 +1,4 @@
-#include "Rendering/Component/AfterimageComponent.h"
+#include "AfterimageComponent.h"
 #include <ImGuiToolKit/Drag.h>
 
 #include <algorithm>
@@ -8,7 +8,7 @@
 #include "Rendering/Renderer/ModelRenderer.h"
 #include "Resource/VMDLModel.h"
 #include "Core/Object/Object.h"
-#include "Rendering/Component/VMDLModelComponent.h"
+#include "VMDLModelComponent.h"
 
 AfterimageComponent::AfterimageComponent(
 	Object* owner, std::shared_ptr<VMDLModel> sourceModel)

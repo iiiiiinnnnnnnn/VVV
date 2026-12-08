@@ -9,9 +9,9 @@
 #include <memory>
 #include <vector>
 
-#include "UI/Widget.h"
-#include "UI/WidgetGroup.h"
-#include "UI/UIEventSystem.h"
+#include "Widget.h"
+#include "WidgetGroup.h"
+#include "UIEventSystem.h"
 
 class WidgetManager
 {

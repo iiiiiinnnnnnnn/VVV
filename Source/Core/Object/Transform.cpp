@@ -1,11 +1,11 @@
-#include "Core/Object/Transform.h"
+#include "Transform.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <ImGuiToolKit/Drag.h>
 
 #include <cmath>
 
-#include "Core/Object/Object.h"
+#include "Object.h"
 #include "IconsFontAwesome5.h"
 
 Transform::Transform(const Vector3& pos, const Quaternion& rot, const Vector3& sca)

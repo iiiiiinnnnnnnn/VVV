@@ -1,4 +1,4 @@
-#include "Physics/Collider/CapsuleCollider.h"
+#include "CapsuleCollider.h"
 #include <ImGuiToolKit/Drag.h>
 #include "Rendering/Core/RenderContext.h"
 #include "Physics/RigidBody/Rigidbody.h"

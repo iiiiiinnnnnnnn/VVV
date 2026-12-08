@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gameplay/Scene/Scene.h"
+#include "Scene.h"
 #include <vector>
 
 class Actor;

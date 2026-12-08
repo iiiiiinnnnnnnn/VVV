@@ -3,8 +3,8 @@
 
 #include <string>
 
-#include "UI/UIFont.h"
-#include "UI/Widget.h"
+#include "UIFont.h"
+#include "Widget.h"
 
 class TextWidget : public Widget
 {

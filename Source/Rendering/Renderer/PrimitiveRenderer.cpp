@@ -1,7 +1,7 @@
 ﻿#include "Resource/ResourceManager.h"
 #include "Application/SettingsAndDebug/DebugUtil.h"
 #include <Dx11Kit/Dx11Kit.h>
-#include "Rendering/Renderer/PrimitiveRenderer.h"
+#include "PrimitiveRenderer.h"
 #include "Rendering/Core/Graphics.h"
 
 // コンストラクタ

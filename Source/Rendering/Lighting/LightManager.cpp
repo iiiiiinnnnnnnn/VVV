@@ -1,12 +1,12 @@
 #include <ProfileKit/ProfileKit.h>
 #include <imgui.h>
+#include <algorithm>
 #include <imgui_stdlib.h>
 #include <ImGuiToolKit/Color.h>
-#include "Gameplay/Lighting/LightManager.h"
-#include "IconsFontAwesome5.h"
 
-#include <algorithm>
-#include "Gameplay/Lighting/CbLightData.h"
+#include "LightManager.h"
+#include "IconsFontAwesome5.h"
+#include "../Shader/LightData.h"
 #include "Rendering/Core/Graphics.h"
 #include "Rendering/Renderer/ShapeRenderer.h"
 #include "Rendering/Renderer/PrimitiveRenderer.h"
@@ -177,7 +177,7 @@ void LightManager::DrawGUI()
 			[](const auto& light) { return !light.IsPendingDestroy(); }));
 	};
 
-	ImGui::Text("Lights: %d / %d", GetLightCount(), CbLightData::MaxLights);
+	ImGui::Text("Lights: %d / %d", GetLightCount(), LightData::MaxLights);
 	// 環境光
 	if (ImGui::CollapsingHeader(ICON_FA_SUN " " "環境光", ImGuiTreeNodeFlags_DefaultOpen))
 	{
@@ -203,7 +203,7 @@ void LightManager::DrawGUI()
 	if (ImGui::CollapsingHeader(ICON_FA_LIGHTBULB " " "ポイントライト", ImGuiTreeNodeFlags_DefaultOpen))
 	{
 		ImGui::Text("個数: %d / %d", visibleLightCount(pointLights),
-			CbLightData::MaxPointLights);
+			LightData::MaxPointLights);
 		const int attachedCount = static_cast<int>(std::count_if(attachedPointLights.begin(),
 			attachedPointLights.end(), [](const auto& light) { return !light.expired(); }));
 		if (attachedCount > 0) ImGui::Text("VMDL付属: %d", attachedCount);
@@ -227,7 +227,7 @@ void LightManager::DrawGUI()
 	if (ImGui::CollapsingHeader(ICON_FA_LIGHTBULB " " "スポットライト", ImGuiTreeNodeFlags_DefaultOpen))
 	{
 		ImGui::Text("個数: %d / %d", visibleLightCount(spotLights),
-			CbLightData::MaxSpotLights);
+			LightData::MaxSpotLights);
 
 		for (int i = 0; i < static_cast<int>(spotLights.size()); ++i)
 		{
@@ -248,7 +248,7 @@ void LightManager::DrawGUI()
 	if (ImGui::CollapsingHeader(ICON_FA_LIGHTBULB " " "エリアライト", ImGuiTreeNodeFlags_DefaultOpen))
 	{
 		ImGui::Text("個数: %d / %d", visibleLightCount(areaLights),
-			CbLightData::MaxAreaLights);
+			LightData::MaxAreaLights);
 
 		for (int i = 0; i < static_cast<int>(areaLights.size()); ++i)
 		{
@@ -266,13 +266,13 @@ void LightManager::DrawGUI()
 	}
 }
 
-CbLightData LightManager::ConvertToCb() const
+LightData LightManager::Convert() const
 {
-	CbLightData cbLightData{};
+	LightData cbLightData{};
 
 	cbLightData.ambientColor = ambientColor;
 
-	int remainingLights = CbLightData::MaxLights;
+	int remainingLights = LightData::MaxLights;
 	for (const auto& directionalLight : directionalLights)
 	{
 		if (!directionalLight.IsActive() || directionalLight.IsPendingDestroy()) continue;
@@ -301,7 +301,7 @@ CbLightData LightManager::ConvertToCb() const
 			break;
 		}
 
-		CbLightData::CbPointLight& cbPointLight =
+		LightData::PointLight& cbPointLight =
 			cbLightData.pointLights[cbLightData.pointLightCount];
 
 		cbPointLight.position = pointLight.transform.position;
@@ -321,7 +321,7 @@ CbLightData LightManager::ConvertToCb() const
 		if (!pointLight || !pointLight->IsActive() || pointLight->IsPendingDestroy()) continue;
 		if (remainingLights <= 0) break;
 
-		CbLightData::CbPointLight& cbPointLight =
+		LightData::PointLight& cbPointLight =
 			cbLightData.pointLights[cbLightData.pointLightCount];
 		cbPointLight.position = pointLight->transform.position;
 		cbPointLight.color = pointLight->GetColor();
@@ -344,7 +344,7 @@ CbLightData LightManager::ConvertToCb() const
 			break;
 		}
 
-		CbLightData::CbSpotLight& cbSpotLight = cbLightData.spotLights[cbLightData.spotLightCount];
+		LightData::SpotLight& cbSpotLight = cbLightData.spotLights[cbLightData.spotLightCount];
 
 		Vector3 direction = Vector3::TransformNormal(
 			Vector3::UnitZ, Matrix::CreateFromQuaternion(spotLight.transform.rotation));
@@ -389,7 +389,7 @@ CbLightData LightManager::ConvertToCb() const
 			break;
 		}
 
-		CbLightData::CbAreaLight& cbAreaLight = cbLightData.areaLights[cbLightData.areaLightCount];
+		LightData::AreaLight& cbAreaLight = cbLightData.areaLights[cbLightData.areaLightCount];
 
 		Matrix rotationMatrix = Matrix::CreateFromQuaternion(areaLight.transform.rotation);
 

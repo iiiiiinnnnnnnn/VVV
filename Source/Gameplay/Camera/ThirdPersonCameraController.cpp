@@ -1,4 +1,4 @@
-#include "Gameplay/Camera/ThirdPersonCameraController.h"
+#include "ThirdPersonCameraController.h"
 #include <ImGuiToolKit/Drag.h>
 #include <InputKit/InputKit.h>
 #include "Application/Time/GameTime.h"

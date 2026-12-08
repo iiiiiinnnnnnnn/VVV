@@ -1,4 +1,4 @@
-#include "UI/TitleLogoWidget.h"
+#include "TitleLogoWidget.h"
 
 TitleLogoWidget::TitleLogoWidget(const std::string& name, const std::filesystem::path& spritePath)
 	: SpriteWidget(name, spritePath)

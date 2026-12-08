@@ -1,4 +1,4 @@
-#include "UI/SpriteButton.h"
+#include "SpriteButton.h"
 #include <ImGuiToolKit/ImGuiToolKit.h>
 
 #include <algorithm>
@@ -9,8 +9,8 @@
 #include "Rendering/Renderer/SpriteRenderer.h"
 #include "Resource/ResourceManager.h"
 #include "Resource/Texture.h"
-#include "UI/EventTrigger.h"
-#include "UI/Widget.h"
+#include "EventTrigger.h"
+#include "Widget.h"
 
 SpriteButton::SpriteButton(Object* owner, const std::string& backPath, const std::string& frontPath, const Color& backColor, const Color& frontColor)
 	: Component(owner), backPath(backPath), frontPath(frontPath), backColor(backColor), frontColor(frontColor)

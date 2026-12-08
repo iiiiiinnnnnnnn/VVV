@@ -76,9 +76,6 @@
     <Filter Include="Source\Gameplay\Component">
       <UniqueIdentifier>{5a528d56-bf47-4279-a0bc-522e92b549ff}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Gameplay\Lighting">
-      <UniqueIdentifier>{e5f97c26-51da-4c24-8beb-f6f11b1ac953}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\Gameplay\Player">
       <UniqueIdentifier>{9040f557-fc37-481e-8bee-edf7954e2192}</UniqueIdentifier>
     </Filter>
@@ -135,6 +132,12 @@
     </Filter>
     <Filter Include="Source\UI">
       <UniqueIdentifier>{42937a5a-3445-4c58-9c3f-583f3b9c8953}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Rendering\Renderer\Shader">
+      <UniqueIdentifier>{574f8a51-8984-4fe7-9926-3d19c9888220}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Rendering\Lighting">
+      <UniqueIdentifier>{2c026f67-313c-45ef-8d45-9e775d2796ec}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -338,12 +341,6 @@
     </ClCompile>
     <ClCompile Include="Source\Gameplay\Actor\Entity.cpp">
       <Filter>Source\Gameplay\Actor</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\Gameplay\Lighting\Light.cpp">
-      <Filter>Source\Gameplay\Lighting</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\Gameplay\Lighting\LightManager.cpp">
-      <Filter>Source\Gameplay\Lighting</Filter>
     </ClCompile>
     <ClCompile Include="Source\Gameplay\Scene\LoadingScene.cpp">
       <Filter>Source\Gameplay\Scene</Filter>
@@ -630,6 +627,12 @@
     <ClCompile Include="Source\Application\SettingsAndDebug\SerialViewer.cpp">
       <Filter>Source\Application\SettingsAndDebug</Filter>
     </ClCompile>
+    <ClCompile Include="Source\Rendering\Lighting\Light.cpp">
+      <Filter>Source\Rendering\Lighting</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Rendering\Lighting\LightManager.cpp">
+      <Filter>Source\Rendering\Lighting</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Source\Application\Tools\GamePadVib.h">
@@ -815,17 +818,8 @@
     <ClInclude Include="Source\Gameplay\Camera\CameraController.h">
       <Filter>Source\Gameplay\Camera</Filter>
     </ClInclude>
-    <ClInclude Include="Source\Gameplay\Lighting\CbLightData.h">
-      <Filter>Source\Gameplay\Lighting</Filter>
-    </ClInclude>
     <ClInclude Include="Source\Gameplay\Actor\Entity.h">
       <Filter>Source\Gameplay\Actor</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\Gameplay\Lighting\Light.h">
-      <Filter>Source\Gameplay\Lighting</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\Gameplay\Lighting\LightManager.h">
-      <Filter>Source\Gameplay\Lighting</Filter>
     </ClInclude>
     <ClInclude Include="Source\Gameplay\Scene\LoadingScene.h">
       <Filter>Source\Gameplay\Scene</Filter>
@@ -1175,6 +1169,24 @@
     <ClInclude Include="Source\Core\Foundation\Logger.h">
       <Filter>Source\Core\Foundation</Filter>
     </ClInclude>
+    <ClInclude Include="Source\Rendering\Shader\FogData.h">
+      <Filter>Source\Rendering\Renderer\Shader</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Rendering\Shader\TimeData.h">
+      <Filter>Source\Rendering\Renderer\Shader</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Rendering\Shader\CbScene.h">
+      <Filter>Source\Rendering\Renderer\Shader</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Rendering\Lighting\Light.h">
+      <Filter>Source\Rendering\Lighting</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Rendering\Lighting\LightManager.h">
+      <Filter>Source\Rendering\Lighting</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Rendering\Shader\LightData.h">
+      <Filter>Source\Rendering\Renderer\Shader</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <FxCompile Include="Shader\DepthOfFieldPS.hlsl">
@@ -1488,6 +1500,15 @@
     </None>
     <None Include="Source\Rendering\Effect\EffekseerOverride\README.md">
       <Filter>Source\Rendering\Effect\EffekseerOverride</Filter>
+    </None>
+    <None Include="Shader\LightData.hlsli">
+      <Filter>Shader</Filter>
+    </None>
+    <None Include="Shader\TimeData.hlsli">
+      <Filter>Shader</Filter>
+    </None>
+    <None Include="Shader\FogData.hlsli">
+      <Filter>Shader</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>

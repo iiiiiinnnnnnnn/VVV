@@ -1,7 +1,7 @@
 ﻿#include "Resource/ResourceManager.h"
 #include "Application/SettingsAndDebug/DebugUtil.h"
 #include <Dx11Kit/Dx11Kit.h>
-#include "Rendering/Renderer/ShapeRenderer.h"
+#include "ShapeRenderer.h"
 
 // コンストラクタ
 ShapeRenderer::ShapeRenderer(ID3D11Device* device)

@@ -4,7 +4,7 @@
 #include <d3d11.h>
 #include <wrl.h>
 
-#include "Rendering/Shader/Shader.h"
+#include "Shader.h"
 #include "Rendering/Core/Graphics.h"
 
 class GaussianFilterShader : public SpriteShader

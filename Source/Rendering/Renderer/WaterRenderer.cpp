@@ -1,6 +1,6 @@
 #include <ProfileKit/ProfileKit.h>
 #include <Dx11Kit/Dx11Kit.h>
-#include "Rendering/Renderer/WaterRenderer.h"
+#include "WaterRenderer.h"
 
 #include <algorithm>
 #include <cmath>
@@ -9,7 +9,7 @@
 #include "Application/Time/GameTime.h"
 #include "Core/Object/Object.h"
 #include "Gameplay/Camera/Camera.h"
-#include "Gameplay/Lighting/LightManager.h"
+#include "Rendering/Lighting/LightManager.h"
 #include "Rendering/Core/Graphics.h"
 #include "Rendering/Core/RenderContext.h"
 #include "Resource/ResourceManager.h"
@@ -133,7 +133,7 @@ void WaterRenderer::OnRender(const RenderContext& rc)
 	constants.shininess = 96.0f;
 	if (rc.lightManager)
 	{
-		const CbLightData lightData = rc.lightManager->ConvertToCb();
+		const LightData lightData = rc.lightManager->Convert();
 		constants.lightDirection = lightData.directionalLightCount ? lightData.directionalLights[0].direction : Vector3(0.0f, -1.0f, 0.0f);
 		constants.lightColor = lightData.directionalLightCount ? lightData.directionalLights[0].color : Color(0.0f, 0.0f, 0.0f, 0.0f);
 		constants.ambientColor = lightData.ambientColor;

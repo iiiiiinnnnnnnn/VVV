@@ -1,6 +1,6 @@
-#include "Resource/CacheBuilder.h"
+#include "CacheBuilder.h"
 #include "Core/Foundation/Logger.h"
-#include "Resource/CacheSettings.h"
+#include "CacheSettings.h"
 #include "Audio/VSoundFormat.h"
 #include "Audio/SoundPaths.h"
 

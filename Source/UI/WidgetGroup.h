@@ -3,7 +3,7 @@
 #include <memory>
 #include <vector>
 
-#include "UI/Widget.h"
+#include "Widget.h"
 
 // Widgetを用途ごとにまとめる階層コンテナ
 class WidgetGroup : public Widget

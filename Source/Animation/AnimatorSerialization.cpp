@@ -1,6 +1,6 @@
 // AnimatorSerialization.cpp
 #include "Core/Foundation/Logger.h"
-#include "Animation/Animator.h"
+#include "Animator.h"
 
 #include <algorithm>
 #include <fstream>

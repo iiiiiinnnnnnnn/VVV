@@ -1,5 +1,5 @@
 #include "Core/Foundation/Random.h"
-#include "Gameplay/Scene/CameraEffectController.h"
+#include "CameraEffectController.h"
 #include "Application/Time/GameTime.h"
 
 void CameraEffectController::Request(float duration, float intensity)

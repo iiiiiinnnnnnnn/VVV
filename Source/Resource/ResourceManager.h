@@ -11,9 +11,9 @@
 #include <unordered_set>
 #include <vector>
 
-#include "Resource/VMDLModel.h"
-#include "Resource/Texture.h"
-#include "Resource/CacheSettings.h"
+#include "VMDLModel.h"
+#include "Texture.h"
+#include "CacheSettings.h"
 
 class ResourceManager
 {

@@ -75,23 +75,4 @@ void ApplyDissolve(float2 uv)
     if (dissolveAmount > 0.0f) clip(DissolveNoise(uv) - dissolveAmount);
 }
 
-float DistanceFogFactor(float3 worldPosition)
-{
-    float distanceFromCamera = distance(viewPosition, worldPosition);
-    float fogEnd = max(cbFogData.distanceFogParams.y, cbFogData.distanceFogParams.x + 0.001f);
-    float fog = smoothstep(cbFogData.distanceFogParams.x, fogEnd, distanceFromCamera);
-    float enabled = step(0.5f, cbFogData.distanceFogParams.w);
-    return fog * fog * saturate(cbFogData.distanceFogParams.z) * enabled;
-}
-
-float3 DistanceFogColor()
-{
-    return cbFogData.distanceFogColor.rgb;
-}
-
-float3 ApplyDistanceFog(float3 color, float3 worldPosition)
-{
-    return lerp(color, DistanceFogColor(), DistanceFogFactor(worldPosition));
-}
-
 #endif // __PBR_HLSLI__

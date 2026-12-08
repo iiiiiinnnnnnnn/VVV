@@ -1,5 +1,5 @@
 // VMDLColliderComponent.cpp
-#include "Physics/Collider/VMDLColliderComponent.h"
+#include "VMDLColliderComponent.h"
 
 #include <algorithm>
 

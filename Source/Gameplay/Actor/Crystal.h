@@ -2,7 +2,7 @@
 
 #include <memory>
 #include <string>
-#include "Gameplay/Actor/Entity.h"
+#include "Entity.h"
 
 class VMDL;
 class VMDLModel;

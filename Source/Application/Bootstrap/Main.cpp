@@ -1,4 +1,4 @@
-#include "Application/Bootstrap/Framework.h"
+#include "Framework.h"
 #include <random>
 
 const LONG SCREEN_WIDTH = 1920;

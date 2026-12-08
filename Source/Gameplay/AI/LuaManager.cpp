@@ -1,6 +1,6 @@
 #include <ProfileKit/ProfileKit.h>
 #include "Core/Foundation/Logger.h"
-#include "Gameplay/AI/LuaManager.h"
+#include "LuaManager.h"
 
 #include <fstream>
 #include <iostream>

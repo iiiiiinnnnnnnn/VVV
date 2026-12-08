@@ -1,6 +1,6 @@
 #include "Rendering/Shader/ModelMaterialParameters.h"
-#include "Resource/MeshCache.h"
-#include "Resource/ResourceManager.h"
+#include "MeshCache.h"
+#include "ResourceManager.h"
 
 #include "Rendering/Core/Graphics.h"
 

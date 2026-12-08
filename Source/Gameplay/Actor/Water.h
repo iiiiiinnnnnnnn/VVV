@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Gameplay/Actor/Actor.h"
+#include "Actor.h"
 #include "Rendering/Renderer/WaterRenderer.h"
 
 // ワールドに配置される水面オブジェクト

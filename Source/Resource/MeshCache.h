@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include "Resource/VMDLModel.h"
+#include "VMDLModel.h"
 
 // 本体の骨を共有する装備メッシュ
 class MeshCache

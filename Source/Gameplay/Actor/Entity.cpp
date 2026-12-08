@@ -1,4 +1,4 @@
-#include "Gameplay/Actor/Entity.h"
+#include "Entity.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include "Application/Time/GameTime.h"

@@ -1,4 +1,4 @@
-#include "Gameplay/Scene/TimeScaleController.h"
+#include "TimeScaleController.h"
 
 #include <algorithm>
 

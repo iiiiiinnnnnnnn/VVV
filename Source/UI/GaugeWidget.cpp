@@ -1,4 +1,4 @@
-#include "UI/GaugeWidget.h"
+#include "GaugeWidget.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include <ImGuiToolKit/Color.h>

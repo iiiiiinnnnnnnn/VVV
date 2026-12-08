@@ -7,7 +7,7 @@
 #include <map>
 #include <filesystem>
 #include <tiny_gltf.h>
-#include "Resource/VMDLModel.h"
+#include "VMDLModel.h"
 #include "Rendering/Core/RenderContext.h"
 
 class LightManager;

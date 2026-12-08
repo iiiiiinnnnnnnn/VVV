@@ -1,4 +1,4 @@
-#include "UI/PauseMenuWidget.h"
+#include "PauseMenuWidget.h"
 
 #include <algorithm>
 #include <cmath>
@@ -6,13 +6,13 @@
 
 #include <InputKit/InputKit.h>
 #include "Application/Time/GameTime.h"
-#include "UI/ColorWidget.h"
+#include "ColorWidget.h"
 #include "Rendering/Core/Graphics.h"
-#include "UI/EventTrigger.h"
-#include "UI/UILayout.h"
-#include "UI/XboxControllerWidget.h"
-#include "UI/MenuButtonWidget.h"
-#include "UI/WidgetShadow.h"
+#include "EventTrigger.h"
+#include "UILayout.h"
+#include "XboxControllerWidget.h"
+#include "MenuButtonWidget.h"
+#include "WidgetShadow.h"
 
 PauseMenuWidget::PauseMenuWidget(const std::string& name, PauseChangedCallback pauseChanged, ReturnToTitleCallback returnToTitle)
 	: WidgetGroup(name), pauseChanged(std::move(pauseChanged)),

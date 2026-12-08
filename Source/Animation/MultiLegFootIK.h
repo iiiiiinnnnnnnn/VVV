@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "Core/Object/Component.h"
-#include "Animation/FootIK.h"
+#include "FootIK.h"
 #include "Resource/VMDLModel.h"
 
 class Animator;

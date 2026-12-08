@@ -1,11 +1,11 @@
 #include <ProfileKit/ProfileKit.h>
 // SceneManager.cpp
-#include "Gameplay/Scene/SceneManager.h"
+#include "SceneManager.h"
 
 #include "Application/Time/GameTime.h"
-#include "Gameplay/Scene/TimeScaleController.h"
+#include "TimeScaleController.h"
 #include "Audio/SoundSystem.h"
-#include "Gameplay/Scene/LoadingScene.h"
+#include "LoadingScene.h"
 
 #include "Physics/Core/PhysicsManager.h"
 #include "Rendering/Core/Graphics.h"

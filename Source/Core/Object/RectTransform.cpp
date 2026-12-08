@@ -1,4 +1,4 @@
-#include "Core/Object/RectTransform.h"
+#include "RectTransform.h"
 
 RectTransform::RectTransform(const Vector2& position, float angle, const Vector2& size, const Vector2 anchor)
     : position(position), angle(angle), size(size), anchor(anchor)

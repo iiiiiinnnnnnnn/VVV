@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Physics/Core/PhysicsComponent.h"
-#include "Physics/Core/PhysicsManager.h"
+#include "PhysicsComponent.h"
+#include "PhysicsManager.h"
 #include "Application/SettingsAndDebug/PhysicsLayerManager.h"
 
 class Rigidbody;

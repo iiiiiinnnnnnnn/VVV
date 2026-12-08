@@ -5,7 +5,7 @@
 #include <string>
 #include <vector>
 
-#include "Gameplay/Actor/Entity.h"
+#include "Entity.h"
 #include "Application/Time/Timer.h"
 
 class Animator;

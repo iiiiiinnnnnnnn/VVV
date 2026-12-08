@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Resource/SerialArchive.h"
+#include "SerialArchive.h"
 #include "Core/Foundation/Json.h"
 
 void WriteSerialJson(SerialNode& node, const json& value);

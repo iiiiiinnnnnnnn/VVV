@@ -4,7 +4,7 @@
 #include <optional>
 #include <vector>
 
-#include "UI/Widget.h"
+#include "Widget.h"
 
 class Effect;
 

@@ -10,7 +10,7 @@
 
 #include "Gameplay/Actor/Entity.h"
 
-#include "Gameplay/Player/PlayerInput.h"
+#include "PlayerInput.h"
 #include "Physics/Collider/CharacterController.h"
 #include "Rendering/Component/VMDL.h"
 #include "Rendering/Component/TrailRenderComponent.h"

@@ -1,6 +1,6 @@
 #include <ProfileKit/ProfileKit.h>
 #include <ImGuiToolKit/Drag.h>
-#include "Gameplay/Component/CharacterMotorComponent.h"
+#include "CharacterMotorComponent.h"
 
 #include "Animation/Animator.h"
 #include "Application/Time/GameTime.h"

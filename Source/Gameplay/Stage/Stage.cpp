@@ -1,5 +1,5 @@
 #include <ProfileKit/ProfileKit.h>
-#include "Gameplay/Stage/Stage.h"
+#include "Stage.h"
 #include "Gameplay/Camera/FreeCameraController.h"
 
 #include "Gameplay/Stage/Component/StageLoader.h"

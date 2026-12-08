@@ -1,7 +1,7 @@
 ﻿#include "Resource/ResourceManager.h"
 #include <Dx11Kit/Dx11Kit.h>
 #include "Rendering/Core/Graphics.h"
-#include "Rendering/Shader/BasicSpriteShader.h"
+#include "BasicSpriteShader.h"
 
 BasicSpriteShader::BasicSpriteShader(ID3D11Device* device)
 {

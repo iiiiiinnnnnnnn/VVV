@@ -1,6 +1,6 @@
 ﻿#include "Resource/ResourceManager.h"
 #include <Dx11Kit/Dx11Kit.h>
-#include "Rendering/Shader/GaussianFilterShader.h"
+#include "GaussianFilterShader.h"
 
 GaussianFilterShader::GaussianFilterShader(ID3D11Device* device)
 {

@@ -1,8 +1,8 @@
 #include <Dx11Kit/Dx11Kit.h>
 #include <ProfileKit/ProfileKit.h>
 #include "Rendering/Core/Graphics.h"
-#include "Rendering/Effect/EffectManager.h"
-#include "Rendering/Effect/Effect.h"
+#include "EffectManager.h"
+#include "Effect.h"
 #include "Rendering/Core/RenderContext.h"
 #include "Rendering/Effect/EffekseerOverride/Shader.h"
 #pragma push_macro("Log")

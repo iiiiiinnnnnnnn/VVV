@@ -1,6 +1,6 @@
 #pragma once
 
-#include "UI/SpriteWidget.h"
+#include "SpriteWidget.h"
 
 class ColorWidget : public SpriteWidget
 {

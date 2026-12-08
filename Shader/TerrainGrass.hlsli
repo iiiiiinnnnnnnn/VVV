@@ -1,3 +1,6 @@
+#include "LightData.hlsli"
+#include "FogData.hlsli"
+
 cbuffer TerrainGrassConstants : register(b0)
 {
     row_major float4x4 world;
@@ -13,11 +16,8 @@ cbuffer TerrainGrassConstants : register(b0)
     float terrainSize;
     float shadingMode;
     float4 tint;
-    float4 fogColor;
-    float fogStart;
-    float fogEnd;
-    float fogStrength;
-    float fogEnabled;
+    FogData fogData;
+    LightData lightData;
 };
 
 Texture2D<float4> terrainDataMap : register(t0);
@@ -42,4 +42,5 @@ struct GrassPSInput
     float4 position : SV_POSITION;
     float3 worldPosition : TEXCOORD0;
     float shade : TEXCOORD1;
+    float3 normal : TEXCOORD2;
 };

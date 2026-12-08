@@ -61,8 +61,7 @@ void main(point GrassGSInput input[1], inout TriangleStream<GrassPSInput> stream
     const float angleSin = sin(angle);
     const float3 bladeRight = surfaceRight * angleCos + surfaceForward * angleSin;
     const float halfBladeWidth = cardWidth * 0.5f;
-    const float3 middleCenter = base + up * (cardHeight * 0.5f)
-    + windOffset * 0.25f;
+    const float3 middleCenter = base + up * (cardHeight * 0.5f) + windOffset * 0.25f;
     const float middleHalfWidth = halfBladeWidth * 0.5f;
     const float3 tipCenter = base + up * cardHeight + windOffset;
 
@@ -74,6 +73,7 @@ void main(point GrassGSInput input[1], inout TriangleStream<GrassPSInput> stream
         middleCenter + bladeRight * middleHalfWidth,
         tipCenter
     };
+    
     [unroll]
     for (int vertex = 0; vertex < 8; ++vertex)
     {
@@ -88,8 +88,11 @@ void main(point GrassGSInput input[1], inout TriangleStream<GrassPSInput> stream
         output.position = mul(float4(position, 1.0f), viewProjection);
         output.worldPosition = position;
         output.shade = 0.68f + random * 0.32f;
+        output.normal = up;
+        
         stream.Append(output);
     }
+    
     stream.RestartStrip();
     stream.RestartStrip();
 }

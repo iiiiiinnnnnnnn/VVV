@@ -1,4 +1,4 @@
-#include "Application/Time/GameTime.h"
+#include "GameTime.h"
 
 namespace Game
 {

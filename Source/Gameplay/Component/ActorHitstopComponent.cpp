@@ -1,4 +1,4 @@
-#include "Gameplay/Component/ActorHitstopComponent.h"
+#include "ActorHitstopComponent.h"
 
 #include "Core/Object/Object.h"
 

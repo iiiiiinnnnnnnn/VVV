@@ -1,5 +1,5 @@
-#include "Rendering/Shader/ModelMaterialParameters.h"
-#include "Rendering/Shader/FunkyShader.h"
+#include "ModelMaterialParameters.h"
+#include "FunkyShader.h"
 #include "Resource/ResourceManager.h"
 #include "Rendering/Core/Graphics.h"
 #include <imgui.h>

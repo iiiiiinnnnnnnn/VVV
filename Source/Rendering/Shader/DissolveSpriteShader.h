@@ -2,7 +2,7 @@
 #include <memory>
 #include <Dx11Kit/Dx11Kit.h>
 
-#include "Rendering/Shader/Shader.h"
+#include "Shader.h"
 
 class DissolveSpriteShader : public SpriteShader
 {

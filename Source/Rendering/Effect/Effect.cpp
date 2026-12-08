@@ -1,6 +1,6 @@
 #include "Rendering/Core/Graphics.h"
-#include "Rendering/Effect/Effect.h"
-#include "Rendering/Effect/EffectManager.h"
+#include "Effect.h"
+#include "EffectManager.h"
 #include "Core/Foundation/Json.h"
 #include <stb_image.h>
 

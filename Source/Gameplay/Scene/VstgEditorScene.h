@@ -7,8 +7,8 @@
 #include <vector>
 #include <utility>
 
-#include "Gameplay/Lighting/LightManager.h"
-#include "Gameplay/Scene/EditorScene.h"
+#include "Rendering/Lighting/LightManager.h"
+#include "EditorScene.h"
 #include "Resource/VSTG.h"
 #include "Rendering/Core/PBRRenderParams.h"
 #include "Rendering/Component/Terrain.h"

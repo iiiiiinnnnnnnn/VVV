@@ -1,6 +1,6 @@
-#include "Gameplay/Actor/Crystal.h"
+#include "Crystal.h"
 
-#include "Gameplay/Actor/CrystalPart.h"
+#include "CrystalPart.h"
 #include "Gameplay/Scene/CameraEffectController.h"
 #include "Gameplay/Component/ActorHitstopComponent.h"
 #include "Rendering/Component/VMDLModelComponent.h"
