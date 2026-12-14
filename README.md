@@ -1,18 +1,31 @@
 # VEER
 
-「回避を駆使して戦う」をコンセプトとした3Dアクションゲームです。  
-「回避・攻撃時の爽快感」「ボスの自然な挙動や存在感」「制作を支える各種エディタ」を重視して制作しています。
+「回避を駆使して戦う」をコンセプトとした3Dアクションゲームです。
+
+回避・攻撃時の爽快感、ボスの自然な挙動や存在感、
+制作を支える各種エディタを重視して制作しています。
+
+<br>
 
 | 項目 | 内容 |
 |---|---|
 | 制作人数 | 1人 |
-| 制作開始 | 2026年4月 |
+| 制作開始 | 2026年4月～現在 |
 | 使用言語 | C++23 / HLSL / Lua |
 | グラフィックスAPI | DirectX 11 |
+| 開発環境 | Visual Studio 2022 |
 
-### 実行ファイルのダウンロードは[こちら](https://github.com/iiiiiinnnnnnnn/VVV/releases/download/Release/Development.zip)から
+<br>
 
-<table>
+<h2 align="center">
+  <a href="https://github.com/iiiiiinnnnnnnn/VVV/releases/download/Release/Development.zip">
+    ≪ 最新版ダウンロード ≫
+  </a>
+</h2>
+
+<br>
+
+<table align="center">
   <tr>
     <td><img src="Publishes/Screenshot1.png" width="400"></td>
     <td><img src="Publishes/Screenshot2.png" width="400"></td>
@@ -36,6 +49,44 @@
 | カメラ方向の補正 | 右クリック | LB / RB |
 | ポーズ | Esc | Menu |
 
+## 使用ライブラリ
+
+| ライブラリ | 用途 |
+|---|---|
+| DirectXTK | DirectX開発支援 |
+| DirectXTex | テクスチャ処理 |
+| NVIDIA PhysX | 物理演算 |
+| Recast & Detour | NavMesh生成・経路探索 |
+| Effekseer | エフェクト |
+| Dear ImGui | エディタ・デバッグUI |
+| Lua | スクリプトによる行動制御 |
+| sol2 | C++とLuaの連携 |
+
+## ディレクトリ構成
+
+| ディレクトリ | 内容 |
+|---|---|
+| [Source/Animation](Source/Animation) | アニメーション・IK |
+| [Source/Application](Source/Application) | アプリケーション・設定管理 |
+| [Source/Audio](Source/Audio) | サウンド |
+| [Source/Core](Source/Core) | 基盤システム |
+| [Source/Gameplay](Source/Gameplay) | ゲームロジック・AI・シーン管理 |
+| [Source/Physics](Source/Physics) | 物理演算・ナビゲーション |
+| [Source/Rendering](Source/Rendering) | 描画システム |
+| [Source/Resource](Source/Resource) | リソース管理 |
+| [Source/UI](Source/UI) | UI |
+| [Shader](Shader) | HLSLシェーダー |
+| [Resources](Resources) | ゲームリソース |
+| [Tools](Tools) | 開発支援ツール |
+| [External](External) | 外部ライブラリ |
+
+## ビルド方法
+
+1. リポジトリをクローンする。
+2. `VEER.sln` をVisual Studioで開く。
+3. ソリューション構成を `Development`、プラットフォームを `x64` に設定する。
+4. ソリューションをビルドする。
+
 ## ビルド環境
 
 - Windows 11 (64-bit)
@@ -43,21 +94,3 @@
 - MSVC v143
 - Windows SDK
 - DirectX 11対応GPU
-
-### ビルド方法
-
-1. リポジトリをクローンする。
-2. `VEER.sln` をVisual Studioで開く。
-3. ソリューション構成を `Development`、プラットフォームを `x64` に設定する。
-4. ソリューションをビルドする。
-
-## 使用ライブラリ
-
-- DirectXTK
-- DirectXTex
-- NVIDIA PhysX
-- Recast & Detour
-- Effekseer
-- Dear ImGui
-- Lua
-- sol2
