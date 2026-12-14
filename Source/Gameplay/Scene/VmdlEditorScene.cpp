@@ -869,6 +869,7 @@ void VmdlEditorScene::RenderPreview()
 	rc.renderSettings = renderSettings;
 	rc.renderSettings.distanceFogEnabled = false;
 	rc.lightManager = &editorLights;
+	graphics.UpdateCommonBuffers(rc);
 	rc.iblData.diffuseIrradianceEnvironmentMap = graphics.GetIBLDiffuseIEM();
 	rc.iblData.specularPremappingRadianceEnvironmentMap = graphics.GetIBLSpecularPMREM();
 	rc.iblData.ggxLookUpTableMap = graphics.GetIBLGGXLUT();
@@ -941,6 +942,7 @@ void VmdlEditorScene::RenderPreview()
 		const bool footIkApplied = useFootIk && ApplyFootIkPreview();
 		const bool springApplied = UpdateSpringPreview();
 		UpdatePointLightPreview();
+		graphics.UpdateCommonBuffers(rc);
 
 		if (showMesh)
 		{

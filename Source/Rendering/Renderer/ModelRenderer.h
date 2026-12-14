@@ -10,8 +10,7 @@
 
 #include "Resource/VMDLModel.h"
 #include "Rendering/Shader/Shader.h"
-
-#include "../Shader/CbScene.h"
+#include "Rendering/Shader/SkinningData.h"
 
 class MeshCache;
 
@@ -40,12 +39,6 @@ public:
 	void Render(const RenderContext& rc);
 
 private:
-
-	struct CbSkeleton
-	{
-		Matrix		boneTransforms[256];
-	};
-
 	struct DrawInfo
 	{
 		ModelShaderId				shaderId;
@@ -71,8 +64,6 @@ private:
 	std::unique_ptr<Gpu::PixelShader> unlitPixelShader;
 	std::unique_ptr<Gpu::PixelShader> justDodgeUnlitPixelShader;
 	std::unique_ptr<Gpu::ConstantBuffer> justDodgeFadeConstantBuffer;
-	std::unique_ptr<Gpu::ConstantBuffer> sceneConstantBuffer;
-	std::unique_ptr<Gpu::ConstantBuffer> skeletonConstantBuffer;
 	Microsoft::WRL::ComPtr<ID3D11Texture2D> transmissionBackground;
 	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> transmissionBackgroundView;
 };

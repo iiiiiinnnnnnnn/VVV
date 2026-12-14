@@ -16,18 +16,11 @@ class LoadingScene : public Scene
 	LoadingScene();
 	~LoadingScene() override;
 
-	void OnUpdate() override;
-	void OnDrawGUI() override;
 	MouseCursorMode GetMouseCursorMode() const override;
 
   protected:
 	void OnInit() override;
 
   private:
-	void UpdateLayout();
 	std::shared_ptr<TextWidget> resourceFileIsLoading = nullptr;
-	std::shared_ptr<SpriteWidget> background = nullptr;
-	std::shared_ptr<SpriteWidget> progressTrack = nullptr;
-	std::shared_ptr<SpriteWidget> progressFill = nullptr;
-	Game::Timer elapsedTime{0.0f};
 };

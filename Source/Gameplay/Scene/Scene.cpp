@@ -425,6 +425,7 @@ void Scene::Render()
 		RenderContext rc{};
 		rc.deviceContext = graphics.GetDeviceContext();
 		rc.graphics = &graphics;
+		graphics.UpdateCommonBuffers(rc);
 
 		widgetManager.Render(rc, true);
 		graphics.GetSpriteRenderer()->Render(rc);
@@ -473,6 +474,7 @@ void Scene::Render()
 	iblData.specularPremappingRadianceEnvironmentMap = graphics.GetIBLSpecularPMREM();
 	iblData.diffuseIrradianceEnvironmentMap = graphics.GetIBLDiffuseIEM();
 	rc.iblData = iblData;
+	graphics.UpdateCommonBuffers(rc);
 
 	// シャドウマップ描画
 	{

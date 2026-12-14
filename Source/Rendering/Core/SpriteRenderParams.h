@@ -21,8 +21,16 @@ struct SpriteVignetteParams
 	float roundness = 1.0f;
 };
 
+struct SpriteWaveParams
+{
+	float speed = 3.0f;
+	float frequency = 0.03f;
+	float minAlpha = 0.2f;
+};
+
 struct SpriteRenderParams
 {
 	SpriteVignetteParams vignette;
 	SpriteDissolveParams dissolve;
+	SpriteWaveParams wave;
 };

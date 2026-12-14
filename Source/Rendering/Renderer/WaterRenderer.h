@@ -48,7 +48,7 @@ private:
 		Matrix world;
 		Matrix inverseViewProjection;
 		Vector3 cameraPosition;
-		float time;
+		float cameraPadding;
 		Color shallowColor;
 		Color deepColor;
 		float waveScale;
@@ -61,10 +61,8 @@ private:
 		Vector2 windDirection;
 		float textureTiling;
 		float normalIntensity;
-		Vector3 lightDirection;
+		Vector3 lightPadding;
 		float shininess;
-		Color lightColor;
-		Color ambientColor;
 		float shoreFadeDistance;
 		float shorePadding[3];
 	};

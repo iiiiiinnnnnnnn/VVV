@@ -10,11 +10,11 @@ class SpriteWidget : public Widget
 {
 public:
 	SpriteWidget(const std::string& name, std::filesystem::path spritePath,
-		SpriteShaderId shaderId = SpriteShaderId::Basic,
+		SpriteShaderId shaderId = SpriteShaderId::Base,
 		const Color& color = Color(1, 1, 1, 1),
 		SpriteRenderParams renderParams = {});
 	SpriteWidget(const std::string& name, std::shared_ptr<Texture> texture,
-		SpriteShaderId shaderId = SpriteShaderId::Basic,
+		SpriteShaderId shaderId = SpriteShaderId::Base,
 		const Color& color = Color(1, 1, 1, 1),
 		SpriteRenderParams renderParams = {});
 	void OnAwake() override;

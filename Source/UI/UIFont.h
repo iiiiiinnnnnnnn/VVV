@@ -5,6 +5,7 @@
 #include <memory>
 #include <string>
 
+#include "Rendering/Renderer/SpriteRenderer.h"
 
 class Texture;
 
@@ -15,7 +16,7 @@ enum class UITextAlignment
 	Right
 };
 
-// TTFから作ったグリフアトラスを通常のSpriteRendererへ流すゲーム用フォント。
+// TTFから作ったグリフアトラスを通常のSpriteRendererへ流すゲーム用フォント
 class UIFont
 {
 public:
@@ -26,7 +27,9 @@ public:
 	float MeasureWidth(const std::string& text, float fontSize) const;
 	void DrawFont(const std::string& text, const Vector2& position, const Vector2& boxSize,
 		float fontSize, const Color& color, UITextAlignment alignment = UITextAlignment::Left,
-		float angle = 0.0f, const Vector2& rotationCenter = Vector2::Zero) const;
+		float angle = 0.0f, const Vector2& rotationCenter = Vector2::Zero,
+		SpriteShaderId shaderId = SpriteShaderId::Base,
+		const SpriteRenderParams* params = nullptr) const;
 
 private:
 	struct Glyph

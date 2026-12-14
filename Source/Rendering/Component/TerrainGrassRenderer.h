@@ -6,9 +6,6 @@
 #include <memory>
 #include <wrl.h>
 
-#include "../Shader/FogData.h"
-#include "../Shader/LightData.h"
-
 struct RenderContext;
 class Terrain;
 
@@ -48,7 +45,7 @@ private:
 		Matrix world;
 		Matrix viewProjection;
 		Vector3 cameraPosition;
-		float time;
+		float padding = 0.0f;
 		float width;
 		float height;
 		float windStrength;
@@ -58,8 +55,6 @@ private:
 		float terrainSize;
 		float shadingMode;
 		Color tint;
-		FogData fogData;
-		LightData lightData;
 	};
 
 	Microsoft::WRL::ComPtr<ID3D11Device> device;

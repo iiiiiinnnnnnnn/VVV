@@ -20,6 +20,8 @@
 #include "Rendering/Renderer/ShadowMapRenderer.h"
 #include "Rendering/Renderer/SkyBoxRenderer.h"
 #include "Rendering/Renderer/TrailRenderer.h"
+#include "Rendering/Shader/CameraData.h"
+#include "Rendering/Shader/SkinningData.h"
 
 namespace Game
 {
@@ -51,6 +53,9 @@ namespace Game
 
 		void Initialize(HWND hWnd);
 		void Present(UINT syncInterval);
+		void UpdateCommonBuffers(const RenderContext& rc) const;
+		void UpdateCameraData(const CameraData& data) const;
+		void UpdateSkinningData(const SkinningData& data) const;
 		void RequestToggleBorderlessFullscreen();
 		void SetBorderlessFullscreen(bool enabled);
 		bool IsBorderlessFullscreen() const { return borderlessFullscreen; }
@@ -90,6 +95,7 @@ namespace Game
 		}
 
 	private:
+		void BindCommonBuffers() const;
 		void RecreateFrameBuffers(UINT screenWidth, UINT screenHeight);
 		void ToggleBorderlessFullscreen();
 
@@ -125,6 +131,12 @@ namespace Game
 		std::unique_ptr<Gpu::SamplerState> AnisotropicWrapSamplerState;
 
 	private:
+		std::unique_ptr<Gpu::ConstantBuffer> cameraConstantBuffer;
+		std::unique_ptr<Gpu::ConstantBuffer> lightConstantBuffer;
+		std::unique_ptr<Gpu::ConstantBuffer> fogConstantBuffer;
+		std::unique_ptr<Gpu::ConstantBuffer> timeConstantBuffer;
+		std::unique_ptr<Gpu::ConstantBuffer> skinningConstantBuffer;
+
 		std::unique_ptr<PrimitiveRenderer>	primitiveRenderer;
 		std::unique_ptr<DebugSolidRenderer>	debugSolidRenderer;
 		std::unique_ptr<TrailRenderer>		trailRenderer;

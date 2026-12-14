@@ -26,7 +26,7 @@ void PauseMenuWidget::OnAwake()
 
 	// 背景
 	dimmer = std::make_shared<ColorWidget>(
-		"Background Dimmer", SpriteShaderId::Basic, Color(0.01f, 0.02f, 0.04f, 0.54f));
+		"Background Dimmer", SpriteShaderId::Base, Color(0.01f, 0.02f, 0.04f, 0.54f));
 	dimmer->SetAffectedByPostProcess(false);
 	AddChild(dimmer);
 

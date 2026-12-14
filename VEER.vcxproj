@@ -53,7 +53,9 @@
     <ClInclude Include="Source\Rendering\Lighting\LightManager.h" />
     <ClInclude Include="Source\Rendering\Shader\FogData.h" />
     <ClInclude Include="Source\Rendering\Shader\LightData.h" />
-    <ClInclude Include="Source\Rendering\Shader\CbScene.h" />
+    <ClInclude Include="Source\Rendering\Shader\CommonBufferSlots.h" />
+    <ClInclude Include="Source\Rendering\Shader\SkinningData.h" />
+    <ClInclude Include="Source\Rendering\Shader\CameraData.h" />
     <ClInclude Include="Source\Rendering\Shader\TimeData.h" />
     <ClInclude Include="Source\Rendering\Shader\FunkyShader.h" />
     <ClInclude Include="Source\Resource\EmbeddedResources.h" />
@@ -113,7 +115,8 @@
     <ClCompile Include="Source\Rendering\Shader\PBRShader.cpp" />
     <ClCompile Include="Source\Animation\BoneFollower.cpp" />
     <ClCompile Include="Source\Rendering\Shader\DissolveSpriteShader.cpp" />
-    <ClCompile Include="Source\Rendering\Shader\BasicSpriteShader.cpp" />
+    <ClCompile Include="Source\Rendering\Shader\BaseSpriteShader.cpp" />
+    <ClCompile Include="Source\Rendering\Shader\WaveSpriteShader.cpp" />
     <ClCompile Include="Source\Rendering\Shader\VignetteSpriteShader.cpp" />
     <ClCompile Include="Source\Gameplay\Actor\Aracore.cpp" />
     <ClCompile Include="Source\Gameplay\Actor\DummyAracore.cpp" />
@@ -260,7 +263,8 @@
     <ClInclude Include="Source\Rendering\Shader\PBRShader.h" />
     <ClInclude Include="Source\Animation\BoneFollower.h" />
     <ClInclude Include="Source\Rendering\Shader\DissolveSpriteShader.h" />
-    <ClInclude Include="Source\Rendering\Shader\BasicSpriteShader.h" />
+    <ClInclude Include="Source\Rendering\Shader\BaseSpriteShader.h" />
+    <ClInclude Include="Source\Rendering\Shader\WaveSpriteShader.h" />
     <ClInclude Include="Source\Gameplay\Actor\Aracore.h" />
     <ClInclude Include="Source\Gameplay\Actor\DummyAracore.h" />
     <ClInclude Include="Source\Gameplay\Camera\Camera.h" />
@@ -377,209 +381,213 @@
     <None Include=".gitignore" />
     <None Include="Resources\AI\Aracore.lua" />
     <None Include="Resources\AI\Deer.lua" />
-    <None Include="Shader\filter_functions.hlsli" />
-    <None Include="Shader\FogData.hlsli" />
-    <None Include="Shader\GeometryParticle.hlsli" />
-    <None Include="Shader\LightData.hlsli" />
-    <None Include="Shader\TerrainGrass.hlsli" />
-    <None Include="Shader\PBR.hlsli" />
-    <None Include="Shader\TimeData.hlsli" />
-    <None Include="Shader\Vibration.hlsli" />
-    <None Include="Shader\PBRFunctions.hlsli" />
-    <None Include="Shader\FullScreenQuad.hlsli" />
-    <None Include="Shader\PrimitiveRenderer.hlsli" />
-    <None Include="Shader\Scene.hlsli" />
-    <None Include="Shader\ShadingFunctions.hlsli" />
-    <None Include="Shader\ShadowmapCaster.hlsli" />
-    <None Include="Shader\ShapeRenderer.hlsli" />
-    <None Include="Shader\Skinning.hlsli" />
-    <None Include="Shader\BasicSprite.hlsli" />
-    <None Include="Shader\TerrainPrimitive.hlsli" />
-    <None Include="Shader\TrailRenderer.hlsli" />
+    <None Include="Shader\Other\filter_functions.hlsli" />
+    <None Include="Shader\CBuffers\FogData.hlsli" />
+    <None Include="Shader\Effect\GeometryParticle.hlsli" />
+    <None Include="Shader\CBuffers\LightData.hlsli" />
+    <None Include="Shader\3D\TerrainGrass.hlsli" />
+    <None Include="Shader\3D\PBR.hlsli" />
+    <None Include="Shader\CBuffers\TimeData.hlsli" />
+    <None Include="Shader\CBuffers\Vibration.hlsli" />
+    <None Include="Shader\3D\PBRFunctions.hlsli" />
+    <None Include="Shader\PostEffect\FullScreenQuad.hlsli" />
+    <None Include="Shader\3D\PrimitiveRenderer.hlsli" />
+    <None Include="Shader\CBuffers\CameraData.hlsli" />
+    <None Include="Shader\CBuffers\Scene.hlsli" />
+    <None Include="Shader\Other\ShadingFunctions.hlsli" />
+    <None Include="Shader\3D\ShadowmapCaster.hlsli" />
+    <None Include="Shader\3D\ShapeRenderer.hlsli" />
+    <None Include="Shader\CBuffers\SkinningData.hlsli" />
+    <None Include="Shader\2D\BaseSprite.hlsli" />
+    <None Include="Shader\3D\TerrainPrimitive.hlsli" />
+    <None Include="Shader\Effect\TrailRenderer.hlsli" />
     <None Include="Source\Core\Object\Object.inl" />
   </ItemGroup>
   <ItemGroup>
-    <FxCompile Include="Shader\DepthOfFieldPS.hlsl">
+    <FxCompile Include="Shader\PostEffect\DepthOfFieldPS.hlsl">
       <ShaderType>Pixel</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\DepthOfFieldBlurPS.hlsl">
+    <FxCompile Include="Shader\PostEffect\DepthOfFieldBlurPS.hlsl">
       <ShaderType>Pixel</ShaderType>
     </FxCompile>
-    <ClInclude Include="Shader\DepthOfField.hlsli" />
-    <FxCompile Include="Shader\FunkyPS.hlsl">
+    <ClInclude Include="Shader\PostEffect\DepthOfField.hlsli" />
+    <FxCompile Include="Shader\3D\FunkyPS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Development|x64'">Pixel</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\UnderwaterPS.hlsl">
+    <FxCompile Include="Shader\PostEffect\UnderwaterPS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\ColorFilterPS.hlsl">
+    <FxCompile Include="Shader\PostEffect\ColorFilterPS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\ChromaticAberrationPS.hlsl">
+    <FxCompile Include="Shader\PostEffect\ChromaticAberrationPS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\FXAAPS.hlsl">
+    <FxCompile Include="Shader\PostEffect\FXAAPS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\GeometryParticleGS.hlsl">
+    <FxCompile Include="Shader\Effect\GeometryParticleGS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Geometry</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Geometry</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">5.0</ShaderModel>
     </FxCompile>
-    <FxCompile Include="Shader\GeometryParticlePS.hlsl">
+    <FxCompile Include="Shader\Effect\GeometryParticlePS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\GeometryParticleVS.hlsl">
+    <FxCompile Include="Shader\Effect\GeometryParticleVS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Vertex</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\TerrainGrassGS.hlsl">
+    <FxCompile Include="Shader\3D\TerrainGrassGS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Geometry</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Geometry</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">5.0</ShaderModel>
     </FxCompile>
-    <FxCompile Include="Shader\TerrainGrassPS.hlsl">
+    <FxCompile Include="Shader\3D\TerrainGrassPS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\TerrainGrassVS.hlsl">
+    <FxCompile Include="Shader\3D\TerrainGrassVS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Vertex</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\SSAOCompositePS.hlsl">
+    <FxCompile Include="Shader\PostEffect\SSAOCompositePS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\SSAOPS.hlsl">
+    <FxCompile Include="Shader\PostEffect\SSAOPS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\FullScreenQuadVS.hlsl">
+    <FxCompile Include="Shader\PostEffect\FullScreenQuadVS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Vertex</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\GaussianFilteringPS.hlsl">
+    <FxCompile Include="Shader\PostEffect\GaussianFilteringPS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\PBRPS.hlsl">
+    <FxCompile Include="Shader\3D\PBRPS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\JustDodgeUnlit.hlsl">
+    <FxCompile Include="Shader\3D\JustDodgeUnlit.hlsl">
       <ShaderType>Pixel</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\UnlitPS.hlsl">
+    <FxCompile Include="Shader\3D\UnlitPS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\PBRGS.hlsl">
+    <FxCompile Include="Shader\3D\PBRGS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Geometry</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Geometry</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\PBRVS.hlsl">
+    <FxCompile Include="Shader\3D\PBRVS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Vertex</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\PrimitiveRendererPS.hlsl">
+    <FxCompile Include="Shader\3D\PrimitiveRendererPS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\PrimitiveRendererVS.hlsl">
+    <FxCompile Include="Shader\3D\PrimitiveRendererVS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Vertex</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\ShadowmapCasterVS.hlsl">
+    <FxCompile Include="Shader\3D\ShadowmapCasterVS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Vertex</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\ShapeRendererPS.hlsl">
+    <FxCompile Include="Shader\3D\ShapeRendererPS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\ShapeRendererVS.hlsl">
+    <FxCompile Include="Shader\3D\ShapeRendererVS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Vertex</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\DissolveSpritePS.hlsl">
+    <FxCompile Include="Shader\2D\WavePS.hlsl">
       <ShaderType>Pixel</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\BasicSpritePS.hlsl">
+    <FxCompile Include="Shader\2D\DissolveSpritePS.hlsl">
+      <ShaderType>Pixel</ShaderType>
+    </FxCompile>
+    <FxCompile Include="Shader\2D\BaseSpritePS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\BasicSpriteVS.hlsl">
+    <FxCompile Include="Shader\2D\BaseSpriteVS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Vertex</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\SkyBoxPS.hlsl">
+    <FxCompile Include="Shader\3D\SkyBoxPS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\SkyBoxVS.hlsl">
+    <FxCompile Include="Shader\3D\SkyBoxVS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Vertex</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\TerrainPrimitiveDS.hlsl">
+    <FxCompile Include="Shader\3D\TerrainPrimitiveDS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Domain</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Domain</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">5.0</ShaderModel>
     </FxCompile>
-    <FxCompile Include="Shader\TerrainPrimitiveHS.hlsl">
+    <FxCompile Include="Shader\3D\TerrainPrimitiveHS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Hull</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Hull</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">5.0</ShaderModel>
     </FxCompile>
-    <FxCompile Include="Shader\TerrainPrimitivePS.hlsl">
+    <FxCompile Include="Shader\3D\TerrainPrimitivePS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\TerrainPrimitiveMeshVS.hlsl">
+    <FxCompile Include="Shader\3D\TerrainPrimitiveMeshVS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Vertex</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\TerrainPrimitiveVS.hlsl">
+    <FxCompile Include="Shader\3D\TerrainPrimitiveVS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Vertex</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\TerrainColliderBuildCS.hlsl">
+    <FxCompile Include="Shader\3D\TerrainColliderBuildCS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Compute</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Compute</ShaderType>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">5.0</ShaderModel>
       <ShaderModel Condition="'$(Configuration)|$(Platform)'=='Release|x64'">5.0</ShaderModel>
     </FxCompile>
-    <FxCompile Include="Shader\TrailRendererPS.hlsl">
+    <FxCompile Include="Shader\Effect\TrailRendererPS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\TrailRendererVS.hlsl">
+    <FxCompile Include="Shader\Effect\TrailRendererVS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Vertex</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\WaterSurfacePS.hlsl">
+    <FxCompile Include="Shader\3D\WaterSurfacePS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\WaterSurfaceVS.hlsl">
+    <FxCompile Include="Shader\3D\WaterSurfaceVS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Vertex</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Vertex</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\VignettePS.hlsl">
+    <FxCompile Include="Shader\PostEffect\VignettePS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
     </FxCompile>
-    <FxCompile Include="Shader\RadialBlurPS.hlsl">
+    <FxCompile Include="Shader\PostEffect\RadialBlurPS.hlsl">
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Pixel</ShaderType>
       <ShaderType Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Pixel</ShaderType>
     </FxCompile>
@@ -765,71 +773,71 @@
     </FxCompile>
   </ItemDefinitionGroup>
   <ItemGroup Condition="'$(Configuration)|$(Platform)'=='Development|x64'">
-    <FxCompile Update="Shader\*VS.hlsl">
+    <FxCompile Update="Shader\**\*VS.hlsl">
       <ShaderType>Vertex</ShaderType>
     </FxCompile>
-    <FxCompile Update="Shader\*PS.hlsl">
+    <FxCompile Update="Shader\**\*PS.hlsl">
       <ShaderType>Pixel</ShaderType>
     </FxCompile>
-    <FxCompile Update="Shader\*GS.hlsl">
+    <FxCompile Update="Shader\**\*GS.hlsl">
       <ShaderType>Geometry</ShaderType>
     </FxCompile>
-    <FxCompile Update="Shader\*HS.hlsl">
+    <FxCompile Update="Shader\**\*HS.hlsl">
       <ShaderType>Hull</ShaderType>
     </FxCompile>
-    <FxCompile Update="Shader\*DS.hlsl">
+    <FxCompile Update="Shader\**\*DS.hlsl">
       <ShaderType>Domain</ShaderType>
     </FxCompile>
-    <FxCompile Update="Shader\*CS.hlsl">
+    <FxCompile Update="Shader\**\*CS.hlsl">
       <ShaderType>Compute</ShaderType>
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
-    <FxCompile Include="Shader\EffekseerOverride\EffekseerUnlitVS.hlsl">
+    <FxCompile Include="Shader\Effect\EffekseerOverride\EffekseerUnlitVS.hlsl">
       <ShaderType>Vertex</ShaderType>
       <ShaderModel>5.0</ShaderModel>
     </FxCompile>
-    <FxCompile Include="Shader\EffekseerOverride\EffekseerUnlitPS.hlsl">
+    <FxCompile Include="Shader\Effect\EffekseerOverride\EffekseerUnlitPS.hlsl">
       <ShaderType>Pixel</ShaderType>
       <ShaderModel>5.0</ShaderModel>
     </FxCompile>
-    <FxCompile Include="Shader\EffekseerOverride\EffekseerLitVS.hlsl">
+    <FxCompile Include="Shader\Effect\EffekseerOverride\EffekseerLitVS.hlsl">
       <ShaderType>Vertex</ShaderType>
       <ShaderModel>5.0</ShaderModel>
     </FxCompile>
-    <FxCompile Include="Shader\EffekseerOverride\EffekseerLitPS.hlsl">
+    <FxCompile Include="Shader\Effect\EffekseerOverride\EffekseerLitPS.hlsl">
       <ShaderType>Pixel</ShaderType>
       <ShaderModel>5.0</ShaderModel>
     </FxCompile>
-    <FxCompile Include="Shader\EffekseerOverride\EffekseerDistortionVS.hlsl">
+    <FxCompile Include="Shader\Effect\EffekseerOverride\EffekseerDistortionVS.hlsl">
       <ShaderType>Vertex</ShaderType>
       <ShaderModel>5.0</ShaderModel>
     </FxCompile>
-    <FxCompile Include="Shader\EffekseerOverride\EffekseerDistortionPS.hlsl">
+    <FxCompile Include="Shader\Effect\EffekseerOverride\EffekseerDistortionPS.hlsl">
       <ShaderType>Pixel</ShaderType>
       <ShaderModel>5.0</ShaderModel>
     </FxCompile>
-    <FxCompile Include="Shader\EffekseerOverride\EffekseerAdvancedUnlitVS.hlsl">
+    <FxCompile Include="Shader\Effect\EffekseerOverride\EffekseerAdvancedUnlitVS.hlsl">
       <ShaderType>Vertex</ShaderType>
       <ShaderModel>5.0</ShaderModel>
     </FxCompile>
-    <FxCompile Include="Shader\EffekseerOverride\EffekseerAdvancedUnlitPS.hlsl">
+    <FxCompile Include="Shader\Effect\EffekseerOverride\EffekseerAdvancedUnlitPS.hlsl">
       <ShaderType>Pixel</ShaderType>
       <ShaderModel>5.0</ShaderModel>
     </FxCompile>
-    <FxCompile Include="Shader\EffekseerOverride\EffekseerAdvancedLitVS.hlsl">
+    <FxCompile Include="Shader\Effect\EffekseerOverride\EffekseerAdvancedLitVS.hlsl">
       <ShaderType>Vertex</ShaderType>
       <ShaderModel>5.0</ShaderModel>
     </FxCompile>
-    <FxCompile Include="Shader\EffekseerOverride\EffekseerAdvancedLitPS.hlsl">
+    <FxCompile Include="Shader\Effect\EffekseerOverride\EffekseerAdvancedLitPS.hlsl">
       <ShaderType>Pixel</ShaderType>
       <ShaderModel>5.0</ShaderModel>
     </FxCompile>
-    <FxCompile Include="Shader\EffekseerOverride\EffekseerAdvancedDistortionVS.hlsl">
+    <FxCompile Include="Shader\Effect\EffekseerOverride\EffekseerAdvancedDistortionVS.hlsl">
       <ShaderType>Vertex</ShaderType>
       <ShaderModel>5.0</ShaderModel>
     </FxCompile>
-    <FxCompile Include="Shader\EffekseerOverride\EffekseerAdvancedDistortionPS.hlsl">
+    <FxCompile Include="Shader\Effect\EffekseerOverride\EffekseerAdvancedDistortionPS.hlsl">
       <ShaderType>Pixel</ShaderType>
       <ShaderModel>5.0</ShaderModel>
     </FxCompile>
@@ -857,32 +865,32 @@
   <Import Project="Tools\CacheBuilder\CacheBuilder.targets" />
   <Import Project="External\imgui\ImGuiSources.targets" />
   <ItemGroup>
-    <None Include="Shader\EffekseerOverride\EffekseerFog.hlsli" />
-    <None Include="Shader\EffekseerOverride\Original\ad_common_ps.fx" />
-    <None Include="Shader\EffekseerOverride\Original\ad_model_distortion_ps.fx" />
-    <None Include="Shader\EffekseerOverride\Original\ad_model_lit_ps.fx" />
-    <None Include="Shader\EffekseerOverride\Original\ad_model_ps.fx" />
-    <None Include="Shader\EffekseerOverride\Original\ad_model_unlit_ps.fx" />
-    <None Include="Shader\EffekseerOverride\Original\ad_sprite_common_vs.fx" />
-    <None Include="Shader\EffekseerOverride\Original\ad_sprite_distortion_vs.fx" />
-    <None Include="Shader\EffekseerOverride\Original\ad_sprite_lit_vs.fx" />
-    <None Include="Shader\EffekseerOverride\Original\ad_sprite_unlit_vs.fx" />
-    <None Include="Shader\EffekseerOverride\Original\Distortion_Common_PS.fx" />
-    <None Include="Shader\EffekseerOverride\Original\FlipbookInterpolationUtils.fx" />
-    <None Include="Shader\EffekseerOverride\Original\FlipbookInterpolationUtils_PS.fx" />
-    <None Include="Shader\EffekseerOverride\Original\LICENSE" />
-    <None Include="Shader\EffekseerOverride\Original\Linear_sRGB.fx" />
-    <None Include="Shader\EffekseerOverride\Original\model_distortion_ps.fx" />
-    <None Include="Shader\EffekseerOverride\Original\model_lit_ps.fx" />
-    <None Include="Shader\EffekseerOverride\Original\model_ps.fx" />
-    <None Include="Shader\EffekseerOverride\Original\model_unlit_ps.fx" />
-    <None Include="Shader\EffekseerOverride\Original\README.md" />
-    <None Include="Shader\EffekseerOverride\Original\SoftParticle_PS.fx" />
-    <None Include="Shader\EffekseerOverride\Original\sprite_distortion_vs.fx" />
-    <None Include="Shader\EffekseerOverride\Original\sprite_lit_vs.fx" />
-    <None Include="Shader\EffekseerOverride\Original\sprite_unlit_vs.fx" />
-    <None Include="Shader\EffekseerOverride\Original\TextureBlendingUtils_PS.fx" />
-    <None Include="Shader\EffekseerOverride\Original\UVDistortionUtils_PS.fx" />
+    <None Include="Shader\Effect\EffekseerOverride\EffekseerFog.hlsli" />
+    <None Include="Shader\Effect\EffekseerOverride\Original\ad_common_ps.fx" />
+    <None Include="Shader\Effect\EffekseerOverride\Original\ad_model_distortion_ps.fx" />
+    <None Include="Shader\Effect\EffekseerOverride\Original\ad_model_lit_ps.fx" />
+    <None Include="Shader\Effect\EffekseerOverride\Original\ad_model_ps.fx" />
+    <None Include="Shader\Effect\EffekseerOverride\Original\ad_model_unlit_ps.fx" />
+    <None Include="Shader\Effect\EffekseerOverride\Original\ad_sprite_common_vs.fx" />
+    <None Include="Shader\Effect\EffekseerOverride\Original\ad_sprite_distortion_vs.fx" />
+    <None Include="Shader\Effect\EffekseerOverride\Original\ad_sprite_lit_vs.fx" />
+    <None Include="Shader\Effect\EffekseerOverride\Original\ad_sprite_unlit_vs.fx" />
+    <None Include="Shader\Effect\EffekseerOverride\Original\Distortion_Common_PS.fx" />
+    <None Include="Shader\Effect\EffekseerOverride\Original\FlipbookInterpolationUtils.fx" />
+    <None Include="Shader\Effect\EffekseerOverride\Original\FlipbookInterpolationUtils_PS.fx" />
+    <None Include="Shader\Effect\EffekseerOverride\Original\LICENSE" />
+    <None Include="Shader\Effect\EffekseerOverride\Original\Linear_sRGB.fx" />
+    <None Include="Shader\Effect\EffekseerOverride\Original\model_distortion_ps.fx" />
+    <None Include="Shader\Effect\EffekseerOverride\Original\model_lit_ps.fx" />
+    <None Include="Shader\Effect\EffekseerOverride\Original\model_ps.fx" />
+    <None Include="Shader\Effect\EffekseerOverride\Original\model_unlit_ps.fx" />
+    <None Include="Shader\Effect\EffekseerOverride\Original\README.md" />
+    <None Include="Shader\Effect\EffekseerOverride\Original\SoftParticle_PS.fx" />
+    <None Include="Shader\Effect\EffekseerOverride\Original\sprite_distortion_vs.fx" />
+    <None Include="Shader\Effect\EffekseerOverride\Original\sprite_lit_vs.fx" />
+    <None Include="Shader\Effect\EffekseerOverride\Original\sprite_unlit_vs.fx" />
+    <None Include="Shader\Effect\EffekseerOverride\Original\TextureBlendingUtils_PS.fx" />
+    <None Include="Shader\Effect\EffekseerOverride\Original\UVDistortionUtils_PS.fx" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Source\Rendering\Effect\EffekseerOverride\Shader.h" />

@@ -33,22 +33,27 @@ public:
 	};
 
 	Scene();
-	// 初期化・終了処理は一度だけ実行する。再使用時は新しいインスタンスを生成する。
+	virtual ~Scene();
+
 	void Init();
 	void Uninit();
 
-	virtual ~Scene();
+	virtual void Update();
+	virtual void Render();
 
 	void OpenAnimatorEditor(const std::string& path = {}, std::shared_ptr<VMDLModel> model = {},
 		std::weak_ptr<Actor> liveOwner = {});
+
 	void DrawAnimatorEditor();
 
 	bool ConfirmExit() { return OnRequestExit(); }
+
 	void CapturePreviewEnvironment();
-	virtual void Update();
-	virtual void Render();
+
 	CameraController* GetActiveCameraController() const;
+
 	Stage* GetCurrentStage() { return currentStage.get(); }
+
 	void RegisterWidget(std::shared_ptr<Widget> widget)
 	{
 		widgetManager.Register(std::move(widget));

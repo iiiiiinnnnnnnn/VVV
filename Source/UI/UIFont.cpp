@@ -151,7 +151,8 @@ float UIFont::MeasureWidth(const std::string& text, float fontSize) const
 
 void UIFont::DrawFont(const std::string& text, const Vector2& position, const Vector2& boxSize,
 	float fontSize, const Color& color, UITextAlignment alignment,
-	float angle, const Vector2& rotationCenter) const
+	float angle, const Vector2& rotationCenter,
+	SpriteShaderId shaderId, const SpriteRenderParams* params) const
 {
 	if (!IsReady() || fontSize <= 0.0f) return;
 	const float scale = fontSize / bakedPixelSize;
@@ -186,9 +187,9 @@ void UIFont::DrawFont(const std::string& text, const Vector2& position, const Ve
 					offset.x * cosine - offset.y * sine,
 					offset.x * sine + offset.y * cosine);
 				const Vector2 topLeft = rotatedCenter - size * 0.5f;
-				renderer->Draw(SpriteShaderId::Basic, glyph.texture,
+				renderer->Draw(shaderId, glyph.texture,
 					{topLeft.x, topLeft.y, 0.0f}, size,
-					glyph.sourcePosition, glyph.sourceSize, angle, color);
+					glyph.sourcePosition, glyph.sourceSize, angle, color, params);
 			}
 			penX += glyph.advance * scale;
 		}

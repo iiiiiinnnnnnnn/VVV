@@ -520,7 +520,7 @@ namespace Game
 		Gpu::PixelShader::SetShaderResources(dc, 0, std::span<ID3D11ShaderResourceView* const>(srvs, srvCount));
 		if (constantBuffer)
 		{
-			constantBuffer->BindPS(dc, 2);
+			constantBuffer->BindPS(dc, 1);
 		}
 		rc.graphics->LinearClampSamplerState->BindPS(dc, 0);
 		fullscreenRenderer->Draw(dc);

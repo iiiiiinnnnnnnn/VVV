@@ -34,7 +34,7 @@ void DissolveWidget::DrawSprite(const std::shared_ptr<Texture>& sprite, const Ve
 {
 	if (!sprite) return;
 	Game::Graphics::Instance().GetSpriteRenderer()->Draw(
-		renderParams.dissolve.mask ? SpriteShaderId::Dissolve : SpriteShaderId::Basic,
+		renderParams.dissolve.mask ? SpriteShaderId::Dissolve : SpriteShaderId::Base,
 		sprite, {position.x, position.y, 0.0f}, size, Vector2::Zero, sourceSize,
 		angle, color, &renderParams);
 }

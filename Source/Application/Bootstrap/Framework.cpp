@@ -134,6 +134,7 @@ void Framework::Update(float elapsedTime)
 
 	// 一時停止してなかったら時間を進める(スケール無視)
 	Game::Time::unscaledDeltaTime = elapsedTime;
+	Game::Time::unscaledTime += Game::Time::unscaledDeltaTime;
 
 	// 時間スケール更新処理
 	TimeScaleController::Update();
@@ -181,7 +182,7 @@ void Framework::Render(float elapsedTime)
 	// 画面クリア＆レンダーターゲット設定
 	RenderTarget* backBuffer =
 		Game::Graphics::Instance().GetFrameBuffer(Game::FrameBufferId::Display);
-	backBuffer->Clear(dc, 0.025f, 0.04f, 0.065f, 1.0f);
+	backBuffer->Clear(dc, 0, 0, 0, 1);
 	RenderOutput::Bind(dc, backBuffer, nullptr, false);
 
 	// シーン通常描画＆GUI描画処理

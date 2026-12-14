@@ -52,12 +52,6 @@ private:
 
     std::array<std::unique_ptr<DepthTarget>, CascadeCount> depthTargets;
 
-    struct CbSkeleton
-    {
-        Matrix boneTransforms[256];
-    };
-    std::unique_ptr<Gpu::ConstantBuffer> skeletonConstantBuffer;
-
     struct CbShadowScene
     {
         Matrix lightViewProjection;

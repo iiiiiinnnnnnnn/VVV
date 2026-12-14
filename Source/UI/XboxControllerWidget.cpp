@@ -22,7 +22,7 @@ XboxControllerWidget::XboxControllerWidget(const std::string& name, std::weak_pt
 
 void XboxControllerWidget::OnAwake()
 {
-	auto xbox = std::make_shared<SpriteWidget>("Xbox", "UI/Xbox.png", SpriteShaderId::Basic);
+	auto xbox = std::make_shared<SpriteWidget>("Xbox", "UI/Xbox.png", SpriteShaderId::Base);
 	xbox->rect.position = {960.0f, 540.0f};
 	xbox->rect.size = Vector2(4096.0f, 2160.0f) * 0.4f;
 	xbox->rect.anchor = Vector2(0.5f, 0.5f);

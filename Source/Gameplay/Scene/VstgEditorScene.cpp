@@ -274,7 +274,9 @@ void VstgEditorScene::RenderPropPreview(const RenderContext& rc)
 	previewContext.renderSettings.showDebug = false;
 	graphics.GetModelRenderer()->Draw(
 		ModelShaderId::PBR, propPreviewModel, &propPreviewRenderParams);
+	graphics.UpdateCommonBuffers(previewContext);
 	graphics.GetModelRenderer()->Render(previewContext);
+	graphics.UpdateCommonBuffers(rc);
 	RenderOutput::RestoreOutput(dc, previewOutput);
 }
 

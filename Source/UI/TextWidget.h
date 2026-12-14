@@ -10,8 +10,10 @@ class TextWidget : public Widget
 {
 public:
 	void OnAwake() override;
+
 	TextWidget(const std::string& name, const std::string& text, float fontSize = 36.0f,
 		const std::string& fontPath = "");
+
 	bool SetFont(const std::string& path);
 	const std::string& GetFontPath() const { return fontPath; }
 
@@ -23,6 +25,10 @@ public:
 	void SetFontSize(float value) { fontSize = value; }
 	void SetColor(const Color& value) { color = value; }
 	void SetAlignment(UITextAlignment value) { alignment = value; }
+	void SetShaderId(SpriteShaderId value) { shaderId = value; }
+	SpriteShaderId GetShaderId() const { return shaderId; }
+	SpriteRenderParams& GetRenderParams() { return renderParams; }
+	const SpriteRenderParams& GetRenderParams() const { return renderParams; }
 	void DrawShadow(const RenderContext& rc, const Vector2& offset,
 		const Color& color) override;
 
@@ -40,4 +46,8 @@ protected:
 	float textAngle = 0.0f;
 	Color color = Color(1, 1, 1, 1);
 	UITextAlignment alignment = UITextAlignment::Left;
+
+private:
+	SpriteShaderId shaderId = SpriteShaderId::Base;
+	SpriteRenderParams renderParams;
 };

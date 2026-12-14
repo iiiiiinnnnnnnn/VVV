@@ -12,10 +12,11 @@
 
 enum class SpriteShaderId
 {
-	Basic,
+	Base,
 	GaussianFilter,
 	Vignette,
 	Dissolve,
+	Wave,
 
 	EnumCount
 };
@@ -44,12 +45,6 @@ public:
 	const Matrix& GetTransform() const { return transform; }
 
 private:
-	struct CbSpriteColor
-	{
-		float decodeSrgb;
-		Vector3 padding;
-	};
-	std::unique_ptr<Gpu::ConstantBuffer> colorConstantBuffer;
 	Matrix transform = Matrix::Identity;
 	float alpha = 1.0f;
 	struct SpriteVertex
@@ -66,7 +61,7 @@ private:
 		Microsoft::WRL::ComPtr<ID3D11ShaderResourceView>	srv;
 		Vector2 											textureSize;
 		Color												color;
-		float decodeSrgb;
+		bool decodeSrgb = false;
 		const SpriteRenderParams*					params;
 	};
 	DrawInfo BuildDrawInfo(SpriteShaderId shaderId, std::shared_ptr<Texture> texture, Vector3 dxyz, Vector2 dwh, Vector2 sxy, Vector2 swh, float angle, const Color& color, const SpriteRenderParams* params);

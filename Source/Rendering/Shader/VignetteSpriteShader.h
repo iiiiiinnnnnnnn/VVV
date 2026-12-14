@@ -13,7 +13,7 @@ public:
 	void Begin(const RenderContext& rc) override;
 	void Update(const RenderContext& rc, ID3D11ShaderResourceView* srv,
 		Vector2 textureSize, const Color& color,
-		const SpriteRenderParams* params) override;
+		bool decodeSrgb, const SpriteRenderParams* params) override;
 	void End(const RenderContext& rc) override;
 
 private:
@@ -29,7 +29,8 @@ private:
 		Color tintColor;
 		float tintIntensity;
 		float spriteMode;
-		float padding2[2];
+		float decodeSrgb;
+		float padding2;
 	};
 
 	std::unique_ptr<Gpu::ConstantBuffer> constantBuffer;

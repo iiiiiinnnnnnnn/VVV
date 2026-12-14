@@ -32,7 +32,7 @@ void SpriteWidget::DrawShadow(const RenderContext&, const Vector2& offset, const
 {
 	Color tint = shadowColor;
 	tint.w *= color.w;
-	DrawSprite(offset, tint, SpriteShaderId::Basic, nullptr);
+	DrawSprite(offset, tint, SpriteShaderId::Base, nullptr);
 }
 
 void SpriteWidget::DrawSprite(const Vector2& offset, const Color& drawColor,

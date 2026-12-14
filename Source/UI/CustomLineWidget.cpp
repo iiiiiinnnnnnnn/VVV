@@ -35,7 +35,7 @@ void CustomLineWidget::DrawLine(const Vector2& start, const Vector2& end)
 	const Vector2 center = (start + end) * 0.5f;
 	const Vector2 position = center - size * 0.5f;
 	const float angle = DEG(std::atan2(direction.y, direction.x));
-	Game::Graphics::Instance().GetSpriteRenderer()->Draw(SpriteShaderId::Basic, texture,
+	Game::Graphics::Instance().GetSpriteRenderer()->Draw(SpriteShaderId::Base, texture,
 		{position.x, position.y, 0.0f}, size, Vector2::Zero, {1.0f, 1.0f}, angle, color);
 }
 

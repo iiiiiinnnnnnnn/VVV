@@ -33,6 +33,6 @@ void SpriteRendererComponent::OnRender(const RenderContext& rc)
 	// 描画幅とUV幅を同じ割合で切るため、残量が減っても模様を潰さない
 	size.x *= fill;
 	source.x *= fill;
-	rc.graphics->GetSpriteRenderer()->Draw(renderParams.dissolve.mask ? SpriteShaderId::Dissolve : SpriteShaderId::Basic,
+	rc.graphics->GetSpriteRenderer()->Draw(renderParams.dissolve.mask ? SpriteShaderId::Dissolve : SpriteShaderId::Base,
 		texture, {position.x, position.y, 0.0f}, size, sourcePosition, source, 0.0f, color, &renderParams);
 }

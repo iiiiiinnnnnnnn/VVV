@@ -8,12 +8,10 @@
 #include <cmath>
 #include <vector>
 
-#include "Application/Time/GameTime.h"
 #include "Core/Foundation/Random.h"
 #include "Gameplay/Camera/Camera.h"
 #include "Terrain.h"
 #include "Rendering/Core/RenderContext.h"
-#include "Rendering/Lighting/LightManager.h"
 
 TerrainGrassRenderer::TerrainGrassRenderer(ID3D11Device* device) : device(device)
 {
@@ -135,7 +133,6 @@ void TerrainGrassRenderer::Render(
 	constants.viewProjection = view * projection;
 	const Vector3 eye = rc.camera->GetEye();
 	constants.cameraPosition = eye;
-	constants.time = Game::Time::time;
 	constants.width = settings.width;
 	constants.height = settings.height;
 	constants.windStrength = settings.windStrength;
@@ -145,20 +142,6 @@ void TerrainGrassRenderer::Render(
 	constants.terrainSize = terrainSize;
 	constants.shadingMode = static_cast<float>(rc.renderSettings.shadingMode);
 	constants.tint = settings.tint;
-
-	// 距離フォグ
-	{
-		constants.fogData.distanceFogColor = rc.renderSettings.distanceFogColor;
-		constants.fogData.distanceFogStart = rc.renderSettings.distanceFogStart;
-		constants.fogData.distanceFogEnd = rc.renderSettings.distanceFogEnd;
-		constants.fogData.distanceFogStrength = rc.renderSettings.distanceFogStrength;
-		constants.fogData.distanceFogEnabled = rc.renderSettings.distanceFogEnabled ? 1.0f : 0.0f;
-	}
-	
-	// ライト
-	{
-		constants.lightData = rc.lightManager->Convert();
-	}
 
 	constantBuffer->Update(rc.deviceContext, &constants);
 

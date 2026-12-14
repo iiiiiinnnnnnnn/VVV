@@ -50,7 +50,7 @@ void TextWidget::DrawFont(const Vector2& topLeft, const Color& drawColor)
 	const Vector2 position = topLeft + textOffset;
 	const Vector2 rotationCenter = position + rect.size * 0.5f;
 	selectedFont.DrawFont(text, position, rect.size, fontSize, drawColor, alignment,
-		textAngle, rotationCenter);
+		textAngle, rotationCenter, shaderId, &renderParams);
 }
 
 void TextWidget::OnDrawGUI()

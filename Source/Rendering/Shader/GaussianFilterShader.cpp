@@ -5,7 +5,7 @@
 GaussianFilterShader::GaussianFilterShader(ID3D11Device* device)
 {
 	// 頂点シェーダー
-	vertexShader = std::make_unique<Gpu::VertexShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/BasicSpriteVS.cso").c_str(),
+	vertexShader = std::make_unique<Gpu::VertexShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/BaseSpriteVS.cso").c_str(),
 		SpriteShader::InputLayout);
 
 	// ピクセルシェーダー
@@ -28,12 +28,14 @@ void GaussianFilterShader::Update(
 	ID3D11ShaderResourceView* srv,
 	Vector2 textureSize,
 	const Color& color,
+	bool decodeSrgb,
 	const SpriteRenderParams* params)
 {
 	ID3D11DeviceContext* dc = rc.deviceContext;
 
 	//	ガウスフィルター用の定数バッファを算出
-	CbGaussianFilter constant;
+	CbGaussianFilter constant{};
+	constant.decodeSrgb = decodeSrgb;
 	{
 		//	偶数の場合は奇数に直す
 		if (kernelSize % 2 == 0)
@@ -67,7 +69,7 @@ void GaussianFilterShader::Update(
 	constantBuffer->Update(dc, &constant);
 
 	// 定数バッファ設定
-	constantBuffer->BindPS(dc, 2);
+	constantBuffer->BindPS(dc, 1);
 
 	Gpu::PixelShader::SetShaderResources(dc, 0, srv);
 }

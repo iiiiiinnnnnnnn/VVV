@@ -17,8 +17,6 @@
 
 #include "Core/Object/Transform.h"
 #include "Core/Object/Component.h"
-#include "../Shader/LightData.h"
-#include "../Shader/FogData.h"
 #include "TerrainGrassRenderer.h"
 #include "Rendering/Core/RenderContext.h"
 #include "Application/SettingsAndDebug/PhysicsLayerManager.h"
@@ -211,15 +209,6 @@ private:
 		float tilling_scale = 70.0f;
 	};
 
-	struct CbTerrainScene
-	{
-		Matrix viewProjection;
-		Vector3 viewPosition;
-		float shadingMode = 0.0f;
-		LightData lightData;
-		FogData fogData;
-	};
-
 	struct CbTerrainColliderBuild
 	{
 		float terrainSize;
@@ -290,9 +279,6 @@ private:
 	// 定数バッファ更新
 
 	void UpdateTerrainObjectConstantBuffer(ID3D11DeviceContext* dc);
-	void UpdateTerrainSceneConstantBuffer(
-		ID3D11DeviceContext* dc,
-		const RenderContext& rc);
 	void UpdateShadowConstantBuffer(
 		ID3D11DeviceContext* dc,
 		const std::array<Matrix, ShadowMapData::CascadeCount>& lightViewProjections,
@@ -332,7 +318,6 @@ private:
 	std::unique_ptr<Gpu::ConstantBuffer> shadowMapConstantBuffer;
 	std::unique_ptr<Gpu::ConstantBuffer> materialConstantBuffer;
 	std::unique_ptr<Gpu::ConstantBuffer> terrainObjectConstantBuffer;
-	std::unique_ptr<Gpu::ConstantBuffer> terrainSceneConstantBuffer;
 	std::unique_ptr<Gpu::ConstantBuffer> tesselationConstantBuffer;
 	std::unique_ptr<Gpu::ConstantBuffer> terrainLayerConstantBuffer;
 	std::unique_ptr<Gpu::ConstantBuffer> terrainDecalConstantBuffer;

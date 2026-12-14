@@ -159,22 +159,6 @@ bool SceneManager::RequestLoadScene(
 		return false;
 	}
 
-#if defined(_DEBUG) || defined(VVV_DEVELOPMENT)
-	// 次のシーンを作る前に変更分だけ更新
-	auto& resources = ResourceManager::Instance();
-
-	const bool refreshed = resources.RefreshResources();
-	if (!refreshed)
-	{
-		std::string error = "Resource cache refresh failed";
-		if (!resources.GetErrors().empty()) error += ": " + resources.GetErrors().back();
-		{
-			std::lock_guard<std::mutex> lock(loadMutex);
-			lastLoadError = error;
-		}
-		return false;
-	}
-#endif
 	{
 		std::lock_guard<std::mutex> lock(loadMutex);
 
@@ -268,6 +252,15 @@ bool SceneManager::StartLoadThread(
 
 			try
 			{
+#if defined(_DEBUG) || defined(VVV_DEVELOPMENT)
+				auto& resources = ResourceManager::Instance();
+				if (!resources.RefreshResources())
+				{
+					std::string error = "Resource cache refresh failed";
+					if (!resources.GetErrors().empty()) error += ": " + resources.GetErrors().back();
+					throw std::runtime_error(error);
+				}
+#endif
 				Game::Graphics& graphics = Game::Graphics::Instance();
 
 				const std::string skyMapName = graphics.GetSkyMapName();

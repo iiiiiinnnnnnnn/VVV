@@ -1,6 +1,10 @@
 #include "Application/SettingsAndDebug/DebugUtil.h"
 #include "Graphics.h"
 #include "Resource/Texture.h"
+#include "Rendering/Lighting/LightManager.h"
+#include "Rendering/Shader/CommonBufferSlots.h"
+#include "Rendering/Shader/FogData.h"
+#include "Rendering/Shader/TimeData.h"
 
 #include <d3d11_4.h>
 #include <stdexcept>
@@ -96,6 +100,17 @@ namespace Game
 		// フレームバッファ生成
 		RecreateFrameBuffers(screenWidth, screenHeight);
 
+		cameraConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device.Get(), sizeof(CameraData));
+		lightConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device.Get(), sizeof(LightData));
+		fogConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device.Get(), sizeof(FogData));
+		timeConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device.Get(), sizeof(TimeData));
+		skinningConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device.Get(), sizeof(SkinningData));
+
+		const SkinningData skinningData{};
+		UpdateSkinningData(skinningData);
+		RenderContext commonContext{};
+		UpdateCommonBuffers(commonContext);
+
 		// 各レンダラー生成
 		// 共通ステート
 		OpaqueBlendState = std::make_unique<Gpu::BlendState>(device.Get(), false, D3D11_BLEND_ONE, D3D11_BLEND_ZERO);
@@ -129,6 +144,69 @@ namespace Game
 		// IBLテクスチャ読み込み
 		RefreshSkyMapList();
 		LoadSkyMap("Default");
+	}
+
+	void Graphics::BindCommonBuffers() const
+	{
+		ID3D11Buffer* buffers[] = {
+			cameraConstantBuffer->Get(),
+			lightConstantBuffer->Get(),
+			fogConstantBuffer->Get(),
+			timeConstantBuffer->Get(),
+			skinningConstantBuffer->Get()
+		};
+		auto* dc = immediateContext.Get();
+		dc->VSSetConstantBuffers(COMMON_CAMERA_SLOT, _countof(buffers), buffers);
+		dc->HSSetConstantBuffers(COMMON_CAMERA_SLOT, _countof(buffers), buffers);
+		dc->DSSetConstantBuffers(COMMON_CAMERA_SLOT, _countof(buffers), buffers);
+		dc->GSSetConstantBuffers(COMMON_CAMERA_SLOT, _countof(buffers), buffers);
+		dc->PSSetConstantBuffers(COMMON_CAMERA_SLOT, _countof(buffers), buffers);
+		dc->CSSetConstantBuffers(COMMON_CAMERA_SLOT, _countof(buffers), buffers);
+	}
+
+	void Graphics::UpdateCommonBuffers(const RenderContext& rc) const
+	{
+		CameraData cameraData{};
+		if (rc.camera)
+		{
+			cameraData.viewProjection = rc.camera->GetView() * rc.camera->GetProjection();
+			cameraData.viewPosition = rc.camera->GetEye();
+		}
+		cameraData.previewShadingMode = static_cast<float>(rc.renderSettings.shadingMode);
+		UpdateCameraData(cameraData);
+
+		// ライト
+		const LightData lightData = rc.lightManager ? rc.lightManager->Convert() : LightData{};
+
+		// フォグ
+		FogData fogData{};
+		fogData.distanceFogColor = rc.renderSettings.distanceFogColor;
+		fogData.distanceFogStart = rc.renderSettings.distanceFogStart;
+		fogData.distanceFogEnd = rc.renderSettings.distanceFogEnd;
+		fogData.distanceFogStrength = rc.renderSettings.distanceFogStrength;
+		fogData.distanceFogEnabled = rc.renderSettings.distanceFogEnabled ? 1.0f : 0.0f;
+
+		// タイム
+		const TimeData timeData = TimeData::createFromGameTime();
+		auto* dc = immediateContext.Get();
+
+		// 全更新
+		lightConstantBuffer->Update(dc, &lightData);
+		fogConstantBuffer->Update(dc, &fogData);
+		timeConstantBuffer->Update(dc, &timeData);
+
+		// 共通cbufferバインド
+		BindCommonBuffers();
+	}
+
+	void Graphics::UpdateCameraData(const CameraData& data) const
+	{
+		cameraConstantBuffer->Update(immediateContext.Get(), &data);
+	}
+
+	void Graphics::UpdateSkinningData(const SkinningData& data) const
+	{
+		skinningConstantBuffer->Update(immediateContext.Get(), &data);
 	}
 
 	void Graphics::Present(UINT syncInterval)
@@ -243,6 +321,7 @@ namespace Game
 		_ASSERT_EXPR(SUCCEEDED(hr), HRTrace(hr));
 
 		RecreateFrameBuffers(width, height);
+		BindCommonBuffers();
 	}
 
 	void Graphics::RecreateFrameBuffers(UINT screenWidth, UINT screenHeight)

@@ -3,8 +3,9 @@
 #include "Rendering/Core/Graphics.h"
 #include "SpriteRenderer.h"
 #include "Application/SettingsAndDebug/DebugUtil.h"
-#include "Rendering/Shader/BasicSpriteShader.h"
+#include "Rendering/Shader/BaseSpriteShader.h"
 #include "Rendering/Shader/DissolveSpriteShader.h"
+#include "Rendering/Shader/WaveSpriteShader.h"
 
 // 追加
 #include "Rendering/Shader/GaussianFilterShader.h"
@@ -13,8 +14,6 @@
 // コンストラクタ
 SpriteRenderer::SpriteRenderer(ID3D11Device* device)
 {
-	colorConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, static_cast<UINT>(sizeof(CbSpriteColor)));
-
 	// 頂点バッファ生成（DYNAMIC: 毎フレーム Map/Unmap で更新）
 	D3D11_BUFFER_DESC bufferDesc{};
 	bufferDesc.ByteWidth = sizeof(SpriteVertex) * 4;
@@ -23,8 +22,9 @@ SpriteRenderer::SpriteRenderer(ID3D11Device* device)
 	bufferDesc.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
 	vertexBuffer = std::make_unique<Gpu::VertexBuffer>(device, bufferDesc, nullptr);
 
-	shaders[static_cast<int>(SpriteShaderId::Basic)] = std::make_unique<BasicSpriteShader>(device);
+	shaders[static_cast<int>(SpriteShaderId::Base)] = std::make_unique<BaseSpriteShader>(device);
 	shaders[static_cast<int>(SpriteShaderId::Dissolve)] = std::make_unique<DissolveSpriteShader>(device);
+	shaders[static_cast<int>(SpriteShaderId::Wave)] = std::make_unique<WaveSpriteShader>(device);
 
 	// 追加
 	shaders[static_cast<int>(SpriteShaderId::GaussianFilter)] = std::make_unique<GaussianFilterShader>(device);
@@ -50,7 +50,7 @@ SpriteRenderer::DrawInfo SpriteRenderer::BuildDrawInfo(
 		{ static_cast<float>(texture->GetWidth()), static_cast<float>(texture->GetHeight()) },
 		dxyz, dwh, sxy, swh, angle, color, params);
 	// 描画結果を表示する場合は、通常の UNORM でも画像用の sRGB 変換を掛けない
-	if (texture->GetTexture2dDesc().BindFlags & D3D11_BIND_RENDER_TARGET) info.decodeSrgb = 0.0f;
+	if (texture->GetTexture2dDesc().BindFlags & D3D11_BIND_RENDER_TARGET) info.decodeSrgb = false;
 	return info;
 }
 
@@ -74,7 +74,7 @@ SpriteRenderer::DrawInfo SpriteRenderer::BuildDrawInfo(
 		D3D11_SHADER_RESOURCE_VIEW_DESC desc{};
 		srv->GetDesc(&desc);
 		// sRGB ビューは GPU が変換済み。浮動小数点の描画結果もリニアなので変換しない
-		info.decodeSrgb = DirectX::MakeSRGB(desc.Format) != desc.Format ? 1.0f : 0.0f;
+		info.decodeSrgb = DirectX::MakeSRGB(desc.Format) != desc.Format;
 	}
 	info.textureSize = textureSize;
 	info.color = color;
@@ -189,20 +189,13 @@ void SpriteRenderer::Render(const RenderContext& rc)
 		// 頂点バッファ更新
 		vertexBuffer->Update(dc, verts, static_cast<UINT>(sizeof(verts)));
 
-		static_assert(sizeof(CbSpriteColor) == 16);
-		CbSpriteColor spriteColor{};
-		spriteColor.decodeSrgb = call.decodeSrgb;
-		colorConstantBuffer->Update(dc, &spriteColor);
-		colorConstantBuffer->BindPS(dc, 3);
-
-		shader->Update(rc, call.srv.Get(), call.textureSize, call.color, call.params);
+		shader->Update(rc, call.srv.Get(), call.textureSize, call.color, call.decodeSrgb, call.params);
 
 		// 描画
 		vertexBuffer->Draw(dc, 4);
 	}
 
 	if (currentShader) currentShader->End(rc);
-	Gpu::ConstantBuffer::UnbindPS(dc, 3);
 
 	drawCalls.clear();
 }

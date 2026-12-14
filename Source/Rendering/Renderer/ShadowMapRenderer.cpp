@@ -23,10 +23,6 @@ ShadowMapRenderer::ShadowMapRenderer(ID3D11Device* device, UINT shadowMapSize)
 
     vibrationConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(CbVibration));
 
-    // 6
-    skeletonConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(CbSkeleton));
-
-    // 7
     shadowSceneConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(CbShadowScene));
 
     CreateRasterizerStates(device);
@@ -93,7 +89,8 @@ void ShadowMapRenderer::Render(const RenderContext& rc,
     RenderOutput::Bind(dc, nullptr, nullptr, false);
 
     Gpu::ConstantBuffer::UnbindVS(dc, 2, 1);
-    Gpu::ConstantBuffer::UnbindVS(dc, 6, 2);
+    Gpu::ConstantBuffer::UnbindVS(dc, 7);
+    rc.graphics->UpdateCommonBuffers(rc);
     RenderOutput::RestoreOutput(dc, previousOutput);
 }
 
@@ -258,9 +255,8 @@ void ShadowMapRenderer::RenderCascade(ID3D11DeviceContext* dc, int cascadeIndex)
 
     // 定数バッファ設定
     vibrationConstantBuffer->BindVS(dc, 2);
-    // VS slot6: スケルトン（ModelRendererと同じスロット番号で統一）
     // VS slot7: ライトViewProjection
-    Gpu::ConstantBuffer::BindVS(dc, 6, {skeletonConstantBuffer.get(), shadowSceneConstantBuffer.get()});
+    shadowSceneConstantBuffer->BindVS(dc, 7);
 
     // ----- メッシュ描画 -----
 	for (const ModelDrawInfo& drawInfo : drawList)
@@ -273,21 +269,21 @@ void ShadowMapRenderer::RenderCascade(ID3D11DeviceContext* dc, int cascadeIndex)
                 continue;
 
             // スケルトン定数バッファ更新
-            CbSkeleton cbSkeleton{};
+            SkinningData skinningData{};
             if (mesh.bones.size() > 0)
             {
-                for (size_t i = 0; i < mesh.bones.size() && i < _countof(cbSkeleton.boneTransforms); ++i)
+                for (size_t i = 0; i < mesh.bones.size() && i < _countof(skinningData.boneTransforms); ++i)
                 {
                     const VMDLModel::Bone& bone = mesh.bones.at(i);
-                    cbSkeleton.boneTransforms[i] =
+                    skinningData.boneTransforms[i] =
                         bone.offsetTransform * bone.node->worldTransform * renderScaleTransform;
                 }
             }
             else
             {
-                cbSkeleton.boneTransforms[0] = mesh.node->worldTransform * renderScaleTransform;
+                skinningData.boneTransforms[0] = mesh.node->worldTransform * renderScaleTransform;
             }
-            skeletonConstantBuffer->Update(dc, &cbSkeleton);
+            Game::Graphics::Instance().UpdateSkinningData(skinningData);
 
             // 頂点バッファ・インデックスバッファ設定
             UINT stride = sizeof(VMDLModel::Vertex);

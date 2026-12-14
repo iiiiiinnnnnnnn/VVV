@@ -10,17 +10,10 @@
 #include "Rendering/Shader/PBRShader.h"
 #include "Rendering/Shader/FunkyShader.h"
 #include "Resource/ResourceManager.h"
-#include "../Lighting/LightManager.h"
 
 // コンストラクタ
 ModelRenderer::ModelRenderer(ID3D11Device* device)
 {
-	// シーン用定数バッファ
-	sceneConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(CbScene));
-
-	// スケルトン用定数バッファ
-	skeletonConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(CbSkeleton));
-
 	unlitPixelShader = std::make_unique<Gpu::PixelShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/UnlitPS.cso").c_str());
 	justDodgeUnlitPixelShader = std::make_unique<Gpu::PixelShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/JustDodgeUnlit.cso").c_str());
 	justDodgeFadeConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(Vector4));
@@ -83,29 +76,6 @@ void ModelRenderer::Render(const RenderContext& rc)
 	PROFILE_FUNCTION();
 	ID3D11DeviceContext* dc = rc.deviceContext;
 
-	// シーン用定数バッファ更新
-	{
-		CbScene cbScene{};
-		Matrix V = rc.camera->GetView();
-		Matrix P = rc.camera->GetProjection();
-		cbScene.viewProjection = V * P;
-		cbScene.viewPosition = rc.camera->GetEye();
-		cbScene.lightData = rc.lightManager->Convert();
-		cbScene.fogData.distanceFogColor = rc.renderSettings.distanceFogColor;
-		cbScene.fogData.distanceFogStart = rc.renderSettings.distanceFogStart;
-		cbScene.fogData.distanceFogEnd = rc.renderSettings.distanceFogEnd;
-		cbScene.fogData.distanceFogStrength = rc.renderSettings.distanceFogStrength;
-		cbScene.fogData.distanceFogEnabled = rc.renderSettings.distanceFogEnabled ? 1.0f : 0.0f;
-		cbScene.timeData = TimeData::createFromGameTime();
-		sceneConstantBuffer->Update(dc, &cbScene);
-	}
-
-	// 定数バッファ設定
-	Gpu::ConstantBuffer::BindVS(dc, 6, {skeletonConstantBuffer.get(), sceneConstantBuffer.get()});
-	Gpu::ConstantBuffer::BindGS(dc, 6, {skeletonConstantBuffer.get(), sceneConstantBuffer.get()});
-	sceneConstantBuffer->BindPS(dc, 7);
-
-	// メッシュ描画関数
 	auto drawMesh = [&](const VMDLModel::Mesh& mesh, const Matrix& renderScaleTransform,
 		ModelShader* shader, const PBRRenderParams* params, DrawPass pass)
 	{
@@ -117,21 +87,21 @@ void ModelRenderer::Render(const RenderContext& rc)
 		Gpu::VertexBuffer::SetTopology(dc, D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
 		// スケルトン用定数バッファ更新
-		CbSkeleton cbSkeleton{};
+		SkinningData skinningData{};
 		if (mesh.bones.size() > 0)
 		{
-			for (size_t i = 0; i < mesh.bones.size() && i < _countof(cbSkeleton.boneTransforms); ++i)
+			for (size_t i = 0; i < mesh.bones.size() && i < _countof(skinningData.boneTransforms); ++i)
 			{
 				const VMDLModel::Bone& bone = mesh.bones.at(i);
-				cbSkeleton.boneTransforms[i] =
+				skinningData.boneTransforms[i] =
 					bone.offsetTransform * bone.node->worldTransform * renderScaleTransform;
 			}
 		}
 		else
 		{
-			cbSkeleton.boneTransforms[0] = mesh.node->worldTransform * renderScaleTransform;
+			skinningData.boneTransforms[0] = mesh.node->worldTransform * renderScaleTransform;
 		}
-		skeletonConstantBuffer->Update(dc, &cbSkeleton);
+		rc.graphics->UpdateSkinningData(skinningData);
 
 		const auto drawMode = [&](ShadingMode mode) {
 			const PBRMaterialParams* materialParams = nullptr;
@@ -327,9 +297,4 @@ void ModelRenderer::Render(const RenderContext& rc)
 	}
 	transparencyDrawInfos.clear();
 	Gpu::PixelShader::UnbindShaderResources(dc, 5);
-
-	// 定数バッファ設定解除
-	Gpu::ConstantBuffer::UnbindVS(dc, 6, 2);
-	Gpu::ConstantBuffer::UnbindGS(dc, 6, 2);
-	Gpu::ConstantBuffer::UnbindPS(dc, 7, 1);
 }

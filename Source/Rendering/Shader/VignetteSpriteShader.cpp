@@ -6,7 +6,7 @@
 
 VignetteSpriteShader::VignetteSpriteShader(ID3D11Device* device)
 {
-	vertexShader = std::make_unique<Gpu::VertexShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/BasicSpriteVS.cso").c_str(),
+	vertexShader = std::make_unique<Gpu::VertexShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/BaseSpriteVS.cso").c_str(),
 		SpriteShader::InputLayout);
 	pixelShader = std::make_unique<Gpu::PixelShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/VignettePS.cso").c_str());
 	constantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(CbVignette));
@@ -22,10 +22,11 @@ void VignetteSpriteShader::Begin(const RenderContext& rc)
 
 void VignetteSpriteShader::Update(const RenderContext& rc,
 	ID3D11ShaderResourceView* srv, Vector2 textureSize, const Color& color,
-	const SpriteRenderParams* params)
+	bool decodeSrgb, const SpriteRenderParams* params)
 {
 	CbVignette constant{};
 	constant.color = color;
+	constant.decodeSrgb = decodeSrgb;
 	const SpriteVignetteParams* vignette = params ? &params->vignette : nullptr;
 	const SpriteVignetteParams settings = vignette ? *vignette : SpriteVignetteParams{};
 	constant.center = settings.center;
@@ -36,7 +37,7 @@ void VignetteSpriteShader::Update(const RenderContext& rc,
 	constant.tintColor = Color(1, 1, 1, 1);
 	constant.spriteMode = 1.0f;
 	constantBuffer->Update(rc.deviceContext, &constant);
-	constantBuffer->BindPS(rc.deviceContext, 2);
+	constantBuffer->BindPS(rc.deviceContext, 1);
 	Gpu::PixelShader::SetShaderResources(rc.deviceContext, 0, srv);
 }
 

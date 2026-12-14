@@ -10,7 +10,7 @@ public:
 	DissolveSpriteShader(ID3D11Device* device);
 	void Begin(const RenderContext& rc) override;
 	void Update(const RenderContext& rc, ID3D11ShaderResourceView* srv,
-		Vector2 textureSize, const Color& color, const SpriteRenderParams* params) override;
+		Vector2 textureSize, const Color& color, bool decodeSrgb, const SpriteRenderParams* params) override;
 	void End(const RenderContext& rc) override;
 
 private:
@@ -20,7 +20,7 @@ private:
 		float amount;
 		float maskScale;
 		float softness;
-		float padding;
+		float decodeSrgb;
 	};
 	std::unique_ptr<Gpu::ConstantBuffer> constantBuffer;
 };

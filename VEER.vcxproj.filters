@@ -19,13 +19,31 @@
     <Filter Include="Resources\AI">
       <UniqueIdentifier>{817a4349-52b3-4abc-ad42-187c579f255a}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Shader\CBuffers">
+      <UniqueIdentifier>{a8e90ad9-2bd9-45cb-8c19-2fac504fec71}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shader\PostEffect">
+      <UniqueIdentifier>{6accc194-54df-4609-ad56-067c396c1f7a}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shader\2D">
+      <UniqueIdentifier>{a07e826d-512c-45a2-bd2f-77dfb29a3ed0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shader\3D">
+      <UniqueIdentifier>{64c1825b-c5af-4727-9ff7-4e0ae2b07600}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shader\Effect">
+      <UniqueIdentifier>{4e331ed7-f8a0-4b67-8eea-2f5b0f1cd7e4}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shader\Other">
+      <UniqueIdentifier>{446f2690-8800-4a80-8257-e76b75144683}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Shader">
       <UniqueIdentifier>{8f4cb465-e01d-4069-a5d3-509cd13e0468}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Shader\EffekseerOverride">
+    <Filter Include="Shader\Effect\EffekseerOverride">
       <UniqueIdentifier>{c9519595-11ff-4df2-a4d8-0e978359114c}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Shader\EffekseerOverride\Original">
+    <Filter Include="Shader\Effect\EffekseerOverride\Original">
       <UniqueIdentifier>{8daeeb82-8e59-47b9-b07b-3b12106a3fa9}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source">
@@ -321,7 +339,10 @@
     <ClCompile Include="Source\Rendering\Shader\DissolveSpriteShader.cpp">
       <Filter>Source\Rendering\Shader</Filter>
     </ClCompile>
-    <ClCompile Include="Source\Rendering\Shader\BasicSpriteShader.cpp">
+    <ClCompile Include="Source\Rendering\Shader\BaseSpriteShader.cpp">
+      <Filter>Source\Rendering\Shader</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Rendering\Shader\WaveSpriteShader.cpp">
       <Filter>Source\Rendering\Shader</Filter>
     </ClCompile>
     <ClCompile Include="Source\Rendering\Shader\VignetteSpriteShader.cpp">
@@ -809,7 +830,10 @@
     <ClInclude Include="Source\Rendering\Shader\DissolveSpriteShader.h">
       <Filter>Source\Rendering\Shader</Filter>
     </ClInclude>
-    <ClInclude Include="Source\Rendering\Shader\BasicSpriteShader.h">
+    <ClInclude Include="Source\Rendering\Shader\BaseSpriteShader.h">
+      <Filter>Source\Rendering\Shader</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Rendering\Shader\WaveSpriteShader.h">
       <Filter>Source\Rendering\Shader</Filter>
     </ClInclude>
     <ClInclude Include="Source\Gameplay\Actor\Aracore.h">
@@ -1145,8 +1169,8 @@
     <ClInclude Include="Source\UI\WidgetManager.h">
       <Filter>Source\UI</Filter>
     </ClInclude>
-    <ClInclude Include="Shader\DepthOfField.hlsli">
-      <Filter>Shader</Filter>
+    <ClInclude Include="Shader\PostEffect\DepthOfField.hlsli">
+      <Filter>Shader\PostEffect</Filter>
     </ClInclude>
     <ClInclude Include="Source\Rendering\Effect\EffekseerOverride\Shader.h">
       <Filter>Source\Rendering\Effect\EffekseerOverride</Filter>
@@ -1181,7 +1205,13 @@
     <ClInclude Include="Source\Rendering\Shader\TimeData.h">
       <Filter>Source\Rendering\Renderer\Shader</Filter>
     </ClInclude>
-    <ClInclude Include="Source\Rendering\Shader\CbScene.h">
+    <ClInclude Include="Source\Rendering\Shader\CommonBufferSlots.h">
+      <Filter>Source\Rendering\Shader</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Rendering\Shader\SkinningData.h">
+      <Filter>Source\Rendering\Shader</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Rendering\Shader\CameraData.h">
       <Filter>Source\Rendering\Renderer\Shader</Filter>
     </ClInclude>
     <ClInclude Include="Source\Rendering\Lighting\Light.h">
@@ -1195,173 +1225,176 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <FxCompile Include="Shader\DepthOfFieldPS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\PostEffect\DepthOfFieldPS.hlsl">
+      <Filter>Shader\PostEffect</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\DepthOfFieldBlurPS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\PostEffect\DepthOfFieldBlurPS.hlsl">
+      <Filter>Shader\PostEffect</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\FunkyPS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\3D\FunkyPS.hlsl">
+      <Filter>Shader\3D</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\UnderwaterPS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\PostEffect\UnderwaterPS.hlsl">
+      <Filter>Shader\PostEffect</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\ColorFilterPS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\PostEffect\ColorFilterPS.hlsl">
+      <Filter>Shader\PostEffect</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\ChromaticAberrationPS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\PostEffect\ChromaticAberrationPS.hlsl">
+      <Filter>Shader\PostEffect</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\FXAAPS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\PostEffect\FXAAPS.hlsl">
+      <Filter>Shader\PostEffect</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\GeometryParticleGS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\Effect\GeometryParticleGS.hlsl">
+      <Filter>Shader\Effect</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\GeometryParticlePS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\Effect\GeometryParticlePS.hlsl">
+      <Filter>Shader\Effect</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\GeometryParticleVS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\Effect\GeometryParticleVS.hlsl">
+      <Filter>Shader\Effect</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\TerrainGrassGS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\3D\TerrainGrassGS.hlsl">
+      <Filter>Shader\3D</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\TerrainGrassPS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\3D\TerrainGrassPS.hlsl">
+      <Filter>Shader\3D</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\TerrainGrassVS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\3D\TerrainGrassVS.hlsl">
+      <Filter>Shader\3D</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\SSAOCompositePS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\PostEffect\SSAOCompositePS.hlsl">
+      <Filter>Shader\PostEffect</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\SSAOPS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\PostEffect\SSAOPS.hlsl">
+      <Filter>Shader\PostEffect</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\FullScreenQuadVS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\PostEffect\FullScreenQuadVS.hlsl">
+      <Filter>Shader\PostEffect</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\GaussianFilteringPS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\PostEffect\GaussianFilteringPS.hlsl">
+      <Filter>Shader\PostEffect</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\PBRPS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\3D\PBRPS.hlsl">
+      <Filter>Shader\3D</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\JustDodgeUnlit.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\3D\JustDodgeUnlit.hlsl">
+      <Filter>Shader\3D</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\UnlitPS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\3D\UnlitPS.hlsl">
+      <Filter>Shader\3D</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\PBRGS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\3D\PBRGS.hlsl">
+      <Filter>Shader\3D</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\PBRVS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\3D\PBRVS.hlsl">
+      <Filter>Shader\3D</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\PrimitiveRendererPS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\3D\PrimitiveRendererPS.hlsl">
+      <Filter>Shader\3D</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\PrimitiveRendererVS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\3D\PrimitiveRendererVS.hlsl">
+      <Filter>Shader\3D</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\ShadowmapCasterVS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\3D\ShadowmapCasterVS.hlsl">
+      <Filter>Shader\3D</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\ShapeRendererPS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\3D\ShapeRendererPS.hlsl">
+      <Filter>Shader\3D</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\ShapeRendererVS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\3D\ShapeRendererVS.hlsl">
+      <Filter>Shader\3D</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\DissolveSpritePS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\2D\WavePS.hlsl">
+      <Filter>Shader\2D</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\BasicSpritePS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\2D\DissolveSpritePS.hlsl">
+      <Filter>Shader\2D</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\BasicSpriteVS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\2D\BaseSpritePS.hlsl">
+      <Filter>Shader\2D</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\SkyBoxPS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\2D\BaseSpriteVS.hlsl">
+      <Filter>Shader\2D</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\SkyBoxVS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\3D\SkyBoxPS.hlsl">
+      <Filter>Shader\3D</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\TerrainPrimitiveDS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\3D\SkyBoxVS.hlsl">
+      <Filter>Shader\3D</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\TerrainPrimitiveHS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\3D\TerrainPrimitiveDS.hlsl">
+      <Filter>Shader\3D</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\TerrainPrimitivePS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\3D\TerrainPrimitiveHS.hlsl">
+      <Filter>Shader\3D</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\TerrainPrimitiveMeshVS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\3D\TerrainPrimitivePS.hlsl">
+      <Filter>Shader\3D</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\TerrainPrimitiveVS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\3D\TerrainPrimitiveMeshVS.hlsl">
+      <Filter>Shader\3D</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\TerrainColliderBuildCS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\3D\TerrainPrimitiveVS.hlsl">
+      <Filter>Shader\3D</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\TrailRendererPS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\3D\TerrainColliderBuildCS.hlsl">
+      <Filter>Shader\3D</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\TrailRendererVS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\Effect\TrailRendererPS.hlsl">
+      <Filter>Shader\Effect</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\WaterSurfacePS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\Effect\TrailRendererVS.hlsl">
+      <Filter>Shader\Effect</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\WaterSurfaceVS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\3D\WaterSurfacePS.hlsl">
+      <Filter>Shader\3D</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\VignettePS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\3D\WaterSurfaceVS.hlsl">
+      <Filter>Shader\3D</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\RadialBlurPS.hlsl">
-      <Filter>Shader</Filter>
+    <FxCompile Include="Shader\PostEffect\VignettePS.hlsl">
+      <Filter>Shader\PostEffect</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\EffekseerOverride\EffekseerUnlitVS.hlsl">
-      <Filter>Shader\EffekseerOverride</Filter>
+    <FxCompile Include="Shader\PostEffect\RadialBlurPS.hlsl">
+      <Filter>Shader\PostEffect</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\EffekseerOverride\EffekseerUnlitPS.hlsl">
-      <Filter>Shader\EffekseerOverride</Filter>
+    <FxCompile Include="Shader\Effect\EffekseerOverride\EffekseerUnlitVS.hlsl">
+      <Filter>Shader\Effect\EffekseerOverride</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\EffekseerOverride\EffekseerLitVS.hlsl">
-      <Filter>Shader\EffekseerOverride</Filter>
+    <FxCompile Include="Shader\Effect\EffekseerOverride\EffekseerUnlitPS.hlsl">
+      <Filter>Shader\Effect\EffekseerOverride</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\EffekseerOverride\EffekseerLitPS.hlsl">
-      <Filter>Shader\EffekseerOverride</Filter>
+    <FxCompile Include="Shader\Effect\EffekseerOverride\EffekseerLitVS.hlsl">
+      <Filter>Shader\Effect\EffekseerOverride</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\EffekseerOverride\EffekseerDistortionVS.hlsl">
-      <Filter>Shader\EffekseerOverride</Filter>
+    <FxCompile Include="Shader\Effect\EffekseerOverride\EffekseerLitPS.hlsl">
+      <Filter>Shader\Effect\EffekseerOverride</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\EffekseerOverride\EffekseerDistortionPS.hlsl">
-      <Filter>Shader\EffekseerOverride</Filter>
+    <FxCompile Include="Shader\Effect\EffekseerOverride\EffekseerDistortionVS.hlsl">
+      <Filter>Shader\Effect\EffekseerOverride</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\EffekseerOverride\EffekseerAdvancedUnlitVS.hlsl">
-      <Filter>Shader\EffekseerOverride</Filter>
+    <FxCompile Include="Shader\Effect\EffekseerOverride\EffekseerDistortionPS.hlsl">
+      <Filter>Shader\Effect\EffekseerOverride</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\EffekseerOverride\EffekseerAdvancedUnlitPS.hlsl">
-      <Filter>Shader\EffekseerOverride</Filter>
+    <FxCompile Include="Shader\Effect\EffekseerOverride\EffekseerAdvancedUnlitVS.hlsl">
+      <Filter>Shader\Effect\EffekseerOverride</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\EffekseerOverride\EffekseerAdvancedLitVS.hlsl">
-      <Filter>Shader\EffekseerOverride</Filter>
+    <FxCompile Include="Shader\Effect\EffekseerOverride\EffekseerAdvancedUnlitPS.hlsl">
+      <Filter>Shader\Effect\EffekseerOverride</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\EffekseerOverride\EffekseerAdvancedLitPS.hlsl">
-      <Filter>Shader\EffekseerOverride</Filter>
+    <FxCompile Include="Shader\Effect\EffekseerOverride\EffekseerAdvancedLitVS.hlsl">
+      <Filter>Shader\Effect\EffekseerOverride</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\EffekseerOverride\EffekseerAdvancedDistortionVS.hlsl">
-      <Filter>Shader\EffekseerOverride</Filter>
+    <FxCompile Include="Shader\Effect\EffekseerOverride\EffekseerAdvancedLitPS.hlsl">
+      <Filter>Shader\Effect\EffekseerOverride</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\EffekseerOverride\EffekseerAdvancedDistortionPS.hlsl">
-      <Filter>Shader\EffekseerOverride</Filter>
+    <FxCompile Include="Shader\Effect\EffekseerOverride\EffekseerAdvancedDistortionVS.hlsl">
+      <Filter>Shader\Effect\EffekseerOverride</Filter>
+    </FxCompile>
+    <FxCompile Include="Shader\Effect\EffekseerOverride\EffekseerAdvancedDistortionPS.hlsl">
+      <Filter>Shader\Effect\EffekseerOverride</Filter>
     </FxCompile>
   </ItemGroup>
   <ItemGroup>
@@ -1372,134 +1405,137 @@
     <None Include="Resources\AI\Deer.lua">
       <Filter>Resources\AI</Filter>
     </None>
-    <None Include="Shader\filter_functions.hlsli">
-      <Filter>Shader</Filter>
+    <None Include="Shader\Other\filter_functions.hlsli">
+      <Filter>Shader\Other</Filter>
     </None>
-    <None Include="Shader\GeometryParticle.hlsli">
-      <Filter>Shader</Filter>
+    <None Include="Shader\Effect\GeometryParticle.hlsli">
+      <Filter>Shader\Effect</Filter>
     </None>
-    <None Include="Shader\TerrainGrass.hlsli">
-      <Filter>Shader</Filter>
+    <None Include="Shader\3D\TerrainGrass.hlsli">
+      <Filter>Shader\3D</Filter>
     </None>
-    <None Include="Shader\PBR.hlsli">
-      <Filter>Shader</Filter>
+    <None Include="Shader\3D\PBR.hlsli">
+      <Filter>Shader\3D</Filter>
     </None>
-    <None Include="Shader\Vibration.hlsli">
-      <Filter>Shader</Filter>
+    <None Include="Shader\CBuffers\Vibration.hlsli">
+      <Filter>Shader\CBuffers</Filter>
     </None>
-    <None Include="Shader\PBRFunctions.hlsli">
-      <Filter>Shader</Filter>
+    <None Include="Shader\3D\PBRFunctions.hlsli">
+      <Filter>Shader\3D</Filter>
     </None>
-    <None Include="Shader\FullScreenQuad.hlsli">
-      <Filter>Shader</Filter>
+    <None Include="Shader\PostEffect\FullScreenQuad.hlsli">
+      <Filter>Shader\PostEffect</Filter>
     </None>
-    <None Include="Shader\PrimitiveRenderer.hlsli">
-      <Filter>Shader</Filter>
+    <None Include="Shader\3D\PrimitiveRenderer.hlsli">
+      <Filter>Shader\3D</Filter>
     </None>
-    <None Include="Shader\Scene.hlsli">
-      <Filter>Shader</Filter>
+    <None Include="Shader\CBuffers\CameraData.hlsli">
+      <Filter>Shader\CBuffers</Filter>
     </None>
-    <None Include="Shader\ShadingFunctions.hlsli">
-      <Filter>Shader</Filter>
+    <None Include="Shader\CBuffers\Scene.hlsli">
+      <Filter>Shader\CBuffers</Filter>
     </None>
-    <None Include="Shader\ShadowmapCaster.hlsli">
-      <Filter>Shader</Filter>
+    <None Include="Shader\Other\ShadingFunctions.hlsli">
+      <Filter>Shader\Other</Filter>
     </None>
-    <None Include="Shader\ShapeRenderer.hlsli">
-      <Filter>Shader</Filter>
+    <None Include="Shader\3D\ShadowmapCaster.hlsli">
+      <Filter>Shader\3D</Filter>
     </None>
-    <None Include="Shader\Skinning.hlsli">
-      <Filter>Shader</Filter>
+    <None Include="Shader\3D\ShapeRenderer.hlsli">
+      <Filter>Shader\3D</Filter>
     </None>
-    <None Include="Shader\BasicSprite.hlsli">
-      <Filter>Shader</Filter>
+    <None Include="Shader\CBuffers\SkinningData.hlsli">
+      <Filter>Shader\CBuffers</Filter>
     </None>
-    <None Include="Shader\TerrainPrimitive.hlsli">
-      <Filter>Shader</Filter>
+    <None Include="Shader\2D\BaseSprite.hlsli">
+      <Filter>Shader\2D</Filter>
     </None>
-    <None Include="Shader\TrailRenderer.hlsli">
-      <Filter>Shader</Filter>
+    <None Include="Shader\3D\TerrainPrimitive.hlsli">
+      <Filter>Shader\3D</Filter>
+    </None>
+    <None Include="Shader\Effect\TrailRenderer.hlsli">
+      <Filter>Shader\Effect</Filter>
     </None>
     <None Include="Source\Core\Object\Object.inl">
       <Filter>Source\Core\Object</Filter>
     </None>
-    <None Include="Shader\EffekseerOverride\EffekseerFog.hlsli">
-      <Filter>Shader\EffekseerOverride</Filter>
+    <None Include="Shader\Effect\EffekseerOverride\EffekseerFog.hlsli">
+      <Filter>Shader\Effect\EffekseerOverride</Filter>
     </None>
-    <None Include="Shader\EffekseerOverride\Original\ad_common_ps.fx">
-      <Filter>Shader\EffekseerOverride\Original</Filter>
+    <None Include="Shader\Effect\EffekseerOverride\Original\ad_common_ps.fx">
+      <Filter>Shader\Effect\EffekseerOverride\Original</Filter>
     </None>
-    <None Include="Shader\EffekseerOverride\Original\ad_model_distortion_ps.fx">
-      <Filter>Shader\EffekseerOverride\Original</Filter>
+    <None Include="Shader\Effect\EffekseerOverride\Original\ad_model_distortion_ps.fx">
+      <Filter>Shader\Effect\EffekseerOverride\Original</Filter>
     </None>
-    <None Include="Shader\EffekseerOverride\Original\ad_model_lit_ps.fx">
-      <Filter>Shader\EffekseerOverride\Original</Filter>
+    <None Include="Shader\Effect\EffekseerOverride\Original\ad_model_lit_ps.fx">
+      <Filter>Shader\Effect\EffekseerOverride\Original</Filter>
     </None>
-    <None Include="Shader\EffekseerOverride\Original\ad_model_ps.fx">
-      <Filter>Shader\EffekseerOverride\Original</Filter>
+    <None Include="Shader\Effect\EffekseerOverride\Original\ad_model_ps.fx">
+      <Filter>Shader\Effect\EffekseerOverride\Original</Filter>
     </None>
-    <None Include="Shader\EffekseerOverride\Original\ad_model_unlit_ps.fx">
-      <Filter>Shader\EffekseerOverride\Original</Filter>
+    <None Include="Shader\Effect\EffekseerOverride\Original\ad_model_unlit_ps.fx">
+      <Filter>Shader\Effect\EffekseerOverride\Original</Filter>
     </None>
-    <None Include="Shader\EffekseerOverride\Original\ad_sprite_common_vs.fx">
-      <Filter>Shader\EffekseerOverride\Original</Filter>
+    <None Include="Shader\Effect\EffekseerOverride\Original\ad_sprite_common_vs.fx">
+      <Filter>Shader\Effect\EffekseerOverride\Original</Filter>
     </None>
-    <None Include="Shader\EffekseerOverride\Original\ad_sprite_distortion_vs.fx">
-      <Filter>Shader\EffekseerOverride\Original</Filter>
+    <None Include="Shader\Effect\EffekseerOverride\Original\ad_sprite_distortion_vs.fx">
+      <Filter>Shader\Effect\EffekseerOverride\Original</Filter>
     </None>
-    <None Include="Shader\EffekseerOverride\Original\ad_sprite_lit_vs.fx">
-      <Filter>Shader\EffekseerOverride\Original</Filter>
+    <None Include="Shader\Effect\EffekseerOverride\Original\ad_sprite_lit_vs.fx">
+      <Filter>Shader\Effect\EffekseerOverride\Original</Filter>
     </None>
-    <None Include="Shader\EffekseerOverride\Original\ad_sprite_unlit_vs.fx">
-      <Filter>Shader\EffekseerOverride\Original</Filter>
+    <None Include="Shader\Effect\EffekseerOverride\Original\ad_sprite_unlit_vs.fx">
+      <Filter>Shader\Effect\EffekseerOverride\Original</Filter>
     </None>
-    <None Include="Shader\EffekseerOverride\Original\Distortion_Common_PS.fx">
-      <Filter>Shader\EffekseerOverride\Original</Filter>
+    <None Include="Shader\Effect\EffekseerOverride\Original\Distortion_Common_PS.fx">
+      <Filter>Shader\Effect\EffekseerOverride\Original</Filter>
     </None>
-    <None Include="Shader\EffekseerOverride\Original\FlipbookInterpolationUtils.fx">
-      <Filter>Shader\EffekseerOverride\Original</Filter>
+    <None Include="Shader\Effect\EffekseerOverride\Original\FlipbookInterpolationUtils.fx">
+      <Filter>Shader\Effect\EffekseerOverride\Original</Filter>
     </None>
-    <None Include="Shader\EffekseerOverride\Original\FlipbookInterpolationUtils_PS.fx">
-      <Filter>Shader\EffekseerOverride\Original</Filter>
+    <None Include="Shader\Effect\EffekseerOverride\Original\FlipbookInterpolationUtils_PS.fx">
+      <Filter>Shader\Effect\EffekseerOverride\Original</Filter>
     </None>
-    <None Include="Shader\EffekseerOverride\Original\LICENSE">
-      <Filter>Shader\EffekseerOverride\Original</Filter>
+    <None Include="Shader\Effect\EffekseerOverride\Original\LICENSE">
+      <Filter>Shader\Effect\EffekseerOverride\Original</Filter>
     </None>
-    <None Include="Shader\EffekseerOverride\Original\Linear_sRGB.fx">
-      <Filter>Shader\EffekseerOverride\Original</Filter>
+    <None Include="Shader\Effect\EffekseerOverride\Original\Linear_sRGB.fx">
+      <Filter>Shader\Effect\EffekseerOverride\Original</Filter>
     </None>
-    <None Include="Shader\EffekseerOverride\Original\model_distortion_ps.fx">
-      <Filter>Shader\EffekseerOverride\Original</Filter>
+    <None Include="Shader\Effect\EffekseerOverride\Original\model_distortion_ps.fx">
+      <Filter>Shader\Effect\EffekseerOverride\Original</Filter>
     </None>
-    <None Include="Shader\EffekseerOverride\Original\model_lit_ps.fx">
-      <Filter>Shader\EffekseerOverride\Original</Filter>
+    <None Include="Shader\Effect\EffekseerOverride\Original\model_lit_ps.fx">
+      <Filter>Shader\Effect\EffekseerOverride\Original</Filter>
     </None>
-    <None Include="Shader\EffekseerOverride\Original\model_ps.fx">
-      <Filter>Shader\EffekseerOverride\Original</Filter>
+    <None Include="Shader\Effect\EffekseerOverride\Original\model_ps.fx">
+      <Filter>Shader\Effect\EffekseerOverride\Original</Filter>
     </None>
-    <None Include="Shader\EffekseerOverride\Original\model_unlit_ps.fx">
-      <Filter>Shader\EffekseerOverride\Original</Filter>
+    <None Include="Shader\Effect\EffekseerOverride\Original\model_unlit_ps.fx">
+      <Filter>Shader\Effect\EffekseerOverride\Original</Filter>
     </None>
-    <None Include="Shader\EffekseerOverride\Original\README.md">
-      <Filter>Shader\EffekseerOverride\Original</Filter>
+    <None Include="Shader\Effect\EffekseerOverride\Original\README.md">
+      <Filter>Shader\Effect\EffekseerOverride\Original</Filter>
     </None>
-    <None Include="Shader\EffekseerOverride\Original\SoftParticle_PS.fx">
-      <Filter>Shader\EffekseerOverride\Original</Filter>
+    <None Include="Shader\Effect\EffekseerOverride\Original\SoftParticle_PS.fx">
+      <Filter>Shader\Effect\EffekseerOverride\Original</Filter>
     </None>
-    <None Include="Shader\EffekseerOverride\Original\sprite_distortion_vs.fx">
-      <Filter>Shader\EffekseerOverride\Original</Filter>
+    <None Include="Shader\Effect\EffekseerOverride\Original\sprite_distortion_vs.fx">
+      <Filter>Shader\Effect\EffekseerOverride\Original</Filter>
     </None>
-    <None Include="Shader\EffekseerOverride\Original\sprite_lit_vs.fx">
-      <Filter>Shader\EffekseerOverride\Original</Filter>
+    <None Include="Shader\Effect\EffekseerOverride\Original\sprite_lit_vs.fx">
+      <Filter>Shader\Effect\EffekseerOverride\Original</Filter>
     </None>
-    <None Include="Shader\EffekseerOverride\Original\sprite_unlit_vs.fx">
-      <Filter>Shader\EffekseerOverride\Original</Filter>
+    <None Include="Shader\Effect\EffekseerOverride\Original\sprite_unlit_vs.fx">
+      <Filter>Shader\Effect\EffekseerOverride\Original</Filter>
     </None>
-    <None Include="Shader\EffekseerOverride\Original\TextureBlendingUtils_PS.fx">
-      <Filter>Shader\EffekseerOverride\Original</Filter>
+    <None Include="Shader\Effect\EffekseerOverride\Original\TextureBlendingUtils_PS.fx">
+      <Filter>Shader\Effect\EffekseerOverride\Original</Filter>
     </None>
-    <None Include="Shader\EffekseerOverride\Original\UVDistortionUtils_PS.fx">
-      <Filter>Shader\EffekseerOverride\Original</Filter>
+    <None Include="Shader\Effect\EffekseerOverride\Original\UVDistortionUtils_PS.fx">
+      <Filter>Shader\Effect\EffekseerOverride\Original</Filter>
     </None>
     <None Include="Source\Rendering\Effect\EffekseerOverride\LICENSE">
       <Filter>Source\Rendering\Effect\EffekseerOverride</Filter>
@@ -1507,14 +1543,14 @@
     <None Include="Source\Rendering\Effect\EffekseerOverride\README.md">
       <Filter>Source\Rendering\Effect\EffekseerOverride</Filter>
     </None>
-    <None Include="Shader\LightData.hlsli">
-      <Filter>Shader</Filter>
+    <None Include="Shader\CBuffers\LightData.hlsli">
+      <Filter>Shader\CBuffers</Filter>
     </None>
-    <None Include="Shader\TimeData.hlsli">
-      <Filter>Shader</Filter>
+    <None Include="Shader\CBuffers\TimeData.hlsli">
+      <Filter>Shader\CBuffers</Filter>
     </None>
-    <None Include="Shader\FogData.hlsli">
-      <Filter>Shader</Filter>
+    <None Include="Shader\CBuffers\FogData.hlsli">
+      <Filter>Shader\CBuffers</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>

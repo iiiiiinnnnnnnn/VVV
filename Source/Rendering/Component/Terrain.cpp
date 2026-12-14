@@ -139,8 +139,6 @@ void Terrain::InitializeGpuResources()
 
 	terrainObjectConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(CbTerrainObject));
 
-	terrainSceneConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(CbTerrainScene));
-
 	tesselationConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(CbTessellation));
 
 	terrainLayerConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(CbTerrainLayer));
@@ -403,32 +401,6 @@ void Terrain::UpdateTerrainObjectConstantBuffer(ID3D11DeviceContext* dc)
 	terrainObjectConstantBuffer->Update(dc, &cbObject);
 }
 
-void Terrain::UpdateTerrainSceneConstantBuffer(
-	ID3D11DeviceContext* dc,
-	const RenderContext& rc)
-{
-	CbTerrainScene cbScene{};
-	cbScene.viewProjection = rc.camera->GetView() * rc.camera->GetProjection();
-	cbScene.viewPosition = rc.camera->GetEye();
-	cbScene.shadingMode = static_cast<float>(rc.renderSettings.shadingMode);
-
-	// 距離フォグ
-	{
-		cbScene.fogData.distanceFogColor = rc.renderSettings.distanceFogColor;
-		cbScene.fogData.distanceFogStart = rc.renderSettings.distanceFogStart;
-		cbScene.fogData.distanceFogEnd = rc.renderSettings.distanceFogEnd;
-		cbScene.fogData.distanceFogStrength = rc.renderSettings.distanceFogStrength;
-		cbScene.fogData.distanceFogEnabled = rc.renderSettings.distanceFogEnabled ? 1.0f : 0.0f;
-	}
-
-	// ライト
-	{
-		cbScene.lightData = rc.lightManager->Convert();
-	}
-
-	terrainSceneConstantBuffer->Update(dc, &cbScene);
-}
-
 void Terrain::UpdateShadowConstantBuffer(
 	ID3D11DeviceContext* dc,
 	const std::array<Matrix, ShadowMapData::CascadeCount>& lightViewProjections,
@@ -516,7 +488,6 @@ void Terrain::Render(const RenderContext& rc)
 	}
 
 	UpdateTerrainObjectConstantBuffer(dc);
-	UpdateTerrainSceneConstantBuffer(dc, rc);
 	UpdateShadowConstantBuffer(
 		dc,
 		rc.shadowMapData.lightViewProjections,
@@ -564,10 +535,8 @@ void Terrain::Render(const RenderContext& rc)
 
 	shadowMapConstantBuffer->BindVS(dc, 0);
 	terrainObjectConstantBuffer->BindVS(dc, 3);
-	terrainSceneConstantBuffer->BindVS(dc, 7);
 	Gpu::ConstantBuffer::BindPS(dc, 0, {shadowMapConstantBuffer.get(), materialConstantBuffer.get(), tesselationConstantBuffer.get()});
 	terrainLayerConstantBuffer->BindPS(dc, 4);
-	terrainSceneConstantBuffer->BindPS(dc, 7);
 
 	ID3D11ShaderResourceView* terrainSrv = terrainTextureShaderResourceView.Get();
 	Gpu::PixelShader::SetShaderResources(dc, 0, terrainSrv);
@@ -608,22 +577,20 @@ void Terrain::Render(const RenderContext& rc)
 	{
 		RenderContext wireContext = rc;
 		wireContext.renderSettings.shadingMode = ShadingMode::Wire;
-		UpdateTerrainSceneConstantBuffer(dc, wireContext);
+		rc.graphics->UpdateCommonBuffers(wireContext);
 		rc.graphics->DepthReadState->Bind(dc);
 		rc.graphics->WireframeRasterizerState->Bind(dc);
 		indexBuffer->Draw(dc, indexCount);
-		UpdateTerrainSceneConstantBuffer(dc, rc);
+		rc.graphics->UpdateCommonBuffers(rc);
 		rc.graphics->DepthWriteState->Bind(dc);
 	}
 	rc.graphics->SolidRasterizerState->Bind(dc);
 
 	Gpu::ConstantBuffer::UnbindVS(dc, 0);
 	Gpu::ConstantBuffer::UnbindVS(dc, 3);
-	Gpu::ConstantBuffer::UnbindVS(dc, 7);
 	Gpu::ConstantBuffer::UnbindPS(dc, 0, 3);
 	Gpu::ConstantBuffer::UnbindPS(dc, 4);
 	Gpu::ConstantBuffer::UnbindPS(dc, 5);
-	Gpu::ConstantBuffer::UnbindPS(dc, 7);
 
 	Gpu::PixelShader::UnbindShaderResources(dc, 0);
 	Gpu::PixelShader::UnbindShaderResources(dc, 1);
@@ -690,10 +657,10 @@ void Terrain::RenderShadowMap(
 		0.0f,
 		1);
 
-	CbTerrainScene cbScene{};
+	CameraData cbScene{};
 	cbScene.viewProjection = lightViewProjection;
 
-	terrainSceneConstantBuffer->Update(dc, &cbScene);
+	Game::Graphics::Instance().UpdateCameraData(cbScene);
 
 	tesselationConstantBuffer->Update(dc, &tesselation_constant);
 
@@ -711,13 +678,11 @@ void Terrain::RenderShadowMap(
 
 	shadowMapConstantBuffer->BindVS(dc, 0);
 	terrainObjectConstantBuffer->BindVS(dc, 3);
-	terrainSceneConstantBuffer->BindVS(dc, 7);
 
 	indexBuffer->Draw(dc, indexCount);
 
 	Gpu::ConstantBuffer::UnbindVS(dc, 0);
 	Gpu::ConstantBuffer::UnbindVS(dc, 3);
-	Gpu::ConstantBuffer::UnbindVS(dc, 7);
 
 	Gpu::VertexShader::Unbind(dc);
 	Gpu::VertexShader::UnbindInputLayout(dc);

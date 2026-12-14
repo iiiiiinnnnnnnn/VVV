@@ -37,14 +37,15 @@ class SpriteShader : public Shader
 {
 public:
 	virtual void Begin(const RenderContext& rc) = 0;
-  virtual void Update(
-	  const RenderContext& rc,
-	  ID3D11ShaderResourceView* srv,
-	  Vector2 textureSize,
-	  const Color& color,
-	  const SpriteRenderParams* params)
-  {
-  }
+	virtual void Update(
+		const RenderContext& rc,
+		ID3D11ShaderResourceView* srv,
+		Vector2 textureSize,
+		const Color& color,
+		bool decodeSrgb,
+		const SpriteRenderParams* params)
+	{
+	}
 	static const D3D11_INPUT_ELEMENT_DESC InputLayout[3];
 };
 

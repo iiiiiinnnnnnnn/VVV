@@ -6,10 +6,8 @@
 #include <cmath>
 #include <vector>
 
-#include "Application/Time/GameTime.h"
 #include "Core/Object/Object.h"
 #include "Gameplay/Camera/Camera.h"
-#include "Rendering/Lighting/LightManager.h"
 #include "Rendering/Core/Graphics.h"
 #include "Rendering/Core/RenderContext.h"
 #include "Resource/ResourceManager.h"
@@ -21,7 +19,6 @@ WaterRenderer::WaterRenderer(Object* owner) : Component(owner)
 
 void WaterRenderer::OnAwake()
 {
-	static_assert(sizeof(ConstantBuffer) % 16 == 0);
 
 	ID3D11Device* device = Game::Graphics::Instance().GetDevice();
 	if (!device) return;
@@ -116,7 +113,6 @@ void WaterRenderer::OnRender(const RenderContext& rc)
 	constants.viewProjection = view * projection;
 	constants.inverseViewProjection = constants.viewProjection.Invert();
 	constants.cameraPosition = cameraPosition;
-	constants.time = Game::Time::time;
 	constants.shallowColor = settings.shallowColor;
 	constants.deepColor = settings.deepColor;
 	constants.waveScale = settings.waveScale;
@@ -131,19 +127,6 @@ void WaterRenderer::OnRender(const RenderContext& rc)
 	constants.textureTiling = std::max(settings.waveScale, 0.01f);
 	constants.normalIntensity = std::clamp(settings.waveStrength * 2.4f, 0.0f, 1.0f);
 	constants.shininess = 96.0f;
-	if (rc.lightManager)
-	{
-		const LightData lightData = rc.lightManager->Convert();
-		constants.lightDirection = lightData.directionalLightCount ? lightData.directionalLights[0].direction : Vector3(0.0f, -1.0f, 0.0f);
-		constants.lightColor = lightData.directionalLightCount ? lightData.directionalLights[0].color : Color(0.0f, 0.0f, 0.0f, 0.0f);
-		constants.ambientColor = lightData.ambientColor;
-	}
-	else
-	{
-		constants.lightDirection = {0.0f, -1.0f, 0.0f};
-		constants.lightColor = {1.0f, 1.0f, 1.0f, 1.0f};
-		constants.ambientColor = {0.35f, 0.35f, 0.35f, 1.0f};
-	}
 	constantBuffer->Update(rc.deviceContext, &constants);
 
 	const float blendFactor[4]{};

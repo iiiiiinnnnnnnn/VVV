@@ -225,7 +225,8 @@ namespace Game
 			Color tintColor;
 			float tintIntensity;
 			float spriteMode;
-			float DUMMY2[2];
+			float decodeSrgb;
+			float DUMMY2;
 		};
 		std::unique_ptr<Gpu::PixelShader> vignettePixelShader;
 		std::unique_ptr<Gpu::ConstantBuffer> vignetteConstantBuffer;
