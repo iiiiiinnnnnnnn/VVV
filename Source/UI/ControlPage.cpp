@@ -10,6 +10,7 @@
 #include "MenuButtonWidget.h"
 #include "SpriteWidget.h"
 #include "XboxControllerWidget.h"
+#include "WidgetShadow.h"
 
 ControlPage::ControlPage(const std::string& name, std::function<void()> onBack,
 	std::shared_ptr<ButtonBarWidget> buttonBar)
@@ -19,8 +20,20 @@ ControlPage::ControlPage(const std::string& name, std::function<void()> onBack,
 
 void ControlPage::OnAwake()
 {
-	AddChild(std::make_shared<XboxControllerWidget>(
-		"XboxControllerWidget", std::weak_ptr<Object>{}, Vector2{50.0f, 73.0f}, Vector2::One));
+	auto controlLabel = std::make_shared<TextWidget>("Title", "Control", 40);
+	controlLabel->SetAlignment(UITextAlignment::Center);
+	controlLabel->rect.position = {0.0f, 100.0f};
+	controlLabel->rect.size = {1920.0f, 50.0f};
+	controlLabel->AddComponent<WidgetShadow>();
+	AddChild(controlLabel);
+
+	auto xboxControllerWidget = std::make_shared<XboxControllerWidget>(
+		"XboxControllerWidget", std::weak_ptr<Object>{});
+	xboxControllerWidget->rect.position = {960.0f, 600.0f};
+	xboxControllerWidget->rect.size = {1920.0f, 1080.0f};
+	xboxControllerWidget->rect.scale = {0.7f, 0.7f};
+	xboxControllerWidget->rect.anchor = {0.5f, 0.5f};
+	AddChild(xboxControllerWidget);
 	
 	const BuildingButtonBuilder buttons(this, {{"BACK", [this] { Back(); }}}, buttonBar);
 	backButton = buttons.GetButtons().front();
