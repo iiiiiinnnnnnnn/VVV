@@ -968,11 +968,11 @@ void Scene::DrawGUI(RenderContext& rc)
 				ImGui::Combo("設定カテゴリ", &sceneSettingsPage,
 					"シーン固有\0時間\0カメラ\0環境\0画面効果\0");
 				ImGui::Separator();
-				if (sceneSettingsPage == 2)
+				if (sceneSettingsPage == 3)
 					ImGuiToolKit::ColorEdit3("環境光", &lightManager.GetAmbientColor().x);
 				
 				// カメラ
-				if (sceneSettingsPage == 0 && ImGui::CollapsingHeader(ICON_FA_CAMERA " " "カメラ", ImGuiTreeNodeFlags_DefaultOpen))
+				if (sceneSettingsPage == 2 && ImGui::CollapsingHeader(ICON_FA_CAMERA " " "カメラ", ImGuiTreeNodeFlags_DefaultOpen))
 				{
 					ImGui::Text("優先度: %d", camera.GetPriority());
 					if (CameraController* controller = stage.GetActiveCameraController())
@@ -989,7 +989,7 @@ void Scene::DrawGUI(RenderContext& rc)
 				}
 
 				// 環境
-				if (sceneSettingsPage == 2)
+				if (sceneSettingsPage == 3)
 				{
 					if (ImGui::CollapsingHeader(ICON_FA_SUN " " "シャドウ", ImGuiTreeNodeFlags_DefaultOpen))
 					{
@@ -1005,7 +1005,7 @@ void Scene::DrawGUI(RenderContext& rc)
 				}
 
 				// 画面効果
-				if (sceneSettingsPage == 3 && ImGui::CollapsingHeader(ICON_FA_MAGIC " " "ポストプロセス", ImGuiTreeNodeFlags_DefaultOpen))
+				if (sceneSettingsPage == 4 && ImGui::CollapsingHeader(ICON_FA_MAGIC " " "ポストプロセス", ImGuiTreeNodeFlags_DefaultOpen))
 				{
 					postProcess.DrawGUI();
 
@@ -1017,7 +1017,7 @@ void Scene::DrawGUI(RenderContext& rc)
 				}
 
 				// シーン固有
-				if (sceneSettingsPage == 4) OnDrawGUI();
+				if (sceneSettingsPage == 0) OnDrawGUI();
 			}
 		}
 		ImGui::End();
