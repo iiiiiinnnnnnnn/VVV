@@ -52,6 +52,7 @@ namespace Game
 		bool IsSSAOEnabled() const { return enableSSAO; }
 		bool IsToneMappingEnabled() const { return enableToneMapping; }
 		bool IsColorFilterEnabled() const { return enableColorFilter; }
+		void SetColorFilterEnabled(bool value) { enableColorFilter = value; }
 		bool IsRadialBlurEnabled() const { return enableRadialBlur; }
 		bool IsVignetteEnabled() const { return enableVignette; }
 		bool IsChromaticAberrationEnabled() const { return enableChromaticAberration; }
@@ -67,7 +68,7 @@ namespace Game
 		void AddRuntimeColorTint(float intensity, const Color& color);
 		const Color& GetUnderwaterColor() const { return underwaterColor; }
 
-	private:
+	public:
 		// 下水
 		void Underwater(const RenderContext& rc, ID3D11ShaderResourceView* colorMap,
 			ID3D11ShaderResourceView* depthMap);

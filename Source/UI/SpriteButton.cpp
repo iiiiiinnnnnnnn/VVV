@@ -39,12 +39,12 @@ void SpriteButton::OnRender(const RenderContext&)
 	auto* renderer = Game::Graphics::Instance().GetSpriteRenderer();
 
 	// 背面
-	renderer->Draw(SpriteShaderId::Basic, backTexture, Vector3{0.0f, 5.0f, 0.0f} + Vector3(backOffset.x, backOffset.y, 0), owner->GetRectTransform()->size,
+	renderer->Draw(SpriteShaderId::Basic, backTexture, Vector3(backOffset.x, backOffset.y, 0), owner->GetRectTransform()->size,
 		Vector2::Zero, Vector2(static_cast<float>(backTexture->GetWidth()), static_cast<float>(backTexture->GetHeight())),
 		0.0f, Color(backColor.x, backColor.y, backColor.z, 1.0f));
 
 	// 前面
-	renderer->Draw(SpriteShaderId::Basic, frontTexture, Vector3{0.0f, 0.0f, 0.0f} + Vector3(frontOffset.x, frontOffset.y, 0), owner->GetRectTransform()->size + Vector2(0, 10.0f),
+	renderer->Draw(SpriteShaderId::Basic, frontTexture, Vector3{0.0f, 0.0f, 0.0f} + Vector3(frontOffset.x, frontOffset.y, 0), owner->GetRectTransform()->size,
 		Vector2::Zero, Vector2(static_cast<float>(frontTexture->GetWidth()), static_cast<float>(frontTexture->GetHeight())),
 		0.0f, Color(frontColor.x, frontColor.y, frontColor.z, frontAlpha));
 }

@@ -330,6 +330,9 @@
     <ClCompile Include="Source\Gameplay\Actor\Aracore.cpp">
       <Filter>Source\Gameplay\Actor</Filter>
     </ClCompile>
+    <ClCompile Include="Source\Gameplay\Actor\DummyAracore.cpp">
+      <Filter>Source\Gameplay\Actor</Filter>
+    </ClCompile>
     <ClCompile Include="Source\Gameplay\Camera\Camera.cpp">
       <Filter>Source\Gameplay\Camera</Filter>
     </ClCompile>
@@ -537,7 +540,7 @@
     <ClCompile Include="Source\UI\TitleLogoWidget.cpp">
       <Filter>Source\UI</Filter>
     </ClCompile>
-    <ClCompile Include="Source\UI\PressAnyButtonWidget.cpp">
+    <ClCompile Include="Source\UI\ButtonBarWidget.cpp">
       <Filter>Source\UI</Filter>
     </ClCompile>
     <ClCompile Include="Source\UI\ColorWidget.cpp">
@@ -812,6 +815,9 @@
     <ClInclude Include="Source\Gameplay\Actor\Aracore.h">
       <Filter>Source\Gameplay\Actor</Filter>
     </ClInclude>
+    <ClInclude Include="Source\Gameplay\Actor\DummyAracore.h">
+      <Filter>Source\Gameplay\Actor</Filter>
+    </ClInclude>
     <ClInclude Include="Source\Gameplay\Camera\Camera.h">
       <Filter>Source\Gameplay\Camera</Filter>
     </ClInclude>
@@ -1049,7 +1055,7 @@
     <ClInclude Include="Source\UI\TitleLogoWidget.h">
       <Filter>Source\UI</Filter>
     </ClInclude>
-    <ClInclude Include="Source\UI\PressAnyButtonWidget.h">
+    <ClInclude Include="Source\UI\ButtonBarWidget.h">
       <Filter>Source\UI</Filter>
     </ClInclude>
     <ClInclude Include="Source\UI\ColorWidget.h">

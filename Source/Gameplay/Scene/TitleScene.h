@@ -6,7 +6,11 @@
 class Actor;
 class WidgetGroup;
 class TitleLogoWidget;
-class MenuButtonWidget;
+class ButtonBarWidget;
+class XboxControllerWidget;
+class LabelButton;
+class DummyPlayer;
+class DummyAracore;
 
 class TitleScene : public Scene
 {
@@ -34,6 +38,7 @@ private:
 	enum class MenuPage
 	{
 		Main,
+		Control,
 		Resources
 	};
 
@@ -46,11 +51,20 @@ private:
 	void RequestExit();
 	std::shared_ptr<WidgetGroup> titleHud;
 	std::shared_ptr<WidgetGroup> mainHud;
+	std::shared_ptr<WidgetGroup> buttonsHud;
+	std::shared_ptr<WidgetGroup> debugsHud;
 	std::shared_ptr<TitleLogoWidget> titleLogo;
-	std::vector<std::shared_ptr<MenuButtonWidget>> menuButtons;
+	std::shared_ptr<ButtonBarWidget> buttonBarWidget;
+	std::shared_ptr<XboxControllerWidget> xboxControllerWidget;
+	std::shared_ptr<WidgetGroup> controlHud;
+	std::shared_ptr<LabelButton> controlBackButton;
+	std::vector<std::shared_ptr<LabelButton>> menuButtons;
 	MenuPage menuPage = MenuPage::Main;
 	bool loadRequested = false;
 	bool exitRequested = false;
+
+	std::shared_ptr<DummyPlayer> player;
+	std::shared_ptr<DummyAracore> aracore;
 
 	float waitTimer = 0.0f;
 };

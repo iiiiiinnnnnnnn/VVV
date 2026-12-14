@@ -1119,13 +1119,13 @@
                         },
                         {
                             "enterTimePer": -0.0010000000474974513,
-                            "exitTimePer": 0.20000000298023224,
+                            "exitTimePer": 0.4000000059604645,
                             "label": "DodgeInvincible",
                             "useSeconds": true
                         }
                     ],
                     "editorPosX": -362.0,
-                    "editorPosY": -572.0,
+                    "editorPosY": -445.0,
                     "hasEditorPosition": true,
                     "loop": false,
                     "name": "QuickshiftF",
@@ -1210,7 +1210,7 @@
                         },
                         {
                             "enterTimePer": -0.0010000000474974513,
-                            "exitTimePer": 0.20000000298023224,
+                            "exitTimePer": 0.4000000059604645,
                             "label": "DodgeInvincible",
                             "useSeconds": true
                         }
@@ -1301,7 +1301,7 @@
                         },
                         {
                             "enterTimePer": -0.0010000000474974513,
-                            "exitTimePer": 0.20000000298023224,
+                            "exitTimePer": 0.4000000059604645,
                             "label": "DodgeInvincible",
                             "useSeconds": true
                         }
@@ -1392,7 +1392,7 @@
                         },
                         {
                             "enterTimePer": -0.0010000000474974513,
-                            "exitTimePer": 0.20000000298023224,
+                            "exitTimePer": 0.4000000059604645,
                             "label": "DodgeInvincible",
                             "useSeconds": true
                         }
@@ -1827,7 +1827,7 @@
     ],
     "parameters": [
         {
-            "name": "IsDead",
+            "name": "SkillContinue",
             "type": "bool",
             "value": false
         },
@@ -1837,7 +1837,7 @@
             "value": 1
         },
         {
-            "name": "SkillContinue",
+            "name": "IsDead",
             "type": "bool",
             "value": false
         },
@@ -1872,8 +1872,8 @@
         "Hit_R",
         "Hit_L",
         "QF",
-        "QB",
         "QR",
+        "QB",
         "QL"
     ]
 }

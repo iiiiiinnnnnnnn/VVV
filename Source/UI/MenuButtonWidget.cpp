@@ -15,7 +15,7 @@ MenuButtonWidget::MenuButtonWidget(const std::string& name, const std::string& l
 		"Resources/UI/btn_back.png", "Resources/UI/btn_front.png");
 	spritebtn->SetBackColor({0, 0, 0});
 	spritebtn->SetFrontColor({1, 1, 1});
-	spritebtn->SetFrontOffset({0, 18.0f});
+	spritebtn->SetFrontOffset(Vector2::Zero);
 	spritebtn->SetBlendSpeed(28.0f);
 
 	SetFontSize(35.0f);

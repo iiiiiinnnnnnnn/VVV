@@ -18,6 +18,8 @@ public:
 	void SetText(const std::string& value) { text = value; }
 	const std::string& GetText() const { return text; }
 	void SetTextOffset(const Vector2& value) { textOffset = value; }
+	void SetTextAngle(float degrees) { textAngle = degrees; }
+	float GetTextAngle() const { return textAngle; }
 	void SetFontSize(float value) { fontSize = value; }
 	void SetColor(const Color& value) { color = value; }
 	void SetAlignment(UITextAlignment value) { alignment = value; }
@@ -35,6 +37,7 @@ protected:
 	std::shared_ptr<UIFont> font;
 	std::string fontPath;
 	float fontSize = 36.0f;
+	float textAngle = 0.0f;
 	Color color = Color(1, 1, 1, 1);
 	UITextAlignment alignment = UITextAlignment::Left;
 };

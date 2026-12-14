@@ -47,7 +47,10 @@ void TextWidget::DrawShadow(const RenderContext&, const Vector2& offset,
 void TextWidget::DrawFont(const Vector2& topLeft, const Color& drawColor)
 {
 	UIFont& selectedFont = font ? *font : UIFont::Default();
-	selectedFont.DrawFont(text, topLeft + textOffset, rect.size, fontSize, drawColor, alignment);
+	const Vector2 position = topLeft + textOffset;
+	const Vector2 rotationCenter = position + rect.size * 0.5f;
+	selectedFont.DrawFont(text, position, rect.size, fontSize, drawColor, alignment,
+		textAngle, rotationCenter);
 }
 
 void TextWidget::OnDrawGUI()
@@ -74,6 +77,7 @@ void TextWidget::OnDrawGUI()
 		ImGui::EndCombo();
 	}
 	ImGuiToolKit::DragTextSizeFloat("フォントサイズ", &fontSize);
+	ImGui::DragFloat("文字角度 (度)", &textAngle, 0.1f);
 	ImGuiToolKit::ColorPicker4("色", &color.x);
 	const char* alignmentLabels[] = {"左", "中", "右"};
 	int selectedAlignment = static_cast<int>(alignment);

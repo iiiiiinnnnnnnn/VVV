@@ -96,10 +96,7 @@ void ModelRenderer::Render(const RenderContext& rc)
 		cbScene.fogData.distanceFogEnd = rc.renderSettings.distanceFogEnd;
 		cbScene.fogData.distanceFogStrength = rc.renderSettings.distanceFogStrength;
 		cbScene.fogData.distanceFogEnabled = rc.renderSettings.distanceFogEnabled ? 1.0f : 0.0f;
-		cbScene.timeData.time = Game::Time::time;
-		cbScene.timeData.scale = Game::Time::scale;
-		cbScene.timeData.deltaTime = Game::Time::deltaTime;
-		cbScene.timeData.unscaledDeltaTime = Game::Time::unscaledDeltaTime;
+		cbScene.timeData = TimeData::createFromGameTime();
 		sceneConstantBuffer->Update(dc, &cbScene);
 	}
 

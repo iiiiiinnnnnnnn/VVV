@@ -116,6 +116,7 @@
     <ClCompile Include="Source\Rendering\Shader\BasicSpriteShader.cpp" />
     <ClCompile Include="Source\Rendering\Shader\VignetteSpriteShader.cpp" />
     <ClCompile Include="Source\Gameplay\Actor\Aracore.cpp" />
+    <ClCompile Include="Source\Gameplay\Actor\DummyAracore.cpp" />
     <ClCompile Include="Source\Gameplay\Camera\Camera.cpp" />
     <ClCompile Include="Source\Gameplay\Actor\Crystal.cpp" />
     <ClCompile Include="Source\Rendering\Component\AfterimageComponent.cpp" />
@@ -188,7 +189,7 @@
     <ClCompile Include="Source\UI\CustomLineWidget.cpp" />
     <ClCompile Include="Source\UI\CmdActionWidget.cpp" />
     <ClCompile Include="Source\UI\TitleLogoWidget.cpp" />
-    <ClCompile Include="Source\UI\PressAnyButtonWidget.cpp" />
+    <ClCompile Include="Source\UI\ButtonBarWidget.cpp" />
     <ClCompile Include="Source\UI\ColorWidget.cpp" />
     <ClCompile Include="Source\UI\BossBarWidget.cpp" />
     <ClCompile Include="Source\UI\LabelButton.cpp" />
@@ -261,6 +262,7 @@
     <ClInclude Include="Source\Rendering\Shader\DissolveSpriteShader.h" />
     <ClInclude Include="Source\Rendering\Shader\BasicSpriteShader.h" />
     <ClInclude Include="Source\Gameplay\Actor\Aracore.h" />
+    <ClInclude Include="Source\Gameplay\Actor\DummyAracore.h" />
     <ClInclude Include="Source\Gameplay\Camera\Camera.h" />
     <ClInclude Include="Source\Gameplay\Camera\CameraController.h" />
     <ClInclude Include="Source\Gameplay\Actor\Entity.h" />
@@ -340,7 +342,7 @@
     <ClInclude Include="Source\UI\CustomLineWidget.h" />
     <ClInclude Include="Source\UI\CmdActionWidget.h" />
     <ClInclude Include="Source\UI\TitleLogoWidget.h" />
-    <ClInclude Include="Source\UI\PressAnyButtonWidget.h" />
+    <ClInclude Include="Source\UI\ButtonBarWidget.h" />
     <ClInclude Include="Source\UI\ColorWidget.h" />
     <ClInclude Include="Source\UI\BossBarWidget.h" />
     <ClInclude Include="Source\UI\LabelButton.h" />
