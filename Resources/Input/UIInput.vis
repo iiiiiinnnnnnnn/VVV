@@ -1,202 +1,236 @@
 {
-  "version": 1,
   "maps": {
     "UIInput": {
       "actions": {
-        "Navigate": {
-          "type": "Vector2",
-          "bindings": [],
+        "Cancel": {
+          "bindings": [
+            {
+              "axis": "None",
+              "code": 27,
+              "device": "Keyboard",
+              "downOnly": false,
+              "negative": false,
+              "threshold": 0.3499999940395355
+            },
+            {
+              "axis": "None",
+              "code": 32,
+              "device": "GamePad",
+              "downOnly": false,
+              "negative": false,
+              "threshold": 0.3499999940395355
+            }
+          ],
+          "type": "Button",
           "vector2": {
+            "deadZone": 0.10000000149011612,
+            "directions": [
+              [],
+              [],
+              [],
+              []
+            ],
+            "mouseDelta": false,
+            "normalize": true,
+            "xAxis": "LeftX",
+            "yAxis": "LeftY"
+          }
+        },
+        "Escape": {
+          "bindings": [
+            {
+              "axis": "None",
+              "code": 27,
+              "device": "Keyboard",
+              "downOnly": true,
+              "negative": false,
+              "threshold": 0.3499999940395355
+            },
+            {
+              "axis": "LeftX",
+              "code": 256,
+              "device": "GamePad",
+              "downOnly": true,
+              "negative": false,
+              "threshold": 0.3499999940395355
+            }
+          ],
+          "type": "Button",
+          "vector2": {
+            "deadZone": 0.10000000149011612,
+            "directions": [
+              [],
+              [],
+              [],
+              []
+            ],
+            "mouseDelta": false,
+            "normalize": true,
+            "xAxis": "LeftX",
+            "yAxis": "LeftY"
+          }
+        },
+        "Navigate": {
+          "bindings": [],
+          "type": "Vector2",
+          "vector2": {
+            "deadZone": 0.5,
             "directions": [
               [
                 {
-                  "device": "Keyboard",
+                  "axis": "None",
                   "code": 37,
+                  "device": "Keyboard",
                   "downOnly": false,
-                  "axis": "None",
-                  "threshold": 0.35,
-                  "negative": false
+                  "negative": false,
+                  "threshold": 0.3499999940395355
                 },
                 {
-                  "device": "Keyboard",
+                  "axis": "None",
                   "code": 65,
+                  "device": "Keyboard",
                   "downOnly": false,
-                  "axis": "None",
-                  "threshold": 0.35,
-                  "negative": false
+                  "negative": false,
+                  "threshold": 0.3499999940395355
                 },
                 {
-                  "device": "GamePad",
+                  "axis": "None",
                   "code": 8,
+                  "device": "GamePad",
                   "downOnly": false,
-                  "axis": "None",
-                  "threshold": 0.35,
-                  "negative": false
+                  "negative": false,
+                  "threshold": 0.3499999940395355
                 }
               ],
               [
                 {
-                  "device": "Keyboard",
+                  "axis": "None",
                   "code": 39,
+                  "device": "Keyboard",
                   "downOnly": false,
-                  "axis": "None",
-                  "threshold": 0.35,
-                  "negative": false
+                  "negative": false,
+                  "threshold": 0.3499999940395355
                 },
                 {
-                  "device": "Keyboard",
+                  "axis": "None",
                   "code": 68,
+                  "device": "Keyboard",
                   "downOnly": false,
-                  "axis": "None",
-                  "threshold": 0.35,
-                  "negative": false
+                  "negative": false,
+                  "threshold": 0.3499999940395355
                 },
                 {
-                  "device": "GamePad",
+                  "axis": "None",
                   "code": 2,
+                  "device": "GamePad",
                   "downOnly": false,
-                  "axis": "None",
-                  "threshold": 0.35,
-                  "negative": false
+                  "negative": false,
+                  "threshold": 0.3499999940395355
                 }
               ],
               [
                 {
-                  "device": "Keyboard",
+                  "axis": "None",
                   "code": 40,
-                  "downOnly": false,
-                  "axis": "None",
-                  "threshold": 0.35,
-                  "negative": false
-                },
-                {
                   "device": "Keyboard",
-                  "code": 83,
                   "downOnly": false,
-                  "axis": "None",
-                  "threshold": 0.35,
-                  "negative": false
+                  "negative": false,
+                  "threshold": 0.3499999940395355
                 },
                 {
-                  "device": "GamePad",
-                  "code": 4,
-                  "downOnly": false,
                   "axis": "None",
-                  "threshold": 0.35,
-                  "negative": false
+                  "code": 83,
+                  "device": "Keyboard",
+                  "downOnly": false,
+                  "negative": false,
+                  "threshold": 0.3499999940395355
+                },
+                {
+                  "axis": "None",
+                  "code": 4,
+                  "device": "GamePad",
+                  "downOnly": false,
+                  "negative": false,
+                  "threshold": 0.3499999940395355
                 }
               ],
               [
                 {
-                  "device": "Keyboard",
+                  "axis": "None",
                   "code": 38,
-                  "downOnly": false,
-                  "axis": "None",
-                  "threshold": 0.35,
-                  "negative": false
-                },
-                {
                   "device": "Keyboard",
-                  "code": 87,
                   "downOnly": false,
-                  "axis": "None",
-                  "threshold": 0.35,
-                  "negative": false
+                  "negative": false,
+                  "threshold": 0.3499999940395355
                 },
                 {
-                  "device": "GamePad",
-                  "code": 1,
-                  "downOnly": false,
                   "axis": "None",
-                  "threshold": 0.35,
-                  "negative": false
+                  "code": 87,
+                  "device": "Keyboard",
+                  "downOnly": false,
+                  "negative": false,
+                  "threshold": 0.3499999940395355
+                },
+                {
+                  "axis": "None",
+                  "code": 1,
+                  "device": "GamePad",
+                  "downOnly": false,
+                  "negative": false,
+                  "threshold": 0.3499999940395355
                 }
               ]
             ],
-            "xAxis": "LeftX",
-            "yAxis": "LeftY",
-            "deadZone": 0.5,
+            "mouseDelta": false,
             "normalize": true,
-            "mouseDelta": false
+            "xAxis": "LeftX",
+            "yAxis": "LeftY"
           }
         },
         "Submit": {
-          "type": "Button",
           "bindings": [
             {
-              "device": "Keyboard",
+              "axis": "None",
               "code": 13,
-              "downOnly": false,
-              "axis": "None",
-              "threshold": 0.35,
-              "negative": false
-            },
-            {
               "device": "Keyboard",
-              "code": 32,
               "downOnly": false,
-              "axis": "None",
-              "threshold": 0.35,
-              "negative": false
+              "negative": false,
+              "threshold": 0.3499999940395355
             },
             {
-              "device": "GamePad",
+              "axis": "None",
+              "code": 32,
+              "device": "Keyboard",
+              "downOnly": false,
+              "negative": false,
+              "threshold": 0.3499999940395355
+            },
+            {
+              "axis": "None",
               "code": 16,
-              "downOnly": false,
-              "axis": "None",
-              "threshold": 0.35,
-              "negative": false
-            }
-          ],
-          "vector2": {
-            "directions": [
-              [],
-              [],
-              [],
-              []
-            ],
-            "xAxis": "LeftX",
-            "yAxis": "LeftY",
-            "deadZone": 0.1,
-            "normalize": true,
-            "mouseDelta": false
-          }
-        },
-        "Cancel": {
-          "type": "Button",
-          "bindings": [
-            {
-              "device": "Keyboard",
-              "code": 27,
-              "downOnly": false,
-              "axis": "None",
-              "threshold": 0.35,
-              "negative": false
-            },
-            {
               "device": "GamePad",
-              "code": 32,
               "downOnly": false,
-              "axis": "None",
-              "threshold": 0.35,
-              "negative": false
+              "negative": false,
+              "threshold": 0.3499999940395355
             }
           ],
+          "type": "Button",
           "vector2": {
+            "deadZone": 0.10000000149011612,
             "directions": [
               [],
               [],
               [],
               []
             ],
-            "xAxis": "LeftX",
-            "yAxis": "LeftY",
-            "deadZone": 0.1,
+            "mouseDelta": false,
             "normalize": true,
-            "mouseDelta": false
+            "xAxis": "LeftX",
+            "yAxis": "LeftY"
           }
         }
       }
     }
-  }
+  },
+  "version": 1
 }

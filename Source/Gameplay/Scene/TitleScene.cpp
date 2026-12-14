@@ -11,9 +11,8 @@
 #include "UI/MenuButtonWidget.h"
 #include "UI/ButtonBarWidget.h"
 #include "UI/EventTrigger.h"
-#include "UI/WidgetShadow.h"
-#include "UI/XboxControllerWidget.h"
-#include <InputKit/InputKit.h>
+#include "UI/BuildingButtonBuilder.h"
+#include "UI/ControlPage.h"
 #include <imgui.h>
 #include <imgui_stdlib.h>
 #include "Resource/ResourceManager.h"
@@ -41,8 +40,6 @@ void TitleScene::OnInit()
 
 	Stage& stage = *currentStage;
 	ActorManager& actorManager = stage.GetActorManager();
-	Camera* camera = stage.GetActiveCamera();
-	Actor* cameraActor = stage.GetDefaultCameraActor();
 
 	// dummy player
 	player = std::make_shared<DummyPlayer>();
@@ -62,119 +59,56 @@ void TitleScene::OnInit()
 
 void TitleScene::CreateTitleUI()
 {
-	menuButtons.clear();
 	titleHud = std::make_shared<WidgetGroup>(
 		"HUD / Title Menu");
 
-	mainHud = std::make_shared<WidgetGroup>("MainHUD");
-	titleHud->AddChild(mainHud);
+	// ボタン汎用背景バー
+	buttonBarWidget = titleHud->AddChild(
+		std::make_shared<ButtonBarWidget>("ButtonBarWidget"));
 
-	buttonsHud = std::make_shared<WidgetGroup>("ButtonsHUD");
+	// 全
+	mainHud = titleHud->AddChild(std::make_shared<WidgetGroup>("MainHUD"));
+
+	// 通常ボタン
+	buttonsHud = mainHud->AddChild(std::make_shared<WidgetGroup>("ButtonsHUD"));
 	buttonsHud->rect.FromPosition({0, 45.0f});
-	mainHud->AddChild(buttonsHud);
 
-	debugsHud = std::make_shared<WidgetGroup>("DebugsHUD");
+	// デバッグボタン
+	debugsHud = mainHud->AddChild(std::make_shared<WidgetGroup>("DebugsHUD"));
 	debugsHud->rect.position = {1672.0f, 14.0f};
 	debugsHud->rect.size = {1920.0f, 1080.0f};
-	mainHud->AddChild(debugsHud);
 
-	// 選択中の行へ移動する横長の帯。ボタンより先に描画する。
-	buttonBarWidget = buttonsHud->AddChild(std::make_shared<ButtonBarWidget>(
-		"ButtonBarWidget"));
-
+	// タイトルロゴ
 	titleLogo = titleHud->AddChild(std::make_shared<TitleLogoWidget>(
 		"TitleLogoWidget", "Resources/UI/titleLogo.png"));
 
-	// ゲーム用ボタン
-	struct ButtonDefinition
-	{
-		const char* label;
-		MenuAction action;
-	};
-	const ButtonDefinition menuItems[] = {
-		{"PLAY",         MenuAction::Play},
-		{"CONTROL",      MenuAction::Control},
-		{"EXIT",         MenuAction::Exit},
+	// メインメニューのボタンを作成
+	const BuildingButtonBuilder mainButtons(buttonsHud.get(), {
+		{"PLAY", [this] { OnMenuSelected(MenuAction::Play); }},
+		{"CONTROL", [this] { OnMenuSelected(MenuAction::Control); }},
+		{"EXIT", [this] { OnMenuSelected(MenuAction::Exit); }}
+	}, buttonBarWidget);
+	menuButtons = mainButtons.GetButtons();
+
+	// デバッグメニューのボタンを作成
 #if defined(_DEBUG) || defined(VVV_DEVELOPMENT)
-		{"VMDL EDITOR",  MenuAction::VmdlEditor},
-		{"VSTG EDITOR",  MenuAction::VstgEditor},
-		{"RESOURCES",    MenuAction::Resources},
-#endif
-	};
-	for (const auto& item : menuItems)
+	const BuildingButtonBuilder developmentButtons(debugsHud.get(), {
+		{"VMDL EDITOR", [this] { OnMenuSelected(MenuAction::VmdlEditor); }},
+		{"VSTG EDITOR", [this] { OnMenuSelected(MenuAction::VstgEditor); }},
+		{"RESOURCES", [this] { OnMenuSelected(MenuAction::Resources); }}
+	});
+	for (const auto& button : developmentButtons.GetButtons())
 	{
-		const auto onActivated = [this, action = item.action] {
-			OnMenuSelected(action);
-		};
-
-		std::shared_ptr<LabelButton> button;
-
-		if (item.action == MenuAction::Play
-			|| item.action == MenuAction::Control
-			|| item.action == MenuAction::Exit
-			)
-		{
-			button = std::make_shared<LabelButton>(item.label, item.label, 161.0f);
-			auto* trigger = button->AddComponent<EventTrigger>();
-			trigger->SetNavigation(UINavigation::Vertical);
-			trigger->SetWrapNavigation(true);
-			trigger->SetInteractable(false);
-			trigger->AddActivationListener(onActivated);
-
-			button->SetText(item.label);
-			button->SetFont("Cinzel");
-			button->AddComponent<WidgetShadow>();
-
-			buttonsHud->AddChild(button);
-		}
-		else
-		{
-			button = std::make_shared<LabelButton>(item.label, item.label, 42.0f);
-			auto* trigger = button->AddComponent<EventTrigger>();
-			trigger->SetNavigation(UINavigation::Automatic);
-			trigger->SetWrapNavigation(true);
-			trigger->SetInteractable(false);
-			trigger->AddActivationListener(onActivated);
-
-			button->SetText(item.label);
-			button->SetFont("Cinzel");
-			button->AddComponent<WidgetShadow>();
-
-			debugsHud->AddChild(button);
-		}
-
-		// キーボード・パッドの選択とマウスのホバーに追従する。
-		const bool primaryButton = item.action == MenuAction::Play ||
-			item.action == MenuAction::Control || item.action == MenuAction::Exit;
-		if (primaryButton)
-		{
-			const auto followButton = [this, target = button.get()](UIEventData&) {
-				buttonBarWidget->Follow(target->rect.position);
-			};
-			auto* trigger = button->GetComponent<EventTrigger>();
-			trigger->AddListener(EventTriggerType::Select, followButton);
-			trigger->AddListener(EventTriggerType::PointerEnter, followButton);
-		}
+		button->GetComponent<EventTrigger>()->SetNavigation(UINavigation::Automatic);
 		menuButtons.push_back(button);
 	}
+#endif
 
-	controlHud = titleHud->AddChild(std::make_shared<WidgetGroup>("ControlHUD"));
-	xboxControllerWidget = controlHud->AddChild(std::make_shared<XboxControllerWidget>(
-		"XboxControllerWidget", std::weak_ptr<Object>{}, Vector2{50.0f, 73.0f}, Vector2::One));
-	controlBackButton = controlHud->AddChild(std::make_shared<LabelButton>("ControlBack", "BACK", 42.0f));
-	controlBackButton->SetFont("Cinzel");
-	controlBackButton->rect.position = {260.0f, 972.0f};
-	controlBackButton->rect.size = {400.0f, 70.0f};
-	controlBackButton->rect.anchor = {0.5f, 0.5f};
-	controlBackButton->SetAlignment(UITextAlignment::Center);
-	controlBackButton->AddComponent<WidgetShadow>();
-	auto* backTrigger = controlBackButton->AddComponent<EventTrigger>();
-	backTrigger->SetNavigation(UINavigation::Vertical);
-	backTrigger->AddActivationListener([this] {
-		SetMenuPage(MenuPage::Main);
-		MenuButtonWidget::PlayClickSound();
-	});
+	// コントローラー説明用HUD
+	controlPage = titleHud->AddChild(std::make_shared<ControlPage>(
+		"ControlHUD", [this] { SetMenuPage(MenuPage::Main); }, buttonBarWidget));
 
+	// 初期状態はメインメニューを表示する。
 	SetMenuPage(MenuPage::Main);
 
 	// メインメニューは中央へ縦に並べ、開発用メニューは左下に配置する。
@@ -189,22 +123,27 @@ void TitleScene::CreateTitleUI()
 			// vmdl vstg resource
 			{155.0f, 959.0f}, {155.0f, 992.0f}, {155.0f, 1028.0f}
 		};
-		const Vector2 sizes[] = {
-			{1920.0f, 195.0f}, {1920.0f, 195.0f}, {1920.0f, 195.0f}
-		};
-		const float scale = developmentButton ? 0.25f : 0.2f;
+		if (!developmentButton)
+		{
+			BuildingButtonBuilder::LayoutMainButton(*button, positions[i]);
+			continue;
+		}
+		const float scale = 0.25f;
 		button->rect.position = positions[i];
 		button->rect.angle = 0.0f;
-		button->rect.size = developmentButton ? Vector2(793.0f, 178.0f) : sizes[i];
+		button->rect.size = Vector2(793.0f, 178.0f);
 		button->rect.scale = {scale, scale};
 		button->rect.anchor = {0.5f, 0.5f};
-		button->SetFontSize(developmentButton ? 65.0f : 161.0f);
+		button->SetFontSize(65.0f);
 		button->SetTextAngle(0.0f);
 		button->SetOffset(Vector2::Zero);
 		button->SetAlignment(UITextAlignment::Center);
 	}
-	buttonBarWidget->rect.position = menuButtons.front()->rect.position;
-	buttonBarWidget->Follow(menuButtons.front()->rect.position);
+
+	// ボタンバーは最初に選択されるボタンの位置に配置する。
+	buttonBarWidget->SetScreenPosition(menuButtons.front()->GetWorldCenter());
+	FollowButtonBar(*menuButtons.front());
+
 	widgetManager.Register(titleHud);
 }
 
@@ -219,16 +158,19 @@ void TitleScene::SetMenuPage(MenuPage page)
 	menuPage = page;
 	titleLogo->SetActive(page == MenuPage::Main);
 	mainHud->SetActive(page == MenuPage::Main);
-	controlHud->SetActive(page == MenuPage::Control);
-	auto* backTrigger = controlBackButton->GetComponent<EventTrigger>();
-	backTrigger->SetInteractable(page == MenuPage::Control);
-	if (page == MenuPage::Control)
-	{
-		backTrigger->SetInputDelay(0.12f);
-		backTrigger->Select();
-	}
+	controlPage->SetOpen(page == MenuPage::Control);
+	buttonBarWidget->SetActive(page == MenuPage::Main || page == MenuPage::Control);
 	SetButtonsInteractable(!showGameEditorGUI && !loadRequested && !exitRequested && page == MenuPage::Main);
-	if (page == MenuPage::Main && !menuButtons.empty()) menuButtons.front()->GetComponent<EventTrigger>()->Select();
+	if (page == MenuPage::Main && !menuButtons.empty())
+	{
+		menuButtons.front()->GetComponent<EventTrigger>()->Select();
+		FollowButtonBar(*menuButtons.front());
+	}
+}
+
+void TitleScene::FollowButtonBar(const LabelButton& button)
+{
+	buttonBarWidget->Follow(button);
 }
 
 void TitleScene::DrawResources()
@@ -324,10 +266,6 @@ void TitleScene::OnUpdate()
 			SceneManager::Instance().LoadScene<TestPlayScene>();
 		}
 	}
-
-	if (menuPage == MenuPage::Control
-		&& InputKit::InputSystem::Instance().IsDown("UIInput/Cancel"))
-		SetMenuPage(MenuPage::Main);
 }
 
 void TitleScene::OnDrawGUI()

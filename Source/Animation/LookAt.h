@@ -55,7 +55,7 @@ private:
 	Vector3 target;
 	std::vector<std::string> filterTags;
 	bool found = false;
-	float lookDistance = 60.0f;
+	float lookDistance = 24.0f;
 	VMDLModel* model;
 	float maxAngleYaw = RAD(160.0f);
 	float maxAnglePitch = RAD(0.0f);

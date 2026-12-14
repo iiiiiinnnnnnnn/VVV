@@ -36,11 +36,16 @@ void LocalPlayerInput::ResetRuntime()
 
 bool LocalPlayerInput::IsControlHeld(Control control) const
 {
+    return IsActive() && ReadControlHeld(control);
+}
+
+bool LocalPlayerInput::ReadControlHeld(Control control)
+{
     if (control == Control::None) return false;
 
     auto& input = InputKit::InputSystem::Instance();
     
-	if (!IsActive() || !input.CanReadActions()) return false;
+	if (!input.CanReadActions()) return false;
     
 	switch (control)
     {

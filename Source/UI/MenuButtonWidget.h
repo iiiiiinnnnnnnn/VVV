@@ -10,4 +10,5 @@ class MenuButtonWidget final : public LabelButton
 	MenuButtonWidget(const std::string& name, const std::string& label, float fontSize,
 		const std::string& fontPath, std::function<void()> onActivated);
 	static void PlayClickSound();
+	static void PlayCancelSound();
 };

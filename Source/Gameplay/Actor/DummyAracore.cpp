@@ -17,6 +17,8 @@ void DummyAracore::OnAwake()
 {
 	auto* vmdl = AddComponent<VMDL>("Aracore", false);
 	vmdl->Awake();
+	vmdl->GetRenderer()->SetSoundEnabled(false);
+	vmdl->GetRenderer()->SetPresentationEnabled(false);
 	vmdl->SetModelYawOffset(DirectX::XM_PI);
 
 	const auto& model = vmdl->GetSharedModel();

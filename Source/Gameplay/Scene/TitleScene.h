@@ -7,7 +7,7 @@ class Actor;
 class WidgetGroup;
 class TitleLogoWidget;
 class ButtonBarWidget;
-class XboxControllerWidget;
+class ControlPage;
 class LabelButton;
 class DummyPlayer;
 class DummyAracore;
@@ -45,6 +45,11 @@ private:
 	void OnMenuSelected(MenuAction action);
 	void CreateTitleUI();
 	void SetMenuPage(MenuPage page);
+	/////////////////////////  実装！
+	/////////////////////////
+	void FollowButtonBar(const LabelButton& button);
+	/////////////////////////  実装！
+	/////////////////////////
 	void SetButtonsInteractable(bool interactable);
 	void DrawResources();
 	void CreateTitleWorld();
@@ -55,9 +60,7 @@ private:
 	std::shared_ptr<WidgetGroup> debugsHud;
 	std::shared_ptr<TitleLogoWidget> titleLogo;
 	std::shared_ptr<ButtonBarWidget> buttonBarWidget;
-	std::shared_ptr<XboxControllerWidget> xboxControllerWidget;
-	std::shared_ptr<WidgetGroup> controlHud;
-	std::shared_ptr<LabelButton> controlBackButton;
+	std::shared_ptr<ControlPage> controlPage;
 	std::vector<std::shared_ptr<LabelButton>> menuButtons;
 	MenuPage menuPage = MenuPage::Main;
 	bool loadRequested = false;

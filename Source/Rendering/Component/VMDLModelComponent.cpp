@@ -258,7 +258,7 @@ void VMDLModelComponent::SyncPointLights()
 void VMDLModelComponent::UpdatePresentationEvents()
 {
 	PROFILE_FUNCTION();
-	if (!model) return;
+	if (!model || !presentationEnabled) return;
 	const auto& presentation = model->GetVmdlPresentationData();
 	if (presentation.cameraShakeTracks.empty() && presentation.radialBlurTracks.empty()) return;
 	if (!animator) animator = owner->GetComponent<Animator>();
@@ -345,7 +345,7 @@ void VMDLModelComponent::PlayPresentationEvents(
 void VMDLModelComponent::UpdateSoundEvents()
 {
 	PROFILE_FUNCTION();
-	if (!model) return;
+	if (!model || !soundEnabled) return;
 	const auto& soundData = model->GetVmdlSoundData();
 	for (auto event = activeSoundEvents.begin(); event != activeSoundEvents.end();)
 	{
@@ -456,7 +456,7 @@ void VMDLModelComponent::PlaySoundEvents(int animationIndex, float beginTime, fl
 bool VMDLModelComponent::PlaySoundSource(
 	const std::string& name, const Vector3* positionOverride)
 {
-	if (!model || name.empty()) return false;
+	if (!model || !soundEnabled || name.empty()) return false;
 
 	const auto& sources = model->GetVmdlSoundData().sources;
 	const auto found = std::find_if(sources.begin(), sources.end(), [&name](const auto& source) {
@@ -505,7 +505,7 @@ bool VMDLModelComponent::PlaySoundSource(
 bool VMDLModelComponent::PlayPresentation(
 	const std::string& name, const Vector3& listenerPosition)
 {
-	if (!model) return false;
+	if (!model || !presentationEnabled) return false;
 	const auto effectOrigin = [this](int nodeIndex) {
 		if (nodeIndex >= 0 && nodeIndex < static_cast<int>(model->GetNodes().size()))
 			return model->GetNodes()[nodeIndex].worldTransform.Translation();

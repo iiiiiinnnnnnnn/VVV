@@ -40,6 +40,8 @@ class VMDLModelComponent : public Component
 	void UpdateModelTransform(const Matrix& actorTransform);
 	void PrepareMoviePreview() { SyncExternalMeshCaches(); }
 	void SyncAttachmentColliders();
+	void SetSoundEnabled(bool value) { soundEnabled = value; }
+	void SetPresentationEnabled(bool value) { presentationEnabled = value; }
 	bool PlaySoundSource(const std::string& name, const Vector3* positionOverride = nullptr);
 	bool PlayPresentation(const std::string& name, const Vector3& listenerPosition);
 	bool PlayParticleEmitter(const std::string& name, bool detached = false);
@@ -91,6 +93,8 @@ class VMDLModelComponent : public Component
 	PBRRenderParams renderParams;
 	PBRRenderParams animatedRenderParams;
 	bool autoUpdateTransform = true;
+	bool soundEnabled = true;
+	bool presentationEnabled = true;
 	LayerId attachmentLayerId = 0;
 	bool buildEmbeddedTrails = true;
 	bool buildEmbeddedColliders = true;

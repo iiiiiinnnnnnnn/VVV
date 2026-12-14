@@ -7,6 +7,8 @@ void DummyPlayer::OnAwake()
 {
 	vmdl = AddComponent<VMDL>("Player/CombatGirls_Sword_Shield", false);
 	vmdl->Awake();
+	vmdl->GetRenderer()->SetSoundEnabled(false);
+	vmdl->GetRenderer()->SetPresentationEnabled(false);
 	vmdl->SetModelYawOffset(RAD(180.0f));
 
 	const auto& model = vmdl->GetSharedModel();

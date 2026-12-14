@@ -243,11 +243,13 @@ void XboxControllerWidget::OnUpdate()
 	
 	const auto owner = inputOwner.lock(); // プレイヤーが存在するか
 	const auto* input = owner ? owner->GetComponent<LocalPlayerInput>() : nullptr;
+	const auto isControlHeld = [input](Control control) {
+		return input ? input->IsControlHeld(control) : LocalPlayerInput::ReadControlHeld(control);
+	};
 
 	for (auto& group : highlights)
 	{
-		const bool highlighted = input && (input->IsControlHeld(group.control) ||
-											  input->IsControlHeld(group.secondaryControl));
+		const bool highlighted = isControlHeld(group.control) || isControlHeld(group.secondaryControl);
 		const Color color = (highlighted || group.offTimer > 0.0f) ? Color(0,0,0,1) : Color(1, 1, 1, 1);
 		if (highlighted) group.offTimer = 0.1f; // 消灯タイマー(これがないとチカチカする)
 		for (const auto& widget : group.widgets)

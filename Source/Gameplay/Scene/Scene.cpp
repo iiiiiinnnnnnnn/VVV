@@ -679,6 +679,46 @@ void Scene::DrawGUI(RenderContext& rc)
 		return;
 	}
 
+	auto* uiViewport = ImGui::GetMainViewport();
+	const Vector2 uiScale = {
+		uiViewport->Size.x / std::max(Game::Graphics::ScreenWidth, 1.0f),
+		uiViewport->Size.y / std::max(Game::Graphics::ScreenHeight, 1.0f)
+	};
+	auto* uiDrawList = ImGui::GetBackgroundDrawList(uiViewport);
+	const auto selectedWidget = widgetManager.GetSelectedWidget();
+	const auto drawWidgetBounds = [&](const auto& self, const std::shared_ptr<Widget>& widget) -> void {
+		if (!widget || !widget->IsActive() || widget->IsPendingDestroy()) return;
+
+		auto* group = dynamic_cast<WidgetGroup*>(widget.get());
+		if (widget->rect.size.x > 0.0f && widget->rect.size.y > 0.0f)
+		{
+			const Matrix world = widget->GetWorldTransform();
+			const Vector2 corners[] = {
+				{0.0f, 0.0f},
+				{widget->rect.size.x, 0.0f},
+				widget->rect.size,
+				{0.0f, widget->rect.size.y}
+			};
+			ImVec2 points[4];
+			for (size_t i = 0; i < _countof(corners); ++i)
+			{
+				const Vector2 point = Vector2::Transform(corners[i], world);
+				points[i] = {
+					uiViewport->Pos.x + point.x * uiScale.x,
+					uiViewport->Pos.y + point.y * uiScale.y
+				};
+			}
+			const bool selected = widget == selectedWidget;
+			const ImU32 color = selected ? IM_COL32(255, 210, 60, 255)
+				: group ? IM_COL32(90, 180, 255, 100) : IM_COL32(40, 220, 190, 200);
+			uiDrawList->AddQuad(points[0], points[1], points[2], points[3], color, selected ? 2.0f : 1.0f);
+		}
+
+		if (group)
+			for (const auto& child : group->GetChildren()) self(self, child);
+	};
+	for (const auto& widget : widgetManager.GetWidgets()) drawWidgetBounds(drawWidgetBounds, widget);
+
 	const bool restoreLayoutTabs = !gameEditorLayoutLoaded;
 	auto& layout = ImGuiRenderer::GetGameEditorLayoutSettings();
 	if (!gameEditorLayoutLoaded)

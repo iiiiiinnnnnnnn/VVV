@@ -14,6 +14,7 @@ class LocalPlayerInput : public PlayerInput
 public:
     enum class Control { None, Pause, Move, Camera, Attack, Sprint, Dodge, Crouch, AlignCamera };
     bool IsControlHeld(Control control) const;
+    static bool ReadControlHeld(Control control);
 
     LocalPlayerInput(Object* owner);
     InputContext Poll() override;

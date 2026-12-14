@@ -32,3 +32,8 @@ void MenuButtonWidget::PlayClickSound()
 {
 	SoundSystem::Instance().Play("SE/UI/ButtonClick");
 }
+
+void MenuButtonWidget::PlayCancelSound()
+{
+	SoundSystem::Instance().Play("SE/UI/ButtonCancel");
+}

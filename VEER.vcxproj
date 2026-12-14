@@ -196,6 +196,7 @@
     <ClCompile Include="Source\UI\ColorWidget.cpp" />
     <ClCompile Include="Source\UI\BossBarWidget.cpp" />
     <ClCompile Include="Source\UI\LabelButton.cpp" />
+    <ClCompile Include="Source\UI\BuildingButtonBuilder.cpp" />
     <ClCompile Include="Source\UI\SpriteButton.cpp" />
     <ClCompile Include="Source\UI\EventTrigger.cpp" />
     <ClCompile Include="Source\UI\UIEventSystem.cpp" />
@@ -203,6 +204,7 @@
     <ClCompile Include="Source\UI\GaugeWidget.cpp" />
     <ClCompile Include="Source\UI\WidgetGroup.cpp" />
     <ClCompile Include="Source\UI\XboxControllerWidget.cpp" />
+    <ClCompile Include="Source\UI\ControlPage.cpp" />
     <ClCompile Include="Source\UI\PauseMenuWidget.cpp" />
     <ClCompile Include="Source\UI\TextWidget.cpp" />
     <ClCompile Include="Source\UI\MenuButtonWidget.cpp" />
@@ -350,6 +352,7 @@
     <ClInclude Include="Source\UI\ColorWidget.h" />
     <ClInclude Include="Source\UI\BossBarWidget.h" />
     <ClInclude Include="Source\UI\LabelButton.h" />
+    <ClInclude Include="Source\UI\BuildingButtonBuilder.h" />
     <ClInclude Include="Source\UI\SpriteButton.h" />
     <ClInclude Include="Source\UI\EventTrigger.h" />
     <ClInclude Include="Source\UI\UILayout.h" />
@@ -358,6 +361,7 @@
     <ClInclude Include="Source\UI\GaugeWidget.h" />
     <ClInclude Include="Source\UI\WidgetGroup.h" />
     <ClInclude Include="Source\UI\XboxControllerWidget.h" />
+    <ClInclude Include="Source\UI\ControlPage.h" />
     <ClInclude Include="Source\UI\PauseMenuWidget.h" />
     <ClInclude Include="Source\UI\TextWidget.h" />
     <ClInclude Include="Source\UI\MenuButtonWidget.h" />

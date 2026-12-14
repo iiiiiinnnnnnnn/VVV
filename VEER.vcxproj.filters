@@ -573,6 +573,9 @@
     <ClCompile Include="Source\UI\LabelButton.cpp">
       <Filter>Source\UI</Filter>
     </ClCompile>
+    <ClCompile Include="Source\UI\BuildingButtonBuilder.cpp">
+      <Filter>Source\UI</Filter>
+    </ClCompile>
     <ClCompile Include="Source\UI\SpriteButton.cpp">
       <Filter>Source\UI</Filter>
     </ClCompile>
@@ -592,6 +595,9 @@
       <Filter>Source\UI</Filter>
     </ClCompile>
     <ClCompile Include="Source\UI\XboxControllerWidget.cpp">
+      <Filter>Source\UI</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\UI\ControlPage.cpp">
       <Filter>Source\UI</Filter>
     </ClCompile>
     <ClCompile Include="Source\UI\PauseMenuWidget.cpp">
@@ -1091,6 +1097,9 @@
     <ClInclude Include="Source\UI\LabelButton.h">
       <Filter>Source\UI</Filter>
     </ClInclude>
+    <ClInclude Include="Source\UI\BuildingButtonBuilder.h">
+      <Filter>Source\UI</Filter>
+    </ClInclude>
     <ClInclude Include="Source\UI\SpriteButton.h">
       <Filter>Source\UI</Filter>
     </ClInclude>
@@ -1113,6 +1122,9 @@
       <Filter>Source\UI</Filter>
     </ClInclude>
     <ClInclude Include="Source\UI\XboxControllerWidget.h">
+      <Filter>Source\UI</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\UI\ControlPage.h">
       <Filter>Source\UI</Filter>
     </ClInclude>
     <ClInclude Include="Source\UI\PauseMenuWidget.h">

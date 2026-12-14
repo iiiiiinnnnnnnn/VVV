@@ -8,7 +8,9 @@
 #include <memory>
 #include <vector>
 
-class MenuButtonWidget;
+class LabelButton;
+class ButtonBarWidget;
+class ControlPage;
 
 class PauseMenuWidget : public WidgetGroup
 {
@@ -39,15 +41,15 @@ private:
 	PauseChangedCallback pauseChanged;
 	ReturnToTitleCallback returnToTitle;
 	std::shared_ptr<SpriteWidget> dimmer;
-	std::vector<std::shared_ptr<MenuButtonWidget>> mainButtons;
-	std::shared_ptr<MenuButtonWidget> backButton;
+	std::vector<std::shared_ptr<LabelButton>> mainButtons;
+	std::shared_ptr<ButtonBarWidget> buttonBar;
 	float transition = 0.0f;
 	Game::Timer inputDelay{0.0f};
 	bool paused = false;
 	bool canPause = true;
 
 	std::shared_ptr<WidgetGroup> mainPage;
-	std::shared_ptr<WidgetGroup> controlPage;
+	std::shared_ptr<ControlPage> controlPage;
 
 	Page currentPage{Page::Main};
 };
