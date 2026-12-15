@@ -132,6 +132,8 @@ protected:
 	virtual void ConfigureRenderSettings(RenderSettings&) {}
 	virtual void ConfigurePostProcess(Game::PostProcess&) {}
 	virtual bool ShouldApplyGameplayPostEffects() const { return true; }
+	void RenderWorld(RenderContext& rc);
+	void RenderSceneOutput(RenderContext& rc, RenderTarget* output);
 	virtual void OnRender(RenderContext& rc) {}
 	virtual void OnDrawGUI() {}
 	virtual void OnDrawOverlayGUI() {}

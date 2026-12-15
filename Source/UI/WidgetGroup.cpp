@@ -35,7 +35,7 @@ void WidgetGroup::OnUpdate()
 void WidgetGroup::OnRender(const RenderContext& rc)
 {
 	for (const auto& child : children)
-		if (child && !child->IsPendingDestroy()) child->Render(rc);
+		if (child && !child->IsPendingDestroy() && !child->IsAutoRenderFunctionCutOff()) child->Render(rc);
 }
 
 void WidgetGroup::OnDrawGUI()

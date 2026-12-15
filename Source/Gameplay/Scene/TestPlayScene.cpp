@@ -354,16 +354,8 @@ void TestPlayScene::OnUpdate()
 		// 雑魚敵召喚
 		if (ImGui::IsKeyPressed(ImGuiKey_1))
 		{
-			if (Random::Range(0, 10) != 0)
-			{
-				currentStage->GetActorManager().Register(std::make_shared<Deer>(
-					Transform::FromPosition(player->transform.position + Vector3(0, 3.0f, 0))));
-			}
-			else
-			{
-				currentStage->GetActorManager().Register(std::make_shared<Deer>(
-					Transform::FromPosition(player->transform.position + Vector3(0, 3.0f, 0)), "GoldenDeer"));
-			}
+			currentStage->GetActorManager().Register(std::make_shared<Deer>(
+				Transform::FromPosition(player->transform.position + Vector3(0, 3.0f, 0))));
 		}
 		// クリスタル召喚
 		if (ImGui::IsKeyPressed(ImGuiKey_2))

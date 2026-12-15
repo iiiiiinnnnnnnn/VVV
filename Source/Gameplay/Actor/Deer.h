@@ -35,13 +35,14 @@ public:
 	void BreakCrystalOnContact(PhysicsComponent* self, PhysicsComponent* other, const Vector3& point, const Vector3& normal);
 	void OnAwake() override;
 	void ConfigureAI();
+	enum class AnimationAction { Idle, Walking, Found, Preparing, Charging, Resting, Arrived, GettingUp };
+	void BeginStationaryAction(AnimationAction action);
 	void BeginWander();
 	void UpdateWander();
 	void BeginApproach();
 	void UpdateApproach();
 	void UpdateWalking(Actor* target = nullptr, bool faceOnly = false);
 	void BeginAttackPreparation();
-	void UpdateAttackPreparation();
 	void BeginCharge();
 	void UpdateCharge();
 	void StopCharge();
@@ -56,6 +57,7 @@ public:
 	CharacterController* cc = nullptr;
 	HitstopVibrationComponent* hitstopVibration = nullptr;
 	Vector3 chargeDirection = Vector3::Zero;
+	Vector3 chargeTargetPosition = Vector3::Zero;
 	float normalSlopeLimit = 70.0f;
 	bool charging = false;
 	bool deathCleanupPending = false;

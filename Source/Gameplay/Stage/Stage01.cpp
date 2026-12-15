@@ -76,13 +76,6 @@ void Stage01::OnAwake()
 			return std::move(deer);
 		});
 
-	// Golden鹿
-	stageLoader->RegisterSpawnerFactory("GoldenDeer",
-		[](const Transform& transform, const std::string& modelPath, const std::string& spawnTag) {
-			return std::make_shared<Deer>(
-				transform, modelPath, spawnTag == "BossField");
-		});
-
 	// ボス
 	Terrain* terrain = GetComponent<Terrain>();
 	stageLoader->RegisterSpawnerFactory(

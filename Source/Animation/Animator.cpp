@@ -25,8 +25,6 @@ Animator::~Animator()
     if (editorContext) ax::NodeEditor::DestroyEditor(editorContext);
 }
 
-// =========================================================
-// =========================================================
 int Animator::AddLayer(const std::string& name, BlendMode blendMode, float weight, AvatarMask mask)
 {
     AnimatorLayer layer;
@@ -65,8 +63,8 @@ void Animator::DuplicateLayer(int layerIndex)
     layers.insert(layers.begin() + layerIndex + 1, std::move(copy));
 }
 
-// =========================================================
-// =========================================================
+
+
 int Animator::AddState(int li, const std::string& name, int animIndex, bool loop, float speed)
 {
     State s;
@@ -129,8 +127,8 @@ void Animator::SetDefaultState(int li, int stateIndex)
     layer.currentTime = GetStateStartTime(layer.states[stateIndex]);
 }
 
-// =========================================================
-// =========================================================
+
+
 int Animator::AddAnyStateTransition(int li, int to, float duration,
                                     bool hasExitTime, float exitTime, int priority, bool canInterrupt)
 {
@@ -163,8 +161,8 @@ void Animator::AddAnyStateCondition(int li, int ti,
     layers[li].anyStateTransitions[ti].conditions.push_back(c);
 }
 
-// =========================================================
-// =========================================================
+
+
 void Animator::AddFloat(const std::string& name, float v) { parameters[name] = v; }
 void Animator::AddInt(const std::string& name, int v) { parameters[name] = v; }
 void Animator::AddBool(const std::string& name, bool v) { parameters[name] = v; }
@@ -729,11 +727,10 @@ void Animator::UpdateLayer(
         if (useRootMotion &&
             nodeIndex == rootNodeIndex)
         {
-            // Extract XZ motion to the Actor, but keep the animated Y pose.
             finalPoses[nodeIndex] =
                 rootMotionBasePose;
-            finalPoses[nodeIndex].position.y =
-                nodePoses[nodeIndex].position.y;
+            if (!ignoreRootMotionY)
+                finalPoses[nodeIndex].position.y = nodePoses[nodeIndex].position.y;
             if (!extractRootRotation)
                 finalPoses[nodeIndex].rotation = nodePoses[nodeIndex].rotation;
 

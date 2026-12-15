@@ -1,13 +1,13 @@
 -- Luaは行動の判断と遷移を担当し、移動・旋回・アニメーションはC++のActionで更新する。
 local parameters = {
-    FreedomWaitDuration = 2.0,
-    AttackPrepareDuration = 1.3,
+    IdleCycleCount = 2.0,
+    RestDuration = 10.0,
     RecoveryDuration = 0.8,
 
-    SearchRange = 20.0,
-    LostRange = 30.0,
+    SearchRange = 40.0,
+    LostRange = 60.0,
     SightRayHeight = 1.0,
-    SightRayLength = 30.0,
+    SightRayLength = 60.0,
     SightTargetHeight = 1.0,
     SightHorizontalFov = 90.0,
     SightVerticalFov = 60.0,
@@ -33,18 +33,15 @@ local ACTION_LATE = 3
 local ACTION_EXIT = 4
 local currentState = nil
 local stateElapsed = 0
+local restStartedAt = nil
 
 local function ChangeState(nextState)
-    if nextState == currentState then
-        return
-    end
-
-    if currentState then
-        Action(currentState, ACTION_EXIT)
-    end
+    if nextState == currentState then return end
+    if currentState then Action(currentState, ACTION_EXIT) end
 
     currentState = nextState
     stateElapsed = 0
+    restStartedAt = nil
     SetFloat("StateTime", 0)
     SetState(currentState)
     Action(currentState, ACTION_ENTER)
@@ -52,72 +49,71 @@ end
 
 local function UpdateWaiting()
     if GetBool("IsTargetVisible") then
-        ChangeState("Approach")
+        ChangeState("Found")
         return
     end
 
-    if stateElapsed >= GetFloat("FreedomWaitDuration") then
-        ChangeState("Wander")
-    end
+    local duration = GetFloat("IdleCycleDuration") * GetFloat("IdleCycleCount")
+    if stateElapsed >= duration then ChangeState("Rest") end
 end
 
 local function UpdateWandering()
     if GetBool("IsTargetVisible") then
-        ChangeState("Approach")
-        return
+        ChangeState("Found")
+    elseif not GetBool("HasDestination") then
+        ChangeState("Arrived")
     end
+end
 
-    if not GetBool("HasDestination") then
+local function UpdateArrival()
+    if GetBool("IsTargetVisible") then
+        ChangeState("Found")
+    elseif GetBool("AnimationFinished") then
         ChangeState("Wait")
+    end
+end
+
+local function UpdateResting()
+    if not GetBool("AnimationFinished") then return end
+    if not restStartedAt then restStartedAt = stateElapsed end
+    if GetBool("IsTargetVisible") or stateElapsed - restStartedAt >= GetFloat("RestDuration") then
+        ChangeState("GetUp")
+    end
+end
+
+local function UpdateGettingUp()
+    if not GetBool("AnimationFinished") then return end
+    ChangeState(GetBool("IsTargetVisible") and "Found" or "Wander")
+end
+
+local function UpdateFound()
+    if not GetBool("IsTargetInLostRange") then
+        ChangeState("Rest")
+    elseif GetBool("AnimationFinished") then
+        ChangeState("Approach")
     end
 end
 
 local function UpdateApproach()
     if not GetBool("IsTargetInLostRange") then
-        ChangeState("Wait")
-        return
-    end
-
-    -- 物理的に直進でき、今フレームの旋回で許容角度に入った場合だけ構える。
-    if GetBool("CanCharge") and GetBool("IsFacingTarget") then
+        ChangeState("Rest")
+    elseif GetBool("CanCharge") and GetBool("IsFacingTarget") then
         ChangeState("Attack_Prepare")
     end
 end
 
 local function UpdateAttackPreparation()
-    if not GetBool("IsTargetInLostRange") then
-        ChangeState("Wait")
-        return
-    end
-
-    if not GetBool("CanCharge") or not GetBool("IsFacingTarget") then
-        ChangeState("Approach")
-        return
-    end
-
-    if stateElapsed >= GetFloat("AttackPrepareDuration") then
-        ChangeState("Chase")
-    end
+    if GetBool("AnimationFinished") then ChangeState("Chase") end
 end
 
 local function UpdateCharging()
-    if not GetBool("HasDestination") then
-        ChangeState("Recovery")
-        return
-    end
-
-    if not GetBool("IsTargetInLostRange") then
-        ChangeState("Wait")
-    end
+    if not GetBool("HasDestination") then ChangeState("Recovery") end
 end
 
 local function UpdateRecovery()
     if not GetBool("IsTargetInLostRange") then
-        ChangeState("Wait")
-        return
-    end
-
-    if stateElapsed >= GetFloat("RecoveryDuration") then
+        ChangeState("Rest")
+    elseif stateElapsed >= GetFloat("RecoveryDuration") then
         ChangeState("Approach")
     end
 end
@@ -125,6 +121,10 @@ end
 local stateUpdates = {
     Wait = UpdateWaiting,
     Wander = UpdateWandering,
+    Arrived = UpdateArrival,
+    Rest = UpdateResting,
+    GetUp = UpdateGettingUp,
+    Found = UpdateFound,
     Approach = UpdateApproach,
     Attack_Prepare = UpdateAttackPreparation,
     Chase = UpdateCharging,
@@ -132,9 +132,7 @@ local stateUpdates = {
 }
 
 function Stop()
-    if currentState then
-        Action(currentState, ACTION_EXIT)
-    end
+    if currentState then Action(currentState, ACTION_EXIT) end
     StopMovement()
     currentState = nil
     stateElapsed = 0
@@ -143,24 +141,18 @@ end
 
 function Start()
     Stop()
-    ChangeState("Wait")
+    ChangeState("Rest")
 end
 
 function Update(dt)
-    if not currentState then
-        Start()
-    end
-
+    if not currentState then Start() end
     stateElapsed = stateElapsed + dt
     SetFloat("StateTime", stateElapsed)
 
-    -- C++の移動結果を受け取ってから遷移を判断し、前フレームの角度を使わない。
     Action(currentState, ACTION_UPDATE)
     stateUpdates[currentState]()
 end
 
 function LateUpdate()
-    if currentState then
-        Action(currentState, ACTION_LATE)
-    end
+    if currentState then Action(currentState, ACTION_LATE) end
 end

@@ -5,11 +5,13 @@
 #include <algorithm>
 #include <fstream>
 #include <variant>
+#include <stdexcept>
 
 #include "Core/Foundation/Json.h"
 
 bool Animator::Serialize(const std::string& path) const
     {
+        if (!model) return false;
         json root;
         root["animationMode"] = "VMDLModel";
 
@@ -68,7 +70,9 @@ bool Animator::Serialize(const std::string& path) const
             {
                 json jState;
                 jState["name"]           = state.name;
-                jState["animationIndex"] = state.animationIndex;
+                if (state.animationIndex < 0 ||
+                    state.animationIndex >= static_cast<int>(model->GetAnimations().size())) return false;
+                jState["animationName"] = model->GetAnimations()[state.animationIndex].name;
                 jState["speed"]          = state.speed;
                 jState["loop"]           = state.loop;
                 jState["playbackStart"] = state.playbackStart;
@@ -239,10 +243,15 @@ void Animator::Deserialize(const std::string& path)
 
             for (const auto& jState : jLayer["states"])
             {
+                if (!model) throw std::runtime_error("Animator model is not set.");
+                const std::string animationName = jState.at("animationName").get<std::string>();
+                const int animationIndex = model->GetAnimationIndex(animationName.c_str());
+                if (animationIndex < 0)
+                    throw std::runtime_error("Animator animation not found: " + animationName);
                 const int si = AddState(
                     li,
                     jState["name"].get<std::string>(),
-                    jState.value("animationIndex", -1),
+                    animationIndex,
                     jState["loop"].get<bool>(),
                     jState["speed"].get<float>());
 

@@ -442,9 +442,6 @@ std::vector<std::string> CacheBuilder::Build(const fs::path& sourceRoot, const f
 	auto assets = Collect(source);
 	CacheSettings settings;
 	settings.Load(source / "ResourceSettings.ini");
-	std::erase_if(assets, [&](const Asset& asset) {
-		return settings.Get("Resources/" + Text(asset.entry.relative)).excluded;
-	});
 	auto previous = ReadManifest(output);
 	Manifest next;
 	std::vector<std::string> changed;
@@ -452,7 +449,7 @@ std::vector<std::string> CacheBuilder::Build(const fs::path& sourceRoot, const f
 	for (auto& asset : assets)
 	{
 		auto& entry = asset.entry;
-		entry.preload = settings.Get("Resources/" + Text(entry.relative)).preload;
+		entry.preload = settings.Get("Resources/" + Text(entry.relative));
 		const auto key = Lower(Text(entry.relative));
 		const auto destination = Destination(output, entry.relative);
 		entry.updated = asset.sound ? SoundUpdated(asset) : Updated(asset.source);
@@ -515,14 +512,10 @@ std::vector<std::string> CacheBuilder::Build(const fs::path& sourceRoot, const f
 		const auto extension = Lower(Text(stale.extension()));
 		if (extension == ".cso")
 		{
-			const auto options = settings.Get("Resources/" + Text(entry.relative));
-			if (!options.excluded)
-			{
-				auto retained = entry;
-				retained.preload = options.preload;
-				next.emplace(key, std::move(retained));
-				continue;
-			}
+			auto retained = entry;
+			retained.preload = settings.Get("Resources/" + Text(entry.relative));
+			next.emplace(key, std::move(retained));
+			continue;
 		}
 		fs::remove(stale);
 		changed.push_back("Resources/" + Text(entry.relative));

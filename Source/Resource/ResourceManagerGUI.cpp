@@ -135,9 +135,11 @@ void ResourceManager::DrawTreeLabel(const ResourceTreeNode& node, int depth,
 	ImGui::TextUnformatted(node.name.c_str());
 }
 
-void ResourceManager::DrawCacheTreeNode(ResourceTreeNode& node, int depth,
+bool ResourceManager::DrawCacheTreeNode(ResourceTreeNode& node, int depth,
 	const std::vector<bool>& guides, bool last)
 {
+	bool res = false;
+
 	ImGui::PushID(node.path.c_str());
 	const float rowHeight = 24.0f;
 	ImGui::TableNextRow(ImGuiTableRowFlags_None, rowHeight);
@@ -153,64 +155,44 @@ void ResourceManager::DrawCacheTreeNode(ResourceTreeNode& node, int depth,
 	ImGui::TableNextColumn();
 	DrawTreeLabel(node, depth, guides, last);
 
-	// 除外と先読み設定を一覧から編集
+	if (!node.file && ImGui::IsItemClicked())
+	{
+		if (resourceGUIClosedFolders.contains(node.path)) resourceGUIClosedFolders.erase(node.path);
+		else resourceGUIClosedFolders.insert(node.path);
+	}
+
+	ImGui::TableNextColumn();
+	bool preload = resourceGUISettings.Get(node.path);
 	if (node.file)
 	{
-		const std::string& path = node.path;
-		auto options = resourceGUISettings.Get(path);
-		const bool cacheExists = std::filesystem::exists(path);
-		const char* statusText = "未生成";
-		if (cacheExists)
-		{
-			statusText = "生成済み";
-		}
-		if (options.excluded)
-		{
-			statusText = "除外";
-		}
+		ImGui::TextDisabled("%s", preload ? "ON" : "OFF");
+	}
+	else if (ImGui::Checkbox("##Preload", &preload))
+	{
+		res = true;
 
-		ImGui::TableNextColumn();
-		ImGui::TextUnformatted(statusText);
-		ImGui::TableNextColumn();
-		bool changed = ImGui::Checkbox("##Exclude", &options.excluded);
-		if (options.excluded)
+		try
 		{
-			options.preload = false;
-		}
-		ImGui::TableNextColumn();
-		ImGui::BeginDisabled(options.excluded);
-		const bool preloadChanged = ImGui::Checkbox("##Preload", &options.preload);
-		ImGui::EndDisabled();
-		if (preloadChanged)
-		{
-			changed = true;
-		}
-
-		if (changed)
-		{
+			auto nextSettings = resourceGUISettings;
+			nextSettings.Set(node.path, preload);
 			const auto source = ResourceManager::GetResourceRoot();
-			if (source.empty())
-			{
-				resourceGUIMessage = "Source Resources was not found";
-			}
-			else
-			{
-				try
-				{
-					auto nextSettings = resourceGUISettings;
-					nextSettings.Set(path, options);
-					SaveResourceFile(source / "ResourceSettings.ini", [&](const std::filesystem::path& destination) {
-						nextSettings.Save(destination);
-					});
-					resourceGUISettings = std::move(nextSettings);
-					resourceGUIMessage.clear();
-				}
-				catch (const std::exception& error)
-				{
-					resourceGUIMessage = error.what();
-				}
-			}
+			if (source.empty()) throw std::runtime_error("Source Resources was not found");
+			SaveResourceFile(source / "ResourceSettings.ini", [&](const std::filesystem::path& destination) {
+				nextSettings.Save(destination);
+			});
+			resourceGUISettings = std::move(nextSettings);
+			resourceGUIMessage.clear();
 		}
+		catch (const std::exception& error)
+		{
+			resourceGUIMessage = error.what();
+		}
+	}
+
+	if (resourceGUIClosedFolders.contains(node.path))
+	{
+		ImGui::PopID();
+		return res;
 	}
 
 	size_t childIndex = 0;
@@ -224,27 +206,27 @@ void ResourceManager::DrawCacheTreeNode(ResourceTreeNode& node, int depth,
 		{
 			childGuides.push_back(!last);
 		}
-		DrawCacheTreeNode(child, depth + 1, childGuides, childLast);
+		res = DrawCacheTreeNode(child, depth + 1, childGuides, childLast);
 	}
 	ImGui::PopID();
+
+	return res;
 }
 
-void ResourceManager::DrawGUI()
+bool ResourceManager::DrawGUI()
 {
+	bool res = false;
+
 	if (!resourceGUIInitialized) ReloadResourceList();
-	// キャッシュ対象をフォルダー階層へまとめて表示
-	ImGui::TextUnformatted("リソース設定");
 	if (!resourceGUIMessage.empty())
 	{
 		ImGui::TextWrapped("%s", resourceGUIMessage.c_str());
 	}
 	constexpr auto flags = ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg |
 		ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY;
-	if (!ImGui::BeginTable("CacheList", 4, flags, {0, -1})) return;
+	if (!ImGui::BeginTable("ResourceList", 2, flags, {0, -1})) return res;
 	ImGui::TableSetupColumn("名前", ImGuiTableColumnFlags_WidthStretch);
-	ImGui::TableSetupColumn("状態", ImGuiTableColumnFlags_WidthFixed, 80.0f);
-	ImGui::TableSetupColumn("除外", ImGuiTableColumnFlags_WidthFixed, 45.0f);
-	ImGui::TableSetupColumn("先読み", ImGuiTableColumnFlags_WidthFixed, 55.0f);
+	ImGui::TableSetupColumn("事前読み込み", ImGuiTableColumnFlags_WidthFixed, 125.0f);
 	ImGui::TableSetupScrollFreeze(0, 1);
 	ImGui::TableHeadersRow();
 
@@ -253,7 +235,9 @@ void ResourceManager::DrawGUI()
 	{
 		AddResourceTreePath(root, path);
 	}
-	DrawCacheTreeNode(root, 0, {}, true);
+	for (auto& [key, child] : root.children)
+		res = DrawCacheTreeNode(child, 0, {}, true);
 	ImGui::EndTable();
+	return res;
 }
 #endif

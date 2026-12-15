@@ -301,6 +301,9 @@ private:
 	float battleTime = 0.0f;
 	bool endedMovie = false;
 
+	float deformPower = 2.0f;
+	float deformRadius = 7.0f;
+
 	// シーン側から渡される参照と、ボス全体の情報。
 	Player* player = nullptr;
 	Terrain* terrain = nullptr;

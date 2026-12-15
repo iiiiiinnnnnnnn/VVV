@@ -22,6 +22,12 @@ void DissolveWidget::SetTexture(const std::string& path)
 	texture = ResourceManager::Instance().LoadTexture(path);
 }
 
+void DissolveWidget::SetTexture(const std::shared_ptr<Texture>& value)
+{
+	texturePath.clear();
+	texture = value;
+}
+
 void DissolveWidget::SetDissolveMask(const std::string& path)
 {
 	maskPath = path;
@@ -34,7 +40,8 @@ void DissolveWidget::DrawSprite(const std::shared_ptr<Texture>& sprite, const Ve
 {
 	if (!sprite) return;
 	Game::Graphics::Instance().GetSpriteRenderer()->Draw(
-		renderParams.dissolve.mask ? SpriteShaderId::Dissolve : SpriteShaderId::Base,
+		renderParams.dissolve.mask || !renderParams.dissolve.useTextureAlpha
+			? SpriteShaderId::Dissolve : SpriteShaderId::Base,
 		sprite, {position.x, position.y, 0.0f}, size, Vector2::Zero, sourceSize,
 		angle, color, &renderParams);
 }

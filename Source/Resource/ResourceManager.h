@@ -77,7 +77,7 @@ public:
 		const std::function<void(const std::filesystem::path&)>& writer);
 
 #if defined(_DEBUG) || defined(VVV_DEVELOPMENT)
-	void DrawGUI();
+	bool DrawGUI();
 	void ReloadResourceList();
 #endif
 
@@ -126,11 +126,12 @@ private:
 	void DrawTreeLabel(const ResourceTreeNode& node, int depth,
 		const std::vector<bool>& guides, bool last);
 	void AddResourceTreePath(ResourceTreeNode& root, const std::string& path);
-	void DrawCacheTreeNode(ResourceTreeNode& node, int depth,
+	bool DrawCacheTreeNode(ResourceTreeNode& node, int depth,
 		const std::vector<bool>& guides, bool last);
 
 	CacheSettings resourceGUISettings;
 	std::vector<std::string> resourceGUIPaths;
+	std::unordered_set<std::string> resourceGUIClosedFolders;
 	std::string resourceGUIMessage;
 	bool resourceGUIInitialized = false;
 #endif

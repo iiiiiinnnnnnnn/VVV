@@ -1,5 +1,7 @@
 #pragma once
 
+#include "ResourcePath.h"
+
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
@@ -10,19 +12,13 @@
 #include <string>
 #include <windows.h>
 
-// 配布除外と先読みの設定
+// フォルダー単位の事前読み込み設定
 class CacheSettings
 {
 public:
-	struct Options
-	{
-		bool excluded = false;
-		bool preload = false;
-	};
-
 	static std::string Key(const std::string& path)
 	{
-		auto key = std::filesystem::path(path).lexically_normal().generic_string();
+		auto key = ResourcePath::Text(ResourcePath::Path(path).lexically_normal());
 		std::transform(key.begin(), key.end(), key.begin(),
 			[](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 		return key;
@@ -30,22 +26,32 @@ public:
 
 	static bool IsImage(const std::string& path)
 	{
-		const auto extension = std::filesystem::path(Key(path)).extension().string();
+		const auto extension = ResourcePath::Path(Key(path)).extension().string();
 		return extension == ".dds" || extension == ".png" || extension == ".jpg" ||
 			extension == ".jpeg" || extension == ".tga" || extension == ".bmp" || extension == ".hdr";
 	}
 
-	Options Get(const std::string& path) const
+	bool Get(const std::string& path) const
 	{
-		const auto key = Key(path);
-		if (const auto found = entries.find(key); found != entries.end()) return found->second;
-		return {false, key.starts_with("resources/image/") && IsImage(key)};
+		auto current = ResourcePath::Path(Key(path));
+		while (!current.empty())
+		{
+			if (const auto found = entries.find(ResourcePath::Text(current)); found != entries.end())
+				return found->second;
+			const auto parent = current.parent_path();
+			if (parent == current) break;
+			current = parent;
+		}
+		return false;
 	}
 
-	void Set(const std::string& path, Options options)
+	void Set(const std::string& path, bool preload)
 	{
-		if (options.excluded) options.preload = false;
-		entries[Key(path)] = options;
+		const auto key = Key(path);
+		const auto prefix = key + '/';
+		auto child = entries.lower_bound(prefix);
+		while (child != entries.end() && child->first.starts_with(prefix)) child = entries.erase(child);
+		entries[key] = preload;
 	}
 
 	void Load(const std::filesystem::path& path)
@@ -65,30 +71,26 @@ public:
 			if (line.front() == '[' && line.back() == ']')
 			{
 				current = Key(line.substr(1, line.size() - 2));
-				if (!current.starts_with("resources/") || current.find_first_of(":*?[]") != std::string::npos)
+				if ((current != "resources" && !current.starts_with("resources/")) ||
+					current.find_first_of(":*?[]") != std::string::npos)
 					throw std::runtime_error("Invalid ResourceSettings.ini path: " + current);
-				entries[current] = Get(current);
+				entries[current] = false;
 				continue;
 			}
 			if (current.empty()) throw std::runtime_error("Missing ResourceSettings.ini resource section");
-			if (line == "exclude=0") entries[current].excluded = false;
-			else if (line == "exclude=1") entries[current].excluded = true;
-			else if (line == "preload=0") entries[current].preload = false;
-			else if (line == "preload=1") entries[current].preload = true;
+			if (line == "preload=0") entries[current] = false;
+			else if (line == "preload=1") entries[current] = true;
 			else throw std::runtime_error("Invalid ResourceSettings.ini option: " + line);
 		}
 		if (!input.eof()) throw std::runtime_error("ResourceSettings.ini read failed");
-		for (auto& [pathKey, options] : entries)
-			if (options.excluded) options.preload = false;
 	}
 
 	std::string Serialize() const
 	{
 		std::ostringstream output;
-		output << "; CACHE MANAGER\n; Resources/Image images preload by default\n";
-		for (const auto& [path, options] : entries)
-			output << "\n[" << path << "]\nexclude=" << options.excluded
-				<< "\npreload=" << (options.preload && !options.excluded) << '\n';
+		output << "; Folder preload settings\n";
+		for (const auto& [path, preload] : entries)
+			output << "\n[" << path << "]\npreload=" << preload << '\n';
 		return output.str();
 	}
 
@@ -104,5 +106,5 @@ public:
 	}
 
 private:
-	std::map<std::string, Options> entries;
+	std::map<std::string, bool> entries;
 };

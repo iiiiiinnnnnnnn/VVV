@@ -5,6 +5,7 @@
 #include "Deer.h"
 
 #include <cmath>
+#include <algorithm>
 #include "Animation/MultiLegFootIK.h"
 #include "Gameplay/Component/ActorHitstopComponent.h"
 #include "Gameplay/Scene/CameraEffectController.h"
@@ -45,15 +46,25 @@ void Deer::OnAwake()
 	if (isFemare) vmdl->ApplyMorph("HIDE_CRYSTAL");
 	if (isFemare)
 	{
-		vmdl->GetSoundSource("DEAD")->pitchMax = 1.1f;
-		vmdl->GetSoundSource("DEAD")->pitchMin = 1.2f;
+		if (auto* sound = vmdl->GetSoundSource("DEAD"))
+		{
+			sound->pitchMax = 1.1f;
+			sound->pitchMin = 1.2f;
+		}
 	}
 
-	auto footIK = vmdl->GetMultiLegFootIK();
-	footIK->SetContactOffset(-0.864f);
-	footIK->SetModelVisualOffsetY(-0.22f);
+	if (auto* footIK = vmdl->GetMultiLegFootIK())
+	{
+		footIK->SetContactOffset(-0.864f);
+		footIK->SetModelVisualOffsetY(-0.22f);
+	}
 	anim->Load("Deer");
-	anim->SetRootMotion("armature", false);
+	const auto& nodes = model->GetNodes();
+	const auto root = std::find_if(nodes.begin(), nodes.end(), [](const auto& node) {
+		return node.name == "Armature" || node.name == "armature";
+	});
+	if (root != nodes.end()) anim->SetRootMotion(root->name, false);
+	anim->SetIgnoreRootMotionY(true);
 
 	// キャラクターコントローラー
 	cc = AddComponent<CharacterController>(Layers::Get("Enemy"), 0.39f, 1.23f);
@@ -78,19 +89,37 @@ void Deer::OnAwake()
 	ConfigureAI();
 }
 
+void Deer::BeginStationaryAction(AnimationAction action)
+{
+	StopCharge();
+	anim->SetInt("action", static_cast<int>(action));
+	controller->SetBool("AnimationFinished", false);
+}
+
 void Deer::ConfigureAI()
 {
 	controller = AddComponent<EnemyAI>("Deer.lua");
+	float idleCycleDuration = 0.0f;
+	for (const auto& state : anim->GetLayer(0).states)
+		if (state.name == "idle" || state.name == "idleRepeat" || state.name == "idleLook")
+			idleCycleDuration += anim->GetStateLength(state);
+	controller->SetFloat("IdleCycleDuration", idleCycleDuration);
 
-	auto ik = vmdl->GetMultiLegFootIK();
-	ik->SetModelVisualOffsetY(-0.07f);
-	ik->SetContactOffset(-0.044f);
+	if (auto* ik = vmdl->GetMultiLegFootIK())
+	{
+		ik->SetModelVisualOffsetY(-0.07f);
+		ik->SetContactOffset(-0.044f);
+	}
 
 	// LuaのAction内で一度だけ進め、移動結果をそのフレームの判断とアニメーションへ渡す。
 	navMeshAgent->SetManualUpdate(true);
 	navMeshAgent->SetStayOnNavMesh(true);
 
-	controller->AddAction("Wait", std::bind(&Deer::StopCharge, this));
+	controller->AddAction("Wait", [this] { BeginStationaryAction(AnimationAction::Idle); });
+	controller->AddAction("Found", [this] { BeginStationaryAction(AnimationAction::Found); });
+	controller->AddAction("Rest", [this] { BeginStationaryAction(AnimationAction::Resting); });
+	controller->AddAction("GetUp", [this] { BeginStationaryAction(AnimationAction::GettingUp); });
+	controller->AddAction("Arrived", [this] { BeginStationaryAction(AnimationAction::Arrived); });
 	controller->AddAction("Wander",
 		std::bind(&Deer::BeginWander, this),
 		std::bind(&Deer::UpdateWander, this), {},
@@ -101,18 +130,31 @@ void Deer::ConfigureAI()
 		std::bind(&Deer::StopCharge, this));
 	controller->AddAction("Attack_Prepare",
 		std::bind(&Deer::BeginAttackPreparation, this),
-		std::bind(&Deer::UpdateAttackPreparation, this), {},
+		{}, {},
 		std::bind(&Deer::StopCharge, this));
 	controller->AddAction("Chase",
 		std::bind(&Deer::BeginCharge, this),
 		std::bind(&Deer::UpdateCharge, this), {},
 		std::bind(&Deer::StopCharge, this));
-	controller->AddAction("Recovery", std::bind(&Deer::StopCharge, this));
+	controller->AddAction("Recovery", [this] { BeginStationaryAction(AnimationAction::Idle); });
+
+	anim->AddCallbackFunc("ActionFinished", [this](const Animator::State& state) {
+		const auto action = static_cast<AnimationAction>(anim->GetInt("action"));
+		const bool finished =
+			(action == AnimationAction::Found && state.name == "found") ||
+			(action == AnimationAction::Arrived && state.name == "arrived") ||
+			(action == AnimationAction::Resting && (state.name == "rest" || state.name == "seated")) ||
+			(action == AnimationAction::GettingUp && state.name == "getUp") ||
+			(action == AnimationAction::Preparing && (state.name == "readyL" || state.name == "readyR"));
+		if (finished) controller->SetBool("AnimationFinished", true);
+	}, {});
+	anim->BindCallbacks();
 }
 
 void Deer::BeginWander()
 {
 	StopCharge();
+	anim->SetInt("action", static_cast<int>(AnimationAction::Walking));
 	navMeshAgent->SetSpeed(controller->GetFloat("FreedomMoveSpeed", 1.0f));
 	navMeshAgent->MoveToRandomPosition(
 		controller->GetFloat("FreedomMinDistance", 3.0f),
@@ -128,6 +170,7 @@ void Deer::UpdateWander()
 void Deer::BeginApproach()
 {
 	StopCharge();
+	anim->SetInt("action", static_cast<int>(AnimationAction::Walking));
 	navMeshAgent->SetSpeed(controller->GetFloat("ApproachMoveSpeed", 2.0f));
 }
 
@@ -175,45 +218,34 @@ void Deer::UpdateWalking(Actor* target, bool faceOnly)
 void Deer::BeginAttackPreparation()
 {
 	StopCharge();
-	anim->SetBool("ready", true);
-}
-
-void Deer::UpdateAttackPreparation()
-{
-	Actor* target = controller->GetTarget();
-	const bool canCharge = target && !cc->IsPathBlocked(target->transform.position, target);
-	controller->SetBool("CanCharge", canCharge);
-	controller->RefreshMovementSensors();
+	chargeDirection = transform.GetForward();
+	chargeDirection.y = 0.0f;
+	if (chargeDirection.LengthSquared() <= eps) chargeDirection = Vector3::UnitZ;
+	chargeDirection.Normalize();
+	float distance = controller->GetFloat("AttackOverDistance", 20.0f);
+	if (Actor* target = controller->GetTarget())
+	{
+		Vector3 toTarget = target->transform.position - transform.position;
+		toTarget.y = 0.0f;
+		distance = toTarget.Length();
+	}
+	chargeTargetPosition = transform.position + chargeDirection * distance;
+	anim->SetInt("preparation", Random::Range(0, 1));
+	anim->SetInt("action", static_cast<int>(AnimationAction::Preparing));
+	controller->SetBool("AnimationFinished", false);
 }
 
 void Deer::BeginCharge()
 {
-	Actor* target = controller->GetTarget();
-	if (!target)
-	{
-		StopCharge();
-		return;
-	}
-
-	Vector3 over = target->transform.position - this->transform.position;
-	over.y = 0.0f;
-	if (over.LengthSquared() <= eps)
-	{
-		StopCharge();
-		return;
-	}
-	over.Normalize();
-	chargeDirection = over;
 	normalSlopeLimit = cc->GetSlopeLimitDeg();
 	cc->SetSlopeLimitDeg(45.0f);
 	charging = true;
-	this->transform.SetRotation(Quaternion::CreateFromYawPitchRoll(
-		atan2f(over.x, over.z), 0.0f, 0.0f));
+	anim->SetInt("action", static_cast<int>(AnimationAction::Charging));
 
 	const float overDistance = controller->GetFloat("AttackOverDistance", 16.0f);
 	const float moveSpeed = controller->GetFloat("AttackMoveSpeed", 6.0f);
-	const Vector3 chargeOffset = over * overDistance;
-	const Vector3 destination = target->transform.position + chargeOffset;
+	const Vector3 chargeOffset = chargeDirection * overDistance;
+	const Vector3 destination = chargeTargetPosition + chargeOffset;
 
 	navMeshAgent->SetSpeed(moveSpeed);
 	navMeshAgent->SetChargeMovement(true);
@@ -227,14 +259,14 @@ void Deer::UpdateCharge()
 	controller->RefreshMovementSensors();
 
 	Actor* target = controller->GetTarget();
-	if (!charging || !target || !navMeshAgent->HasDestination())
+	if (!charging || !navMeshAgent->HasDestination())
 	{
 		StopCharge();
 		return;
 	}
 
 	// 突進方向に対して、プレイヤーが後方へ抜けたら空振りとして終了する。
-	Vector3 toTarget = target->transform.position - this->transform.position;
+	Vector3 toTarget = (target ? target->transform.position : chargeTargetPosition) - transform.position;
 	toTarget.y = 0.0f;
 	if (chargeDirection.Dot(toTarget) < 0.0f) StopCharge();
 }
@@ -248,7 +280,6 @@ void Deer::StopCharge()
 	controller->SetBool("CanCharge", false);
 	controller->RefreshMovementSensors();
 	anim->SetFloat("speed", 0.0f);
-	anim->SetBool("ready", false);
 	anim->SetBool("turnR", false);
 	anim->SetBool("turnL", false);
 }
@@ -259,6 +290,10 @@ void Deer::OnUpdate()
 	if (deathCleanupPending)
 	{
 		if (GetComponent<ActorHitstopComponent>()->IsStopping()) return;
+		if (anim->GetCurrentStateName() != "dead" || !anim->GetNextStateName().empty() ||
+			anim->GetCurrentAnimationRemainingTime() > eps) return;
+		vmdl->GetRenderer()->PlayParticleEmitter("DEAD", true);
+		vmdl->GetRenderer()->PlayParticleEmitter("DEAD2", true);
 		// deer消える直前にクリスタル
 		CrystalPart::Spawn(transform.position + Vector3(0.0f, 2.0f, 0.0f),
 			{0.0f, 3.0f, 0.0f}, 3, 0.4f, 4.0f, 0.5f, this);
@@ -316,7 +351,7 @@ void Deer::OnCollisionEnter(
 void Deer::BreakCrystalOnContact(
 	PhysicsComponent* self, PhysicsComponent* other, const Vector3& point, const Vector3& normal)
 {
-	if (!anim || anim->GetCurrentStateName() != "run") return;
+	if (!charging) return;
 
 	auto* crystal = dynamic_cast<Crystal*>(other->GetOwner());
 	if (!crystal || crystal->IsDead()) return;
@@ -350,7 +385,6 @@ void Deer::OnTriggerEnter(
 		Entity* player = dynamic_cast<Entity*>(other->GetOwner());
 		if (!player || !player->CompareTag("Player")) return;
 
-		anim->SetTrigger("Damage");
 		StopCharge();
 
 		DamageData damageData{
@@ -409,17 +443,15 @@ void Deer::OnDead(const DamageData& damageData)
 	navMeshAgent->SetActive(false);
 	controller->SetActive(false);
 
-	// Destruction is deferred until the next actor update, but collision must disappear
-	// on the exact frame life reaches zero.
 	for (PhysicsComponent* collider : GetComponents<PhysicsComponent>())
 	{
 		if (collider) collider->SetActive(false);
 	}
 	if (cc) cc->ReleaseController();
 
-	vmdl->GetRenderer()->PlayParticleEmitter("DEAD", true);
-	vmdl->GetRenderer()->PlayParticleEmitter("DEAD2", true);
 	vmdl->GetRenderer()->PlaySoundSource("DEAD");
 
+	anim->SetBool("dead", true);
+	if (auto* footIK = vmdl->GetMultiLegFootIK()) footIK->SetActive(false);
 	deathCleanupPending = true;
 }

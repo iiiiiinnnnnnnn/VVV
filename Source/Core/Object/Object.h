@@ -30,6 +30,36 @@ public:
 	void DrawBasicInspector();
 	void DrawComponentInspector();
 
+	// 自動で流れるUpdate/LateUpdate/Render関数を切断する
+	// 高圧交流負荷開閉器(LBS)のようなもの
+
+	void CutOffAutoUpdateFunction(bool cutOff)
+	{
+		cutOffAutoUpdateFunction = cutOff;
+	}
+	bool IsAutoUpdateFunctionCutOff() const
+	{
+		return cutOffAutoUpdateFunction;
+	}
+
+	void CutOffAutoLateUpdateFunction(bool cutOff)
+	{
+		cutOffAutoLateUpdateFunction = cutOff;
+	}
+	bool IsAutoLateUpdateFunctionCutOff() const
+	{
+		return cutOffAutoLateUpdateFunction;
+	}
+
+	void CutOffAutoRenderFunction(bool cutOff)
+	{
+		cutOffAutoRenderFunction = cutOff;
+	}
+	bool IsAutoRenderFunctionCutOff() const
+	{
+		return cutOffAutoRenderFunction;
+	}
+
 	virtual void Destroy(float delay = 0.0f) { destroyTimer.emplace(delay); }
 	bool IsPendingDestroy() const { return destroyTimer.has_value() && !destroyTimer->IsRunning(); }
 	void SetComponentDebugVisible(bool visible) { componentDebugVisible = visible; }
@@ -94,6 +124,9 @@ private:
 	void SortComponentsByUpdateOrder();
 	bool updateOrderDirty = false;
 	std::string componentSearch;
+	bool cutOffAutoUpdateFunction = false;
+	bool cutOffAutoLateUpdateFunction = false;
+	bool cutOffAutoRenderFunction = false;
 };
 
 #include "Object.inl"

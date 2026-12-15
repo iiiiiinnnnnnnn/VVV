@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cctype>
 #include <format>
 #include <ctime>
 #include <fstream>
@@ -225,7 +226,9 @@ std::filesystem::path ResourceManager::SaveResourceFile(const std::filesystem::p
 			}
 		}
 	}
-	if (!RefreshResources(source)) throw std::runtime_error("Project resource saved, but runtime cache refresh failed.");
+	if (!RefreshResources(source))
+		throw std::runtime_error("Project resource saved, but runtime cache refresh failed: " +
+			(errors.empty() ? std::string("Unknown error") : errors.back()));
 	return source;
 }
 
@@ -240,10 +243,10 @@ std::filesystem::path ResourceManager::SaveResourceFile(std::string_view value, 
 
 bool ResourceManager::PreloadFile(const std::string& path)
 {
-	if (cacheSettings.Get(path).excluded) return false;
 	// 拡張子込みで判定
 	std::string preloadKey = NormalizePath(path);
-	std::transform(preloadKey.begin(), preloadKey.end(), preloadKey.begin(), ::tolower);
+	std::transform(preloadKey.begin(), preloadKey.end(), preloadKey.begin(),
+		[](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 	if (preloadedFiles.contains(preloadKey)) return true;
 
 	const auto indexedAsset = assetPathLookup.find(MakeLookupKey(path));
@@ -292,8 +295,7 @@ bool ResourceManager::PreloadConfiguredResources()
 	bool success = true;
 	for (const auto& asset : assetPaths)
 	{
-		const auto options = cacheSettings.Get(asset.path);
-		if (!options.excluded && options.preload && !PreloadFile(asset.path)) success = false;
+		if (cacheSettings.Get(asset.path) && !PreloadFile(asset.path)) success = false;
 	}
 	return success;
 }
@@ -301,13 +303,12 @@ bool ResourceManager::PreloadConfiguredResources()
 std::shared_ptr<const std::vector<uint8_t>> ResourceManager::LoadFile(const std::string& path)
 {
 	const auto resolved = ResolvePath(path);
-	if (cacheSettings.Get(resolved).excluded) return nullptr;
 	const auto key = CacheSettings::Key(resolved);
 	if (const auto found = files.find(key); found != files.end()) return found->second;
-	auto file = BinaryFile::Read(resolved);
+	auto file = BinaryFile::Read(ResourcePath::Path(resolved));
 	if (!file.IsValid()) throw std::runtime_error("Resource read failed: " + resolved);
 	auto bytes = std::make_shared<std::vector<uint8_t>>(file.TakeData());
-	if (cacheSettings.Get(resolved).preload) files.emplace(key, bytes);
+	if (cacheSettings.Get(PortableResourcePath(ResourcePath::Path(resolved)))) files.emplace(key, bytes);
 	return bytes;
 }
 
@@ -451,7 +452,6 @@ std::shared_ptr<const VMDLModel> ResourceManager::GetModelResource(const std::st
 {
 	PROFILE_FUNCTION();
 	const std::string modelPath = ResolveResourcePath(PortableResourcePath(ResourcePath::Path(key)), ResourceType::Model);
-	if (cacheSettings.Get(ResolvePath(modelPath)).excluded) return nullptr;
 	const std::string lookupKey = MakeLookupKey(modelPath);
 	const auto pathIt = assetPathLookup.find(lookupKey);
 	if (pathIt == assetPathLookup.end() || assetPaths[pathIt->second].type != AssetType::VMDLModel)
@@ -515,7 +515,6 @@ std::shared_ptr<Texture> ResourceManager::LoadTexture(const std::string& key, Re
 	PROFILE_FUNCTION();
 	if (key.empty()) return {};
 	const std::string resolvedPath = ResolvePath(ResolveResourcePath(key, type));
-	if (cacheSettings.Get(resolvedPath).excluded) return nullptr;
 	const std::string lookupKey = CacheSettings::Key(resolvedPath);
 	auto it = textures.find(lookupKey);
 	if (it == textures.end())
@@ -579,7 +578,7 @@ bool ResourceManager::LoadCachedPathList()
 				{ errors.push_back("ResourceManifest.ini contains an invalid preload entry."); Log(errors.back()); }
 				continue;
 			}
-			cacheSettings.Set(lastAsset->path, {false, value == "1"});
+			cacheSettings.Set(lastAsset->path, value == "1");
 			continue;
 		}
 
@@ -589,7 +588,7 @@ bool ResourceManager::LoadCachedPathList()
 			{ errors.push_back("Resources/ResourceManifest.ini contains an unknown type: " + name); Log(errors.back()); }
 			continue;
 		}
-		if (AddAssetPath(type, value)) lastAsset = &assetPaths.back();
+		if (AddAssetPath(type, ResourcePath::Path(value))) lastAsset = &assetPaths.back();
 	}
 
 	if (!inResourceSection && assetPaths.empty())
@@ -612,7 +611,7 @@ bool ResourceManager::SaveCachedPathList()
 	{
 		file << ToTypeName(asset.type) << '=' << asset.path << '\n';
 		if (!asset.updated.empty()) file << "updated=" << asset.updated << '\n';
-		file << "preload=" << cacheSettings.Get(asset.path).preload << '\n';
+		file << "preload=" << cacheSettings.Get(asset.path) << '\n';
 	}
 	if (file.good()) return true;
 	{ errors.push_back("Resources/ResourceManifest.ini write failed."); Log(errors.back()); }
@@ -624,7 +623,7 @@ bool ResourceManager::AddAssetPath(
 {
 	AssetPath asset;
 	asset.type = type;
-	asset.path = NormalizePath(path.generic_string());
+	asset.path = NormalizePath(ResourcePath::Text(path));
 	asset.updated = updated;
 
 	if (type == AssetType::VMDLModel || type == AssetType::MipmapTexture)
@@ -666,15 +665,16 @@ std::filesystem::path ResourceManager::FindSourceResourceRoot()
 
 std::string ResourceManager::NormalizePath(const std::string& path)
 {
-	return std::filesystem::path(path).lexically_normal().generic_string();
+	return ResourcePath::Text(ResourcePath::Path(path).lexically_normal());
 }
 
 std::string ResourceManager::MakeLookupKey(const std::string& path)
 {
-	std::filesystem::path lookupPath = NormalizePath(path);
+	auto lookupPath = ResourcePath::Path(NormalizePath(path));
 	lookupPath.replace_extension();
-	std::string key = lookupPath.generic_string();
-	std::transform(key.begin(), key.end(), key.begin(), ::tolower);
+	std::string key = ResourcePath::Text(lookupPath);
+	std::transform(key.begin(), key.end(), key.begin(),
+		[](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 	return key;
 }
 

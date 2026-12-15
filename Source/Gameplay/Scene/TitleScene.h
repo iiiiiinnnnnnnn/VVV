@@ -8,9 +8,13 @@ class WidgetGroup;
 class TitleLogoWidget;
 class ButtonBarWidget;
 class ControlPage;
+class ResourcePage;
 class LabelButton;
 class DummyPlayer;
 class DummyAracore;
+class RenderTarget;
+class Texture;
+class DissolveWidget;
 
 class TitleScene : public Scene
 {
@@ -21,6 +25,7 @@ public:
 protected:
 	void OnInit() override;
 	void OnUpdate() override;
+	void OnRender(RenderContext& rc) override;
 	void OnDrawGUI() override;
 	bool UsesGameDebugGUI() const override;
 	MouseCursorMode GetMouseCursorMode() const override { return MouseCursorMode::VisibleFree; }
@@ -45,13 +50,8 @@ private:
 	void OnMenuSelected(MenuAction action);
 	void CreateTitleUI();
 	void SetMenuPage(MenuPage page);
-	/////////////////////////  実装！
-	/////////////////////////
 	void FollowButtonBar(const LabelButton& button);
-	/////////////////////////  実装！
-	/////////////////////////
 	void SetButtonsInteractable(bool interactable);
-	void DrawResources();
 	void CreateTitleWorld();
 	void RequestExit();
 	std::shared_ptr<WidgetGroup> titleHud;
@@ -61,6 +61,7 @@ private:
 	std::shared_ptr<TitleLogoWidget> titleLogo;
 	std::shared_ptr<ButtonBarWidget> buttonBarWidget;
 	std::shared_ptr<ControlPage> controlPage;
+	std::shared_ptr<ResourcePage> resourcePage;
 	std::vector<std::shared_ptr<LabelButton>> menuButtons;
 	MenuPage menuPage = MenuPage::Main;
 	bool loadRequested = false;
@@ -68,6 +69,9 @@ private:
 
 	std::shared_ptr<DummyPlayer> player;
 	std::shared_ptr<DummyAracore> aracore;
+
+	std::unique_ptr<RenderTarget> renderTexture;
+	std::shared_ptr<DissolveWidget> dissolveWidget;
 
 	float waitTimer = 0.0f;
 };

@@ -2,8 +2,8 @@
     "animationMode": "VMDLModel",
     "layers": [
         {
-            "anyStateEditorPosX": 19.0,
-            "anyStateEditorPosY": 105.0,
+            "anyStateEditorPosX": 19,
+            "anyStateEditorPosY": 105,
             "anyStateTransitions": [
                 {
                     "canInterrupt": true,
@@ -11,20 +11,21 @@
                         {
                             "mode": 4,
                             "paramName": "Dead",
-                            "threshold": 0.0
+                            "threshold": 0
                         }
                     ],
                     "excludedFromStateIndices": [
-                        5
+                        5,
+                        4
                     ],
-                    "exitTime": 1.0,
+                    "exitTime": 1,
                     "hasExitTime": false,
                     "isAny": true,
                     "priority": 7,
-                    "sourceProgressMax": 1.0,
-                    "sourceProgressMin": 0.0,
+                    "sourceProgressMax": 1,
+                    "sourceProgressMin": 0,
                     "toStateIndex": 5,
-                    "transitionDuration": 0.0
+                    "transitionDuration": 0
                 },
                 {
                     "canInterrupt": false,
@@ -32,7 +33,7 @@
                         {
                             "mode": 6,
                             "paramName": "JustDodge",
-                            "threshold": 0.0
+                            "threshold": 0
                         }
                     ],
                     "excludedFromStateIndices": [
@@ -42,12 +43,12 @@
                         7,
                         11
                     ],
-                    "exitTime": 1.0,
+                    "exitTime": 1,
                     "hasExitTime": false,
                     "isAny": true,
                     "priority": 6,
-                    "sourceProgressMax": 1.0,
-                    "sourceProgressMin": 0.0,
+                    "sourceProgressMax": 1,
+                    "sourceProgressMin": 0,
                     "toStateIndex": 11,
                     "transitionDuration": 0.03999999910593033
                 },
@@ -57,18 +58,20 @@
                         {
                             "mode": 6,
                             "paramName": "Damage",
-                            "threshold": 0.0
+                            "threshold": 0
                         }
                     ],
                     "excludedFromStateIndices": [
-                        11
+                        11,
+                        5,
+                        4
                     ],
-                    "exitTime": 1.0,
+                    "exitTime": 1,
                     "hasExitTime": false,
                     "isAny": true,
                     "priority": 3,
-                    "sourceProgressMax": 1.0,
-                    "sourceProgressMin": 0.0,
+                    "sourceProgressMax": 1,
+                    "sourceProgressMin": 0,
                     "toStateIndex": 4,
                     "transitionDuration": 0.10000000149011612
                 },
@@ -78,18 +81,20 @@
                         {
                             "mode": 6,
                             "paramName": "Threat",
-                            "threshold": 0.0
+                            "threshold": 0
                         }
                     ],
                     "excludedFromStateIndices": [
-                        11
+                        11,
+                        5,
+                        4
                     ],
-                    "exitTime": 1.0,
+                    "exitTime": 1,
                     "hasExitTime": false,
                     "isAny": true,
                     "priority": 2,
-                    "sourceProgressMax": 1.0,
-                    "sourceProgressMin": 0.0,
+                    "sourceProgressMax": 1,
+                    "sourceProgressMin": 0,
                     "toStateIndex": 6,
                     "transitionDuration": 0.10000000149011612
                 },
@@ -99,18 +104,20 @@
                         {
                             "mode": 6,
                             "paramName": "Jump",
-                            "threshold": 0.0
+                            "threshold": 0
                         }
                     ],
                     "excludedFromStateIndices": [
-                        11
+                        11,
+                        5,
+                        4
                     ],
-                    "exitTime": 1.0,
+                    "exitTime": 1,
                     "hasExitTime": false,
                     "isAny": true,
                     "priority": 0,
-                    "sourceProgressMax": 1.0,
-                    "sourceProgressMin": 0.0,
+                    "sourceProgressMax": 1,
+                    "sourceProgressMin": 0,
                     "toStateIndex": 7,
                     "transitionDuration": 0.10000000149011612
                 },
@@ -120,20 +127,22 @@
                         {
                             "mode": 6,
                             "paramName": "Attack",
-                            "threshold": 0.0
+                            "threshold": 0
                         }
                     ],
                     "excludedFromStateIndices": [
-                        12
+                        12,
+                        4,
+                        5
                     ],
-                    "exitTime": 1.0,
+                    "exitTime": 1,
                     "hasExitTime": false,
                     "isAny": true,
                     "priority": 0,
-                    "sourceProgressMax": 1.0,
-                    "sourceProgressMin": 0.0,
+                    "sourceProgressMax": 1,
+                    "sourceProgressMin": 0,
                     "toStateIndex": 12,
-                    "transitionDuration": 0.0
+                    "transitionDuration": 0
                 }
             ],
             "blendMode": 0,
@@ -143,16 +152,15 @@
             "name": "Base",
             "states": [
                 {
-                    "animationIndex": 4,
                     "blockAnyStateTransitions": false,
                     "callbacks": [],
-                    "editorPosX": 251.0,
-                    "editorPosY": 161.0,
+                    "editorPosX": 251,
+                    "editorPosY": 161,
                     "hasEditorPosition": true,
                     "loop": true,
                     "name": "Idle",
-                    "playbackEnd": 1.0,
-                    "playbackStart": 0.0,
+                    "playbackEnd": 1,
+                    "playbackStart": 0,
                     "speed": 0.6299999952316284,
                     "transitions": [
                         {
@@ -161,16 +169,16 @@
                                 {
                                     "mode": 4,
                                     "paramName": "turnRight",
-                                    "threshold": 0.0
+                                    "threshold": 0
                                 }
                             ],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": false,
                             "isAny": true,
                             "priority": 3,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 9,
                             "transitionDuration": 0.11999999731779099
                         },
@@ -180,16 +188,16 @@
                                 {
                                     "mode": 4,
                                     "paramName": "turnLeft",
-                                    "threshold": 0.0
+                                    "threshold": 0
                                 }
                             ],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": false,
                             "isAny": true,
                             "priority": 3,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 8,
                             "transitionDuration": 0.11999999731779099
                         },
@@ -199,16 +207,16 @@
                                 {
                                     "mode": 0,
                                     "paramName": "speed",
-                                    "threshold": 4.0
+                                    "threshold": 4
                                 }
                             ],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": false,
                             "isAny": true,
                             "priority": 1,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 2,
                             "transitionDuration": 0.5
                         },
@@ -218,32 +226,32 @@
                                 {
                                     "mode": 0,
                                     "paramName": "speed",
-                                    "threshold": 1.0
+                                    "threshold": 1
                                 }
                             ],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": false,
                             "isAny": true,
                             "priority": 0,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 1,
                             "transitionDuration": 0.5
                         }
-                    ]
+                    ],
+                    "animationName": "idle"
                 },
                 {
-                    "animationIndex": 8,
                     "blockAnyStateTransitions": false,
                     "callbacks": [],
-                    "editorPosX": 180.0,
-                    "editorPosY": 307.0,
+                    "editorPosX": 180,
+                    "editorPosY": 307,
                     "hasEditorPosition": true,
                     "loop": true,
                     "name": "walk",
-                    "playbackEnd": 1.0,
-                    "playbackStart": 0.0,
+                    "playbackEnd": 1,
+                    "playbackStart": 0,
                     "speed": 0.5,
                     "transitions": [
                         {
@@ -252,16 +260,16 @@
                                 {
                                     "mode": 4,
                                     "paramName": "turnRight",
-                                    "threshold": 0.0
+                                    "threshold": 0
                                 }
                             ],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": false,
                             "isAny": true,
                             "priority": 3,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 9,
                             "transitionDuration": 0.11999999731779099
                         },
@@ -271,16 +279,16 @@
                                 {
                                     "mode": 4,
                                     "paramName": "turnLeft",
-                                    "threshold": 0.0
+                                    "threshold": 0
                                 }
                             ],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": false,
                             "isAny": true,
                             "priority": 3,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 8,
                             "transitionDuration": 0.11999999731779099
                         },
@@ -290,16 +298,16 @@
                                 {
                                     "mode": 0,
                                     "paramName": "speed",
-                                    "threshold": 4.0
+                                    "threshold": 4
                                 }
                             ],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": false,
                             "isAny": true,
                             "priority": 1,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 2,
                             "transitionDuration": 0.5
                         },
@@ -313,28 +321,28 @@
                                 }
                             ],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": false,
                             "isAny": true,
                             "priority": 0,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 0,
                             "transitionDuration": 0.5
                         }
-                    ]
+                    ],
+                    "animationName": "walk"
                 },
                 {
-                    "animationIndex": 6,
                     "blockAnyStateTransitions": false,
                     "callbacks": [],
-                    "editorPosX": -92.0,
-                    "editorPosY": 227.0,
+                    "editorPosX": -92,
+                    "editorPosY": 227,
                     "hasEditorPosition": true,
                     "loop": true,
                     "name": "run",
-                    "playbackEnd": 1.0,
-                    "playbackStart": 0.0,
+                    "playbackEnd": 1,
+                    "playbackStart": 0,
                     "speed": 0.800000011920929,
                     "transitions": [
                         {
@@ -343,16 +351,16 @@
                                 {
                                     "mode": 4,
                                     "paramName": "turnRight",
-                                    "threshold": 0.0
+                                    "threshold": 0
                                 }
                             ],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": false,
                             "isAny": true,
                             "priority": 3,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 9,
                             "transitionDuration": 0.11999999731779099
                         },
@@ -362,16 +370,16 @@
                                 {
                                     "mode": 4,
                                     "paramName": "turnLeft",
-                                    "threshold": 0.0
+                                    "threshold": 0
                                 }
                             ],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": false,
                             "isAny": true,
                             "priority": 3,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 8,
                             "transitionDuration": 0.11999999731779099
                         },
@@ -381,7 +389,7 @@
                                 {
                                     "mode": 1,
                                     "paramName": "speed",
-                                    "threshold": 4.0
+                                    "threshold": 4
                                 },
                                 {
                                     "mode": 0,
@@ -390,12 +398,12 @@
                                 }
                             ],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": false,
                             "isAny": true,
                             "priority": 1,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 1,
                             "transitionDuration": 0.5
                         },
@@ -409,162 +417,162 @@
                                 }
                             ],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": false,
                             "isAny": true,
                             "priority": 0,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 0,
                             "transitionDuration": 0.5
                         }
-                    ]
+                    ],
+                    "animationName": "run"
                 },
                 {
-                    "animationIndex": 0,
                     "blockAnyStateTransitions": false,
                     "callbacks": [],
-                    "editorPosX": 20.0,
-                    "editorPosY": -189.0,
+                    "editorPosX": 20,
+                    "editorPosY": -189,
                     "hasEditorPosition": true,
                     "loop": false,
                     "name": "attack",
-                    "playbackEnd": 1.0,
-                    "playbackStart": 0.0,
+                    "playbackEnd": 1,
+                    "playbackStart": 0,
                     "speed": 0.5,
                     "transitions": [
                         {
                             "canInterrupt": false,
                             "conditions": [],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": true,
                             "isAny": true,
                             "priority": 0,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 0,
                             "transitionDuration": 0.10000000149011612
                         }
-                    ]
+                    ],
+                    "animationName": "attack2"
                 },
                 {
-                    "animationIndex": 2,
                     "blockAnyStateTransitions": false,
                     "callbacks": [],
-                    "editorPosX": -200.0,
-                    "editorPosY": -268.0,
+                    "editorPosX": -200,
+                    "editorPosY": -268,
                     "hasEditorPosition": true,
                     "loop": false,
                     "name": "damage",
-                    "playbackEnd": 1.0,
-                    "playbackStart": 0.0,
-                    "speed": 0.5600000023841858,
+                    "playbackEnd": 1,
+                    "playbackStart": 0,
+                    "speed": 0.5,
                     "transitions": [
                         {
                             "canInterrupt": false,
                             "conditions": [],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": true,
                             "isAny": true,
                             "priority": 0,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 0,
                             "transitionDuration": 0.10000000149011612
                         }
-                    ]
+                    ],
+                    "animationName": "damage"
                 },
                 {
-                    "animationIndex": 3,
                     "blockAnyStateTransitions": true,
                     "callbacks": [],
-                    "editorPosX": -328.0,
-                    "editorPosY": 131.0,
+                    "editorPosX": -328,
+                    "editorPosY": 131,
                     "hasEditorPosition": true,
                     "loop": false,
                     "name": "Dead",
-                    "playbackEnd": 1.0,
-                    "playbackStart": 0.0,
+                    "playbackEnd": 1,
+                    "playbackStart": 0,
                     "speed": 0.5400000214576721,
-                    "transitions": []
+                    "transitions": [],
+                    "animationName": "dead"
                 },
                 {
-                    "animationIndex": 7,
                     "blockAnyStateTransitions": false,
                     "callbacks": [
                         {
-                            "enterTimePer": 0.0,
-                            "exitTimePer": 1.0,
+                            "enterTimePer": 0,
+                            "exitTimePer": 1,
                             "label": "ThreatFunc",
                             "useSeconds": false
                         }
                     ],
-                    "editorPosX": -280.0,
-                    "editorPosY": -61.0,
+                    "editorPosX": -238,
+                    "editorPosY": -93,
                     "hasEditorPosition": true,
                     "loop": false,
                     "name": "Threat",
-                    "playbackEnd": 1.0,
-                    "playbackStart": 0.0,
+                    "playbackEnd": 1,
+                    "playbackStart": 0,
                     "speed": 0.5,
                     "transitions": [
                         {
                             "canInterrupt": false,
                             "conditions": [],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": true,
                             "isAny": true,
                             "priority": 0,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 0,
                             "transitionDuration": 0.10000000149011612
                         }
-                    ]
+                    ],
+                    "animationName": "threat"
                 },
                 {
-                    "animationIndex": 5,
                     "blockAnyStateTransitions": false,
                     "callbacks": [],
-                    "editorPosX": -428.0,
-                    "editorPosY": 19.0,
+                    "editorPosX": -430,
+                    "editorPosY": -12,
                     "hasEditorPosition": true,
                     "loop": false,
                     "name": "Jump",
-                    "playbackEnd": 1.0,
-                    "playbackStart": 0.0,
-                    "speed": 1.0,
+                    "playbackEnd": 1,
+                    "playbackStart": 0,
+                    "speed": 1,
                     "transitions": [
                         {
                             "canInterrupt": false,
                             "conditions": [],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": true,
                             "isAny": true,
                             "priority": 0,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 0,
                             "transitionDuration": 0.10000000149011612
                         }
-                    ]
+                    ],
+                    "animationName": "jump"
                 },
                 {
-                    "animationIndex": 9,
                     "blockAnyStateTransitions": false,
                     "callbacks": [],
-                    "editorPosX": 300.0,
-                    "editorPosY": 650.0,
+                    "editorPosX": 300,
+                    "editorPosY": 650,
                     "hasEditorPosition": true,
                     "loop": true,
                     "name": "turn_left",
-                    "playbackEnd": 1.0,
-                    "playbackStart": 0.0,
-                    "speed": 1.0,
+                    "playbackEnd": 1,
+                    "playbackStart": 0,
+                    "speed": 1,
                     "transitions": [
                         {
                             "canInterrupt": false,
@@ -572,16 +580,16 @@
                                 {
                                     "mode": 4,
                                     "paramName": "turnRight",
-                                    "threshold": 0.0
+                                    "threshold": 0
                                 }
                             ],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": false,
                             "isAny": true,
                             "priority": 3,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 9,
                             "transitionDuration": 0.11999999731779099
                         },
@@ -591,12 +599,12 @@
                                 {
                                     "mode": 5,
                                     "paramName": "turnLeft",
-                                    "threshold": 0.0
+                                    "threshold": 0
                                 },
                                 {
                                     "mode": 5,
                                     "paramName": "turnRight",
-                                    "threshold": 0.0
+                                    "threshold": 0
                                 },
                                 {
                                     "mode": 0,
@@ -605,12 +613,12 @@
                                 }
                             ],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": false,
                             "isAny": true,
                             "priority": 3,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 1,
                             "transitionDuration": 0.11999999731779099
                         },
@@ -620,12 +628,12 @@
                                 {
                                     "mode": 5,
                                     "paramName": "turnLeft",
-                                    "threshold": 0.0
+                                    "threshold": 0
                                 },
                                 {
                                     "mode": 5,
                                     "paramName": "turnRight",
-                                    "threshold": 0.0
+                                    "threshold": 0
                                 },
                                 {
                                     "mode": 1,
@@ -634,29 +642,29 @@
                                 }
                             ],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": false,
                             "isAny": true,
                             "priority": 3,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 0,
                             "transitionDuration": 0.11999999731779099
                         }
-                    ]
+                    ],
+                    "animationName": "turn_left"
                 },
                 {
-                    "animationIndex": 10,
                     "blockAnyStateTransitions": false,
                     "callbacks": [],
-                    "editorPosX": 560.0,
-                    "editorPosY": 650.0,
+                    "editorPosX": 560,
+                    "editorPosY": 650,
                     "hasEditorPosition": true,
                     "loop": true,
                     "name": "turn_right",
-                    "playbackEnd": 1.0,
-                    "playbackStart": 0.0,
-                    "speed": 1.0,
+                    "playbackEnd": 1,
+                    "playbackStart": 0,
+                    "speed": 1,
                     "transitions": [
                         {
                             "canInterrupt": false,
@@ -664,16 +672,16 @@
                                 {
                                     "mode": 4,
                                     "paramName": "turnLeft",
-                                    "threshold": 0.0
+                                    "threshold": 0
                                 }
                             ],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": false,
                             "isAny": true,
                             "priority": 3,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 8,
                             "transitionDuration": 0.11999999731779099
                         },
@@ -683,12 +691,12 @@
                                 {
                                     "mode": 5,
                                     "paramName": "turnLeft",
-                                    "threshold": 0.0
+                                    "threshold": 0
                                 },
                                 {
                                     "mode": 5,
                                     "paramName": "turnRight",
-                                    "threshold": 0.0
+                                    "threshold": 0
                                 },
                                 {
                                     "mode": 0,
@@ -697,12 +705,12 @@
                                 }
                             ],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": false,
                             "isAny": true,
                             "priority": 3,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 1,
                             "transitionDuration": 0.11999999731779099
                         },
@@ -712,12 +720,12 @@
                                 {
                                     "mode": 5,
                                     "paramName": "turnLeft",
-                                    "threshold": 0.0
+                                    "threshold": 0
                                 },
                                 {
                                     "mode": 5,
                                     "paramName": "turnRight",
-                                    "threshold": 0.0
+                                    "threshold": 0
                                 },
                                 {
                                     "mode": 1,
@@ -726,28 +734,28 @@
                                 }
                             ],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": false,
                             "isAny": true,
                             "priority": 3,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 0,
                             "transitionDuration": 0.11999999731779099
                         }
-                    ]
+                    ],
+                    "animationName": "turn_right"
                 },
                 {
-                    "animationIndex": 1,
                     "blockAnyStateTransitions": false,
                     "callbacks": [],
-                    "editorPosX": 276.0,
-                    "editorPosY": -157.0,
+                    "editorPosX": 276,
+                    "editorPosY": -157,
                     "hasEditorPosition": true,
                     "loop": false,
                     "name": "attack2",
-                    "playbackEnd": 1.0,
-                    "playbackStart": 0.0,
+                    "playbackEnd": 1,
+                    "playbackStart": 0,
                     "speed": 0.5,
                     "transitions": [
                         {
@@ -756,7 +764,7 @@
                                 {
                                     "mode": 1,
                                     "paramName": "speed",
-                                    "threshold": 4.0
+                                    "threshold": 4
                                 },
                                 {
                                     "mode": 0,
@@ -765,12 +773,12 @@
                                 }
                             ],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": false,
                             "isAny": true,
                             "priority": 2,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 2,
                             "transitionDuration": 0.10000000149011612
                         },
@@ -780,7 +788,7 @@
                                 {
                                     "mode": 1,
                                     "paramName": "speed",
-                                    "threshold": 4.0
+                                    "threshold": 4
                                 },
                                 {
                                     "mode": 0,
@@ -789,12 +797,12 @@
                                 }
                             ],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": false,
                             "isAny": true,
                             "priority": 1,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 1,
                             "transitionDuration": 0.10000000149011612
                         },
@@ -802,57 +810,57 @@
                             "canInterrupt": false,
                             "conditions": [],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": true,
                             "isAny": true,
                             "priority": 0,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 0,
                             "transitionDuration": 0.10000000149011612
                         }
-                    ]
+                    ],
+                    "animationName": "attack"
                 },
                 {
-                    "animationIndex": 11,
                     "blockAnyStateTransitions": false,
                     "callbacks": [],
-                    "editorPosX": 820.0,
-                    "editorPosY": 650.0,
+                    "editorPosX": 820,
+                    "editorPosY": 650,
                     "hasEditorPosition": true,
                     "loop": false,
                     "name": "just_dodge",
-                    "playbackEnd": 1.0,
-                    "playbackStart": 0.0,
-                    "speed": 1.0,
+                    "playbackEnd": 1,
+                    "playbackStart": 0,
+                    "speed": 1,
                     "transitions": [
                         {
                             "canInterrupt": false,
                             "conditions": [],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": true,
                             "isAny": true,
                             "priority": 0,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 0,
                             "transitionDuration": 0.07999999821186066
                         }
-                    ]
+                    ],
+                    "animationName": "just_dodge"
                 },
                 {
-                    "animationIndex": 12,
                     "blockAnyStateTransitions": false,
                     "callbacks": [],
-                    "editorPosX": 18.0,
-                    "editorPosY": -77.0,
+                    "editorPosX": 18,
+                    "editorPosY": -77,
                     "hasEditorPosition": true,
                     "loop": false,
                     "name": "ready",
-                    "playbackEnd": 1.0,
-                    "playbackStart": 0.0,
-                    "speed": 2.0,
+                    "playbackEnd": 1,
+                    "playbackStart": 0,
+                    "speed": 2,
                     "transitions": [
                         {
                             "canInterrupt": false,
@@ -860,16 +868,16 @@
                                 {
                                     "mode": 2,
                                     "paramName": "attackRand",
-                                    "threshold": 0.0
+                                    "threshold": 0
                                 }
                             ],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": true,
                             "isAny": true,
                             "priority": 0,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 3,
                             "transitionDuration": 0.10000000149011612
                         },
@@ -883,19 +891,20 @@
                                 }
                             ],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": true,
                             "isAny": true,
                             "priority": 0,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 10,
                             "transitionDuration": 0.10000000149011612
                         }
-                    ]
+                    ],
+                    "animationName": "ready"
                 }
             ],
-            "weight": 1.0
+            "weight": 1
         }
     ],
     "parameters": [
@@ -912,7 +921,7 @@
         {
             "name": "speed",
             "type": "float",
-            "value": 10.5
+            "value": 0
         },
         {
             "name": "turnRight",
@@ -922,7 +931,7 @@
         {
             "name": "attackRand",
             "type": "int",
-            "value": 1
+            "value": 0
         }
     ],
     "triggers": [

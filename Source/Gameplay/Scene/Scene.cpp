@@ -446,15 +446,9 @@ void Scene::Render()
 	renderSettings.distanceFogEnabled &= renderSettings.showFog;
 	Game::Graphics& graphics = Game::Graphics::Instance();
 	ID3D11DeviceContext* dc = graphics.GetDeviceContext();
-		PrimitiveRenderer* primitiveRenderer = graphics.GetPrimitiveRenderer();
 
 	RenderTarget* displayBuffer = graphics.GetFrameBuffer(Game::FrameBufferId::Display);
 	RenderTarget* sceneBuffer = graphics.GetFrameBuffer(Game::FrameBufferId::Scene);
-	RenderTarget* luminanceBuffer = graphics.GetFrameBuffer(Game::FrameBufferId::Luminance);
-	RenderTarget* bloomWorkBuffer = graphics.GetFrameBuffer(Game::FrameBufferId::BloomWork);
-	RenderTarget* ssaoBuffer = graphics.GetFrameBuffer(Game::FrameBufferId::SSAO);
-	RenderTarget* postProcessBuffer = graphics.GetFrameBuffer(Game::FrameBufferId::PostProcess);
-	RenderTarget* postProcessBuffer2 = graphics.GetFrameBuffer(Game::FrameBufferId::PostProcess2);
 
 	// 描画コンテキスト設定
 	RenderContext rc;
@@ -519,35 +513,72 @@ void Scene::Render()
 		rc.shadowMapData = shadowMapData;
 	}
 
+	if (stage.IsAutoRenderFunctionCutOff())
+	{
+		OnRender(rc);
+		DrawGUI(rc);
+		OnDrawOverlayGUI();
+		return;
+	}
+
 	// ---- シーン描画 → sceneBuffer ----------------------------------------
 	sceneBuffer->Clear(dc);
 	rc.depthTarget->Clear(dc, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
 	const auto sceneOutput = RenderOutput::CaptureOutput(dc);
 	RenderOutput::Bind(dc, sceneBuffer, rc.depthTarget, false);
 	{
-		graphics.GetSkyBoxRenderer()->Render(rc.deviceContext, &graphics, *rc.camera,
-			graphics.GetIBLSpecularPMREM(), rc.renderSettings);
-
-		stage.Render(rc);
-
-		graphics.GetModelRenderer()->Render(rc);
-		stage.RenderEffects(rc);
-
-		for (Actor* actor : actorManager.GetActors())
-		{
-			if (!actor || actor->IsPendingDestroy()) continue;
-
-			for (TrailRenderComponent* trail : actor->GetComponents<TrailRenderComponent>())
-				trail->RenderTrail(rc);
-			for (VMDLParticleEmitterComponent* emitter :
-				actor->GetComponents<VMDLParticleEmitterComponent>())
-				emitter->RenderParticles(rc);
-		}
-		EffectManager::Instance().Render(rc);
-
+		RenderWorld(rc);
 		OnRender(rc);
 	}
 	RenderOutput::RestoreOutput(dc, sceneOutput);
+
+	RenderSceneOutput(rc, displayBuffer);
+
+	// GUI
+	DrawGUI(rc);
+	OnDrawOverlayGUI();
+}
+
+void Scene::RenderWorld(RenderContext& rc)
+{
+	auto& graphics = *rc.graphics;
+	Stage& stage = *currentStage;
+	ActorManager& actorManager = stage.GetActorManager();
+	graphics.GetSkyBoxRenderer()->Render(rc.deviceContext, &graphics, *rc.camera,
+		graphics.GetIBLSpecularPMREM(), rc.renderSettings);
+
+	stage.Render(rc);
+
+	graphics.GetModelRenderer()->Render(rc);
+	stage.RenderEffects(rc);
+
+	for (Actor* actor : actorManager.GetActors())
+	{
+		if (!actor || actor->IsPendingDestroy() || actor->IsAutoRenderFunctionCutOff()) continue;
+
+		for (TrailRenderComponent* trail : actor->GetComponents<TrailRenderComponent>())
+			trail->RenderTrail(rc);
+		for (VMDLParticleEmitterComponent* emitter :
+			actor->GetComponents<VMDLParticleEmitterComponent>())
+			emitter->RenderParticles(rc);
+	}
+	EffectManager::Instance().Render(rc);
+}
+
+void Scene::RenderSceneOutput(RenderContext& rc, RenderTarget* output)
+{
+	auto& graphics = *rc.graphics;
+	auto* dc = rc.deviceContext;
+	Stage& stage = *currentStage;
+	ActorManager& actorManager = stage.GetActorManager();
+	Camera& camera = *rc.camera;
+	auto* primitiveRenderer = graphics.GetPrimitiveRenderer();
+	auto* sceneBuffer = graphics.GetFrameBuffer(Game::FrameBufferId::Scene);
+	auto* luminanceBuffer = graphics.GetFrameBuffer(Game::FrameBufferId::Luminance);
+	auto* bloomWorkBuffer = graphics.GetFrameBuffer(Game::FrameBufferId::BloomWork);
+	auto* ssaoBuffer = graphics.GetFrameBuffer(Game::FrameBufferId::SSAO);
+	auto* postProcessBuffer = graphics.GetFrameBuffer(Game::FrameBufferId::PostProcess);
+	auto* postProcessBuffer2 = graphics.GetFrameBuffer(Game::FrameBufferId::PostProcess2);
 
 	for (WaterRenderer* water : stage.GetComponents<WaterRenderer>())
 		water->ApplyUnderwaterContext(rc);
@@ -579,11 +610,11 @@ void Scene::Render()
 	if (ShouldApplyGameplayPostEffects())
 		PostProcessController::Instance().ApplyTo(postProcess);
 
-	// ---- Final PostProcess: postProcessBuffer → displayBuffer -------------
+	// ---- Final PostProcess: postProcessBuffer → output --------------------
 	postProcess.RenderFinal(
-		rc, postProcessBuffer->GetSRV(), postProcessBuffer2, postProcessBuffer, displayBuffer);
+		rc, postProcessBuffer->GetSRV(), postProcessBuffer2, postProcessBuffer, output);
 	rc.depthTarget->Clear(dc, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
-	RenderOutput::Bind(dc, displayBuffer, rc.depthTarget, false);
+	RenderOutput::Bind(dc, output, rc.depthTarget, false);
 
 	// ShapeRenderer描画
 	graphics.GetShapeRenderer()->Render(dc, camera.GetView(), camera.GetProjection());
@@ -598,10 +629,6 @@ void Scene::Render()
 	widgetManager.Render(rc, false);
 	graphics.GetSpriteRenderer()->Render(rc);
 	EffectManager::Instance().Render2D(rc, false);
-
-	// GUI
-	DrawGUI(rc);
-	OnDrawOverlayGUI();
 }
 
 // 共通の補助ウィンドウ

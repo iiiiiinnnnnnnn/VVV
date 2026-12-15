@@ -47,9 +47,6 @@ void PauseMenuWidget::OnAwake()
 	}, buttonBar);
 	mainButtons = buttons.GetButtons();
 
-	controlPage = AddChild(std::make_shared<ControlPage>(
-		"ControlPage", [this] { SetPage(Page::Main); }, buttonBar));
-
 	UpdateLayout();
 	SetChildrenActive(false);
 }
@@ -77,7 +74,14 @@ void PauseMenuWidget::SetPage(Page page)
 	const bool mainActive = paused && page == Page::Main;
 	const bool controlActive = paused && page == Page::Control;
 	mainPage->SetActive(mainActive);
-	controlPage->SetOpen(controlActive);
+	if (controlPage)
+	{
+		controlPage->Destroy();
+		controlPage.reset();
+	}
+	if (controlActive)
+		controlPage = AddChild(std::make_shared<ControlPage>(
+			"ControlPage", [this] { SetPage(Page::Main); }, buttonBar));
 	buttonBar->SetActive(paused);
 	inputDelay.Reset(paused ? 0.12f : 0.0f);
 	for (const auto& button : mainButtons)

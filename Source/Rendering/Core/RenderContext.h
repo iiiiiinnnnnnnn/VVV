@@ -68,9 +68,9 @@ struct RenderContext
 {
 	ID3D11DeviceContext* deviceContext = nullptr;
 	DepthTarget* depthTarget = nullptr;
-	const Game::Graphics* graphics = nullptr;
-	const Camera* camera = nullptr;
-	const LightManager* lightManager = nullptr;
+	Game::Graphics* graphics = nullptr;
+	Camera* camera = nullptr;
+	LightManager* lightManager = nullptr;
 
 	RenderSettings			renderSettings;
 	ShadowMapData			shadowMapData;

@@ -28,6 +28,7 @@ void DissolveSpriteShader::Update(const RenderContext& rc, ID3D11ShaderResourceV
 	CbDissolve constant{};
 	constant.color = color;
 	constant.decodeSrgb = decodeSrgb;
+	constant.useTextureAlpha = !params || params->dissolve.useTextureAlpha;
 	constant.amount = mask ? std::clamp(params->dissolve.amount, 0.0f, 1.0f) : 0.0f;
 	constant.maskScale = params ? std::clamp(params->dissolve.maskScale, 0.01f, 10.0f) : 1.0f;
 	constant.softness = params ? std::clamp(params->dissolve.softness, 0.0f, 0.5f) : 0.0f;

@@ -21,6 +21,8 @@ private:
 		float maskScale;
 		float softness;
 		float decodeSrgb;
+		float useTextureAlpha;
+		Vector3 padding;
 	};
 	std::unique_ptr<Gpu::ConstantBuffer> constantBuffer;
 };

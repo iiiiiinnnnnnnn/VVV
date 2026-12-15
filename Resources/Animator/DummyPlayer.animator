@@ -2,8 +2,8 @@
     "animationMode": "VMDLModel",
     "layers": [
         {
-            "anyStateEditorPosX": 385.0,
-            "anyStateEditorPosY": -231.0,
+            "anyStateEditorPosX": 385,
+            "anyStateEditorPosY": -231,
             "anyStateTransitions": [],
             "blendMode": 0,
             "defaultState": 3,
@@ -12,44 +12,43 @@
             "name": "Base",
             "states": [
                 {
-                    "animationIndex": 11,
                     "blockAnyStateTransitions": false,
                     "callbacks": [],
-                    "editorPosX": 86.0,
-                    "editorPosY": -29.0,
+                    "editorPosX": 86,
+                    "editorPosY": -29,
                     "hasEditorPosition": true,
                     "loop": true,
                     "name": "Idle",
-                    "playbackEnd": 1.0,
-                    "playbackStart": 0.0,
-                    "speed": 1.0,
+                    "playbackEnd": 1,
+                    "playbackStart": 0,
+                    "speed": 1,
                     "transitions": [
                         {
                             "canInterrupt": false,
                             "conditions": [],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": true,
                             "isAny": true,
                             "priority": 0,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 2,
                             "transitionDuration": 0.10000000149011612
                         }
-                    ]
+                    ],
+                    "animationName": "SS_Idle"
                 },
                 {
-                    "animationIndex": 28,
                     "blockAnyStateTransitions": false,
                     "callbacks": [],
-                    "editorPosX": 370.0,
-                    "editorPosY": 196.0,
+                    "editorPosX": 370,
+                    "editorPosY": 196,
                     "hasEditorPosition": true,
                     "loop": false,
                     "name": "Take",
-                    "playbackEnd": 1.0,
-                    "playbackStart": 0.0,
+                    "playbackEnd": 1,
+                    "playbackStart": 0,
                     "speed": 1.4500000476837158,
                     "transitions": [
                         {
@@ -60,99 +59,100 @@
                             "hasExitTime": true,
                             "isAny": true,
                             "priority": 0,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 0,
                             "transitionDuration": 0.30000001192092896
                         }
-                    ]
+                    ],
+                    "animationName": "SS_Take"
                 },
                 {
-                    "animationIndex": 11,
                     "blockAnyStateTransitions": false,
                     "callbacks": [],
-                    "editorPosX": 278.0,
-                    "editorPosY": -29.0,
+                    "editorPosX": 278,
+                    "editorPosY": -29,
                     "hasEditorPosition": true,
                     "loop": true,
                     "name": "新規ステート",
-                    "playbackEnd": 1.0,
-                    "playbackStart": 0.0,
-                    "speed": 1.0,
+                    "playbackEnd": 1,
+                    "playbackStart": 0,
+                    "speed": 1,
                     "transitions": [
                         {
                             "canInterrupt": false,
                             "conditions": [],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": true,
                             "isAny": true,
                             "priority": 0,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 3,
                             "transitionDuration": 0.10000000149011612
                         }
-                    ]
+                    ],
+                    "animationName": "SS_Idle"
                 },
                 {
-                    "animationIndex": 11,
                     "blockAnyStateTransitions": false,
                     "callbacks": [],
-                    "editorPosX": 466.0,
-                    "editorPosY": -28.0,
+                    "editorPosX": 466,
+                    "editorPosY": -28,
                     "hasEditorPosition": true,
                     "loop": true,
                     "name": "新規ステート",
-                    "playbackEnd": 1.0,
-                    "playbackStart": 0.0,
-                    "speed": 1.0,
+                    "playbackEnd": 1,
+                    "playbackStart": 0,
+                    "speed": 1,
                     "transitions": [
                         {
                             "canInterrupt": false,
                             "conditions": [],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": true,
                             "isAny": true,
                             "priority": 0,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 4,
                             "transitionDuration": 0.10000000149011612
                         }
-                    ]
+                    ],
+                    "animationName": "SS_Idle"
                 },
                 {
-                    "animationIndex": 11,
                     "blockAnyStateTransitions": false,
                     "callbacks": [],
-                    "editorPosX": 662.0,
-                    "editorPosY": -29.0,
+                    "editorPosX": 662,
+                    "editorPosY": -29,
                     "hasEditorPosition": true,
                     "loop": true,
                     "name": "新規ステート",
-                    "playbackEnd": 1.0,
-                    "playbackStart": 0.0,
-                    "speed": 1.0,
+                    "playbackEnd": 1,
+                    "playbackStart": 0,
+                    "speed": 1,
                     "transitions": [
                         {
                             "canInterrupt": false,
                             "conditions": [],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": true,
                             "isAny": true,
                             "priority": 0,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
                             "toStateIndex": 1,
                             "transitionDuration": 0.10000000149011612
                         }
-                    ]
+                    ],
+                    "animationName": "SS_Idle"
                 }
             ],
-            "weight": 1.0
+            "weight": 1
         }
     ],
     "parameters": [

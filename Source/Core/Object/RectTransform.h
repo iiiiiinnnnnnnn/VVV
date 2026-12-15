@@ -17,8 +17,14 @@ public:
 
     Matrix GetMatrix() const;
 
-    static RectTransform FromPosition(const Vector2& position);
-    static RectTransform FromAngle(const float angle);
-    static RectTransform FromSize(const Vector2& size);
-    static RectTransform FromSize(float size);
+	static RectTransform FromPosition(const Vector2& position);
+	static RectTransform FromAngle(const float angle);
+	static RectTransform FromSize(const Vector2& size);
+	static RectTransform FromSize(float size);
+
+	void SetPosition(const Vector2& value) { position = value; }
+	void SetAngle(float value) { angle = value; }
+	void SetSize(const Vector2& value) { size = value; }
+	void SetScale(const Vector2& value) { scale = value; }
+	void SetAnchor(const Vector2& value) { anchor = value; }
 };

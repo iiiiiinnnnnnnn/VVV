@@ -205,6 +205,8 @@
     <ClCompile Include="Source\UI\WidgetGroup.cpp" />
     <ClCompile Include="Source\UI\XboxControllerWidget.cpp" />
     <ClCompile Include="Source\UI\ControlPage.cpp" />
+    <ClCompile Include="Source\UI\ResourcePage.cpp" />
+    <ClCompile Include="Source\UI\BackButtonWidget.cpp" />
     <ClCompile Include="Source\UI\PauseMenuWidget.cpp" />
     <ClCompile Include="Source\UI\TextWidget.cpp" />
     <ClCompile Include="Source\UI\MenuButtonWidget.cpp" />
@@ -362,6 +364,8 @@
     <ClInclude Include="Source\UI\WidgetGroup.h" />
     <ClInclude Include="Source\UI\XboxControllerWidget.h" />
     <ClInclude Include="Source\UI\ControlPage.h" />
+    <ClInclude Include="Source\UI\ResourcePage.h" />
+    <ClInclude Include="Source\UI\BackButtonWidget.h" />
     <ClInclude Include="Source\UI\PauseMenuWidget.h" />
     <ClInclude Include="Source\UI\TextWidget.h" />
     <ClInclude Include="Source\UI\MenuButtonWidget.h" />

@@ -11,12 +11,15 @@ cbuffer CbDissolve : register(b1)
     float maskScale;
     float softness;
     float decodeSrgb;
+    float useTextureAlpha;
+    float3 padding;
 };
 
 float4 main(VS_OUT pin) : SV_TARGET
 {
     float4 result = spriteTexture.Sample(spriteSampler, pin.texcoord);
     if (decodeSrgb > 0.5f) result = DecodeSpriteColor(result);
+    if (useTextureAlpha < 0.5f) result.a = 1.0f;
     result *= color;
     if (amount >= 1.0f) return 0.0f;
     if (amount > 0.0f)

@@ -28,8 +28,6 @@ public:
 	const char* GetDebugName() const override { return ICON_FA_FILM " アニメーター"; }
     int GetUpdateOrder() const override { return 100; }
 
-    // =========================================================
-    // =========================================================
     using ParamValue = std::variant<float, int, bool>;
 
     enum class ConditionMode
@@ -156,8 +154,8 @@ public:
     float GetStateEndTime(const State& state) const;
     std::string GetStateAnimationName(const State& state) const;
 
-    // =========================================================
-    // =========================================================
+    
+    
     int  AddLayer(const std::string& name,
                   BlendMode blendMode = BlendMode::Override,
                   float weight = 1.0f,
@@ -170,9 +168,7 @@ public:
     void RemoveLayer(int layerIndex);
     void SwapLayers(int a, int b);
     void DuplicateLayer(int layerIndex);
-
-    // =========================================================
-    // =========================================================
+    
     int  AddState(int layerIndex, const std::string& name,
                   int animationIndex, bool loop = true, float speed = 1.0f);
 
@@ -187,8 +183,6 @@ public:
 
     void SetDefaultState(int layerIndex, int stateIndex);
 
-    // =========================================================
-    // =========================================================
     int  AddAnyStateTransition(int layerIndex, int toState,
                                float transitionDuration = 0.1f,
                                bool hasExitTime = false, float exitTime = 1.0f,
@@ -233,8 +227,8 @@ public:
     bool GetAnimationControlState(int& animationIndex, float& time,
         int& nextAnimationIndex, float& nextTime, int layerIndex = 0) const;
 
-    // =========================================================
-    // =========================================================
+    
+    
     void AddFloat(const std::string& name, float defaultValue = 0.0f);
     void AddInt(const std::string& name, int defaultValue = 0);
     void AddBool(const std::string& name, bool defaultValue = false);
@@ -250,8 +244,8 @@ public:
     int   GetInt(const std::string& name)   const { return parameters.find(name) != parameters.end() ? std::get<int>(parameters.at(name)) : 0; }
     bool  GetBool(const std::string& name)  const { return parameters.find(name) != parameters.end() ? std::get<bool>(parameters.at(name)) : false; }
 
-    // =========================================================
-    // =========================================================
+    
+    
     void Play(int layerIndex, int animationIndex, bool loop = true);
     void Stop(int layerIndex);
     // 初期状態の設定を変更せず、指定状態へ即座に切り替えて先頭から再生する。
@@ -273,6 +267,9 @@ public:
 
     // 回転をActorへ渡さない場合はfalseにし、胴体の傾きをアニメーションに残す。
     void SetRootMotion(const std::string& rootNodeName, bool extractRotation = true);
+
+	// ルートモーションのY例外化
+    void SetIgnoreRootMotionY(bool value) { ignoreRootMotionY = value; }
 
     Vector3 GetRootMotionVec() const { return rootMotionVec; }
     Quaternion GetRootMotionRot() const { return rootMotionRot; }
@@ -367,6 +364,7 @@ private:
 
     bool useRootMotion = false;
     bool extractRootRotation = true;
+    bool ignoreRootMotionY = false;
     std::string rootNodeName = "";
     int rootNodeIndex = -1;
     VMDLModel::NodePose rootMotionBasePose;

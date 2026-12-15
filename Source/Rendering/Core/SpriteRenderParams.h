@@ -10,6 +10,7 @@ struct SpriteDissolveParams
 	float amount = 0.0f;
 	float maskScale = 1.0f;
 	float softness = 0.0f;
+	bool useTextureAlpha = true;
 };
 
 struct SpriteVignetteParams

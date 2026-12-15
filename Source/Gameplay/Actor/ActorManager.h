@@ -117,6 +117,8 @@ public:
 
 			if (data[i]->IsPendingDestroy()) continue;
 
+			if (data[i]->IsAutoRenderFunctionCutOff()) continue;
+
 			data[i]->Render(rc);
 		}
 	}

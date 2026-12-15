@@ -824,9 +824,7 @@ void Aracore::DeformTerrainAtLanding()
 	if (!terrain || !controller) return;
 
 	// Terrain凹み
-	constexpr float power = 2.0f;  // 強さ
-	constexpr float radius = 9.0f; // 半径
-	terrain->Deform(jump.GetLandingPosition(), Vector3::Down, power, radius);
+	terrain->Deform(jump.GetLandingPosition(), Vector3::Down, deformPower, deformRadius);
 
 	// デカール
 	Transform transform(
@@ -1153,6 +1151,9 @@ void Aracore::OnDrawGUI()
 	ImGui::TextUnformatted("AI：Resources/AI/Aracore.lua");
 
 	ImGui::Text("バトル時間: %.2f秒", battleTime);
+
+	ImGuiToolKit::DragSizeFloat("地形凹み半径", &deformRadius, 0.1f, 0.1f, 10.0f);
+	ImGuiToolKit::DragSizeFloat("地形凹み強さ", &deformPower, 0.1f, 0.1f, 10.0f);
 
 	ImGuiToolKit::DragSizeFloat("デカールサイズ", &decalSize, 0.1f, 0.1f, 100.0f);
 

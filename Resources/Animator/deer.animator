@@ -2,127 +2,236 @@
     "animationMode": "VMDLModel",
     "layers": [
         {
-            "anyStateEditorPosX": 60.0,
-            "anyStateEditorPosY": 100.0,
+            "anyStateEditorPosX": 273,
+            "anyStateEditorPosY": -343,
             "anyStateTransitions": [
                 {
-                    "canInterrupt": false,
+                    "canInterrupt": true,
                     "conditions": [
                         {
                             "mode": 4,
                             "paramName": "dead",
-                            "threshold": 0.0
-                        }
-                    ],
-                    "excludedFromStateIndices": [],
-                    "exitTime": 1.0,
-                    "hasExitTime": false,
-                    "isAny": true,
-                    "priority": 0,
-                    "sourceProgressMax": 1.0,
-                    "sourceProgressMin": 0.0,
-                    "toStateIndex": 2,
-                    "transitionDuration": 0.10000000149011612
-                },
-                {
-                    "canInterrupt": false,
-                    "conditions": [
-                        {
-                            "mode": 6,
-                            "paramName": "Damage",
-                            "threshold": 0.0
+                            "threshold": 0
                         }
                     ],
                     "excludedFromStateIndices": [
-                        2,
-                        7
+                        4
                     ],
-                    "exitTime": 1.0,
+                    "exitTime": 1,
                     "hasExitTime": false,
                     "isAny": true,
-                    "priority": 0,
-                    "sourceProgressMax": 1.0,
-                    "sourceProgressMin": 0.0,
-                    "toStateIndex": 7,
+                    "priority": 10,
+                    "sourceProgressMax": 1,
+                    "sourceProgressMin": 0,
+                    "toStateIndex": 4,
                     "transitionDuration": 0.05000000074505806
                 },
                 {
                     "canInterrupt": true,
                     "conditions": [
                         {
-                            "mode": 0,
-                            "paramName": "speed",
-                            "threshold": 3.0
+                            "mode": 5,
+                            "paramName": "dead",
+                            "threshold": 0
                         },
                         {
+                            "mode": 2,
+                            "paramName": "action",
+                            "threshold": 2
+                        }
+                    ],
+                    "excludedFromStateIndices": [
+                        10
+                    ],
+                    "exitTime": 1,
+                    "hasExitTime": false,
+                    "isAny": true,
+                    "priority": 1,
+                    "sourceProgressMax": 1,
+                    "sourceProgressMin": 0,
+                    "toStateIndex": 10,
+                    "transitionDuration": 0.11999999731779099
+                },
+                {
+                    "canInterrupt": true,
+                    "conditions": [
+                        {
                             "mode": 5,
-                            "paramName": "ready",
-                            "threshold": 0.0
+                            "paramName": "dead",
+                            "threshold": 0
+                        },
+                        {
+                            "mode": 2,
+                            "paramName": "action",
+                            "threshold": 5
                         }
                     ],
                     "excludedFromStateIndices": [
-                        2,
-                        4,
-                        7
+                        11,
+                        13
                     ],
-                    "exitTime": 1.0,
+                    "exitTime": 1,
                     "hasExitTime": false,
                     "isAny": true,
-                    "priority": 0,
-                    "sourceProgressMax": 1.0,
-                    "sourceProgressMin": 0.0,
-                    "toStateIndex": 4,
-                    "transitionDuration": 0.10000000149011612
+                    "priority": 1,
+                    "sourceProgressMax": 1,
+                    "sourceProgressMin": 0,
+                    "toStateIndex": 11,
+                    "transitionDuration": 0.11999999731779099
                 },
                 {
                     "canInterrupt": true,
                     "conditions": [
                         {
-                            "mode": 4,
-                            "paramName": "ready",
-                            "threshold": 0.0
+                            "mode": 5,
+                            "paramName": "dead",
+                            "threshold": 0
+                        },
+                        {
+                            "mode": 2,
+                            "paramName": "action",
+                            "threshold": 7
                         }
                     ],
                     "excludedFromStateIndices": [
-                        2,
-                        3,
-                        4
+                        14
                     ],
-                    "exitTime": 1.0,
+                    "exitTime": 1,
                     "hasExitTime": false,
                     "isAny": true,
-                    "priority": 0,
-                    "sourceProgressMax": 1.0,
-                    "sourceProgressMin": 0.0,
-                    "toStateIndex": 3,
-                    "transitionDuration": 0.10000000149011612
+                    "priority": 1,
+                    "sourceProgressMax": 1,
+                    "sourceProgressMin": 0,
+                    "toStateIndex": 14,
+                    "transitionDuration": 0.11999999731779099
                 },
                 {
                     "canInterrupt": true,
                     "conditions": [
                         {
-                            "mode": 4,
-                            "paramName": "turnR",
+                            "mode": 5,
+                            "paramName": "dead",
+                            "threshold": 0
+                        },
+                        {
+                            "mode": 2,
+                            "paramName": "action",
+                            "threshold": 6
+                        }
+                    ],
+                    "excludedFromStateIndices": [
+                        12
+                    ],
+                    "exitTime": 1,
+                    "hasExitTime": false,
+                    "isAny": true,
+                    "priority": 1,
+                    "sourceProgressMax": 1,
+                    "sourceProgressMin": 0,
+                    "toStateIndex": 12,
+                    "transitionDuration": 0.11999999731779099
+                },
+                {
+                    "canInterrupt": true,
+                    "conditions": [
+                        {
+                            "mode": 5,
+                            "paramName": "dead",
+                            "threshold": 0
+                        },
+                        {
+                            "mode": 2,
+                            "paramName": "action",
+                            "threshold": 3
+                        },
+                        {
+                            "mode": 2,
+                            "paramName": "preparation",
                             "threshold": 0
                         }
                     ],
                     "excludedFromStateIndices": [
-                        2,
-                        7,
+                        5
+                    ],
+                    "exitTime": 1,
+                    "hasExitTime": false,
+                    "isAny": true,
+                    "priority": 1,
+                    "sourceProgressMax": 1,
+                    "sourceProgressMin": 0,
+                    "toStateIndex": 5,
+                    "transitionDuration": 0.11999999731779099
+                },
+                {
+                    "canInterrupt": true,
+                    "conditions": [
+                        {
+                            "mode": 5,
+                            "paramName": "dead",
+                            "threshold": 0
+                        },
+                        {
+                            "mode": 2,
+                            "paramName": "action",
+                            "threshold": 3
+                        },
+                        {
+                            "mode": 2,
+                            "paramName": "preparation",
+                            "threshold": 1
+                        }
+                    ],
+                    "excludedFromStateIndices": [
                         6
                     ],
                     "exitTime": 1,
                     "hasExitTime": false,
                     "isAny": true,
-                    "priority": 0,
+                    "priority": 1,
                     "sourceProgressMax": 1,
                     "sourceProgressMin": 0,
                     "toStateIndex": 6,
-                    "transitionDuration": 0.10000000149011612
+                    "transitionDuration": 0.11999999731779099
                 },
                 {
                     "canInterrupt": true,
                     "conditions": [
+                        {
+                            "mode": 5,
+                            "paramName": "dead",
+                            "threshold": 0
+                        },
+                        {
+                            "mode": 2,
+                            "paramName": "action",
+                            "threshold": 4
+                        }
+                    ],
+                    "excludedFromStateIndices": [
+                        7
+                    ],
+                    "exitTime": 1,
+                    "hasExitTime": false,
+                    "isAny": true,
+                    "priority": 1,
+                    "sourceProgressMax": 1,
+                    "sourceProgressMin": 0,
+                    "toStateIndex": 7,
+                    "transitionDuration": 0.11999999731779099
+                },
+                {
+                    "canInterrupt": true,
+                    "conditions": [
+                        {
+                            "mode": 5,
+                            "paramName": "dead",
+                            "threshold": 0
+                        },
+                        {
+                            "mode": 2,
+                            "paramName": "action",
+                            "threshold": 1
+                        },
                         {
                             "mode": 4,
                             "paramName": "turnL",
@@ -130,106 +239,183 @@
                         }
                     ],
                     "excludedFromStateIndices": [
-                        2,
-                        7,
-                        5
+                        8
                     ],
                     "exitTime": 1,
                     "hasExitTime": false,
                     "isAny": true,
-                    "priority": 0,
+                    "priority": 1,
                     "sourceProgressMax": 1,
                     "sourceProgressMin": 0,
-                    "toStateIndex": 5,
-                    "transitionDuration": 0.10000000149011612
+                    "toStateIndex": 8,
+                    "transitionDuration": 0.11999999731779099
+                },
+                {
+                    "canInterrupt": true,
+                    "conditions": [
+                        {
+                            "mode": 5,
+                            "paramName": "dead",
+                            "threshold": 0
+                        },
+                        {
+                            "mode": 2,
+                            "paramName": "action",
+                            "threshold": 1
+                        },
+                        {
+                            "mode": 5,
+                            "paramName": "turnL",
+                            "threshold": 0
+                        },
+                        {
+                            "mode": 4,
+                            "paramName": "turnR",
+                            "threshold": 0
+                        }
+                    ],
+                    "excludedFromStateIndices": [
+                        9
+                    ],
+                    "exitTime": 1,
+                    "hasExitTime": false,
+                    "isAny": true,
+                    "priority": 1,
+                    "sourceProgressMax": 1,
+                    "sourceProgressMin": 0,
+                    "toStateIndex": 9,
+                    "transitionDuration": 0.11999999731779099
+                },
+                {
+                    "canInterrupt": true,
+                    "conditions": [
+                        {
+                            "mode": 5,
+                            "paramName": "dead",
+                            "threshold": 0
+                        },
+                        {
+                            "mode": 2,
+                            "paramName": "action",
+                            "threshold": 1
+                        },
+                        {
+                            "mode": 5,
+                            "paramName": "turnL",
+                            "threshold": 0
+                        },
+                        {
+                            "mode": 5,
+                            "paramName": "turnR",
+                            "threshold": 0
+                        },
+                        {
+                            "mode": 0,
+                            "paramName": "speed",
+                            "threshold": 0.00009999999747378752
+                        }
+                    ],
+                    "excludedFromStateIndices": [
+                        3
+                    ],
+                    "exitTime": 1,
+                    "hasExitTime": false,
+                    "isAny": true,
+                    "priority": 1,
+                    "sourceProgressMax": 1,
+                    "sourceProgressMin": 0,
+                    "toStateIndex": 3,
+                    "transitionDuration": 0.11999999731779099
+                },
+                {
+                    "canInterrupt": true,
+                    "conditions": [
+                        {
+                            "mode": 5,
+                            "paramName": "dead",
+                            "threshold": 0
+                        },
+                        {
+                            "mode": 2,
+                            "paramName": "action",
+                            "threshold": 0
+                        }
+                    ],
+                    "excludedFromStateIndices": [
+                        0,
+                        1,
+                        2
+                    ],
+                    "exitTime": 1,
+                    "hasExitTime": false,
+                    "isAny": true,
+                    "priority": 1,
+                    "sourceProgressMax": 1,
+                    "sourceProgressMin": 0,
+                    "toStateIndex": 0,
+                    "transitionDuration": 0.11999999731779099
+                },
+                {
+                    "canInterrupt": true,
+                    "conditions": [
+                        {
+                            "mode": 5,
+                            "paramName": "dead",
+                            "threshold": 0
+                        },
+                        {
+                            "mode": 2,
+                            "paramName": "action",
+                            "threshold": 1
+                        },
+                        {
+                            "mode": 5,
+                            "paramName": "turnL",
+                            "threshold": 0
+                        },
+                        {
+                            "mode": 5,
+                            "paramName": "turnR",
+                            "threshold": 0
+                        },
+                        {
+                            "mode": 1,
+                            "paramName": "speed",
+                            "threshold": 0.00009999999747378752
+                        }
+                    ],
+                    "excludedFromStateIndices": [
+                        0,
+                        1,
+                        2
+                    ],
+                    "exitTime": 1,
+                    "hasExitTime": false,
+                    "isAny": true,
+                    "priority": 1,
+                    "sourceProgressMax": 1,
+                    "sourceProgressMin": 0,
+                    "toStateIndex": 0,
+                    "transitionDuration": 0.11999999731779099
                 }
             ],
             "blendMode": 0,
-            "defaultState": 0,
+            "defaultState": 13,
             "hasAnyStateEditorPosition": true,
             "mask": [],
             "name": "Base Layer",
             "states": [
                 {
-                    "animationIndex": 2,
                     "blockAnyStateTransitions": false,
                     "callbacks": [],
-                    "editorPosX": 191.0,
-                    "editorPosY": 208.0,
-                    "hasEditorPosition": true,
-                    "loop": true,
-                    "name": "idle",
-                    "playbackEnd": 1.0,
-                    "playbackStart": 0.0,
-                    "speed": 1.0,
-                    "transitions": [
-                        {
-                            "canInterrupt": false,
-                            "conditions": [
-                                {
-                                    "mode": 0,
-                                    "paramName": "speed",
-                                    "threshold": 0.0010000000474974513
-                                }
-                            ],
-                            "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
-                            "hasExitTime": false,
-                            "isAny": true,
-                            "priority": 0,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
-                            "toStateIndex": 1,
-                            "transitionDuration": 0.10000000149011612
-                        }
-                    ]
-                },
-                {
-                    "animationIndex": 0,
-                    "blockAnyStateTransitions": false,
-                    "callbacks": [],
-                    "editorPosX": 344.0,
-                    "editorPosY": 67.0,
-                    "hasEditorPosition": true,
-                    "loop": true,
-                    "name": "walk",
-                    "playbackEnd": 1.0,
-                    "playbackStart": 0.0,
-                    "speed": 0.699999988079071,
-                    "transitions": [
-                        {
-                            "canInterrupt": false,
-                            "conditions": [
-                                {
-                                    "mode": 1,
-                                    "paramName": "speed",
-                                    "threshold": 0.0010000000474974513
-                                }
-                            ],
-                            "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
-                            "hasExitTime": false,
-                            "isAny": true,
-                            "priority": 0,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
-                            "toStateIndex": 0,
-                            "transitionDuration": 0.10000000149011612
-                        }
-                    ]
-                },
-                {
-                    "animationIndex": 4,
-                    "blockAnyStateTransitions": true,
-                    "callbacks": [],
-                    "editorPosX": -12.0,
-                    "editorPosY": -60.0,
+                    "editorPosX": -334,
+                    "editorPosY": 260,
                     "hasEditorPosition": true,
                     "loop": false,
-                    "name": "dead",
-                    "playbackEnd": 1.0,
-                    "playbackStart": 0.0,
-                    "speed": 1.0,
+                    "name": "idle",
+                    "playbackEnd": 1,
+                    "playbackStart": 0,
+                    "speed": 1,
                     "transitions": [
                         {
                             "canInterrupt": false,
@@ -237,274 +423,349 @@
                                 {
                                     "mode": 5,
                                     "paramName": "dead",
-                                    "threshold": 0.0
+                                    "threshold": 0
+                                },
+                                {
+                                    "mode": 1,
+                                    "paramName": "action",
+                                    "threshold": 2
                                 }
                             ],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
-                            "hasExitTime": false,
-                            "isAny": true,
+                            "exitTime": 1,
+                            "hasExitTime": true,
+                            "isAny": false,
                             "priority": 0,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
-                            "toStateIndex": 0,
-                            "transitionDuration": 0.10000000149011612
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
+                            "toStateIndex": 1,
+                            "transitionDuration": 0.11999999731779099
                         }
-                    ]
+                    ],
+                    "animationName": "A_Armature_idle_breathe"
                 },
                 {
-                    "animationIndex": 1,
                     "blockAnyStateTransitions": false,
                     "callbacks": [],
-                    "editorPosX": -76.0,
-                    "editorPosY": 211.0,
+                    "editorPosX": -500,
+                    "editorPosY": 0,
                     "hasEditorPosition": true,
-                    "loop": true,
-                    "name": "ready",
-                    "playbackEnd": 1.0,
-                    "playbackStart": 0.0,
-                    "speed": 1.0,
+                    "loop": false,
+                    "name": "idleRepeat",
+                    "playbackEnd": 1,
+                    "playbackStart": 0,
+                    "speed": 1,
                     "transitions": [
                         {
                             "canInterrupt": false,
                             "conditions": [
                                 {
                                     "mode": 5,
-                                    "paramName": "ready",
-                                    "threshold": 0.0
+                                    "paramName": "dead",
+                                    "threshold": 0
+                                },
+                                {
+                                    "mode": 1,
+                                    "paramName": "action",
+                                    "threshold": 2
                                 }
                             ],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
-                            "hasExitTime": false,
-                            "isAny": true,
+                            "exitTime": 1,
+                            "hasExitTime": true,
+                            "isAny": false,
                             "priority": 0,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
-                            "toStateIndex": 0,
-                            "transitionDuration": 0.10000000149011612
-                        },
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
+                            "toStateIndex": 2,
+                            "transitionDuration": 0.11999999731779099
+                        }
+                    ],
+                    "animationName": "A_Armature_idle_breathe"
+                },
+                {
+                    "blockAnyStateTransitions": false,
+                    "callbacks": [],
+                    "editorPosX": -458,
+                    "editorPosY": 115,
+                    "hasEditorPosition": true,
+                    "loop": false,
+                    "name": "idleLook",
+                    "playbackEnd": 1,
+                    "playbackStart": 0,
+                    "speed": 1,
+                    "transitions": [
                         {
                             "canInterrupt": false,
                             "conditions": [
                                 {
-                                    "mode": 0,
-                                    "paramName": "speed",
-                                    "threshold": 3.0
+                                    "mode": 5,
+                                    "paramName": "dead",
+                                    "threshold": 0
+                                },
+                                {
+                                    "mode": 1,
+                                    "paramName": "action",
+                                    "threshold": 2
                                 }
                             ],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
-                            "hasExitTime": false,
-                            "isAny": true,
+                            "exitTime": 1,
+                            "hasExitTime": true,
+                            "isAny": false,
                             "priority": 0,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
-                            "toStateIndex": 4,
-                            "transitionDuration": 0.10000000149011612
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
+                            "toStateIndex": 0,
+                            "transitionDuration": 0.11999999731779099
                         }
-                    ]
+                    ],
+                    "animationName": "A_Armature_idle_look_around"
                 },
                 {
-                    "animationIndex": 3,
                     "blockAnyStateTransitions": false,
                     "callbacks": [],
-                    "editorPosX": 500.0,
-                    "editorPosY": 323.0,
+                    "editorPosX": 50,
+                    "editorPosY": 0,
+                    "hasEditorPosition": true,
+                    "loop": true,
+                    "name": "walk",
+                    "playbackEnd": 1,
+                    "playbackStart": 0,
+                    "speed": 0.5,
+                    "transitions": [],
+                    "animationName": "A_Armature_walk"
+                },
+                {
+                    "blockAnyStateTransitions": true,
+                    "callbacks": [],
+                    "editorPosX": 422,
+                    "editorPosY": -333,
+                    "hasEditorPosition": true,
+                    "loop": false,
+                    "name": "dead",
+                    "playbackEnd": 0.2906250059604645,
+                    "playbackStart": 0,
+                    "speed": 1,
+                    "transitions": [],
+                    "animationName": "A_Armature_death"
+                },
+                {
+                    "blockAnyStateTransitions": false,
+                    "callbacks": [
+                        {
+                            "enterTimePer": 1,
+                            "exitTimePer": 2,
+                            "label": "ActionFinished",
+                            "useSeconds": false
+                        }
+                    ],
+                    "editorPosX": 214,
+                    "editorPosY": -525,
+                    "hasEditorPosition": true,
+                    "loop": false,
+                    "name": "readyL",
+                    "playbackEnd": 1,
+                    "playbackStart": 0,
+                    "speed": 1,
+                    "transitions": [],
+                    "animationName": "A_Armature_kick_hind_single_L"
+                },
+                {
+                    "blockAnyStateTransitions": false,
+                    "callbacks": [
+                        {
+                            "enterTimePer": 1,
+                            "exitTimePer": 2,
+                            "label": "ActionFinished",
+                            "useSeconds": false
+                        }
+                    ],
+                    "editorPosX": 198,
+                    "editorPosY": -653,
+                    "hasEditorPosition": true,
+                    "loop": false,
+                    "name": "readyR",
+                    "playbackEnd": 1,
+                    "playbackStart": 0,
+                    "speed": 1,
+                    "transitions": [],
+                    "animationName": "A_Armature_kick_hind_single_R"
+                },
+                {
+                    "blockAnyStateTransitions": false,
+                    "callbacks": [],
+                    "editorPosX": 342,
+                    "editorPosY": -221,
                     "hasEditorPosition": true,
                     "loop": true,
                     "name": "run",
-                    "playbackEnd": 1.0,
-                    "playbackStart": 0.0,
-                    "speed": 1.0,
-                    "transitions": [
-                        {
-                            "canInterrupt": false,
-                            "conditions": [
-                                {
-                                    "mode": 1,
-                                    "paramName": "speed",
-                                    "threshold": 0.0010000000474974513
-                                }
-                            ],
-                            "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
-                            "hasExitTime": false,
-                            "isAny": true,
-                            "priority": 0,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
-                            "toStateIndex": 0,
-                            "transitionDuration": 0.10000000149011612
-                        }
-                    ]
+                    "playbackEnd": 1,
+                    "playbackStart": 0,
+                    "speed": 1.399999976158142,
+                    "transitions": [],
+                    "animationName": "A_Armature_gallop"
                 },
                 {
-                    "animationIndex": 7,
                     "blockAnyStateTransitions": false,
                     "callbacks": [],
-                    "editorPosX": 200.0,
-                    "editorPosY": -29.0,
+                    "editorPosX": -270,
+                    "editorPosY": -173,
                     "hasEditorPosition": true,
                     "loop": true,
                     "name": "turnL",
-                    "playbackEnd": 1.0,
-                    "playbackStart": 0.0,
-                    "speed": 1.0,
-                    "transitions": [
-                        {
-                            "canInterrupt": true,
-                            "conditions": [
-                                {
-                                    "mode": 0,
-                                    "paramName": "speed",
-                                    "threshold": 0.0010000000474974513
-                                },
-                                {
-                                    "mode": 5,
-                                    "paramName": "turnL",
-                                    "threshold": 0
-                                },
-                                {
-                                    "mode": 5,
-                                    "paramName": "turnR",
-                                    "threshold": 0
-                                }
-                            ],
-                            "excludedFromStateIndices": [],
-                            "exitTime": 1,
-                            "hasExitTime": false,
-                            "isAny": true,
-                            "priority": 0,
-                            "sourceProgressMax": 1,
-                            "sourceProgressMin": 0,
-                            "toStateIndex": 1,
-                            "transitionDuration": 0.10000000149011612
-                        },
-                        {
-                            "canInterrupt": false,
-                            "conditions": [
-                                {
-                                    "mode": 5,
-                                    "paramName": "turnL",
-                                    "threshold": 0
-                                },
-                                {
-                                    "mode": 5,
-                                    "paramName": "turnR",
-                                    "threshold": 0
-                                }
-                            ],
-                            "excludedFromStateIndices": [],
-                            "exitTime": 1,
-                            "hasExitTime": false,
-                            "isAny": true,
-                            "priority": 0,
-                            "sourceProgressMax": 1,
-                            "sourceProgressMin": 0,
-                            "toStateIndex": 0,
-                            "transitionDuration": 0.10000000149011612
-                        }
-                    ]
+                    "playbackEnd": 1,
+                    "playbackStart": 0,
+                    "speed": 1,
+                    "transitions": [],
+                    "animationName": "A_Armature_turn_90_L"
                 },
                 {
-                    "animationIndex": 6,
                     "blockAnyStateTransitions": false,
                     "callbacks": [],
-                    "editorPosX": 200.0,
-                    "editorPosY": -125.0,
+                    "editorPosX": 50,
+                    "editorPosY": 180,
                     "hasEditorPosition": true,
                     "loop": true,
                     "name": "turnR",
-                    "playbackEnd": 1.0,
-                    "playbackStart": 0.0,
-                    "speed": 1.0,
-                    "transitions": [
-                        {
-                            "canInterrupt": true,
-                            "conditions": [
-                                {
-                                    "mode": 0,
-                                    "paramName": "speed",
-                                    "threshold": 0.0010000000474974513
-                                },
-                                {
-                                    "mode": 5,
-                                    "paramName": "turnL",
-                                    "threshold": 0
-                                },
-                                {
-                                    "mode": 5,
-                                    "paramName": "turnR",
-                                    "threshold": 0
-                                }
-                            ],
-                            "excludedFromStateIndices": [],
-                            "exitTime": 1,
-                            "hasExitTime": false,
-                            "isAny": true,
-                            "priority": 0,
-                            "sourceProgressMax": 1,
-                            "sourceProgressMin": 0,
-                            "toStateIndex": 1,
-                            "transitionDuration": 0.10000000149011612
-                        },
-                        {
-                            "canInterrupt": false,
-                            "conditions": [
-                                {
-                                    "mode": 5,
-                                    "paramName": "turnL",
-                                    "threshold": 0
-                                },
-                                {
-                                    "mode": 5,
-                                    "paramName": "turnR",
-                                    "threshold": 0
-                                }
-                            ],
-                            "excludedFromStateIndices": [],
-                            "exitTime": 1,
-                            "hasExitTime": false,
-                            "isAny": true,
-                            "priority": 0,
-                            "sourceProgressMax": 1,
-                            "sourceProgressMin": 0,
-                            "toStateIndex": 0,
-                            "transitionDuration": 0.10000000149011612
-                        }
-                    ]
+                    "playbackEnd": 1,
+                    "playbackStart": 0,
+                    "speed": 1,
+                    "transitions": [],
+                    "animationName": "A_Armature_turn_90_R"
                 },
                 {
-                    "animationIndex": 5,
-                    "blockAnyStateTransitions": true,
-                    "callbacks": [],
-                    "editorPosX": 500.0,
-                    "editorPosY": 470.0,
+                    "blockAnyStateTransitions": false,
+                    "callbacks": [
+                        {
+                            "enterTimePer": 1,
+                            "exitTimePer": 2,
+                            "label": "ActionFinished",
+                            "useSeconds": false
+                        }
+                    ],
+                    "editorPosX": -250,
+                    "editorPosY": -400,
                     "hasEditorPosition": true,
                     "loop": false,
-                    "name": "Damage",
-                    "playbackEnd": 1.0,
-                    "playbackStart": 0.0,
-                    "speed": 1.0,
+                    "name": "found",
+                    "playbackEnd": 1,
+                    "playbackStart": 0,
+                    "speed": 1,
+                    "transitions": [],
+                    "animationName": "A_Armature_rear_up"
+                },
+                {
+                    "blockAnyStateTransitions": false,
+                    "callbacks": [
+                        {
+                            "enterTimePer": 1,
+                            "exitTimePer": 2,
+                            "label": "ActionFinished",
+                            "useSeconds": false
+                        }
+                    ],
+                    "editorPosX": -526,
+                    "editorPosY": -301,
+                    "hasEditorPosition": true,
+                    "loop": false,
+                    "name": "rest",
+                    "playbackEnd": 1,
+                    "playbackStart": 0,
+                    "speed": 1,
                     "transitions": [
                         {
                             "canInterrupt": false,
-                            "conditions": [],
+                            "conditions": [
+                                {
+                                    "mode": 5,
+                                    "paramName": "dead",
+                                    "threshold": 0
+                                },
+                                {
+                                    "mode": 2,
+                                    "paramName": "action",
+                                    "threshold": 5
+                                }
+                            ],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1.0,
+                            "exitTime": 1,
                             "hasExitTime": true,
-                            "isAny": true,
-                            "priority": 0,
-                            "sourceProgressMax": 1.0,
-                            "sourceProgressMin": 0.0,
-                            "toStateIndex": 0,
-                            "transitionDuration": 0.10000000149011612
+                            "isAny": false,
+                            "priority": 1,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0,
+                            "toStateIndex": 13,
+                            "transitionDuration": 0
                         }
-                    ]
+                    ],
+                    "animationName": "A_Armature_lie_down"
+                },
+                {
+                    "blockAnyStateTransitions": false,
+                    "callbacks": [
+                        {
+                            "enterTimePer": 1,
+                            "exitTimePer": 2,
+                            "label": "ActionFinished",
+                            "useSeconds": false
+                        }
+                    ],
+                    "editorPosX": 274,
+                    "editorPosY": -93,
+                    "hasEditorPosition": true,
+                    "loop": false,
+                    "name": "arrived",
+                    "playbackEnd": 1,
+                    "playbackStart": 0,
+                    "speed": 1,
+                    "transitions": [],
+                    "animationName": "A_Armature_paw_ground"
+                },
+                {
+                    "blockAnyStateTransitions": false,
+                    "callbacks": [
+                        {
+                            "enterTimePer": 1,
+                            "exitTimePer": 2,
+                            "label": "ActionFinished",
+                            "useSeconds": false
+                        }
+                    ],
+                    "editorPosX": -478,
+                    "editorPosY": -477,
+                    "hasEditorPosition": true,
+                    "loop": false,
+                    "name": "seated",
+                    "playbackEnd": 1,
+                    "playbackStart": 1,
+                    "speed": 1,
+                    "transitions": [],
+                    "animationName": "A_Armature_lie_down"
+                },
+                {
+                    "blockAnyStateTransitions": false,
+                    "callbacks": [
+                        {
+                            "enterTimePer": 1,
+                            "exitTimePer": 2,
+                            "label": "ActionFinished",
+                            "useSeconds": false
+                        }
+                    ],
+                    "editorPosX": -94,
+                    "editorPosY": -557,
+                    "hasEditorPosition": true,
+                    "loop": false,
+                    "name": "getUp",
+                    "playbackEnd": 1,
+                    "playbackStart": 0,
+                    "speed": 1,
+                    "transitions": [],
+                    "animationName": "A_Armature_get_up"
                 }
             ],
-            "weight": 1.0
+            "weight": 1
         }
     ],
     "parameters": [
@@ -514,27 +775,30 @@
             "value": false
         },
         {
-            "name": "speed",
-            "type": "float",
-            "value": 0.5
+            "name": "action",
+            "type": "int",
+            "value": 0
         },
         {
-            "name": "turnR",
-            "type": "bool",
-            "value": false
-        },
-        {
-            "name": "ready",
-            "type": "bool",
-            "value": false
+            "name": "preparation",
+            "type": "int",
+            "value": 1
         },
         {
             "name": "turnL",
             "type": "bool",
             "value": false
+        },
+        {
+            "name": "speed",
+            "type": "float",
+            "value": 0
+        },
+        {
+            "name": "turnR",
+            "type": "bool",
+            "value": false
         }
     ],
-    "triggers": [
-        "Damage"
-    ]
+    "triggers": []
 }

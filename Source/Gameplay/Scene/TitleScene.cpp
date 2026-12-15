@@ -13,9 +13,8 @@
 #include "UI/EventTrigger.h"
 #include "UI/BuildingButtonBuilder.h"
 #include "UI/ControlPage.h"
-#include <imgui.h>
-#include <imgui_stdlib.h>
-#include "Resource/ResourceManager.h"
+#include "UI/ResourcePage.h"
+#include "UI/DissolveWidget.h"
 #include "Gameplay/Stage/StageTitle.h"
 #include "Gameplay/Player/DummyPlayer.h"
 #include "Gameplay/Actor/DummyAracore.h"
@@ -37,6 +36,12 @@ void TitleScene::OnInit()
 	showGameEditorGUI = false;
 	CreateTitleWorld();
 	CreateTitleUI();
+
+	dissolveWidget = std::make_shared<DissolveWidget>("Title Dissolve");
+	dissolveWidget->SetAutoLayout(false);
+	dissolveWidget->SetUseTextureAlpha(false);
+	dissolveWidget->CutOffAutoRenderFunction(true);
+	widgetManager.Register(dissolveWidget);
 
 	Stage& stage = *currentStage;
 	ActorManager& actorManager = stage.GetActorManager();
@@ -86,64 +91,52 @@ void TitleScene::CreateTitleUI()
 	const BuildingButtonBuilder mainButtons(buttonsHud.get(), {
 		{"PLAY", [this] { OnMenuSelected(MenuAction::Play); }},
 		{"CONTROL", [this] { OnMenuSelected(MenuAction::Control); }},
+#if defined(_DEBUG) || defined(VVV_DEVELOPMENT)
+		{"[VMDL EDITOR]", [this] { OnMenuSelected(MenuAction::VmdlEditor); }},
+		{"[VSTG EDITOR]", [this] { OnMenuSelected(MenuAction::VstgEditor); }},
+		{"[RESOURCE]", [this] { OnMenuSelected(MenuAction::Resources); }},
+#endif
 		{"EXIT", [this] { OnMenuSelected(MenuAction::Exit); }}
 	}, buttonBarWidget);
 	menuButtons = mainButtons.GetButtons();
 
-	// デバッグメニューのボタンを作成
-#if defined(_DEBUG) || defined(VVV_DEVELOPMENT)
-	const BuildingButtonBuilder developmentButtons(debugsHud.get(), {
-		{"VMDL EDITOR", [this] { OnMenuSelected(MenuAction::VmdlEditor); }},
-		{"VSTG EDITOR", [this] { OnMenuSelected(MenuAction::VstgEditor); }},
-		{"RESOURCES", [this] { OnMenuSelected(MenuAction::Resources); }}
-	});
-	for (const auto& button : developmentButtons.GetButtons())
-	{
-		button->GetComponent<EventTrigger>()->SetNavigation(UINavigation::Automatic);
-		menuButtons.push_back(button);
-	}
-#endif
-
-	// コントローラー説明用HUD
-	controlPage = titleHud->AddChild(std::make_shared<ControlPage>(
-		"ControlHUD", [this] { SetMenuPage(MenuPage::Main); }, buttonBarWidget));
-
 	// 初期状態はメインメニューを表示する。
 	SetMenuPage(MenuPage::Main);
 
-	// メインメニューは中央へ縦に並べ、開発用メニューは左下に配置する。
+#if defined(_DEBUG) || defined(VVV_DEVELOPMENT)
 	for (size_t i = 0; i < menuButtons.size(); ++i)
 	{
 		const auto& button = menuButtons[i];
 		if (!button->GetAutoLayout()) continue;
-		const bool developmentButton = i >= 3;
-		const Vector2 positions[] = {
-			// play control exit
-			{960.0f, 850.0f}, {960.0f, 889.0f}, {960.0f, 928.0f},
-			// vmdl vstg resource
-			{155.0f, 959.0f}, {155.0f, 992.0f}, {155.0f, 1028.0f}
-		};
-		if (!developmentButton)
+
+		if (i == 0 || i == 1 || i == 5)
 		{
-			BuildingButtonBuilder::LayoutMainButton(*button, positions[i]);
-			continue;
+			BuildingButtonBuilder::LayoutMainButton(*button, {960.0f, 850.0f + 39 * ((i == 5) ? 3 : i)});
 		}
-		const float scale = 0.25f;
-		button->rect.position = positions[i];
-		button->rect.angle = 0.0f;
-		button->rect.size = Vector2(793.0f, 178.0f);
-		button->rect.scale = {scale, scale};
-		button->rect.anchor = {0.5f, 0.5f};
-		button->SetFontSize(65.0f);
-		button->SetTextAngle(0.0f);
-		button->SetOffset(Vector2::Zero);
-		button->SetAlignment(UITextAlignment::Center);
+		else
+		{
+			float x[] = {0, 0, 744.0f, 960.0f, 1177.0f, 0};
+			BuildingButtonBuilder::LayoutMainButton(*button, {x[i], 850.0f + 39 * 2});
+			button->rect.size.x = 1070.0f;
+		}
 	}
+#else
+	{
+		for (size_t i = 0; i < menuButtons.size(); ++i)
+		{
+			const auto& button = menuButtons[i];
+			if (!button->GetAutoLayout()) continue;
+
+			BuildingButtonBuilder::LayoutMainButton(*button, {960.0f, 850.0f + 39 * i});
+		}
+	}
+#endif
 
 	// ボタンバーは最初に選択されるボタンの位置に配置する。
 	buttonBarWidget->SetScreenPosition(menuButtons.front()->GetWorldCenter());
 	FollowButtonBar(*menuButtons.front());
 
+	titleHud->CutOffAutoRenderFunction(true);
 	widgetManager.Register(titleHud);
 }
 
@@ -158,8 +151,27 @@ void TitleScene::SetMenuPage(MenuPage page)
 	menuPage = page;
 	titleLogo->SetActive(page == MenuPage::Main);
 	mainHud->SetActive(page == MenuPage::Main);
-	controlPage->SetOpen(page == MenuPage::Control);
-	buttonBarWidget->SetActive(page == MenuPage::Main || page == MenuPage::Control);
+	if (controlPage)
+	{
+		controlPage->Destroy();
+		controlPage.reset();
+	}
+	if (resourcePage)
+	{
+		resourcePage->Destroy();
+		resourcePage.reset();
+	}
+	if (page == MenuPage::Resources)
+	{
+		resourcePage = titleHud->AddChild(std::make_shared<ResourcePage>(
+			"ResourceHUD", [this] { SetMenuPage(MenuPage::Main); }, buttonBarWidget));
+	}
+	if (page == MenuPage::Control)
+	{
+		controlPage = titleHud->AddChild(std::make_shared<ControlPage>(
+			"ControlHUD", [this] { SetMenuPage(MenuPage::Main); }, buttonBarWidget));
+	}
+	buttonBarWidget->SetActive(true);
 	SetButtonsInteractable(!showGameEditorGUI && !loadRequested && !exitRequested && page == MenuPage::Main);
 	if (page == MenuPage::Main && !menuButtons.empty())
 	{
@@ -171,25 +183,6 @@ void TitleScene::SetMenuPage(MenuPage page)
 void TitleScene::FollowButtonBar(const LabelButton& button)
 {
 	buttonBarWidget->Follow(button);
-}
-
-void TitleScene::DrawResources()
-{
-#if defined(_DEBUG) || defined(VVV_DEVELOPMENT)
-	if (menuPage != MenuPage::Resources) return;
-	const ImGuiViewport* viewport = ImGui::GetMainViewport();
-	// リソース設定ウィンドウ：作業領域からの相対位置とサイズ比率。
-	ImGui::SetNextWindowPos(viewport->WorkPos, ImGuiCond_Always);
-	ImGui::SetNextWindowSize(viewport->WorkSize, ImGuiCond_Always);
-	constexpr ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration |
-		ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoSavedSettings;
-	if (ImGui::Begin("Resources", nullptr, flags))
-	{
-		if (ImGui::Button("戻る")) SetMenuPage(MenuPage::Main);
-		else ResourceManager::Instance().DrawGUI();
-	}
-	ImGui::End();
-#endif
 }
 
 void TitleScene::OnMenuSelected(MenuAction action)
@@ -213,7 +206,6 @@ void TitleScene::OnMenuSelected(MenuAction action)
 #if defined(_DEBUG) || defined(VVV_DEVELOPMENT)
 		case MenuAction::Resources:
 		{
-			ResourceManager::Instance().ReloadResourceList();
 			SetMenuPage(MenuPage::Resources);
 			MenuButtonWidget::PlayClickSound();
 			break;
@@ -242,6 +234,7 @@ void TitleScene::CreateTitleWorld()
 	auto stageTitle = std::make_unique<StageTitle>();
 	stageTitle->Awake();
 
+	stageTitle->CutOffAutoRenderFunction(true);
 	currentStage = std::move(stageTitle);
 }
 
@@ -256,11 +249,16 @@ void TitleScene::RequestExit()
 
 void TitleScene::OnUpdate()
 {
-	SetButtonsInteractable(!showGameEditorGUI && !loadRequested && !exitRequested && menuPage == MenuPage::Main);
+	SetButtonsInteractable(
+		!showGameEditorGUI &&
+		!loadRequested &&
+		!exitRequested &&
+		menuPage == MenuPage::Main);
 
 	if (loadRequested)
 	{
-		waitTimer += Game::Time::deltaTime;
+		waitTimer += Game::Time::unscaledDeltaTime;
+		dissolveWidget->SetDissolveAmount(waitTimer);
 		if (waitTimer > 1.0f)
 		{
 			SceneManager::Instance().LoadScene<TestPlayScene>();
@@ -268,9 +266,49 @@ void TitleScene::OnUpdate()
 	}
 }
 
+void TitleScene::OnRender(RenderContext& rc)
+{
+	auto* dc = rc.deviceContext;
+	auto* sceneBuffer = rc.graphics->GetFrameBuffer(Game::FrameBufferId::Scene);
+	const UINT width = sceneBuffer->GetWidth();
+	const UINT height = sceneBuffer->GetHeight();
+	if (!width || !height) return;
+	if (!renderTexture || renderTexture->GetWidth() != width || renderTexture->GetHeight() != height)
+	{
+		renderTexture = std::make_unique<RenderTarget>(
+			rc.graphics->GetDevice(), width, height, DXGI_FORMAT_R16G16B16A16_FLOAT);
+		Microsoft::WRL::ComPtr<ID3D11Resource> resource;
+		renderTexture->GetSRV()->GetResource(resource.GetAddressOf());
+		Microsoft::WRL::ComPtr<ID3D11Texture2D> texture;
+		resource.As(&texture);
+		D3D11_TEXTURE2D_DESC desc{};
+		texture->GetDesc(&desc);
+		dissolveWidget->SetTexture(std::make_shared<Texture>(renderTexture->GetSRV(), desc));
+	}
+	dissolveWidget->rect.size = {static_cast<float>(width), static_cast<float>(height)};
+
+	const auto previousOutput = RenderOutput::CaptureOutput(dc);
+	sceneBuffer->Clear(dc);
+	rc.depthTarget->Clear(dc, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
+	RenderOutput::Bind(dc, sceneBuffer, rc.depthTarget, false);
+	RenderWorld(rc);
+
+	renderTexture->Clear(dc, 0, 0, 0, 0);
+	RenderSceneOutput(rc, renderTexture.get());
+	titleHud->Render(rc);
+	rc.graphics->GetSpriteRenderer()->Render(rc);
+	RenderOutput::RestoreOutput(dc, previousOutput);
+
+	auto* displayBuffer = rc.graphics->GetFrameBuffer(Game::FrameBufferId::Display);
+	displayBuffer->Clear(dc);
+	RenderOutput::Bind(dc, displayBuffer, nullptr, false);
+	dissolveWidget->Render(rc);
+	rc.graphics->GetSpriteRenderer()->Render(rc);
+}
+
 void TitleScene::OnDrawGUI()
 {
-	DrawResources();
+	if (resourcePage) resourcePage->DrawWindow();
 }
 
 bool TitleScene::UsesGameDebugGUI() const

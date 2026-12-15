@@ -70,6 +70,8 @@ public:
 				continue;
 			}
 
+			if (d->IsAutoRenderFunctionCutOff()) continue;
+
 			d->Render(rc);
 		}
 	}

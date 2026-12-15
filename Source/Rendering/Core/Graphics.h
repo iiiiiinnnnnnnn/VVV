@@ -60,10 +60,10 @@ namespace Game
 		void SetBorderlessFullscreen(bool enabled);
 		bool IsBorderlessFullscreen() const { return borderlessFullscreen; }
 
-		HWND GetWindowHandle() { return hWnd; }
-		ID3D11Device* GetDevice() { return device.Get(); }
-		ID3D11DeviceContext* GetDeviceContext() { return immediateContext.Get(); }
-		RenderTarget* GetFrameBuffer(FrameBufferId frameBufferId) { return frameBuffers[static_cast<int>(frameBufferId)].get(); }
+		HWND GetWindowHandle() const { return hWnd; }
+		ID3D11Device* GetDevice() const { return device.Get(); }
+		ID3D11DeviceContext* GetDeviceContext() const { return immediateContext.Get(); }
+		RenderTarget* GetFrameBuffer(FrameBufferId frameBufferId) const { return frameBuffers[static_cast<int>(frameBufferId)].get(); }
 		DepthTarget* GetSceneDepthTarget() const { return sceneDepthTarget.get(); }
 		PrimitiveRenderer* GetPrimitiveRenderer() const { return primitiveRenderer.get(); }
 		DebugSolidRenderer* GetDebugSolidRenderer() const { return debugSolidRenderer.get(); }
@@ -72,7 +72,7 @@ namespace Game
 		ModelRenderer* GetModelRenderer() const { return modelRenderer.get(); }
 		SpriteRenderer* GetSpriteRenderer() const { return spriteRenderer.get(); }
 		ShadowMapRenderer* GetShadowMapRenderer() const { return shadowMapRenderer.get(); }
-		SkyBoxRenderer* GetSkyBoxRenderer()    const { return skyBoxRenderer.get(); }
+		SkyBoxRenderer* GetSkyBoxRenderer() const { return skyBoxRenderer.get(); }
 
 		// IBLテクスチャ SRV取得
 		ID3D11ShaderResourceView* GetIBLDiffuseIEM()     const { return iblDiffuseIEM.Get(); }

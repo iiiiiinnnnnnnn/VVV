@@ -2,8 +2,8 @@
     "animationMode": "VMDLModel",
     "layers": [
         {
-            "anyStateEditorPosX": -180.0,
-            "anyStateEditorPosY": 60.0,
+            "anyStateEditorPosX": -180,
+            "anyStateEditorPosY": 60,
             "anyStateTransitions": [],
             "blendMode": 0,
             "defaultState": 0,
@@ -12,19 +12,19 @@
             "name": "Title Preview",
             "states": [
                 {
-                    "animationIndex": 11,
                     "blockAnyStateTransitions": false,
                     "callbacks": [],
-                    "editorPosX": 100.0,
-                    "editorPosY": 0.0,
+                    "editorPosX": 100,
+                    "editorPosY": 0,
                     "hasEditorPosition": true,
                     "loop": true,
                     "name": "Idle",
-                    "speed": 1.0,
-                    "transitions": []
+                    "speed": 1,
+                    "transitions": [],
+                    "animationName": "SS_Idle"
                 }
             ],
-            "weight": 1.0
+            "weight": 1
         }
     ],
     "parameters": [],
