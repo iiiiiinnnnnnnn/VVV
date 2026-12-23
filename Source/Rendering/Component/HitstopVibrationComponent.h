@@ -1,9 +1,6 @@
 #pragma once
 
-#include "Application/Time/Timer.h"
-
-#include <memory>
-
+#include "Application/Time/Clock.h"
 #include "Core/Object/Component.h"
 #include "Rendering/Core/PBRRenderParams.h"
 #include "Resource/VMDLModel.h"
@@ -26,7 +23,7 @@ class HitstopVibrationComponent : public Component
   private:
 	void ApplyVibration(const Vector3& direction, float power);
 	std::weak_ptr<VMDLModel> vmdlModel;
-	Game::Timer timer{0.0f};
+	Countdown timer{0.0f};
 	float currentPower = 0.0f;
 	float startPower = 0.0f;
 	float targetPower = 0.0f;

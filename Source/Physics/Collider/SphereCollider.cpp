@@ -1,5 +1,5 @@
 #include "SphereCollider.h"
-#include <ImGuiToolKit/Drag.h>
+
 #include "Rendering/Core/RenderContext.h"
 #include "Physics/RigidBody/Rigidbody.h"
 #include "Rendering/Core/Graphics.h"
@@ -27,7 +27,7 @@ SphereCollider::SphereCollider(
 
 void SphereCollider::OnAwake()
 {
-    if (!material) material = PhysicsManager::Instance().GetDefaultMaterial();
+    if (!material) material = PhysicsManager::Instance().Get_gDefaultMaterial();
     if (rigidbody) rigidbody->Awake();
     UpdateShape();
 }
@@ -56,7 +56,7 @@ void SphereCollider::UpdateShape()
     PxRigidActor* rigidActor = rigidbody->GetRigidActor();
     if (!rigidActor) return;
 
-    PxPhysics* physics = PhysicsManager::Instance().GetPhysics();
+    PxPhysics* physics = PhysicsManager::Instance().Get_gPhysics();
 
     // 古いシェイプを削除
     if (shape)

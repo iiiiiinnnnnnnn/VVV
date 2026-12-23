@@ -1,11 +1,11 @@
 #pragma once
 
-#include <vector>
-#include <unordered_map>
 #include <memory>
 #include <string>
+#include <unordered_map>
+#include <vector>
 
-#include "Rendering/Renderer/SpriteRenderer.h"
+#include "Rendering/Core/WidgetRenderParams.h"
 
 class Texture;
 
@@ -16,7 +16,7 @@ enum class UITextAlignment
 	Right
 };
 
-// TTFから作ったグリフアトラスを通常のSpriteRendererへ流すゲーム用フォント
+// TTFフォントの読み込みと文字の描画
 class UIFont
 {
 public:
@@ -25,11 +25,12 @@ public:
 
 	bool IsReady() const { return !fontData.empty(); }
 	float MeasureWidth(const std::string& text, float fontSize) const;
+
 	void DrawFont(const std::string& text, const Vector2& position, const Vector2& boxSize,
 		float fontSize, const Color& color, UITextAlignment alignment = UITextAlignment::Left,
 		float angle = 0.0f, const Vector2& rotationCenter = Vector2::Zero,
-		SpriteShaderId shaderId = SpriteShaderId::Base,
-		const SpriteRenderParams* params = nullptr) const;
+		WidgetShaderId shaderId = WidgetShaderId::Base,
+		const WidgetRenderParams* params = nullptr) const;
 
 private:
 	struct Glyph
@@ -42,10 +43,16 @@ private:
 	};
 
 	UIFont(const std::string& path = "Isometra");
+
 	const Glyph& GetGlyph(unsigned int codepoint) const;
+	Glyph CreateGlyph(unsigned int codepoint) const;
+
+	static std::shared_ptr<Texture> CreateGlyphTexture(const unsigned char* bitmap, int width, int height);
 	static unsigned int NextCodepoint(const std::string& text, size_t& index);
+
 	std::vector<unsigned char> fontData;
 	mutable std::unordered_map<unsigned int, Glyph> glyphs;
+
 	int fontOffset = 0;
 	float bakedPixelSize = 64.0f;
 	float baseline = 51.0f;

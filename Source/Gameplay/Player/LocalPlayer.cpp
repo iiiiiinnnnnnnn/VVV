@@ -6,6 +6,6 @@ LocalPlayer::LocalPlayer() = default;
 
 void LocalPlayer::OnAwake()
 {
-    Player::OnAwake();
-    AddComponent<LocalPlayerInput>();
+	Player::OnAwake();
+	AddComponent<LocalPlayerInput>();
 }

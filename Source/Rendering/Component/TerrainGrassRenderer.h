@@ -1,10 +1,8 @@
 #pragma once
 
-#include <Dx11Kit/Dx11Kit.h>
+#include "Core/Foundation/Property.h"
 
-#include <d3d11.h>
-#include <memory>
-#include <wrl.h>
+
 
 struct RenderContext;
 class Terrain;
@@ -30,7 +28,7 @@ public:
 	void Rebuild(const Terrain& terrain, const Settings& settings);
 	void Render(const RenderContext& rc, const Matrix& world, const Settings& settings,
 		ID3D11ShaderResourceView* terrainDataView, float terrainSize);
-	int GetTuftCount() const { return tuftCount; }
+	GETTER(tuftCount)
 
 private:
 	struct Vertex

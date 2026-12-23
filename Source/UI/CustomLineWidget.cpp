@@ -1,11 +1,7 @@
 #include "CustomLineWidget.h"
-#include <imgui.h>
-#include <imgui_stdlib.h>
-#include <ImGuiToolKit/Drag.h>
-#include <ImGuiToolKit/Color.h>
+
 #include "Rendering/Core/Graphics.h"
 #include "Rendering/Renderer/SpriteRenderer.h"
-#include <cmath>
 
 CustomLineWidget::CustomLineWidget(const std::string& name, const std::vector<Vector2>& points,
 	const Color& color, float lineWidth)
@@ -34,25 +30,32 @@ void CustomLineWidget::DrawLine(const Vector2& start, const Vector2& end)
 
 	const Vector2 center = (start + end) * 0.5f;
 	const Vector2 position = center - size * 0.5f;
+
 	const float angle = DEG(std::atan2(direction.y, direction.x));
-	Game::Graphics::Instance().GetSpriteRenderer()->Draw(SpriteShaderId::Base, texture,
+	Game::Graphics::Instance().GetSpriteRenderer()->Draw(WidgetShaderId::Base, texture,
 		{position.x, position.y, 0.0f}, size, Vector2::Zero, {1.0f, 1.0f}, angle, color);
 }
 
 void CustomLineWidget::OnDrawGUI()
 {
 	ImGuiToolKit::ColorEdit4("線の色", &color.x);
-	if (ImGuiToolKit::DragSizeFloat("線の太さ", &lineWidth, 0.1f)) SetLineWidth(lineWidth);
+
+	if (ImGuiToolKit::DragSizeFloat("線の太さ", &lineWidth, 0.1f)) Set_lineWidth(lineWidth);
+
 	ImGui::TextDisabled("各点は矩形左上からのピクセル座標です");
+
 	for (size_t i = 0; i < points.size(); ++i)
 	{
 		ImGui::PushID(static_cast<int>(i));
 		ImGuiToolKit::DragPosFloat2("座標", &points[i].x, 1.0f);
 		ImGui::PopID();
 	}
+
 	if (ImGui::Button("点を追加"))
 		points.push_back(points.empty() ? Vector2::Zero : points.back() + Vector2(50.0f, 0.0f));
+
 	ImGui::SameLine();
+
 	ImGui::BeginDisabled(points.empty());
 	if (ImGui::Button("末尾を削除")) points.pop_back();
 	ImGui::EndDisabled();

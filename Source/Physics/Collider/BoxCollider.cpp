@@ -1,6 +1,5 @@
 #include "BoxCollider.h"
-#include <ImGuiToolKit/Drag.h>
-#include <algorithm>
+
 #include "Rendering/Core/RenderContext.h"
 #include "Physics/RigidBody/Rigidbody.h"
 #include "Rendering/Core/Graphics.h"
@@ -42,7 +41,7 @@ void BoxCollider::Render(const RenderContext& rc)
 
 void BoxCollider::OnAwake()
 {
-    if (!material) material = PhysicsManager::Instance().GetDefaultMaterial();
+    if (!material) material = PhysicsManager::Instance().Get_gDefaultMaterial();
     if (rigidbody) rigidbody->Awake();
     UpdateShape();
 }
@@ -60,7 +59,7 @@ void BoxCollider::UpdateShape()
     PxRigidActor* rigidActor = rigidbody->GetRigidActor();
     if (!rigidActor) return;
 
-    PxPhysics* physics = PhysicsManager::Instance().GetPhysics();
+    PxPhysics* physics = PhysicsManager::Instance().Get_gPhysics();
 
     // 古いシェイプを削除
     if (shape)
@@ -104,13 +103,14 @@ void BoxCollider::DrawGUI()
     }
 }
 
-void BoxCollider::SetSize(const Vector3& value)
+void BoxCollider::Set_size(const Vector3& value)
 {
 	Vector3 nextSize;
 	nextSize.x = std::max(value.x, 0.01f);
 	nextSize.y = std::max(value.y, 0.01f);
 	nextSize.z = std::max(value.z, 0.01f);
 	if ((nextSize - size).LengthSquared() <= 0.000001f) return;
+
 	size = nextSize;
 	UpdateShape();
 }

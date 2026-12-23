@@ -1,17 +1,8 @@
 #pragma once
 
-#include <array>
-#include <cstdint>
-#include <filesystem>
-#include <atomic>
-#include <string>
-#include <vector>
+#include "Core/Foundation/Property.h"
 
-#include <d3d11.h>
-#include <wrl.h>
-#include <memory>
-#include <windows.h>
-#include <Dx11Kit/Dx11Kit.h>
+#include "MaterialMap.h"
 #include "Rendering/Renderer/PrimitiveRenderer.h"
 #include "Rendering/Renderer/DebugSolidRenderer.h"
 #include "Rendering/Renderer/ShapeRenderer.h"
@@ -22,6 +13,7 @@
 #include "Rendering/Renderer/TrailRenderer.h"
 #include "Rendering/Shader/CameraData.h"
 #include "Rendering/Shader/SkinningData.h"
+#include "Rendering/Shader/ShadowData.h"
 
 namespace Game
 {
@@ -41,6 +33,12 @@ namespace Game
 	class Graphics
 	{
 	private:
+		std::unique_ptr<Gpu::SamplerState> PointWrapSamplerState;
+		std::unique_ptr<Gpu::SamplerState> PointWrapBaseLevelSamplerState;
+		std::unique_ptr<Gpu::SamplerState> PointClampSamplerState;
+		std::unique_ptr<Gpu::SamplerState> LinearWrapSamplerState;
+		std::unique_ptr<Gpu::SamplerState> LinearClampSamplerState;
+		std::unique_ptr<Gpu::SamplerState> AnisotropicWrapSamplerState;
 		Graphics() = default;
 		~Graphics() = default;
 
@@ -53,14 +51,18 @@ namespace Game
 
 		void Initialize(HWND hWnd);
 		void Present(UINT syncInterval);
+		static constexpr UINT CommonSamplerCount = 5;
+		void BindCommonSamplers(ID3D11DeviceContext* context) const;
+		ID3D11SamplerState* GetMaterialSampler(MaterialSampler sampler) const;
 		void UpdateCommonBuffers(const RenderContext& rc) const;
 		void UpdateCameraData(const CameraData& data) const;
 		void UpdateSkinningData(const SkinningData& data) const;
+		void UpdateShadowData(const RenderContext& rc) const;
 		void RequestToggleBorderlessFullscreen();
 		void SetBorderlessFullscreen(bool enabled);
-		bool IsBorderlessFullscreen() const { return borderlessFullscreen; }
+		IS(borderlessFullscreen)
 
-		HWND GetWindowHandle() const { return hWnd; }
+		GETTER(hWnd)
 		ID3D11Device* GetDevice() const { return device.Get(); }
 		ID3D11DeviceContext* GetDeviceContext() const { return immediateContext.Get(); }
 		RenderTarget* GetFrameBuffer(FrameBufferId frameBufferId) const { return frameBuffers[static_cast<int>(frameBufferId)].get(); }
@@ -78,13 +80,12 @@ namespace Game
 		ID3D11ShaderResourceView* GetIBLDiffuseIEM()     const { return iblDiffuseIEM.Get(); }
 		ID3D11ShaderResourceView* GetIBLSpecularPMREM()  const { return iblSpecularPMREM.Get(); }
 		ID3D11ShaderResourceView* GetIBLGGXLUT()         const { return iblGGXLUT.Get(); }
-		const std::string& GetSkyMapName() const { return skyMapName; }
+		GETTER(skyMapName)
 		bool LoadSkyMap(const std::string& name);
 		void RefreshSkyMapList();
 		void DrawSkyMapGUI();
 		void Resize(UINT width, UINT height);
-		void SetWindowMovementLocked(bool locked) { windowMovementLocked = locked; }
-		bool IsWindowMovementLocked() const { return windowMovementLocked; }
+		IS(windowMovementLocked)
 		Vector2 GetMouseNDC(float mouseX, float mouseY) const;
 
 		static float ScreenWidth;
@@ -123,12 +124,6 @@ namespace Game
 		std::unique_ptr<Gpu::RasterizerState> BackCullRasterizerState;
 		std::unique_ptr<Gpu::RasterizerState> WireframeRasterizerState;
 		std::unique_ptr<Gpu::RasterizerState> WireframeBackCullRasterizerState;
-		std::unique_ptr<Gpu::SamplerState> PointWrapSamplerState;
-		std::unique_ptr<Gpu::SamplerState> PointWrapBaseLevelSamplerState;
-		std::unique_ptr<Gpu::SamplerState> PointClampSamplerState;
-		std::unique_ptr<Gpu::SamplerState> LinearWrapSamplerState;
-		std::unique_ptr<Gpu::SamplerState> LinearClampSamplerState;
-		std::unique_ptr<Gpu::SamplerState> AnisotropicWrapSamplerState;
 
 	private:
 		std::unique_ptr<Gpu::ConstantBuffer> cameraConstantBuffer;
@@ -136,6 +131,7 @@ namespace Game
 		std::unique_ptr<Gpu::ConstantBuffer> fogConstantBuffer;
 		std::unique_ptr<Gpu::ConstantBuffer> timeConstantBuffer;
 		std::unique_ptr<Gpu::ConstantBuffer> skinningConstantBuffer;
+		std::unique_ptr<Gpu::ConstantBuffer> shadowConstantBuffer;
 
 		std::unique_ptr<PrimitiveRenderer>	primitiveRenderer;
 		std::unique_ptr<DebugSolidRenderer>	debugSolidRenderer;
@@ -162,5 +158,8 @@ namespace Game
 		LONG_PTR windowedStyle = 0;
 		LONG_PTR windowedExStyle = 0;
 		WINDOWPLACEMENT windowedPlacement = { sizeof(WINDOWPLACEMENT) };
+
+	public:
+		SETTER(windowMovementLocked)
 	};
 }

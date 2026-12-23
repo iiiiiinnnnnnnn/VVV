@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Application/Time/Timer.h"
-#include <optional>
-#include <string>
+#include "Core/Foundation/Property.h"
+
+#include "Application/Time/Clock.h"
 #include "Gameplay/Stage/Stage.h"
 #include "Actor.h"
 
@@ -10,77 +10,83 @@ class PhysicsComponent;
 
 struct DamageData
 {
-    float damage = 0.0f;
-    float knockBackPower = 0.0f;
+	float damage = 0.0f;
+	float knockBackPower = 0.0f;
 	bool isForceDamage = false; // Bypasses only the damage cooldown.
 	bool specialAttack = false;
 
 	PhysicsComponent* attackerCollider = nullptr;
-    PhysicsComponent* targetCollider = nullptr;
+	PhysicsComponent* targetCollider = nullptr;
 
-    std::optional<Vector3> hitPosition;
+	std::optional<Vector3> hitPosition;
 	std::optional<Vector3> hitNormal;
 };
 
 class Entity : public Actor
 {
-public:
-	Entity(std::string name = "", std::string tag = "", bool isActive = true,
-		const Transform& transform = {}, float life = 100.0f, float maxLife = 100.0f)
-        : Actor(name, tag, isActive, transform), life(life), maxLife(maxLife) {}
-
-    virtual void OnUpdate() override;
-	virtual void OnHeal(float amount) {};
-
-    virtual void TakeDamage(const DamageData& damageData);
-    void Heal(float amount);
-    virtual bool IsDead() const { return life <= 0.0f; }
-
-    float GetLife() const { return life; }
-    float GetMaxLife() const { return maxLife; }
-
-	void SetMaxLife(float value) { maxLife = value; }
-	void SetLife(float value) { life = std::clamp(value, 0.0f, maxLife); }
-	void SetMaxLifeAndLife(float value)
+  public:
+	Entity(std::string name = "", std::string tag = "", bool active = true, const Transform& transform = {},
+		float life = 100.0f, float maxLife = 100.0f)
+		: Actor(name, tag, active, transform), life(life), maxLife(maxLife)
 	{
-		SetMaxLife(value);
-		SetLife(value);
 	}
 
-    Vector3 GetKnockBackVelocity() const { return knockBackVelocity; }
-    void AddKnockBack(const Vector3& velocity) { knockBackVelocity += velocity; }
+	virtual void OnUpdate() override;
+	virtual void OnHeal(float amount) {};
 
-private:
-    struct Cooldowns
-    {
-        float DamageCooldownDuration = 0.05f;
-        Game::Timer damageCooldown{0.0f};
+	virtual void TakeDamage(const DamageData& damageData);
+	void Heal(float amount);
+	virtual bool IsDead() const
+	{
+		return life <= 0.0f;
+	}
 
-        void Update();
-    } cooldowns;
+	GETTER(life)
+	GETTER(maxLife)
 
-public:
-    Cooldowns& GetCooldowns()
-    {
-        return cooldowns;
-    }
+	void SetMaxLifeAndLife(float value)
+	{
+		Set_maxLife(value);
+		Set_life(value);
+	}
 
-    const Cooldowns& GetCooldowns() const
-    {
-        return cooldowns;
-    }
+	GETTER(knockBackVelocity)
+	void AddKnockBack(const Vector3& velocity)
+	{
+		knockBackVelocity += velocity;
+	}
 
-protected:
+  private:
+	struct Cooldowns
+	{
+		float DamageCooldownDuration = 0.05f;
+		Countdown damageCooldown{0.0f};
+
+		void Update();
+	} cooldowns;
+
+  public:
+	GETTER_MUTABLE(cooldowns)
+
+  protected:
 	void OnDrawGUI() override;
 
 	virtual void DeathOfFall();
 
-    virtual void OnDead(const DamageData& damageData) {}
-    virtual void OnDamaged(const DamageData& damageData) {}
+	virtual void OnDead(const DamageData& damageData)
+	{
+	}
+	virtual void OnDamaged(const DamageData& damageData)
+	{
+	}
 
-    Vector3 knockBackVelocity = Vector3::Zero;
+	Vector3 knockBackVelocity = Vector3::Zero;
 
-    float life = 100.0f;
-    float maxLife = 100.0f;
+	float life = 100.0f;
+	float maxLife = 100.0f;
 	float deathOfFallHeight = -50.0f;
+
+  public:
+	SETTER(maxLife)
+	SETTER_VALUE(life, std::clamp(value, 0.0f, maxLife))
 };

@@ -4,9 +4,9 @@
 
 class LocalPlayer : public Player
 {
-public:
-    LocalPlayer();
+  public:
+	LocalPlayer();
 
-protected:
-    void OnAwake() override;
+  protected:
+	void OnAwake() override;
 };

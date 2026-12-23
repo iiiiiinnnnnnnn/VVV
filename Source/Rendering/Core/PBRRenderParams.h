@@ -1,9 +1,5 @@
 #pragma once
 
-#include <array>
-#include <optional>
-#include <string>
-#include <unordered_map>
 
 
 struct PBRMaterialParams

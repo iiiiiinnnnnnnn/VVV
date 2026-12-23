@@ -1,8 +1,6 @@
-// MultiLegFootIK.h
 #pragma once
 
-#include <string>
-#include <vector>
+#include "Core/Foundation/Property.h"
 
 #include "Core/Object/Component.h"
 #include "FootIK.h"
@@ -18,21 +16,19 @@ class MultiLegFootIK : public Component
 
 	void LateUpdate() override;
 	void DrawGUI() override;
-	const char* GetDebugName() const override { return ICON_FA_BONE " 多脚の接地補正"; }
-	int GetUpdateOrder() const override { return 200; }
+	const char* GetDebugName() const override
+	{
+		return ICON_FA_BONE " 多脚の接地補正";
+	}
+	int GetUpdateOrder() const override
+	{
+		return 200;
+	}
 
-	void AddLeg(const char* rootName, const char* midName, const char* tipName,
-		const char* contactName = nullptr);
+	void AddLeg(const char* rootName, const char* midName, const char* tipName, const char* contactName = nullptr);
 	int AddLegsFromVmdlSettings();
 	void SetRay(float up, float down, float contactOffset);
 	bool HasGroundContact() const;
-
-	void SetWaistNodeIndex(int index) { waistNodeIndex = index; }
-	void SetModelVisualOffsetY(float y) { modelVisualOffsetY = y; }
-	void SetContactOffset(float offset) { contactOffset = offset; }
-	void SetMaxUpCorrection(float value) { maxUpCorrection = value; }
-	void SetMaxDownCorrection(float value) { maxDownCorrection = value; }
-	void SetPreventGroundPenetration(bool value) { preventGroundPenetration = value; }
 
   private:
 	void UpdateModelTransform();
@@ -54,4 +50,12 @@ class MultiLegFootIK : public Component
 	float maxDownCorrection = 5.0f;
 	bool showFootDebug = true;
 	bool preventGroundPenetration = false;
+
+  public:
+	SETTER(waistNodeIndex)
+	SETTER(modelVisualOffsetY)
+	SETTER(contactOffset)
+	SETTER(maxUpCorrection)
+	SETTER(maxDownCorrection)
+	SETTER(preventGroundPenetration)
 };

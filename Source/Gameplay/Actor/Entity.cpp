@@ -1,16 +1,16 @@
 #include "Entity.h"
-#include <imgui.h>
-#include <imgui_stdlib.h>
+
+#include <ImBynder/ImBynder.h>
+
 #include "Application/Time/GameTime.h"
 #include "Physics/Core/PhysicsComponent.h"
-#include <cmath>
 
 using std::max;
 using std::min;
 
 void Entity::Cooldowns::Update()
 {
-    damageCooldown.Update(Game::Time::unscaledDeltaTime);
+	damageCooldown.Update(Game::Time::unscaledDeltaTime);
 }
 
 void Entity::DeathOfFall()
@@ -21,13 +21,15 @@ void Entity::DeathOfFall()
 
 void Entity::OnDrawGUI()
 {
-    if (ImGui::TreeNode("Entity Info"))
-    {
-        ImGui::Text("ライフ: %.1f / %.1f", life, maxLife);
-		ImGui::Text("ダメージクールダウン: %.2f", cooldowns.damageCooldown.GetRemaining());
-		ImGui::Text("死亡: %s", IsDead() ? "Yes" : "No");
-        ImGui::TreePop();
-    }
+	ImBynder::Manager::DrawOwner(this);
+
+	if (ImGui::TreeNode("キャラクターの状態"))
+	{
+		ImGui::Text("ライフ: %.1f / %.1f", life, maxLife);
+		ImGui::Text("ダメージクールダウン: %.2f", cooldowns.damageCooldown.Get_remaining());
+		ImGui::Text("死亡: %s", IsDead() ? "はい" : "いいえ");
+		ImGui::TreePop();
+	}
 }
 
 void Entity::OnUpdate()
@@ -44,46 +46,47 @@ void Entity::OnUpdate()
 // ダメージを受ける
 void Entity::TakeDamage(const DamageData& damageData)
 {
-    if (!damageData.isForceDamage && cooldowns.damageCooldown.GetRemaining() > 0.0f) return;
-    if (IsDead()) return;
+	if (!damageData.isForceDamage && cooldowns.damageCooldown.Get_remaining() > 0.0f) return;
 
-    // 攻撃側が指定した強さで、攻撃者から離れる方向へ押す。
-    if (std::isfinite(damageData.knockBackPower) && damageData.knockBackPower > 0.0f)
-    {
-        const Actor* attacker = damageData.attackerCollider
-            ? dynamic_cast<Actor*>(damageData.attackerCollider->GetOwner()) : nullptr;
-        Vector3 direction = attacker ? transform.position - attacker->transform.position : Vector3::Zero;
-        direction.y = 0.0f;
-        if (direction.LengthSquared() <= eps && damageData.hitPosition)
-        {
-            direction = transform.position - *damageData.hitPosition;
-            direction.y = 0.0f;
-        }
-        if (direction.LengthSquared() <= eps && damageData.hitNormal)
-        {
-            direction = *damageData.hitNormal;
-            direction.y = 0.0f;
-        }
-        if (direction.LengthSquared() <= eps) direction = -transform.GetForward();
-        direction.Normalize();
-        AddKnockBack(direction * damageData.knockBackPower);
-    }
+	if (IsDead()) return;
 
-    life -= damageData.damage;
-    life = max(life, 0.0f);
+	// 攻撃側が指定した強さで、攻撃者から離れる方向へ押す
+	if (std::isfinite(damageData.knockBackPower) && damageData.knockBackPower > 0.0f)
+	{
+		const Actor* attacker =
+			damageData.attackerCollider ? dynamic_cast<Actor*>(damageData.attackerCollider->Get_owner()) : nullptr;
+		Vector3 direction = attacker ? transform.position - attacker->transform.position : Vector3::Zero;
+		direction.y = 0.0f;
+		if (direction.LengthSquared() <= eps && damageData.hitPosition)
+		{
+			direction = transform.position - *damageData.hitPosition;
+			direction.y = 0.0f;
+		}
+		if (direction.LengthSquared() <= eps && damageData.hitNormal)
+		{
+			direction = *damageData.hitNormal;
+			direction.y = 0.0f;
+		}
+		if (direction.LengthSquared() <= eps) direction = -transform.GetForward();
+		direction.Normalize();
+		AddKnockBack(direction * damageData.knockBackPower);
+	}
 
-    cooldowns.damageCooldown.Reset(cooldowns.DamageCooldownDuration);
+	life -= damageData.damage;
+	life = max(life, 0.0f);
 
-    OnDamaged(damageData);
+	cooldowns.damageCooldown.Reset(cooldowns.DamageCooldownDuration);
 
-    if (IsDead())
-        OnDead(damageData);
+	OnDamaged(damageData);
+
+	if (IsDead()) OnDead(damageData);
 }
 
 // 回復する
 void Entity::Heal(float amount)
 {
 	if (life >= maxLife) return;
-    life = min(life + amount, maxLife);
+
+	life = min(life + amount, maxLife);
 	OnHeal(amount);
 }

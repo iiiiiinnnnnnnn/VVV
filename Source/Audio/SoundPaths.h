@@ -46,15 +46,15 @@ inline std::filesystem::path Group(std::filesystem::path path)
 	return path;
 }
 
-// WAVの実ファイルから、連番をひとつの再生グループとして集める。
+// WAVの実ファイルから、連番をひとつの再生グループとして集める
 inline std::vector<std::pair<int, std::filesystem::path>> Waves(const std::filesystem::path& group)
 {
 	std::map<int, std::filesystem::path> result;
 	std::error_code error;
 	if (!std::filesystem::is_directory(group.parent_path(), error)) return {};
 	const std::string groupStem = Lower(ResourcePath::Text(Group(group).stem()));
-	for (std::filesystem::directory_iterator iterator(group.parent_path(), error), end;
-		!error && iterator != end; iterator.increment(error))
+	for (std::filesystem::directory_iterator iterator(group.parent_path(), error), end; !error && iterator != end;
+		iterator.increment(error))
 	{
 		const auto& file = *iterator;
 		if (!file.is_regular_file() || Lower(ResourcePath::Text(file.path().extension())) != ".wav") continue;
@@ -64,4 +64,4 @@ inline std::vector<std::pair<int, std::filesystem::path>> Waves(const std::files
 	}
 	return {result.begin(), result.end()};
 }
-}
+} // namespace SoundPaths

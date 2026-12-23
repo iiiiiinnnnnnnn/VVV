@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "name": "PBR",
+  "shader": "PBRPS.cso",
+  "alphaMode": 0,
+  "alphaCutoff": 0.5,
+  "parameters": {
+    "baseColor": {
+      "type": "color",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "roughness": {
+      "type": "float",
+      "value": 0.5
+    },
+    "metalness": {
+      "type": "float",
+      "value": 0.0
+    },
+    "materialSampler0": {
+      "type": "sampler",
+      "value": "linearWrap"
+    }
+  }
+}

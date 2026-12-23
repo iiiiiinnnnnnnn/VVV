@@ -1,16 +1,12 @@
 #pragma once
-#include <memory>
-#include <algorithm>
-#include <cmath>
+
+#include "Core/Foundation/Property.h"
+#include <InputKit/InputKit.h>
+
 #include "Gameplay/Camera/Camera.h"
 #include "Gameplay/Camera/FreeCameraController.h"
 #include "Gameplay/Camera/CameraMoveSpeedOverlay.h"
-#include <optional>
-#include <string>
-#include <vector>
-
 #include "Rendering/Core/Graphics.h"
-#include <InputKit/InputKit.h>
 #include "UI/Widget.h"
 #include "Rendering/Core/RenderContext.h"
 #include "Rendering/Shader/GamePostProcess.h"
@@ -24,7 +20,7 @@ class VMDLModel;
 
 class Scene
 {
-public:
+  public:
 	enum class MouseCursorMode
 	{
 		VisibleFree,
@@ -41,31 +37,34 @@ public:
 	virtual void Update();
 	virtual void Render();
 
-	void OpenAnimatorEditor(const std::string& path = {}, std::shared_ptr<VMDLModel> model = {},
-		std::weak_ptr<Actor> liveOwner = {});
+	void OpenAnimatorEditor(
+		const std::string& path = {}, std::shared_ptr<VMDLModel> model = {}, std::weak_ptr<Actor> liveOwner = {});
 
 	void DrawAnimatorEditor();
 
-	bool ConfirmExit() { return OnRequestExit(); }
+	bool ConfirmExit()
+	{
+		return OnRequestExit();
+	}
 
 	void CapturePreviewEnvironment();
 
 	CameraController* GetActiveCameraController() const;
 
-	Stage* GetCurrentStage() { return currentStage.get(); }
+	Stage* GetCurrentStage()
+	{
+		return currentStage.get();
+	}
 
 	void RegisterWidget(std::shared_ptr<Widget> widget)
 	{
 		widgetManager.Register(std::move(widget));
 	}
 
-	const RenderSettings& GetRenderSettings() const
-	{
-		return renderSettings;
-	}
+	GETTER_MUTABLE(widgetManager)
+	GETTER(renderSettings)
 
-private:
-
+  private:
 	bool initialized = false;
 	bool uninitialized = false;
 	std::unique_ptr<Animator> animatorEditor;
@@ -81,7 +80,7 @@ private:
 	void SelectPausedActor();
 	void DrawGUI(RenderContext& rc);
 
-protected:
+  protected:
 	static constexpr float CameraFovStep = 2.0f;
 	static constexpr float CameraMinimumFov = 10.0f;
 	static constexpr float CameraMaximumFov = 120.0f;
@@ -95,8 +94,8 @@ protected:
 		if (acceptsInput && io.KeyCtrl && io.MouseWheel != 0.0f && !io.WantTextInput &&
 			InputKit::InputSystem::IsFocusedWindow(true))
 		{
-			camera.SetVerticalFovDegrees(std::clamp(camera.GetVerticalFovDegrees() -
-				io.MouseWheel * CameraFovStep, CameraMinimumFov, CameraMaximumFov));
+			camera.SetVerticalFovDegrees(std::clamp(
+				camera.GetVerticalFovDegrees() - io.MouseWheel * CameraFovStep, CameraMinimumFov, CameraMaximumFov));
 			cameraSpeedOverlayTimer.Reset(0.0f);
 			CameraMoveSpeedOverlay::Show(cameraFovOverlayTimer);
 		}
@@ -109,39 +108,72 @@ protected:
 		if (acceptsInput && !io.KeyCtrl && io.MouseWheel != 0.0f && !io.WantTextInput &&
 			ImGui::IsMouseDown(ImGuiMouseButton_Right) && InputKit::InputSystem::IsFocusedWindow(true))
 		{
-			speed = std::clamp(speed * std::pow(CameraSpeedStep, io.MouseWheel),
-				CameraMinimumSpeed, CameraMaximumSpeed);
+			speed =
+				std::clamp(speed * std::pow(CameraSpeedStep, io.MouseWheel), CameraMinimumSpeed, CameraMaximumSpeed);
 			cameraFovOverlayTimer.Reset(0.0f);
 			CameraMoveSpeedOverlay::Show(cameraSpeedOverlayTimer);
 		}
 		CameraMoveSpeedOverlay::Draw(speed, cameraSpeedOverlayTimer, "Speed");
 	}
 
-	Game::Timer cameraFovOverlayTimer{0.0f};
-	Game::Timer cameraSpeedOverlayTimer{0.0f};
+	Countdown cameraFovOverlayTimer{0.0f};
+	Countdown cameraSpeedOverlayTimer{0.0f};
 	void DrawWindowMenu();
 	void DrawEditorText(const std::string& title = {}, bool alignRight = true);
 	void DrawToolWindows();
 	virtual MouseCursorMode GetMouseCursorMode() const = 0;
-	void SetHudMouseCursorMode(MouseCursorMode mode) { hudMouseCursorMode = mode; }
-	void ClearHudMouseCursorMode() { hudMouseCursorMode.reset(); }
-	virtual void OnInit() {}
-	virtual void OnUninit() {}
-	virtual void OnUpdate() {}
+	void ClearHudMouseCursorMode()
+	{
+		hudMouseCursorMode.reset();
+	}
+	virtual void OnInit()
+	{
+	}
+	virtual void OnUninit()
+	{
+	}
+	virtual void OnUpdate()
+	{
+	}
 	virtual void ToggleDebugDisplay();
-	virtual void ConfigureRenderSettings(RenderSettings&) {}
-	virtual void ConfigurePostProcess(Game::PostProcess&) {}
-	virtual bool ShouldApplyGameplayPostEffects() const { return true; }
+	virtual void ConfigureRenderSettings(RenderSettings&)
+	{
+	}
+	virtual void ConfigurePostProcess(Game::PostProcess&)
+	{
+	}
+	virtual bool ShouldApplyGameplayPostEffects() const
+	{
+		return true;
+	}
 	void RenderWorld(RenderContext& rc);
 	void RenderSceneOutput(RenderContext& rc, RenderTarget* output);
-	virtual void OnRender(RenderContext& rc) {}
-	virtual void OnDrawGUI() {}
-	virtual void OnDrawOverlayGUI() {}
-	virtual bool ShouldRenderWorldEffects() const { return true; }
-	virtual bool ShouldUpdateWorld() const { return true; }
+	virtual void OnRender(RenderContext& rc)
+	{
+	}
+	virtual void OnDrawGUI()
+	{
+	}
+	virtual void OnDrawOverlayGUI()
+	{
+	}
+	virtual bool ShouldRenderWorldEffects() const
+	{
+		return true;
+	}
+	virtual bool ShouldUpdateWorld() const
+	{
+		return true;
+	}
 
-	virtual bool UsesGameDebugGUI() const { return true; }
-	virtual bool OnRequestExit() { return true; }
+	virtual bool UsesGameDebugGUI() const
+	{
+		return true;
+	}
+	virtual bool OnRequestExit()
+	{
+		return true;
+	}
 
 	std::unique_ptr<Stage> currentStage;
 
@@ -176,4 +208,7 @@ protected:
 	IBLData iblData;
 
 	WidgetManager widgetManager;
+
+  protected:
+	SETTER(hudMouseCursorMode)
 };

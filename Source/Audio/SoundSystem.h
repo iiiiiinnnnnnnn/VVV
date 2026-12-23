@@ -1,21 +1,9 @@
-// SoundSystem.h
 #pragma once
+
+#include "Core/Foundation/Property.h"
 
 #include <xaudio2.h>
 #include <x3daudio.h>
-
-#include <algorithm>
-#include <atomic>
-#include <cmath>
-#include <chrono>
-#include <cstdint>
-#include <filesystem>
-#include <memory>
-#include <string>
-#include <string_view>
-#include <unordered_map>
-#include <vector>
-
 
 class Actor;
 class Camera;
@@ -39,11 +27,11 @@ class SoundSystem
 	// 3D
 	struct SpatialOptions : PlayOptions
 	{
-		float minDistance = 2.0f; // 減衰開始距離
-		float maxDistance = 30.0f; // 再生限界距離
-		float lowPassHz = 3500.0f; // 近距離の高音カット
+		float minDistance = 2.0f;	  // 減衰開始距離
+		float maxDistance = 30.0f;	  // 再生限界距離
+		float lowPassHz = 3500.0f;	  // 近距離の高音カット
 		float farLowPassHz = 1200.0f; // 遠距離の高音カット
-		float reverbMix = 0.35f; // 残響量 0～1
+		float reverbMix = 0.35f;	  // 残響量 0～1
 	};
 
 	static SoundSystem& Instance()
@@ -60,23 +48,21 @@ class SoundSystem
 	void Update();
 
 	// エディタなど独立したプレビューだけが聞き手を差し替える
-	void SetListenerOverride(const Camera* camera);
 
-	// Resources/Soundと拡張子は省略できる（例：SE/Player/pl_walk）。
-	// 連番をまとめたVSNDではvariant=-1でランダム再生する。
+	// Resources/Soundと拡張子は省略できる（例：SE/Player/pl_walk）
+	// 連番をまとめたVSNDではvariant=-1でランダム再生する
 	VoiceId Play(const std::string& path, const PlayOptions& options = {}, int variant = -1);
-	VoiceId Play3D(const std::string& path, Actor* emitter,
-		const SpatialOptions& options = {}, int variant = -1);
-	VoiceId Play3DAt(const std::string& path, const Vector3& position,
-		const SpatialOptions& options = {}, int variant = -1);
+	VoiceId Play3D(const std::string& path, Actor* emitter, const SpatialOptions& options = {}, int variant = -1);
+	VoiceId Play3DAt(
+		const std::string& path, const Vector3& position, const SpatialOptions& options = {}, int variant = -1);
 
-	// エディター用。現在存在するWAV/VSNDからパス一覧を作る（enumや生成ヘッダーは不要）。
+	// エディター用現在存在するWAV/VSNDからパス一覧を作る（enumや生成ヘッダーは不要）
 	static std::vector<std::string> GetSoundPaths();
 
 	// ボイスを停止・解放
 	void Stop(VoiceId voiceId);
 
-	// バッファを保持したまま、個別の音声を一時停止・再開する。
+	// バッファを保持したまま、個別の音声を一時停止・再開する
 	bool SetVoicePaused(VoiceId voiceId, bool paused)
 	{
 		if (!IsInitialized()) return false;
@@ -105,7 +91,7 @@ class SoundSystem
 	}
 
 	// マスター音量を取得
-	float GetMasterVolume() const { return masterVolume; }
+	GETTER(masterVolume)
 
 	// 一時停止中だけマスター音量へ減衰を掛ける
 	void SetPaused(bool paused)
@@ -157,8 +143,7 @@ class SoundSystem
 	bool SetPosition(VoiceId voiceId, const Vector3& position)
 	{
 		const auto found = voices.find(voiceId);
-		if (found == voices.end() || !found->second->isSpatial ||
-			!found->second->usesFixedPosition) return false;
+		if (found == voices.end() || !found->second->isSpatial || !found->second->usesFixedPosition) return false;
 		found->second->fixedPosition = position;
 		return UpdateSpatialVoice(*found->second);
 	}
@@ -167,7 +152,10 @@ class SoundSystem
 	void ClearCache();
 
 	// 初期化済みか確認
-	bool IsInitialized() const { return xaudio && masteringVoice && !engineCallback.deviceInvalidated.load(); }
+	bool IsInitialized() const
+	{
+		return xaudio && masteringVoice && !engineCallback.deviceInvalidated.load();
+	}
 
   private:
 	struct SoundData;
@@ -175,9 +163,16 @@ class SoundSystem
 	struct EngineCallback final : IXAudio2EngineCallback
 	{
 		std::atomic_bool deviceInvalidated = false;
-		void STDMETHODCALLTYPE OnProcessingPassStart() override {}
-		void STDMETHODCALLTYPE OnProcessingPassEnd() override {}
-		void STDMETHODCALLTYPE OnCriticalError(HRESULT) override { deviceInvalidated.store(true); }
+		void STDMETHODCALLTYPE OnProcessingPassStart() override
+		{
+		}
+		void STDMETHODCALLTYPE OnProcessingPassEnd() override
+		{
+		}
+		void STDMETHODCALLTYPE OnCriticalError(HRESULT) override
+		{
+			deviceInvalidated.store(true);
+		}
 	};
 
 	void ReleaseDevice();
@@ -187,25 +182,42 @@ class SoundSystem
 		std::atomic_bool finished = false;
 
 		// 処理パス終了通知
-		void STDMETHODCALLTYPE OnVoiceProcessingPassEnd() override {}
+		void STDMETHODCALLTYPE OnVoiceProcessingPassEnd() override
+		{
+		}
 
 		// 処理パス開始通知
-		void STDMETHODCALLTYPE OnVoiceProcessingPassStart(UINT32) override {}
+		void STDMETHODCALLTYPE OnVoiceProcessingPassStart(UINT32) override
+		{
+		}
 
 		// バッファーの再生完了を記録
-		void STDMETHODCALLTYPE OnBufferEnd(void*) override { finished.store(true); }
+		void STDMETHODCALLTYPE OnBufferEnd(void*) override
+		{
+			finished.store(true);
+		}
 
 		// バッファー再生開始通知
-		void STDMETHODCALLTYPE OnBufferStart(void*) override {}
+		void STDMETHODCALLTYPE OnBufferStart(void*) override
+		{
+		}
 
 		// ループ終了通知
-		void STDMETHODCALLTYPE OnLoopEnd(void*) override {}
+		void STDMETHODCALLTYPE OnLoopEnd(void*) override
+		{
+		}
 
 		// ストリーム終了を記録
-		void STDMETHODCALLTYPE OnStreamEnd() override { finished.store(true); }
+		void STDMETHODCALLTYPE OnStreamEnd() override
+		{
+			finished.store(true);
+		}
 
 		// ボイスエラーを再生完了扱いにする
-		void STDMETHODCALLTYPE OnVoiceError(void*, HRESULT) override { finished.store(true); }
+		void STDMETHODCALLTYPE OnVoiceError(void*, HRESULT) override
+		{
+			finished.store(true);
+		}
 	};
 
 	struct ActiveVoice
@@ -224,7 +236,7 @@ class SoundSystem
 		bool isSpatial = false;
 		bool usesFixedPosition = false;
 
-		// ソースボイスを停止・破棄
+		// ソースボイスを停止・削除
 		~ActiveVoice();
 	};
 
@@ -240,16 +252,14 @@ class SoundSystem
 	std::shared_ptr<SoundData> LoadSound(const std::string& path);
 	std::shared_ptr<SoundData> LoadPathSound(const std::string& path, int variant);
 	std::shared_ptr<SoundData> LoadCachedSound(const std::string& path, int variant);
-	std::shared_ptr<SoundData> DecodeWave(
-		const uint8_t* bytes, size_t size, const std::string& name) const;
+	std::shared_ptr<SoundData> DecodeWave(const uint8_t* bytes, size_t size, const std::string& name) const;
 
 	// ステレオ出力行列を適用
 	bool ApplyPan(ActiveVoice& voice, float pan);
 
 	// ボイスを作成して再生
-	VoiceId StartVoiceData(const std::string& name, std::shared_ptr<SoundData> sound,
-		const PlayOptions& options, Actor* emitter, const SpatialOptions* spatial,
-		const Camera* listener, const Vector3* fixedPosition = nullptr);
+	VoiceId StartVoiceData(const std::string& name, std::shared_ptr<SoundData> sound, const PlayOptions& options,
+		Actor* emitter, const SpatialOptions* spatial, const Camera* listener, const Vector3* fixedPosition = nullptr);
 
 	// 距離減衰・定位・こもりを更新
 	bool ApplySpatial(ActiveVoice& voice, const Vector3& emitterPosition, const Camera& listener);
@@ -262,8 +272,7 @@ class SoundSystem
 	void ApplyMasterVolume()
 	{
 		constexpr float PauseVolumeScale = 0.25f;
-		if (masteringVoice)
-			masteringVoice->SetVolume(masterVolume * (pauseDucking ? PauseVolumeScale : 1.0f));
+		if (masteringVoice) masteringVoice->SetVolume(masterVolume * (pauseDucking ? PauseVolumeScale : 1.0f));
 	}
 
 	EngineCallback engineCallback;
@@ -280,4 +289,7 @@ class SoundSystem
 	bool pauseDucking = false;
 	std::unordered_map<std::string, std::shared_ptr<SoundData>> sounds;
 	std::unordered_map<VoiceId, std::unique_ptr<ActiveVoice>> voices;
+
+  public:
+	void Set_listenerOverride(const Camera* camera);
 };

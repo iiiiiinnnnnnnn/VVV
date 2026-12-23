@@ -1,10 +1,9 @@
-﻿#include "Resource/ResourceManager.h"
-#include <Dx11Kit/Dx11Kit.h>
-#include "Rendering/Core/Graphics.h"
-#include <ProfileKit/ProfileKit.h>
-#include <algorithm>
-
 #include "ParticleSystem.h"
+
+#include <ProfileKit/ProfileKit.h>
+
+#include "Resource/ResourceManager.h"
+#include "Rendering/Core/Graphics.h"
 #include "Application/Time/GameTime.h"
 
 ParticleSystem::ParticleSystem(ID3D11Device* device, Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> shaderResourceView, int komax, int komay, int num)
@@ -49,12 +48,12 @@ ParticleSystem::ParticleSystem(ID3D11Device* device, Microsoft::WRL::ComPtr<ID3D
 		{"PARAMETER", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0},
 	};
 
-	vertexShader = std::make_unique<Gpu::VertexShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/GeometryParticleVS.cso").c_str(),
+	vertexShader = std::make_unique<Gpu::VertexShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/GeometryParticleVS.cso").c_str(),
 		InputElementDesc);
 
-	geometryShader = std::make_unique<Gpu::GeometryShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/GeometryParticleGS.cso").c_str());
+	geometryShader = std::make_unique<Gpu::GeometryShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/GeometryParticleGS.cso").c_str());
 
-	pixelShader = std::make_unique<Gpu::PixelShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/GeometryParticlePS.cso").c_str());
+	pixelShader = std::make_unique<Gpu::PixelShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/GeometryParticlePS.cso").c_str());
 }
 
 ParticleSystem::~ParticleSystem()
@@ -80,12 +79,12 @@ void ParticleSystem::Update()
 		data[i].lifetime.Update();
 		if (data[i].fadeInDuration > 0.0f || data[i].fadeOutDuration > 0.0f)
 		{
-			const float age = data[i].lifetime.GetElapsed();
+			const float age = data[i].lifetime.Get_elapsed();
 			const float fadeIn = data[i].fadeInDuration > 0.0f
 				? std::clamp(age / data[i].fadeInDuration, 0.0f, 1.0f)
 				: 1.0f;
 			const float fadeOut = data[i].fadeOutDuration > 0.0f
-				? std::clamp(data[i].lifetime.GetRemaining() / data[i].fadeOutDuration, 0.0f, 1.0f)
+				? std::clamp(data[i].lifetime.Get_remaining() / data[i].fadeOutDuration, 0.0f, 1.0f)
 				: 1.0f;
 			data[i].alpha = std::min(fadeIn, fadeOut);
 		}
@@ -104,7 +103,7 @@ void ParticleSystem::Update()
 		}
 
 		// 終了判定
-		if (data[i].lifetime.GetRemaining() <= 0)
+		if (data[i].lifetime.Get_remaining() <= 0)
 			data[i].type = -1;
 	}
 }
@@ -116,7 +115,7 @@ void ParticleSystem::Render(const RenderContext& rc)
 
 	//定数バッファの更新
 	Constants cb{};
-	cb.viewProjection = rc.camera->GetView() * rc.camera->GetProjection();
+	cb.viewProjection = rc.camera->GetView() * rc.camera->Get_projection();
 	cb.cameraRight = rc.camera->GetRight();
 	cb.cameraUp = rc.camera->GetUp();
 	constantBuffer->Update(immediateContext, &cb);
@@ -136,7 +135,6 @@ void ParticleSystem::Render(const RenderContext& rc)
 
 	//	テクスチャ設定
 	Gpu::PixelShader::SetShaderResources(immediateContext, 0, shaderResourceView.Get());
-	rc.graphics->LinearWrapSamplerState->BindPS(immediateContext, 0);
 
 	//	パーティクル情報を頂点バッファに転送
 	int n = 0; //パーティクル発生数
@@ -167,10 +165,10 @@ void ParticleSystem::Render(const RenderContext& rc)
 	vertexBuffer->Bind(immediateContext, stride, 0, offset);
 
 	//	パーティクル情報分描画コール
+	rc.graphics->BindCommonSamplers(immediateContext);
 	vertexBuffer->Draw(immediateContext, n);
 
 	Gpu::PixelShader::UnbindShaderResources(immediateContext, 0);
-	Gpu::SamplerState::UnbindPS(immediateContext, 0);
 
 	//	シェーダ無効化
 	Gpu::VertexShader::Unbind(immediateContext);

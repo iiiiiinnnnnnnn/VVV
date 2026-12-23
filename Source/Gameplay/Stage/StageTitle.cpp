@@ -1,9 +1,8 @@
 #include "StageTitle.h"
-#include "Rendering/Core/Graphics.h"
+#include "Core/Foundation/Console.h"
 
-#include <filesystem>
-#include <algorithm>
-#include <cmath>
+#include "Resource/ResourcePath.h"
+#include "Rendering/Core/Graphics.h"
 #include "Application/Time/GameTime.h"
 #include "Component/StageLoader.h"
 #include "Gameplay/Player/Player.h"
@@ -11,8 +10,7 @@
 
 void StageTitle::OnAwake()
 {
-	if (!LoadVSTG("cave_title"))
-		throw std::runtime_error("Failed to load stage");
+	if (!LoadVSTG("cave_title")) Console::LogThrow("ステージの読み込みに失敗しました");
 
 	Camera* camera = GetDefaultCameraActor()->GetComponent<Camera>();
 	const Vector3 eye{8.234f, 2.013f, 3.146f};
@@ -38,6 +36,7 @@ void StageTitle::OnUpdate()
 
 bool StageTitle::ShouldLoadStageProp(const std::string& path) const
 {
-	const std::string name = std::filesystem::path(path).stem().string();
+	const std::string name = ResourcePath::Text(ResourcePath::Path(path).stem());
+
 	return name == "Crystal" || name == "RigidRock" || name.rfind("Rock", 0) == 0;
 }

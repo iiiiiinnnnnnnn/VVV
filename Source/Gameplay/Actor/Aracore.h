@@ -1,12 +1,11 @@
 #pragma once
 
-#include <cstdint>
-#include <memory>
-#include <string>
-#include <vector>
+#include <ImBynder/ImBynder.h>
+
+#include "Core/Foundation/Property.h"
 
 #include "Entity.h"
-#include "Application/Time/Timer.h"
+#include "Application/Time/Clock.h"
 
 class Animator;
 class BossBarWidget;
@@ -23,22 +22,41 @@ class VMDLModel;
 class HitstopVibrationComponent;
 class AfterimageComponent;
 
-// Luaが選んだ移動を、移動・旋回アニメーションと物理移動へ反映する。
-// 行動の選択や攻撃タイミングは担当しない。
+// Luaが選んだ移動を、移動・旋回アニメーションと物理移動へ反映する
+// 行動の選択や攻撃タイミングは担当しない
 class AracoreAINavigation
 {
-public:
+  public:
 	void Initialize(EnemyAI* ai, NavMeshAgent* agent, Animator* animator, MultiLegFootIK* feet);
 
-	void Walk(float speed) { Request(Movement::Walk, speed); }
-	void Chase(float speed) { Request(Movement::Chase, speed); }
-	void TurnInPlace() { Request(Movement::TurnInPlace, 0.0f); }
-	void Tossin(float speed) { Request(Movement::Tossin, speed); }
+	void Walk(float speed)
+	{
+		Request(Movement::Walk, speed);
+	}
+	void Chase(float speed)
+	{
+		Request(Movement::Chase, speed);
+	}
+	void TurnInPlace()
+	{
+		Request(Movement::TurnInPlace, 0.0f);
+	}
+	void Tossin(float speed)
+	{
+		Request(Movement::Tossin, speed);
+	}
 	void Stop();
 	void Update();
 
-private:
-	enum class Movement { Stopped, Walk, Chase, TurnInPlace, Tossin };
+  private:
+	enum class Movement
+	{
+		Stopped,
+		Walk,
+		Chase,
+		TurnInPlace,
+		Tossin
+	};
 
 	void Request(Movement movement, float speed);
 	void UpdateTurnDirection(float angle);
@@ -56,7 +74,7 @@ private:
 
 class Aracore : public Entity
 {
-public:
+  public:
 	Aracore(Player* player, const Transform& transform, Terrain* terrain = nullptr,
 		const std::string& modelPath = "Aracore");
 	~Aracore() override;
@@ -65,33 +83,44 @@ public:
 	void OnLateUpdate() override;
 	void OnDrawGUI() override;
 
-	void OnCollisionEnter(PhysicsComponent* self, PhysicsComponent* other,
-		const Vector3& point, const Vector3& normal) override;
-	void OnTriggerEnter(PhysicsComponent* self, PhysicsComponent* other,
-		const Vector3& point, const Vector3& normal) override;
+	void OnCollisionEnter(
+		PhysicsComponent* self, PhysicsComponent* other, const Vector3& point, const Vector3& normal) override;
+	void OnTriggerEnter(
+		PhysicsComponent* self, PhysicsComponent* other, const Vector3& point, const Vector3& normal) override;
 
-	bool IsDead() const override { return movieDefeated; }
-	bool IsDefeatMovieRequested() const { return defeatMovieRequested; }
-	void ClearDefeatMovieRequest() { defeatMovieRequested = false; }
+	bool IsDead() const override
+	{
+		return movieDefeated;
+	}
+	IS(defeatMovieRequested)
+	void ClearDefeatMovieRequest()
+	{
+		defeatMovieRequested = false;
+	}
 	void RequestDefeatMovie();
 	void CompleteDefeatMovie();
 	void TakeDamage(const DamageData& damageData) override;
 	void OnDamaged(const DamageData& damageData) override;
 	void OnDead(const DamageData& damageData) override;
 
-	bool IsChasingPlayer() const { return chasingPlayer; }
-	bool HasDetectedPlayer() const { return playerDetected; }
-	bool IsThreating() const { return phase.IsThreatActive(); }
+	IS(chasingPlayer)
+	bool HasDetectedPlayer() const
+	{
+		return playerDetected;
+	}
+	bool IsThreating() const
+	{
+		return phase.Is_threatActive();
+	}
 	void SetBossBar(BossBarWidget* value);
-	void SetStageLoader(StageLoader* value) { stageLoader = value; }
 
-	float GetBattleTime() const { return battleTime; }
+	GETTER(battleTime)
 
-private:
-	// ジャンプの移動・アニメーション待機・着地後の処理。
+  private:
+	// ジャンプの移動・アニメーション待機・着地後の処理
 	class JumpState
 	{
-	public:
+	  public:
 		void Begin(const Vector3& start, const Vector3& landing)
 		{
 			startPosition = start;
@@ -108,29 +137,31 @@ private:
 			waitingForLanding = false;
 		}
 
-		void SetWaitingForLanding(bool value) { waitingForLanding = value; }
-		void SetAnimationPending(bool value) { animationPending = value; }
-		void SetDeformPending(bool value) { deformPending = value; }
-		bool IsLanded() const { return landed; }
-		bool IsWaitingForLanding() const { return waitingForLanding; }
-		bool IsAnimationPending() const { return animationPending; }
-		bool IsDeformPending() const { return deformPending; }
-		const Vector3& GetStartPosition() const { return startPosition; }
-		const Vector3& GetLandingPosition() const { return landingPosition; }
+		IS(landed)
+		IS(waitingForLanding)
+		IS(animationPending)
+		IS(deformPending)
+		GETTER(startPosition)
+		GETTER(landingPosition)
 
-	private:
+	  private:
 		Vector3 startPosition = Vector3::Zero;
 		Vector3 landingPosition = Vector3::Zero;
 		bool landed = false;
 		bool animationPending = false;
 		bool waitingForLanding = false;
 		bool deformPending = false;
+
+	  public:
+		SETTER(waitingForLanding)
+		SETTER(animationPending)
+		SETTER(deformPending)
 	};
 
-	// 形態変化の開始、Threat再生の確認、演出時間をひとまとまりに扱う。
+	// 形態変化の開始、Threat再生の確認、演出時間をひとまとまりに扱う
 	class PhaseState
 	{
-	public:
+	  public:
 		void Begin()
 		{
 			angry = true;
@@ -150,37 +181,46 @@ private:
 			if (angry && !waitingForAnimation && threatActive) elapsed.Advance(deltaTime);
 		}
 
-		void EndThreat() { threatActive = false; }
+		void EndThreat()
+		{
+			threatActive = false;
+		}
 		void CancelPresentation()
 		{
 			waitingForAnimation = false;
 			threatActive = false;
 		}
 
-		bool IsAngry() const { return angry; }
-		bool IsThreatActive() const { return threatActive; }
-		bool IsWaitingForAnimation() const { return waitingForAnimation; }
-		float GetElapsedTime() const { return elapsed.GetElapsed(); }
+		IS(angry)
+		IS(threatActive)
+		IS(waitingForAnimation)
+		float GetElapsedTime() const
+		{
+			return elapsed.Get_elapsed();
+		}
 
-	private:
+	  private:
 		bool angry = false;
 		bool threatActive = false;
 		bool waitingForAnimation = false;
-		Game::Timer elapsed{0.0f};
+		Stopwatch elapsed;
 	};
 
-	// Animatorが要求を受理するまで保持する。優先順位は被ダメージ→ジャンプ→威嚇。
+	// Animatorが要求を受理するまで保持する優先順位は被ダメージ→ジャンプ→威嚇
 	class ReactionState
 	{
-	public:
-		void RequestDamage() { SetDamagePending(true); }
-		void RequestThreat() { SetThreatPending(true); }
-		void SetDamagePending(bool value) { damagePending = value; }
-		void SetThreatPending(bool value) { threatPending = value; }
-		void SetLastThreatTarget(Actor* value) { lastThreatTarget = value; }
-		bool IsDamagePending() const { return damagePending; }
-		bool IsThreatPending() const { return threatPending; }
-		Actor* GetLastThreatTarget() const { return lastThreatTarget; }
+	  public:
+		void RequestDamage()
+		{
+			Set_damagePending(true);
+		}
+		void RequestThreat()
+		{
+			Set_threatPending(true);
+		}
+		IS(damagePending)
+		IS(threatPending)
+		GETTER(lastThreatTarget)
 
 		void ClearPending()
 		{
@@ -188,16 +228,21 @@ private:
 			threatPending = false;
 		}
 
-	private:
+	  private:
 		bool damagePending = false;
 		bool threatPending = false;
 		Actor* lastThreatTarget = nullptr;
+
+	  public:
+		SETTER(damagePending)
+		SETTER(threatPending)
+		SETTER(lastThreatTarget)
 	};
 
-	// 帰還ジャンプと死亡アニメーションは同時に進めない。
+	// 帰還ジャンプと死亡アニメーションは同時に進めない
 	class DeathState
 	{
-	public:
+	  public:
 		void Begin(const Vector3& start, const Vector3& landing)
 		{
 			stage = Stage::Returning;
@@ -206,36 +251,56 @@ private:
 			landingPosition = landing;
 		}
 
-		void Landed() { stage = Stage::Animation; }
-		void Advance(float deltaTime) { elapsed.Advance(deltaTime); }
-		bool IsReturning() const { return stage == Stage::Returning; }
-		bool IsAnimationPlaying() const { return stage == Stage::Animation; }
-		const Vector3& GetStartPosition() const { return startPosition; }
-		const Vector3& GetLandingPosition() const { return landingPosition; }
-		float GetElapsedTime() const { return elapsed.GetElapsed(); }
-		float GetDuration() const { return duration; }
-		float GetHeight() const { return height; }
+		void Landed()
+		{
+			stage = Stage::Animation;
+		}
+		void Advance(float deltaTime)
+		{
+			elapsed.Advance(deltaTime);
+		}
+		bool IsReturning() const
+		{
+			return stage == Stage::Returning;
+		}
+		bool IsAnimationPlaying() const
+		{
+			return stage == Stage::Animation;
+		}
+		GETTER(startPosition)
+		GETTER(landingPosition)
+		float GetElapsedTime() const
+		{
+			return elapsed.Get_elapsed();
+		}
+		GETTER(duration)
+		GETTER(height)
 
-	private:
-		enum class Stage { Inactive, Returning, Animation };
+	  private:
+		enum class Stage
+		{
+			Inactive,
+			Returning,
+			Animation
+		};
 
 		Stage stage = Stage::Inactive;
 		Vector3 startPosition = Vector3::Zero;
 		Vector3 landingPosition = Vector3::Zero;
-		Game::Timer elapsed{0.0f};
+		Stopwatch elapsed;
 		float duration = 1.8f;
 		float height = 9.0f;
 	};
 
-	Game::Timer healTime{10.0f};
+	IntervalTimer healTime{10.0f};
 
-	// 初期化とLuaへの行動登録。
+	// 初期化とLuaへの行動登録
 	void OnAwake() override;
 	void OnUninit() override;
 	void ConfigureAI();
 	void RegisterAIActions();
 
-	// Luaから呼ばれる行動。開始・更新・終了を同じ順に並べる。
+	// Luaから呼ばれる行動開始・更新・終了を同じ順に並べる
 	void StopAIAction();
 	void BeginFreedomWait();
 	void BeginWander();
@@ -256,14 +321,14 @@ private:
 	void UpdatePhaseThreat();
 	void EndPhaseThreat();
 
-	// アニメーション要求の再送と、ジャンプの着地待ち。
+	// アニメーション要求の再送と、ジャンプの着地待ち
 	void PlayThreatPresentation();
 	void UpdateThreatPresentation();
 	void UpdateReactionAnimation();
 	void UpdateJumpAnimationLandingHold();
 	void UpdateAnimatedModelTransform();
 
-	// 形態変化・体力表示・着地演出。
+	// 形態変化・体力表示・着地演出
 	void BeginPhaseChange();
 	void UpdateHealthPresentation();
 	void UpdateHealthDissolve(float deltaTime);
@@ -273,11 +338,11 @@ private:
 	void ShakeCameraAtLanding();
 	void UpdateDeathSequence();
 
-	// 接触・追跡BGM・HUD。
+	// 接触・追跡BGM・HUD
 	void UpdateChaseState();
 	void SetPlayerDetected(bool detected);
 
-	// コンポーネントの所有権はEntity側にある。
+	// コンポーネントの所有権はEntity側にある
 	std::string modelPath;
 	Animator* anim = nullptr;
 	VMDL* vmdl = nullptr;
@@ -301,10 +366,10 @@ private:
 	float battleTime = 0.0f;
 	bool endedMovie = false;
 
-	float deformPower = 2.0f;
-	float deformRadius = 7.0f;
+	ImGui::bynder_ptr<float> deformPower = ImGui::make_bynder(this, "アラコア/調整/地形の凹みの強さ", 2.0f);
+	ImGui::bynder_ptr<float> deformRadius = ImGui::make_bynder(this, "アラコア/調整/地形の凹みの半径", 7.0f);
 
-	// シーン側から渡される参照と、ボス全体の情報。
+	// シーン側から渡される参照と、ボス全体の情報
 	Player* player = nullptr;
 	Terrain* terrain = nullptr;
 	StageLoader* stageLoader = nullptr;
@@ -314,5 +379,8 @@ private:
 	float healthDissolveAmount = 0.0f;
 	std::vector<Vector3> colPositions;
 
-	float decalSize = 17.0f;
+	ImGui::bynder_ptr<float> decalSize = ImGui::make_bynder(this, "アラコア/調整/デカールの大きさ", 17.0f);
+
+  public:
+	SETTER(stageLoader)
 };

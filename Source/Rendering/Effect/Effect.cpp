@@ -1,16 +1,10 @@
-#include "Rendering/Core/Graphics.h"
 #include "Effect.h"
-#include "EffectManager.h"
-#include "Core/Foundation/Json.h"
-#include <stb_image.h>
 
-#include <algorithm>
+#include <stb_image.h>
 #include <cstring>
-#include <memory>
-#include <mutex>
-#include <string>
-#include <unordered_map>
-#include <vector>
+
+#include "Rendering/Core/Graphics.h"
+#include "EffectManager.h"
 
 namespace
 {
@@ -38,6 +32,7 @@ uint32_t ReadU32(const uint8_t* data)
 std::string FileNameOnly(std::string path)
 {
 	std::replace(path.begin(), path.end(), '\\', '/');
+
 	const size_t separator = path.find_last_of('/');
 	if (separator != std::string::npos) path.erase(0, separator + 1);
 	return path;
@@ -49,15 +44,18 @@ class PackageArchive
 	bool Load(const void* source, size_t sourceSize)
 	{
 		if (!source || sourceSize < 22 || sourceSize > MaximumPackageBytes) return false;
+
 		const auto* bytes = static_cast<const uint8_t*>(source);
 		const size_t searchBegin = sourceSize > 0xFFFF + 22 ? sourceSize - (0xFFFF + 22) : 0;
 		size_t endOffset = sourceSize - 22;
 		while (endOffset >= searchBegin && ReadU32(bytes + endOffset) != ZipEndHeader)
 		{
 			if (endOffset == 0) return false;
+
 			--endOffset;
 		}
 		if (ReadU32(bytes + endOffset) != ZipEndHeader) return false;
+
 		const uint16_t entryCount = ReadU16(bytes + endOffset + 10);
 		const uint32_t centralSize = ReadU32(bytes + endOffset + 12);
 		const uint32_t centralOffset = ReadU32(bytes + endOffset + 16);
@@ -69,6 +67,7 @@ class PackageArchive
 		for (uint16_t i = 0; i < entryCount; ++i)
 		{
 			if (cursor + 46 > sourceSize || ReadU32(bytes + cursor) != ZipCentralHeader) return false;
+
 			const uint16_t flags = ReadU16(bytes + cursor + 8);
 			const uint16_t method = ReadU16(bytes + cursor + 10);
 			const uint32_t compressedSize = ReadU32(bytes + cursor + 20);
@@ -77,6 +76,7 @@ class PackageArchive
 			const uint16_t extraLength = ReadU16(bytes + cursor + 30);
 			const uint16_t commentLength = ReadU16(bytes + cursor + 32);
 			const uint32_t localOffset = ReadU32(bytes + cursor + 42);
+
 			const size_t next = cursor + 46ull + nameLength + extraLength + commentLength;
 			if (next > sourceSize || localOffset + 30ull > sourceSize ||
 				ReadU32(bytes + localOffset) != ZipLocalHeader || flags & 1 ||
@@ -86,6 +86,7 @@ class PackageArchive
 				reinterpret_cast<const char*>(bytes + cursor + 46), nameLength);
 			const uint16_t localNameLength = ReadU16(bytes + localOffset + 26);
 			const uint16_t localExtraLength = ReadU16(bytes + localOffset + 28);
+
 			const size_t dataOffset = localOffset + 30ull + localNameLength + localExtraLength;
 			if (dataOffset + compressedSize > sourceSize) return false;
 
@@ -93,6 +94,7 @@ class PackageArchive
 			if (method == 0)
 			{
 				if (compressedSize != uncompressedSize) return false;
+
 				if (uncompressedSize > 0)
 					std::memcpy(output.data(), bytes + dataOffset, uncompressedSize);
 			}
@@ -110,10 +112,12 @@ class PackageArchive
 
 		const auto metadata = files.find("metafile.json");
 		if (metadata == files.end()) return false;
+
 		try
 		{
 			const std::string text(metadata->second.begin(), metadata->second.end());
 			const json root = json::parse(text);
+
 			const auto& entries = root.at("files");
 			std::vector<std::pair<std::string, std::string>> aliases;
 			for (auto it = entries.begin(); it != entries.end(); ++it)
@@ -145,6 +149,7 @@ class PackageArchive
 	const std::vector<uint8_t>* Find(const std::string& path) const
 	{
 		const auto found = files.find(FileNameOnly(path));
+
 		return found == files.end() ? nullptr : &found->second;
 	}
 
@@ -158,14 +163,16 @@ class PackageArchive
 class PackageFileReader : public Effekseer::FileReader
 {
   public:
-	explicit PackageFileReader(const std::vector<uint8_t>* data) : data(data) {}
+	PackageFileReader(const std::vector<uint8_t>* data) : data(data) {}
 
 	size_t Read(void* buffer, size_t size) override
 	{
 		if (!data || !buffer) return 0;
+
 		const size_t readable = std::min(size, data->size() - position);
 		if (readable > 0) std::memcpy(buffer, data->data() + position, readable);
 		position += readable;
+
 		return readable;
 	}
 
@@ -179,21 +186,24 @@ class PackageFileReader : public Effekseer::FileReader
 
   private:
 	const std::vector<uint8_t>* data = nullptr;
+
 	size_t position = 0;
 };
 
 class PackageFileInterface : public Effekseer::FileInterface
 {
   public:
-	explicit PackageFileInterface(std::shared_ptr<PackageArchive> archive) : archive(std::move(archive)) {}
+	PackageFileInterface(std::shared_ptr<PackageArchive> archive) : archive(std::move(archive)) {}
 
 	Effekseer::FileReaderRef OpenRead(const char16_t* path) override
 	{
 		if (!path) return nullptr;
+
 		std::string narrow;
 		for (; *path; ++path) narrow.push_back(static_cast<char>(*path));
 		const auto* data = archive->Find(narrow);
 		if (!data) return nullptr;
+
 		return Effekseer::MakeRefPtr<PackageFileReader>(data);
 	}
 
@@ -207,13 +217,15 @@ class PackageFileInterface : public Effekseer::FileInterface
 Effect::Effect(const void* data, size_t size)
 {
 	if (!data || size == 0 || size > static_cast<size_t>(INT32_MAX)) return;
-	Effekseer::ManagerRef manager = EffectManager::Instance().GetEffekseerManager();
+
+	Effekseer::ManagerRef manager = EffectManager::Instance().Get_effekseerManager();
 	if (size >= 4 && ReadU32(static_cast<const uint8_t*>(data)) == ZipLocalHeader)
 	{
 		auto package = std::make_shared<PackageArchive>();
 		if (!package->Load(data, size)) return;
+
 		auto fileInterface = Effekseer::MakeRefPtr<PackageFileInterface>(package);
-		auto renderer = EffectManager::Instance().GetEffekseerRenderer();
+		auto renderer = EffectManager::Instance().Get_effekseerRenderer();
 		const auto oldTextureLoader = manager->GetTextureLoader();
 		const auto oldModelLoader = manager->GetModelLoader();
 		const auto oldMaterialLoader = manager->GetMaterialLoader();
@@ -228,6 +240,7 @@ Effect::Effect(const void* data, size_t size)
 		manager->SetModelLoader(oldModelLoader);
 		manager->SetMaterialLoader(oldMaterialLoader);
 		manager->SetCurveLoader(oldCurveLoader);
+
 		return;
 	}
 	effekseerEffect = Effekseer::Effect::Create(
@@ -243,11 +256,12 @@ Effect::~Effect()
 // 再生
 Effekseer::Handle Effect::Play(const Vector3& position, float scale)
 {
-	Effekseer::ManagerRef effekseerManager = EffectManager::Instance().GetEffekseerManager();
+	Effekseer::ManagerRef effekseerManager = EffectManager::Instance().Get_effekseerManager();
 	if (!effekseerEffect) return -1;
 
 	Effekseer::Handle handle = effekseerManager->Play(effekseerEffect, 0.0f, 0.0f, 0.0f);
 	if (handle < 0) return handle;
+
 	EffectManager::Instance().RegisterPlayback(this, handle, billboard);
 	SetTransform(handle,
 		Matrix::CreateScale(scale) * Matrix::CreateTranslation(position));
@@ -257,6 +271,7 @@ Effekseer::Handle Effect::Play(const Vector3& position, float scale)
 void Effect::SetBillboard(bool value)
 {
 	if (billboard == value) return;
+
 	billboard = value;
 	EffectManager::Instance().SetBillboard(this, value);
 }
@@ -264,7 +279,7 @@ void Effect::SetBillboard(bool value)
 // 停止
 void Effect::Stop(Effekseer::Handle handle)
 {
-	Effekseer::ManagerRef effekseerManager = EffectManager::Instance().GetEffekseerManager();
+	Effekseer::ManagerRef effekseerManager = EffectManager::Instance().Get_effekseerManager();
 
 	effekseerManager->StopEffect(handle);
 	EffectManager::Instance().StopPlayback(this, handle);
@@ -272,7 +287,7 @@ void Effect::Stop(Effekseer::Handle handle)
 
 void Effect::StopRoot(Effekseer::Handle handle)
 {
-	Effekseer::ManagerRef effekseerManager = EffectManager::Instance().GetEffekseerManager();
+	Effekseer::ManagerRef effekseerManager = EffectManager::Instance().Get_effekseerManager();
 
 	effekseerManager->StopRoot(handle);
 }
@@ -294,10 +309,11 @@ void Effect::SetTransform(Effekseer::Handle handle, const Matrix& transform)
 	EffectManager::Instance().SetPlaybackTransform(this, handle, transform);
 }
 
-void Effect::SetAlpha(Effekseer::Handle handle, float alpha)
+void Effect::Set_alpha(Effekseer::Handle handle, float alpha)
 {
-	auto manager = EffectManager::Instance().GetEffekseerManager();
+	auto manager = EffectManager::Instance().Get_effekseerManager();
 	if (!manager) return;
+
 	const auto value = static_cast<uint8_t>(std::clamp(alpha, 0.0f, 1.0f) * 255.0f + 0.5f);
 	manager->SetAllColor(handle, Effekseer::Color(255, 255, 255, value));
 }

@@ -2,11 +2,10 @@
 
 #include "Resource/ResourceManager.h"
 
-#include <utility>
-
 bool Component::SetPreloadResourceFiles(std::vector<std::string> files)
 {
 	preloadResourceFiles = std::move(files);
+
 	bool succeeded = true;
 
 	// 未読込のみ処理

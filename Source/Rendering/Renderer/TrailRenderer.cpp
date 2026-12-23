@@ -1,8 +1,8 @@
-﻿#include "Resource/ResourceManager.h"
+﻿#include "TrailRenderer.h"
+
 #include <ProfileKit/ProfileKit.h>
-#include <Dx11Kit/Dx11Kit.h>
-#include "Application/SettingsAndDebug/DebugUtil.h"
-#include "TrailRenderer.h"
+
+#include "Resource/ResourceManager.h"
 
 // コンストラクタ
 TrailRenderer::TrailRenderer(ID3D11Device* device)
@@ -14,11 +14,11 @@ TrailRenderer::TrailRenderer(ID3D11Device* device)
 	};
 
 	// 頂点シェーダー
-	vertexShader = std::make_unique<Gpu::VertexShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/TrailRendererVS.cso").c_str(),
+	vertexShader = std::make_unique<Gpu::VertexShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/TrailRendererVS.cso").c_str(),
 		inputElementDesc);
 
 	// ピクセルシェーダー
-	pixelShader = std::make_unique<Gpu::PixelShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/TrailRendererPS.cso").c_str());
+	pixelShader = std::make_unique<Gpu::PixelShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/TrailRendererPS.cso").c_str());
 
 	// 定数バッファ
 	constant = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(CbTrail));

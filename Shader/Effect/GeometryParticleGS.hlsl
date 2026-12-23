@@ -1,8 +1,8 @@
-// GeometryParticleGS.hlsl
+#ifndef SHADER_EFFECT_GEOMETRYPARTICLEGS_HLSL
+#define SHADER_EFFECT_GEOMETRYPARTICLEGS_HLSL
 
-#include "GeometryParticle.hlsli"
+#include "Common/GeometryParticle.hlsli"
 
-//  1頂点から4頂点生成する
 [maxvertexcount(4)]
 void main(point GS_IN gin[1], inout TriangleStream<PS_IN> output)
 {
@@ -57,3 +57,5 @@ void main(point GS_IN gin[1], inout TriangleStream<PS_IN> output)
 
     output.RestartStrip();
 }
+
+#endif

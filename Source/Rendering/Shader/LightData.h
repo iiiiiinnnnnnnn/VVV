@@ -1,9 +1,11 @@
 #pragma once
 
-// コンスタントバッファに渡す用のライトデータ
 struct LightData
 {
+	// ライトの最大数
 	static constexpr int MaxLights = 150;
+
+	// すべてのライトの最大数(同じ)
 	static constexpr int MaxDirectionalLights = MaxLights;
 	static constexpr int MaxPointLights = MaxLights;
 	static constexpr int MaxSpotLights = MaxLights;
@@ -62,4 +64,3 @@ struct LightData
 	int areaLightCount;
 	int directionalLightCount;
 };
-

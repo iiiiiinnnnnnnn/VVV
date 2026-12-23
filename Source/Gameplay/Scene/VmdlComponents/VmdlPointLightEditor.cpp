@@ -4,30 +4,34 @@
 bool VmdlPointLightEditor::DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent)
 {
 	using AttachedComponentType = VmdlEditorScene::AttachedComponentType;
+
 	bool duplicatePending = false;
 	// ポイントライト
-	auto& pointLights = scene.model->GetVmdlLightData().pointLights;
+	auto& pointLights = scene.model->Get_vmdlLightData().pointLights;
 	int deletePointLight = -1;
-	for (int i = 0; i < Count(pointLights); ++i)
+
+	for (int i = 0; i < VmdlComponentEditor::Count(pointLights); ++i)
 	{
 		auto& value = pointLights[i];
-		if (value.nodeIndex != nodeIndex ||
-			scene.selectedComponentType != AttachedComponentType::PointLight ||
-			scene.selectedComponentIndex != i) continue;
+		if (value.nodeIndex != nodeIndex || scene.selectedComponentType != AttachedComponentType::PointLight ||
+			scene.selectedComponentIndex != i)
+			continue;
 		ImGui::PushID(6500 + i);
-		const bool selected = scene.selectedComponentType == AttachedComponentType::PointLight &&
-			scene.selectedComponentIndex == i;
+
+		const bool selected =
+			scene.selectedComponentType == AttachedComponentType::PointLight && scene.selectedComponentIndex == i;
 		if (selected && openSelectedComponent) ImGui::SetNextItemOpen(true, ImGuiCond_Always);
-		if (ImGui::TreeNodeEx(ICON_FA_LIGHTBULB " " "ポイントライト",
+		if (ImGui::TreeNodeEx(ICON_FA_LIGHTBULB " "
+												"ポイントライト",
 				selected ? ImGuiTreeNodeFlags_Selected : ImGuiTreeNodeFlags_None))
 		{
 			if (selected && openSelectedComponent) ImGui::SetScrollHereY(0.25f);
 			bool changed = ImGui::InputText("名前", &value.name);
-			if (changed) value.name = ToUpperString(value.name);
-			changed |= DrawTransform(*scene.model, value.transform);
+			if (changed) value.name = StringUtil::ToUpper(value.name);
+			changed |= VmdlComponentEditor::DrawTransform(*scene.model, value.transform);
 			changed |= ImGui::Checkbox("有効", &value.active);
-			changed |= ImGuiToolKit::ColorEdit3("色", &value.color.x,
-				ImGuiColorEditFlags_HDR | ImGuiColorEditFlags_Float);
+			changed |=
+				ImGuiToolKit::ColorEdit3("色", &value.color.x, ImGuiColorEditFlags_HDR | ImGuiColorEditFlags_Float);
 			changed |= ImGui::DragFloat("強度", &value.intensity, 0.1f, 0.0f, 100000.0f);
 			changed |= ImGui::DragFloat("範囲", &value.range, 0.1f, 0.0f, 10000.0f);
 			value.intensity = std::max(0.0f, value.intensity);
@@ -40,8 +44,10 @@ bool VmdlPointLightEditor::DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool o
 			if (ImGui::IsItemHovered()) ImGui::SetTooltip("複製");
 			ImGui::TreePop();
 		}
+
 		ImGui::PopID();
 	}
 	if (deletePointLight >= 0) scene.DeleteAttachedComponent(AttachedComponentType::PointLight, deletePointLight);
+
 	return duplicatePending;
 }

@@ -1,55 +1,75 @@
-﻿#pragma once
+#pragma once
+
+#include <memory>
+#include <type_traits>
+#include <utility>
+
+#include "Core/Foundation/Property.h"
 
 #include "Core/Object/Object.h"
 #include "Core/Object/RectTransform.h"
-#include "Resource/Texture.h"
-#include <string>
-#include <imgui.h>
 
 class WidgetManager;
 class WidgetGroup;
 
 class Widget : public Object
 {
-public:
-	Widget(const std::string& name = "", const std::string& tag = "", bool isActive = true)
-        : Object(name, tag, isActive) {}
-    virtual ~Widget() = default;
+  public:
+	Widget(const std::string& name = "", const std::string& tag = "", bool active = true,
+		const RectTransform& transform = {});
+	~Widget() override;
 
-    RectTransform rect;
+	static void Register(std::shared_ptr<Widget> object);
+
+	template <typename T = Widget, typename... Args> static std::shared_ptr<T> Create(Args&&... args)
+	{
+		static_assert(std::is_base_of_v<Widget, T>, "TはWidgetを継承してください");
+
+		auto object = std::make_shared<T>(std::forward<Args>(args)...);
+		Register(object);
+
+		return object;
+	}
+
+	void Awake() override;
+	void Uninit();
+	void Destroy(float delay = 0.0f) override;
+
+	RectTransform rect;
 
 	// テクスチャの有無に依存しない、回転を考慮した矩形の当たり判定。
 	bool ContainsPoint(const Vector2& point) const;
 
 	// オーバーライドする必要があるやつだけ(rect transform割り込み)
 	void Render(const RenderContext& rc) override;
-	Matrix GetWorldTransform() const;
+	Matrix Get_worldTransform() const;
 	float GetWorldAlpha() const;
 	Vector2 GetWorldCenter() const;
 	bool ScreenToLocal(const Vector2& screen, Vector2& local) const;
 	bool SetScreenPosition(const Vector2& screen);
-	WidgetGroup* GetParent() const { return parent; }
+	GETTER(parent)
 
-    void Update() override;
-    void DrawGUI() override;
-	RectTransform* GetRectTransform() override { return &rect; }
-	const RectTransform* GetRectTransform() const override { return &rect; }
+	void Update() override;
+	void DrawGUI() override;
+	RectTransform* GetRectTransform()
+	{
+		return &rect;
+	}
+	const RectTransform* GetRectTransform() const
+	{
+		return &rect;
+	}
 
-	void SetAffectedByPostProcess(bool affected) { affectedByPostProcess = affected; }
-	bool GetAffectedByPostProcess() const { return affectedByPostProcess; }
-	void SetAutoLayout(bool value) { autoLayout = value; }
-	bool GetAutoLayout() const { return autoLayout; }
-	virtual void DrawShadow(const RenderContext& rc, const Vector2& offset,
-		const Color& color) {}
+	virtual void DrawShadow(const RenderContext& rc, const Vector2& offset, const Color& color)
+	{
+	}
 
-protected:
+  protected:
 	friend class WidgetManager;
 	friend class WidgetGroup;
-    WidgetManager* widgetManager = nullptr;
-	bool affectedByPostProcess = false;
+	WidgetManager* widgetManager = nullptr;
 
-private:
+  private:
 	WidgetGroup* parent = nullptr;
-	bool autoLayout = true;
 
 };

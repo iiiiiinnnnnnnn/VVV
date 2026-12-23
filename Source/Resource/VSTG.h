@@ -1,8 +1,8 @@
-// VSTG.h
 #pragma once
 
-#include "SerialArchive.h"
+#include "Core/Foundation/Property.h"
 
+#include "SerialArchive.h"
 
 class LightManager;
 class NavMeshActor;
@@ -16,14 +16,12 @@ class VSTG
 	bool Load(const std::filesystem::path& path);
 	bool Save(const std::filesystem::path& path) const;
 	bool ApplyLighting(LightManager& lights) const;
-	bool Capture(Terrain& terrain, NavMeshActor& navMesh, StageLoader& stageLoader,
-		const LightManager& lights);
-	bool Apply(Terrain& terrain, NavMeshActor& navMesh, StageLoader& stageLoader,
-		LightManager& lights) const;
-	size_t BuildEditorStateHash(const Terrain& terrain, const NavMeshActor& navMesh,
-		StageLoader& stageLoader, const LightManager& lights) const;
+	bool Capture(Terrain& terrain, NavMeshActor& navMesh, StageLoader& stageLoader, const LightManager& lights);
+	bool Apply(Terrain& terrain, NavMeshActor& navMesh, StageLoader& stageLoader, LightManager& lights) const;
+	size_t BuildEditorStateHash(const Terrain& terrain, const NavMeshActor& navMesh, StageLoader& stageLoader,
+		const LightManager& lights) const;
 
-	const std::string& GetError() const { return error; }
+	GETTER(error)
 
   private:
 	mutable std::shared_ptr<SerialDocument> serialDocument;

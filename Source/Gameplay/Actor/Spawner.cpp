@@ -1,13 +1,10 @@
 #include "Spawner.h"
-#include <imgui.h>
-#include <imgui_stdlib.h>
 
 #include "Actor.h"
-#include "ActorManager.h"
 
-Spawner::Spawner(Object* owner, std::string entityName)
-	: Component(owner), entityName(std::move(entityName))
-{}
+Spawner::Spawner(Object* owner, std::string entityName) : Component(owner), entityName(std::move(entityName))
+{
+}
 
 Spawner::~Spawner()
 {
@@ -21,15 +18,17 @@ Actor* Spawner::Summon()
 
 Actor* Spawner::Summon(const Transform& transform)
 {
-	if (!actorManager || !factory) return nullptr;
+	if (!factory) return nullptr;
 
 	std::shared_ptr<Actor> summoned = factory(transform);
 	if (!summoned) return nullptr;
-	summoned->SetSpawnTag(spawnTag);
+
+	summoned->Set_spawnTag(spawnTag);
 
 	Actor* result = summoned.get();
 	summonedActors.emplace_back(summoned);
-	actorManager->Register(std::move(summoned));
+	Actor::Register(std::move(summoned));
+
 	return result;
 }
 
@@ -39,6 +38,7 @@ void Spawner::ClearSummonedActors()
 	{
 		if (std::shared_ptr<Actor> actor = reference.lock()) actor->Destroy();
 	}
+
 	summonedActors.clear();
 }
 

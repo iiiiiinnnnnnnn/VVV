@@ -1,8 +1,6 @@
 #pragma once
-#include <algorithm>
-#include <memory>
-#include <optional>
-#include <vector>
+
+#include "Core/Foundation/Property.h"
 
 #include "Widget.h"
 
@@ -16,10 +14,7 @@ class EffectWidget : public Widget
 	~EffectWidget() override;
 	void Play();
 	void Stop();
-	void SetUseUnscaledTime(bool value);
-	void SetScreenAlpha(float value) { screenAlpha = std::clamp(value, 0.0f, 1.0f); }
-	void SetScreenTransform(const Matrix& value) { screenTransform = value; }
-	void ClearScreenTransform() { screenTransform.reset(); }
+	void Set_useUnscaledTime(bool value);
 	void Update() override;
 
 	void SetEffectPath(const std::string& path)
@@ -28,22 +23,11 @@ class EffectWidget : public Widget
 		effectPath = path;
 		effect.reset();
 	}
-	const std::string& GetEffectPath() const
-	{
-		return effectPath;
-	}
+	GETTER(effectPath)
 
-	void SetEffectScale(float scale)
-	{
-		effectScale = std::max(scale, 0.0f);
-	}
+	GETTER(effectScale)
 
-	float GetEffectScale() const
-	{
-		return effectScale;
-	}
-
-private:
+  private:
 	struct Playback
 	{
 		std::shared_ptr<Effect> effect;
@@ -55,7 +39,8 @@ private:
 	std::shared_ptr<Effect> effect;
 	std::string effectPath = "";
 	float effectScale = 1.0f;
-	float screenAlpha = 1.0f;
-	std::optional<Matrix> screenTransform;
 	bool useUnscaledTime = false;
+
+  public:
+	SETTER_VALUE(effectScale, std::max(value, 0.0f))
 };

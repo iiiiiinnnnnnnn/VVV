@@ -1,7 +1,5 @@
 #pragma once
 
-#include <memory>
-#include <string>
 #include "Entity.h"
 
 class VMDL;
@@ -10,13 +8,13 @@ class HitstopVibrationComponent;
 
 class Crystal : public Entity
 {
-public:
+  public:
 	Crystal(const Transform& transform, const std::string& modelPath = "Crystal", bool plsEndTutorial = false);
 	~Crystal() override;
 
 	void TakeDamage(const DamageData& damageData) override;
 
-private:
+  private:
 	void OnAwake() override;
 	void OnUpdate() override;
 	void OnDamaged(const DamageData& damageData) override;

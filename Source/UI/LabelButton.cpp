@@ -1,6 +1,4 @@
 #include "LabelButton.h"
-#include <ImGuiToolKit/Color.h>
-#include <ImGuiToolKit/Drag.h>
 
 #include "EventTrigger.h"
 
@@ -14,8 +12,8 @@ void LabelButton::OnRender(const RenderContext& rc)
 {
 	const auto* trigger = GetComponent<EventTrigger>();
 	const bool highlighted = trigger && trigger->IsInteractable() &&
-		(trigger->IsSelected() || trigger->IsPointerInside());
-	SetColor(highlighted ? highlightColor : normalColor);
+		(trigger->Is_selected() || trigger->Is_pointerInside());
+	Set_color(highlighted ? highlightColor : normalColor);
 	TextWidget::OnRender(rc);
 }
 

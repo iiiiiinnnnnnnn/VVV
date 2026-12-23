@@ -1,8 +1,7 @@
 #include "ButtonBarWidget.h"
-#include "WidgetGroup.h"
 
+#include "WidgetGroup.h"
 #include "Application/Time/GameTime.h"
-#include <algorithm>
 
 ButtonBarWidget::ButtonBarWidget(const std::string& name)
 	: SpriteWidget(name, "Resources/UI/btn_back.png")
@@ -15,7 +14,8 @@ ButtonBarWidget::ButtonBarWidget(const std::string& name)
 void ButtonBarWidget::Follow(const Widget& button)
 {
 	Vector2 position = button.GetWorldCenter();
-	if (GetParent() && !GetParent()->ScreenToLocal(position, position)) return;
+	if (Get_parent() && !Get_parent()->ScreenToLocal(position, position)) return;
+
 	Follow(position);
 }
 

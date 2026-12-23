@@ -1,18 +1,13 @@
 #pragma once
-#include <memory>
-#include <string>
+
+#include "Core/Foundation/Property.h"
+
+#include <exception>
+#include <thread>
+#include <tuple>
 
 #include "Scene.h"
 #include "Physics/Core/PhysicsManager.h"
-
-#include <atomic>
-#include <exception>
-#include <functional>
-#include <mutex>
-#include <thread>
-#include <tuple>
-#include <type_traits>
-#include <utility>
 
 class SceneManager
 {
@@ -22,6 +17,20 @@ class SceneManager
 		static SceneManager instance;
 		return instance;
 	}
+
+	class ContextScope
+	{
+	  public:
+		ContextScope(Scene* scene, Stage* stage);
+		~ContextScope();
+
+		ContextScope(const ContextScope&) = delete;
+		ContextScope& operator=(const ContextScope&) = delete;
+
+	  private:
+		Scene* previousScene;
+		Stage* previousStage;
+	};
 
 	void Initialize(std::unique_ptr<Scene> initialScene);
 	void Finalize();
@@ -36,34 +45,44 @@ class SceneManager
 
 		auto arguments = std::make_tuple(std::forward<Args>(args)...);
 
-		return RequestLoadScene(
-			[arguments = std::move(arguments)]() mutable -> std::unique_ptr<Scene> {
-				return std::apply(
-					[](auto&&... values) -> std::unique_ptr<Scene> {
-						return std::make_unique<T>(std::forward<decltype(values)>(values)...);
-					},
-					std::move(arguments));
-			});
+		return RequestLoadScene([arguments = std::move(arguments)]() mutable -> std::unique_ptr<Scene> {
+			return std::apply(
+				[](auto&&... values) -> std::unique_ptr<Scene> {
+					return std::make_unique<T>(std::forward<decltype(values)>(values)...);
+				},
+				std::move(arguments));
+		});
 	}
 
-	template <typename T> bool LoadSceneAsync() { return LoadScene<T>(); }
+	template <typename T> bool LoadSceneAsync()
+	{
+		return LoadScene<T>();
+	}
 
-	bool IsLoading() const { return loading.load(std::memory_order_acquire); }
+	bool IsLoading() const
+	{
+		return loading.load(std::memory_order_acquire);
+	}
 
-	float GetLoadProgress() const { return loadProgress; }
+	GETTER(loadProgress)
 
-	Scene* GetCurrentScene() { return currentScene.get(); }
+	Scene* GetCurrentScene()
+	{
+		return contextScene ? contextScene : currentScene.get();
+	}
 
-	const Scene* GetCurrentScene() const { return currentScene.get(); }
+	const Scene* GetCurrentScene() const
+	{
+		return contextScene ? contextScene : currentScene.get();
+	}
+
+	Stage* GetCurrentStage();
 
 	CameraController* GetActiveCameraController() const
 	{
-		if (!currentScene)
-		{
-			return nullptr;
-		}
+		const auto* scene = GetCurrentScene();
 
-		return currentScene->GetActiveCameraController();
+		return scene ? scene->GetActiveCameraController() : nullptr;
 	}
 
 	std::string GetLastLoadError() const;
@@ -89,6 +108,9 @@ class SceneManager
 	void UpdateLoadProgress();
 	void ApplyLoadedScene();
 	void JoinLoadThread();
+
+	inline static thread_local Scene* contextScene = nullptr;
+	inline static thread_local Stage* contextStage = nullptr;
 
 	std::unique_ptr<Scene> currentScene;
 

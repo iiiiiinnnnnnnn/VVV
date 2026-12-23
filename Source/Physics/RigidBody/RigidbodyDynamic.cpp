@@ -1,4 +1,6 @@
 #include "RigidbodyDynamic.h"
+#include "Gameplay/Stage/Stage.h"
+#include "Gameplay/Actor/Actor.h"
 
 RigidbodyDynamic::~RigidbodyDynamic()
 {
@@ -15,7 +17,10 @@ RigidbodyDynamic::~RigidbodyDynamic()
 
 void RigidbodyDynamic::OnAwake()
 {
-    auto* transform = owner->GetComponent<Transform>();
+    auto* transformActor = dynamic_cast<Actor*>(owner);
+    auto* transformStage = dynamic_cast<Stage*>(owner);
+    auto* transform = transformActor ? transformActor->Get_transform()
+        : transformStage ? transformStage->Get_transform() : nullptr;
     _ASSERT_EXPR(transform, "Rigidbody needs transform");
 
     rb = PhysicsManager::Instance().CreateDynamic(transform->GetMatrix());
@@ -24,14 +29,14 @@ void RigidbodyDynamic::OnAwake()
 	SetKinematic(isKinematic);
     if (maxDepenetrationVelocity >= 0.0f)
         rb->setMaxDepenetrationVelocity(maxDepenetrationVelocity);
-    PhysicsManager::Instance().GetSceneContext().GetScene()->addActor(*rb);
+    PhysicsManager::Instance().GetSceneContext().Get_scene()->addActor(*rb);
 }
 
 void RigidbodyDynamic::OnEnabled()
 {
     if (rb && rb->getScene() == nullptr)
     {
-        PhysicsManager::Instance().GetSceneContext().GetScene()->addActor(*rb);
+        PhysicsManager::Instance().GetSceneContext().Get_scene()->addActor(*rb);
     }
 }
 
@@ -39,7 +44,7 @@ void RigidbodyDynamic::OnDisabled()
 {
     if (rb && rb->getScene() != nullptr)
     {
-        PhysicsManager::Instance().GetSceneContext().GetScene()->removeActor(*rb);
+        PhysicsManager::Instance().GetSceneContext().Get_scene()->removeActor(*rb);
     }
 }
 
@@ -47,7 +52,10 @@ void RigidbodyDynamic::OnUpdate()
 {
     if (rb->getRigidBodyFlags() & PxRigidBodyFlag::eKINEMATIC) return;
 
-    Transform* transform = owner->GetComponent<Transform>();
+    auto* transformActor = dynamic_cast<Actor*>(owner);
+    auto* transformStage = dynamic_cast<Stage*>(owner);
+    Transform* transform = transformActor ? transformActor->Get_transform()
+        : transformStage ? transformStage->Get_transform() : nullptr;
     if (!transform) return;
 
     PxTransform pose = rb->getGlobalPose();
@@ -59,7 +67,10 @@ void RigidbodyDynamic::OnLateUpdate()
 {
     if (!(rb->getRigidBodyFlags() & PxRigidBodyFlag::eKINEMATIC)) return;
 
-    Transform* transform = owner->GetComponent<Transform>();
+    auto* transformActor = dynamic_cast<Actor*>(owner);
+    auto* transformStage = dynamic_cast<Stage*>(owner);
+    Transform* transform = transformActor ? transformActor->Get_transform()
+        : transformStage ? transformStage->Get_transform() : nullptr;
     SetPosition(transform->position);
     SetRotation(transform->rotation);
 }
@@ -142,11 +153,13 @@ void RigidbodyDynamic::AddForce(const Vector3& force)
 void RigidbodyDynamic::SetVelocity(const Vector3& v)
 {
 	if (!rb) return;
+
 	static_cast<PxRigidDynamic*>(rb)->setLinearVelocity({ v.x, v.y, v.z });
 }
 
 void RigidbodyDynamic::SetAngularVelocity(const Vector3& v)
 {
 	if (!rb) return;
+
 	static_cast<PxRigidDynamic*>(rb)->setAngularVelocity({ v.x, v.y, v.z });
 }

@@ -1,10 +1,5 @@
 ﻿#pragma once
-#include <memory>
-#include <Dx11Kit/Dx11Kit.h>
-#include <d3d11.h>
-#include <wrl.h>
 
-#include <vector>
 
 
 class TrailRenderer

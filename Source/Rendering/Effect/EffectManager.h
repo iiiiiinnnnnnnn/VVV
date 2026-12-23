@@ -1,10 +1,10 @@
 // EffectManager.h
 #pragma once
-#include <Dx11Kit/Dx11Kit.h>
+
+#include "Core/Foundation/Property.h"
 
 #include <DirectXMath.h>
-#include <d3d11.h>
-#include <wrl.h>
+
 #pragma push_macro("Log")
 #undef Log
 #include <Effekseer.h>
@@ -13,14 +13,7 @@
 #undef Log
 #include <EffekseerRendererDX11.h>
 #pragma pop_macro("Log")
-#include <cstdint>
-#include <filesystem>
-#include <memory>
-#include <unordered_map>
-#include <vector>
 
-#include <string>
-#include <string_view>
 
 struct RenderContext;
 class Effect;
@@ -53,19 +46,19 @@ public:
 
 	// 描画処理
 	void Render(const RenderContext& rc);
-	void Render2D(const RenderContext& rc, bool affectedByPostProcess);
+	void Render2D(const RenderContext& rc);
 	static Matrix CreateBillboardTransform(const Matrix& source, const Matrix& view);
 
 	// 再生元とは独立したObjectとしてエフェクトを再生
 	Effekseer::Handle PlayDetached(const std::shared_ptr<Effect>& effect, const Matrix& transform, bool billboard = false);
 	Effekseer::Handle Play2D(const std::shared_ptr<Effect>& effect, const Vector2& screenPosition,
-		float scale = 1.0f, bool affectedByPostProcess = false);
+		float scale = 1.0f);
 	std::shared_ptr<Effect> LoadEffect(std::string_view path);
 	static std::vector<std::string> GetEffectPaths();
 
 	// Effeckseerマネージャーの取得
-	Effekseer::ManagerRef GetEffekseerManager() { return effekseerManager; }
-	EffekseerRenderer::RendererRef GetEffekseerRenderer() { return effekseerRenderer; }
+	GETTER(effekseerManager)
+	GETTER(effekseerRenderer)
 
 private:
 	friend class Effect;
@@ -78,7 +71,6 @@ private:
 		Vector4 viewport;
 		Vector4 parameters;
 	};
-	static_assert(sizeof(FogConstants) % 16 == 0);
 	std::unique_ptr<Gpu::ConstantBuffer> fogConstantBuffer;
 
 	void RegisterPlayback(const Effect* effect, Effekseer::Handle handle, bool billboard);
@@ -95,7 +87,7 @@ private:
 		Effekseer::Handle handle = -1;
 		Matrix transform = Matrix::Identity;
 		bool billboard = false;
-		int layer = 0; // 0 => 3D, 1 => 2D (affected by post process), 2 => 2D (not affected by post process)
+		int layer = 0; // 0: 3D、1: 2D
 	};
 
 	Effekseer::ManagerRef effekseerManager = nullptr;

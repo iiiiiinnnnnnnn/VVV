@@ -1,20 +1,13 @@
 #pragma once
-#include <d3d11.h>
-#include <wrl.h>
 
-#include <cstddef>
-#include <cstdint>
-#include <memory>
-#include <filesystem>
-#include <string>
-
+#include "Core/Foundation/Property.h"
 
 class ImageData;
 
 // テクスチャ
 class Texture
 {
-public:
+  public:
 	// DDS、PNGなど
 	Texture(ID3D11Device* device, const char* filename, bool forceRgb = false);
 	// メモリから
@@ -30,43 +23,43 @@ public:
 
 	std::shared_ptr<Texture> Clone() const;
 	static void Copy(ID3D11DeviceContext* context, ID3D11Texture2D* destination, ID3D11Texture2D* source);
-	static void Update(ID3D11DeviceContext* context, ID3D11Texture2D* texture,
-		const void* data, UINT rowPitch, UINT depthPitch = 0);
+	static void Update(
+		ID3D11DeviceContext* context, ID3D11Texture2D* texture, const void* data, UINT rowPitch, UINT depthPitch = 0);
 
 	// シェーダーリソースビュー取得
-	inline const Microsoft::WRL::ComPtr<ID3D11ShaderResourceView>& GetShaderResourceView() const { return shaderResourceView; }
+	GETTER(shaderResourceView)
 
 	// テクスチャの情報取得
-	inline const D3D11_TEXTURE2D_DESC& GetTexture2dDesc() const { return texture2dDesc; }
+	GETTER(texture2dDesc)
 
 	// テクスチャ幅取得
-	inline int GetWidth() const { return texture2dDesc.Width; }
+	GETTER_NAMED(texture2dDesc.Width, width)
 
 	// テクスチャ高さ取得
-	inline int GetHeight() const { return texture2dDesc.Height; }
+	GETTER_NAMED(texture2dDesc.Height, height)
 
-private:
+  private:
 	Texture(ID3D11Device* device, const ImageData& image);
 	void LoadErrorTexture(ID3D11Device* device);
-	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView>	shaderResourceView;
-	D3D11_TEXTURE2D_DESC	texture2dDesc{};
+	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> shaderResourceView;
+	D3D11_TEXTURE2D_DESC texture2dDesc{};
 };
 
 // MipmapつきDDSキャッシュを自動生成して読み込むテクスチャ
 class MipmapTexture
 {
-public:
+  public:
 	MipmapTexture() = default;
 	MipmapTexture(const char* filename);
 
 	bool Load(const char* filename);
 
-	inline const Microsoft::WRL::ComPtr<ID3D11ShaderResourceView>& GetShaderResourceView() const { return shaderResourceView; }
-	inline const D3D11_TEXTURE2D_DESC& GetTexture2dDesc() const { return texture2dDesc; }
-	inline const std::string& GetSourceFilePath() const { return sourceFilePath; }
-	inline const std::string& GetLoadedFilePath() const { return loadedFilePath; }
+	GETTER(shaderResourceView)
+	GETTER(texture2dDesc)
+	GETTER(sourceFilePath)
+	GETTER(loadedFilePath)
 
-private:
+  private:
 	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> shaderResourceView;
 	D3D11_TEXTURE2D_DESC texture2dDesc{};
 	std::string sourceFilePath;

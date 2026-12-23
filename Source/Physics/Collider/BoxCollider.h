@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include "Core/Foundation/Property.h"
+
 class BoxCollider : public PhysicsComponent {
 public:
     BoxCollider(Object* owner, LayerId layerId, Rigidbody* rigidbody, const Vector3& size, PxMaterial* material = nullptr);
@@ -12,9 +14,9 @@ public:
     void DrawGUI() override;
 	const char* GetDebugName() const override { return ICON_FA_SHAPES " 箱コライダー"; }
 
-    const Vector3& GetSize() const { return size; }
-    const Vector3& GetLocalPosition() const { return localPosition; }
-	void SetSize(const Vector3& value);
+    GETTER(size)
+    GETTER(localPosition)
+	void Set_size(const Vector3& value);
 private:
     PxTransform MakeLocalPose() const;
     void UpdateShape();

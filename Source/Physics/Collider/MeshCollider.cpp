@@ -1,32 +1,39 @@
-﻿#include "Physics/Collider/MeshCollider.h"
-#include "Core/Foundation/Logger.h"
+﻿#include "MeshCollider.h"
+#include "Gameplay/Stage/Stage.h"
+#include "Gameplay/Actor/Actor.h"
+
 #include "Rendering/Core/RenderContext.h"
 #include "Physics/RigidBody/Rigidbody.h"
 #include "Rendering/Core/Graphics.h"
 #include "IconsFontAwesome5.h"
-#include <cmath>
 
 Matrix MeshCollider::MakeLocalVertexTransform(const Matrix& nodeTransform) const
 {
-    Transform* transform = owner->GetComponent<Transform>();
+    auto* transformActor = dynamic_cast<Actor*>(owner);
+    auto* transformStage = dynamic_cast<Stage*>(owner);
+    Transform* transform = transformActor ? transformActor->Get_transform()
+        : transformStage ? transformStage->Get_transform() : nullptr;
     Vector3 ownerScale = transform ? transform->scale : Vector3::One;
 	return nodeTransform *
-		Matrix::CreateScale(model->GetModelScale()) *
-		Matrix::CreateTranslation(model->GetVmdlExtensionData().rootOffset) *
+		Matrix::CreateScale(model->Get_modelScale()) *
+		Matrix::CreateTranslation(model->Get_vmdlExtensionData().rootOffset) *
 		Matrix::CreateScale(ownerScale * localScale);
 }
 bool MeshCollider::GetBounds(Vector3& center, Vector3& size) const
 {
     if (!rigidbody) return false;
+
     if (!rigidbody->GetRigidActor()) return false;
+
     if (!model) return false;
 
     Vector3 minPosition(FLT_MAX, FLT_MAX, FLT_MAX);
     Vector3 maxPosition(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+
     bool hasVertex = false;
     Matrix actorTransform = Conv::ToMatrix(rigidbody->GetRigidActor()->getGlobalPose());
 
-    for (const VMDLModel::Mesh& mesh : model->GetMeshes())
+    for (const VMDLModel::Mesh& mesh : model->Get_meshes())
     {
         if (!mesh.isDraw) continue;
         if (!mesh.node) continue;
@@ -52,18 +59,21 @@ bool MeshCollider::GetBounds(Vector3& center, Vector3& size) const
 
     center = (minPosition + maxPosition) * 0.5f;
     size = maxPosition - minPosition;
+
     return true;
 }
 void MeshCollider::Render(const RenderContext& rc)
 {
 	if (!showDebug) return;
+
 	if (!model || !rigidbody || !rigidbody->GetRigidActor()) return;
 
     Vector3 minPosition(FLT_MAX, FLT_MAX, FLT_MAX);
     Vector3 maxPosition(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+
     bool hasVertex = false;
 
-    for (const VMDLModel::Mesh& mesh : model->GetMeshes())
+    for (const VMDLModel::Mesh& mesh : model->Get_meshes())
     {
         if (!mesh.isDraw) continue;
         if (!mesh.node) continue;
@@ -115,7 +125,7 @@ MeshCollider::MeshCollider(Object* owner, LayerId layerId, Rigidbody* rigidbody,
 }
 void MeshCollider::OnAwake()
 {
-    if (!material) material = PhysicsManager::Instance().GetDefaultMaterial();
+    if (!material) material = PhysicsManager::Instance().Get_gDefaultMaterial();
     if (rigidbody) rigidbody->Awake();
     UpdateShape();
 }
@@ -123,15 +133,20 @@ void MeshCollider::OnAwake()
 void MeshCollider::Update()
 {
     if (!collisionEnabled || !model) return;
-    Transform* transform = owner->GetComponent<Transform>();
+
+    auto* transformActor = dynamic_cast<Actor*>(owner);
+    auto* transformStage = dynamic_cast<Stage*>(owner);
+    Transform* transform = transformActor ? transformActor->Get_transform()
+        : transformStage ? transformStage->Get_transform() : nullptr;
     const Vector3 ownerScale = transform ? transform->scale : Vector3::One;
     if ((ownerScale - appliedOwnerScale).LengthSquared() > 0.000001f ||
-        fabsf(model->GetModelScale() - appliedModelScale) > 0.000001f) UpdateShape();
+        fabsf(model->Get_modelScale() - appliedModelScale) > 0.000001f) UpdateShape();
 }
 
 void MeshCollider::SetLocalScale(const Vector3& scale)
 {
     if ((localScale - scale).LengthSquared() < 0.000001f) return;
+
     localScale = scale;
     if (collisionEnabled) UpdateShape();
 }
@@ -141,7 +156,7 @@ void MeshCollider::SetCollisionEnabled(bool enabled)
     if (collisionEnabled == enabled) return;
 
     collisionEnabled = enabled;
-    SetActive(enabled);
+    Set_active(enabled);
 
     if (collisionEnabled)
         UpdateShape();
@@ -152,6 +167,7 @@ void MeshCollider::SetCollisionEnabled(bool enabled)
 void MeshCollider::SetSimulationIgnoredLayers(PxU32 mask)
 {
     if (simulationIgnoredLayers == mask) return;
+
     simulationIgnoredLayers = mask;
     if (collisionEnabled) UpdateShape();
 }
@@ -159,6 +175,7 @@ void MeshCollider::SetSimulationIgnoredLayers(PxU32 mask)
 void MeshCollider::SetTrigger(bool trigger)
 {
 	if (isTrigger == trigger) return;
+
 	isTrigger = trigger;
 	if (collisionEnabled) UpdateShape();
 }
@@ -186,16 +203,19 @@ void MeshCollider::UpdateShape()
     PxRigidActor* rigidActor = rigidbody->GetRigidActor();
     if (!rigidActor) return;
 
-    Transform* transform = owner->GetComponent<Transform>();
+    auto* transformActor = dynamic_cast<Actor*>(owner);
+    auto* transformStage = dynamic_cast<Stage*>(owner);
+    Transform* transform = transformActor ? transformActor->Get_transform()
+        : transformStage ? transformStage->Get_transform() : nullptr;
     appliedOwnerScale = transform ? transform->scale : Vector3::One;
-    appliedModelScale = model->GetModelScale();
+    appliedModelScale = model->Get_modelScale();
 
-    PxPhysics* physics = PhysicsManager::Instance().GetPhysics();
-    PxCookingParams* cookingParams = PhysicsManager::Instance().GetCooking();
+    PxPhysics* physics = PhysicsManager::Instance().Get_gPhysics();
+    PxCookingParams* cookingParams = PhysicsManager::Instance().Get_gCookingParams();
 
     DetachShapes();
 
-    for (const VMDLModel::Mesh& mesh : model->GetMeshes())
+    for (const VMDLModel::Mesh& mesh : model->Get_meshes())
     {
         if (!mesh.isDraw) continue;
         std::vector<PxVec3> vertices;
@@ -213,7 +233,7 @@ void MeshCollider::UpdateShape()
         {
             if (vertices.size() < 4)
             {
-                Log("MeshCollider: skipped convex mesh with fewer than 4 vertices.\n");
+                Console::Log("MeshCollider: 頂点数が4未満の凸メッシュをスキップしました\n");
                 continue;
             }
 
@@ -225,10 +245,11 @@ void MeshCollider::UpdateShape()
             convexDesc.quantizedCount = quantizedCount;
 
             PxDefaultMemoryOutputStream writeBuffer;
+
             const bool cooked = PxCookConvexMesh(*cookingParams, convexDesc, writeBuffer);
             if (!cooked || writeBuffer.getSize() == 0)
             {
-                Log("MeshCollider: skipped convex mesh because PhysX cooking failed.\n");
+                Console::Log("MeshCollider: PhysXクッキングに失敗したため凸メッシュをスキップしました\n");
                 continue;
             }
 
@@ -236,7 +257,7 @@ void MeshCollider::UpdateShape()
             PxConvexMesh* convexMesh = physics->createConvexMesh(readBuffer);
             if (convexMesh == nullptr)
             {
-                Log("MeshCollider: skipped convex mesh because createConvexMesh failed.\n");
+                Console::Log("MeshCollider: 凸メッシュの作成に失敗したため凸メッシュをスキップしました\n");
                 continue;
             }
 
@@ -254,10 +275,11 @@ void MeshCollider::UpdateShape()
             meshDesc.triangles.data   = mesh.indices.data();
 
             PxDefaultMemoryOutputStream writeBuffer;
+
             const bool cooked = PxCookTriangleMesh(*cookingParams, meshDesc, writeBuffer);
             if (!cooked || writeBuffer.getSize() == 0)
             {
-                Log("MeshCollider: skipped triangle mesh because PhysX cooking failed.\n");
+                Console::Log("MeshCollider: PhysXクッキングに失敗したため三角形メッシュをスキップしました\n");
                 continue;
             }
 
@@ -265,7 +287,7 @@ void MeshCollider::UpdateShape()
             PxTriangleMesh* triangleMesh = physics->createTriangleMesh(readBuffer);
             if (triangleMesh == nullptr)
             {
-                Log("MeshCollider: skipped triangle mesh because createTriangleMesh failed.\n");
+                Console::Log("MeshCollider: 三角形メッシュの作成に失敗したため三角形メッシュをスキップしました\n");
                 continue;
             }
 
@@ -275,7 +297,7 @@ void MeshCollider::UpdateShape()
 
         if (shape == nullptr)
         {
-            Log("MeshCollider: skipped mesh because createShape failed.\n");
+            Console::Log("MeshCollider: 形状の作成に失敗したためメッシュをスキップしました\n");
             continue;
         }
 

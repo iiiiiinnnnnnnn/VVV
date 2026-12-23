@@ -1,12 +1,11 @@
 #include "DummyAracore.h"
 
-#include <imgui.h>
 #include "Animation/Animator.h"
 #include "Rendering/Component/VMDL.h"
 
-DummyAracore::DummyAracore(const Transform& transform)
-	: Actor("DummyAracore", "DummyAracore", true, transform)
-{}
+DummyAracore::DummyAracore(const Transform& transform) : Actor("DummyAracore", "DummyAracore", true, transform)
+{
+}
 
 DummyAracore::~DummyAracore()
 {
@@ -17,25 +16,28 @@ void DummyAracore::OnAwake()
 {
 	auto* vmdl = AddComponent<VMDL>("Aracore", false);
 	vmdl->Awake();
-	vmdl->GetRenderer()->SetSoundEnabled(false);
-	vmdl->GetRenderer()->SetPresentationEnabled(false);
+	vmdl->Get_renderer()->Set_soundEnabled(false);
+	vmdl->Get_renderer()->Set_presentationEnabled(false);
 	vmdl->SetModelYawOffset(DirectX::XM_PI);
 
-	const auto& model = vmdl->GetSharedModel();
+	const auto& model = vmdl->Get_sharedModel();
 	animator = AddComponent<Animator>(model);
 	animator->Load("Aracore");
 	if (!animator->PlayState("Threat")) return;
-	const int animationIndex = animator->GetCurrentAnimationIndex();
-	if (animationIndex < 0 || animationIndex >= static_cast<int>(model->GetAnimations().size())) return;
-	animationLength = model->GetAnimations()[animationIndex].secondsLength;
 
-	// A single frozen state has no combat callbacks or outgoing transitions.
+	const int animationIndex = animator->GetCurrentAnimationIndex();
+	if (animationIndex < 0 || animationIndex >= static_cast<int>(model->Get_animations().size())) return;
+
+	animationLength = model->Get_animations()[animationIndex].secondsLength;
+
+	// ポーズ表示だけに使うため、戦闘処理や遷移を外す
 	animator->ClearAll();
+
 	const int layer = animator->AddLayer("TitlePose");
 	const int state = animator->AddState(layer, "Threat", animationIndex, false, 0.0f);
 	animator->SetDefaultState(layer, state);
 	animator->SetRootMotion("Box01", false);
-	animator->SetCurrentAnimationTime(animationLength * poseProgress);
+	animator->SetCurrentAnimationTime(animationLength * poseProgress.get());
 	animator->Update();
 	vmdl->UpdateTransform(transform.GetMatrix());
 	vmdl->BuildFootIK(animator);
@@ -43,7 +45,7 @@ void DummyAracore::OnAwake()
 
 void DummyAracore::OnDrawGUI()
 {
-	if (!animator) return;
-	if (ImGui::SliderFloat("Threat pose (0-1)", &poseProgress, 0.0f, 1.0f, "%.3f"))
-		animator->SetCurrentAnimationTime(animationLength * poseProgress);
+	ImBynder::Manager::DrawOwner(this);
+	poseProgress = std::clamp(poseProgress.get(), 0.0f, 1.0f);
+	if (animator) animator->SetCurrentAnimationTime(animationLength * poseProgress.get());
 }

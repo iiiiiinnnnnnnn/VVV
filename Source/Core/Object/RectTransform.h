@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Foundation/Property.h"
 
 class Widget;
 
@@ -22,9 +23,10 @@ public:
 	static RectTransform FromSize(const Vector2& size);
 	static RectTransform FromSize(float size);
 
-	void SetPosition(const Vector2& value) { position = value; }
-	void SetAngle(float value) { angle = value; }
-	void SetSize(const Vector2& value) { size = value; }
-	void SetScale(const Vector2& value) { scale = value; }
-	void SetAnchor(const Vector2& value) { anchor = value; }
+public:
+	SETTER(position)
+	SETTER(scale)
+	SETTER(angle)
+	SETTER(size)
+	SETTER(anchor)
 };

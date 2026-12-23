@@ -9,9 +9,9 @@ public:
     void DrawGUI() override;
 	const char* GetDebugName() const override { return ICON_FA_SHAPES " カプセルコライダー"; }
 
-    const float GetRadius() const { return radius; }
-    const float GetHeight() const { return height; }
-    const Vector3& GetLocalPosition() const { return localPosition; }
+    GETTER(radius)
+    GETTER(height)
+    GETTER(localPosition)
 private:
     PxTransform MakeLocalPose() const;
     void UpdateShape();

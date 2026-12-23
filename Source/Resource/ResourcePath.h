@@ -4,7 +4,6 @@
 #include <string>
 #include <string_view>
 
-// UTF-8 filesystem path conversion. Resource names are resolved by ResourceManager.
 namespace ResourcePath
 {
 inline std::filesystem::path Path(std::string_view value)
@@ -20,5 +19,4 @@ inline std::string Text(const std::filesystem::path& path)
 	const auto text = path.generic_u8string();
 	return {text.begin(), text.end()};
 }
-
 } // namespace ResourcePath

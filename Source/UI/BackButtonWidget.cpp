@@ -1,13 +1,14 @@
 #include "BackButtonWidget.h"
 
+#include "Audio/SoundSystem.h"
+
 #include <InputKit/InputKit.h>
-#include <utility>
+
 #include "Application/Time/GameTime.h"
 #include "BuildingButtonBuilder.h"
 #include "ButtonBarWidget.h"
 #include "EventTrigger.h"
 #include "LabelButton.h"
-#include "MenuButtonWidget.h"
 #include "SpriteWidget.h"
 
 BackButtonWidget::BackButtonWidget(const std::string& name, std::function<void()> onBack,
@@ -19,7 +20,7 @@ BackButtonWidget::BackButtonWidget(const std::string& name, std::function<void()
 void BackButtonWidget::OnAwake()
 {
 	const BuildingButtonBuilder buttons(this, {{"BACK", [this] { Back(); }}}, buttonBar);
-	backButton = buttons.GetButtons().front();
+	backButton = buttons.Get_buttons().front();
 	BuildingButtonBuilder::LayoutBackButton(*backButton, {220.0f, 972.0f});
 
 	auto icon = AddChild(std::make_shared<SpriteWidget>("ButtonImage", "512w/Menu"));
@@ -31,7 +32,7 @@ void BackButtonWidget::OnAwake()
 void BackButtonWidget::OnStart()
 {
 	auto* trigger = backButton->GetComponent<EventTrigger>();
-	trigger->SetInteractable(true);
+	trigger->Set_interactable(true);
 	inputDelay.Reset(0.12f);
 	trigger->SetInputDelay(0.12f);
 	trigger->Select();
@@ -41,9 +42,10 @@ void BackButtonWidget::OnStart()
 void BackButtonWidget::OnUpdate()
 {
 	inputDelay.Update(Game::Time::unscaledDeltaTime);
-	if (!inputDelay.IsRunning() && InputKit::InputSystem::Instance().IsDown("UIInput/Escape"))
+	if (!inputDelay.Is_running() && InputKit::InputSystem::Instance().IsDown("UIInput/Escape"))
 	{
 		Back();
+
 		return;
 	}
 	WidgetGroup::OnUpdate();
@@ -52,5 +54,5 @@ void BackButtonWidget::OnUpdate()
 void BackButtonWidget::Back()
 {
 	if (onBack) onBack();
-	MenuButtonWidget::PlayCancelSound();
+	SoundSystem::Instance().Play("SE/UI/ButtonCancel");
 }

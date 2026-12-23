@@ -1,6 +1,5 @@
 ﻿#pragma once
 
-#include <memory>
 
 #include "Physics/Core/CollidersDef.h"
 

@@ -1,10 +1,7 @@
-#include <ProfileKit/ProfileKit.h>
-#include "Core/Foundation/Logger.h"
-
 #include "LuaScript.h"
 
+#include <ProfileKit/ProfileKit.h>
 #include <iostream>
-#include <utility>
 
 #include "Application/Time/GameTime.h"
 
@@ -15,6 +12,7 @@ LuaScript::LuaScript(Object* owner) : Component(owner)
 void LuaScript::OnAwake()
 {
 	if (lua) return;
+
 	lua = std::make_unique<sol::state>();
 
 	lua->open_libraries(sol::lib::base, sol::lib::math, sol::lib::string, sol::lib::table);
@@ -32,11 +30,11 @@ bool LuaScript::Load(const std::string& path)
 {
 	PROFILE_FUNCTION();
 	scriptPath = path;
+
 	return ApplyScript(LuaManager::Instance().GetScript(path));
 }
 
-bool LuaScript::CreateEnvironment(const LuaManager::ScriptSource& source,
-	sol::environment& newEnvironment,
+bool LuaScript::CreateEnvironment(const LuaManager::ScriptSource& source, sol::environment& newEnvironment,
 	sol::protected_function& newStart, sol::protected_function& newUpdate)
 {
 	sol::load_result chunk = lua->load(source.code, "@" + source.path);
@@ -44,7 +42,8 @@ bool LuaScript::CreateEnvironment(const LuaManager::ScriptSource& source,
 	if (!chunk.valid())
 	{
 		sol::error error = chunk;
-		Log(std::string("[Lua] ") + error.what());
+		Console::Log(std::string("[Lua] ") + error.what());
+
 		return false;
 	}
 
@@ -60,7 +59,8 @@ bool LuaScript::CreateEnvironment(const LuaManager::ScriptSource& source,
 	if (!result.valid())
 	{
 		sol::error error = result;
-		Log(std::string("[Lua] ") + error.what());
+		Console::Log(std::string("[Lua] ") + error.what());
+
 		return false;
 	}
 
@@ -77,6 +77,7 @@ bool LuaScript::CreateEnvironment(const LuaManager::ScriptSource& source,
 bool LuaScript::Reload()
 {
 	if (scriptPath.empty()) return false;
+
 	return ApplyScript(LuaManager::Instance().Reload(scriptPath));
 }
 
@@ -84,8 +85,9 @@ bool LuaScript::ApplyScript(std::shared_ptr<const LuaManager::ScriptSource> sour
 {
 	PROFILE_FUNCTION();
 	if (!source) return false;
+
 	LuaScript::OnAwake();
-	// 構文エラーも同じ内容を毎フレーム再コンパイルせず、次の変更を待つ。
+	// 構文エラーも同じ内容を毎フレーム再コンパイルせず、次の変更を待つ
 	scriptPath = source->path;
 	scriptSource = source;
 
@@ -107,7 +109,8 @@ bool LuaScript::ApplyScript(std::shared_ptr<const LuaManager::ScriptSource> sour
 		if (!result.valid())
 		{
 			sol::error error = result;
-			Log(std::string("[Lua] ") + error.what());
+			Console::Log(std::string("[Lua] ") + error.what());
+
 			return false;
 		}
 	}
@@ -118,7 +121,7 @@ bool LuaScript::ApplyScript(std::shared_ptr<const LuaManager::ScriptSource> sour
 
 	loaded = true;
 
-	Log(std::string("[Lua] Loaded: ") + scriptPath);
+	Console::Log(std::string("[Lua] 読み込みました: ") + scriptPath);
 
 	return true;
 }
@@ -134,7 +137,7 @@ void LuaScript::OnStart()
 	if (!result.valid())
 	{
 		sol::error error = result;
-		Log(std::string("[Lua] ") + error.what());
+		Console::Log(std::string("[Lua] ") + error.what());
 	}
 }
 
@@ -143,6 +146,7 @@ void LuaScript::CheckHotReload()
 	PROFILE_FUNCTION();
 #ifndef _RELEASE
 	if (scriptPath.empty()) return;
+
 	auto source = LuaManager::Instance().GetScript(scriptPath);
 	if (source && source != scriptSource) ApplyScript(std::move(source));
 #endif
@@ -161,7 +165,7 @@ void LuaScript::OnUpdate()
 	if (!result.valid())
 	{
 		sol::error error = result;
-		Log(std::string("[Lua] ") + error.what());
+		Console::Log(std::string("[Lua] ") + error.what());
 		CallScript("Stop");
 		loaded = false;
 	}
@@ -171,13 +175,15 @@ void LuaScript::CallScript(const char* name)
 {
 	PROFILE_FUNCTION();
 	if (!loaded) return;
+
 	sol::object object = environment[name];
 	if (object.get_type() != sol::type::function) return;
+
 	sol::protected_function function = object.as<sol::protected_function>();
 	sol::protected_function_result result = function();
 	if (!result.valid())
 	{
 		sol::error error = result;
-		Log(std::string("[Lua] ") + error.what());
+		Console::Log(std::string("[Lua] ") + error.what());
 	}
 }

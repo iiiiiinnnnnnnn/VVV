@@ -1,8 +1,7 @@
 #include "SerialViewer.h"
-#include <imgui.h>
-#include <imgui_stdlib.h>
-#include "IconsFontAwesome5.h"
+
 #include <format>
+#include "IconsFontAwesome5.h"
 
 class SerialViewerText
 {
@@ -54,24 +53,29 @@ public:
 		if (node.kind == SerialKind::String || node.kind == SerialKind::Json)
 			return std::string(node.data.begin(), node.data.begin() + std::min<size_t>(node.data.size(), 120));
 		if (node.data.empty()) return {};
+
 		if ((node.kind == SerialKind::Signed || node.kind == SerialKind::Unsigned || node.kind == SerialKind::Boolean) && node.data.size() == 8)
 		{
 			uint64_t value;
 			std::memcpy(&value, node.data.data(), 8);
 			if (node.kind == SerialKind::Boolean) return value ? "true" : "false";
+
 			if (node.kind == SerialKind::Signed) return std::to_string(static_cast<int64_t>(value));
+
 			return std::to_string(value);
 		}
 		if (node.kind == SerialKind::Float && node.data.size() == 4)
 		{
 			float value;
 			std::memcpy(&value, node.data.data(), 4);
+
 			return std::format("{:.6g}", value);
 		}
 		if (node.kind == SerialKind::Double && node.data.size() == 8)
 		{
 			double value;
 			std::memcpy(&value, node.data.data(), 8);
+
 			return std::format("{:.6g}", value);
 		}
 		if (node.kind == SerialKind::Float2 || node.kind == SerialKind::Float3 ||
@@ -100,6 +104,7 @@ public:
 		{
 			uint64_t count;
 			std::memcpy(&count, node.data.data() + 8, 8);
+
 			return std::format("{} values", count);
 		}
 		return std::format("{} bytes", node.data.size());
@@ -114,6 +119,7 @@ bool SerialViewer::DrawNode(SerialNode& node, size_t depth, std::vector<uint64_t
 	ImGui::PushID(&node);
 	ImGui::TableNextRow();
 	ImGui::TableSetColumnIndex(0);
+
 	const bool warning = !node.understood || !node.error.empty();
 	std::string label = warning ? ICON_FA_EXCLAMATION_TRIANGLE " " : "";
 	label += node.name;
@@ -136,9 +142,11 @@ bool SerialViewer::DrawNode(SerialNode& node, size_t depth, std::vector<uint64_t
 	ImGui::TableSetColumnIndex(5);
 	ImGui::TextUnformatted(warning ? ICON_FA_EXCLAMATION_TRIANGLE " 未対応" : ICON_FA_CHECK " 読込");
 	ImGui::TableSetColumnIndex(6);
+
 	const bool essential = !depth || (depth == 1 && node.name == "geometry");
 	const bool positional = arrayElement && node.understood && !node.stableIdentity;
 	ImGui::BeginDisabled(essential || positional);
+
 	const bool remove = ImGui::Button(ICON_FA_TIMES);
 	ImGui::EndDisabled();
 	if (positional && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
@@ -150,6 +158,7 @@ bool SerialViewer::DrawNode(SerialNode& node, size_t depth, std::vector<uint64_t
 	if (expanded && !(flags & ImGuiTreeNodeFlags_NoTreePushOnOpen)) ImGui::TreePop();
 	ImGui::PopID();
 	path.pop_back();
+
 	return changed;
 }
 
@@ -160,6 +169,7 @@ bool SerialViewer::Draw(SerialDocument& document, bool* open)
 	if (!ImGui::Begin(ICON_FA_SITEMAP " シリアルビュアー", open))
 	{
 		ImGui::End();
+
 		return false;
 	}
 	bool changed = false;
@@ -175,5 +185,6 @@ bool SerialViewer::Draw(SerialDocument& document, bool* open)
 		ImGui::EndTable();
 	}
 	ImGui::End();
+
 	return changed;
 }

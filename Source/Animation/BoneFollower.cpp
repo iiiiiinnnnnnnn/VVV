@@ -1,30 +1,20 @@
-﻿#include "Animation/BoneFollower.h"
+﻿#include "BoneFollower.h"
 
 #include "Gameplay/Actor/Actor.h"
 #include "Physics/RigidBody/Rigidbody.h"
-#include "imgui.h"
 #include "IconsFontAwesome5.h"
 
 BoneFollower::BoneFollower(
-	Object* owner,
-	VMDLModel* targetModel,
-	const std::string& targetNodeName,
-	const Transform& offset)
-	: Component(owner)
-	, offset(offset)
+	Object* owner, VMDLModel* targetModel, const std::string& targetNodeName, const Transform& offset)
+	: Component(owner), offset(offset)
 {
-	SetTarget(targetModel, targetNodeName);
+	Set_target(targetModel, targetNodeName);
 }
 
-BoneFollower::BoneFollower(
-	Object* owner,
-	VMDLModel* targetModel,
-	int targetNodeIndex,
-	const Transform& offset)
-	: Component(owner)
-	, offset(offset)
+BoneFollower::BoneFollower(Object* owner, VMDLModel* targetModel, int targetNodeIndex, const Transform& offset)
+	: Component(owner), offset(offset)
 {
-	SetTarget(targetModel, targetNodeIndex);
+	Set_target(targetModel, targetNodeIndex);
 }
 
 void BoneFollower::OnAwake()
@@ -43,14 +33,14 @@ void BoneFollower::OnDrawGUI()
 	offset.DrawGUI();
 }
 
-void BoneFollower::SetTarget(VMDLModel* targetModel, const std::string& targetNodeName)
+void BoneFollower::Set_target(VMDLModel* targetModel, const std::string& targetNodeName)
 {
 	this->targetModel = targetModel;
 	this->targetNodeName = targetNodeName;
 	targetNodeIndex = targetModel ? targetModel->GetNodeIndex(targetNodeName.c_str()) : -1;
 }
 
-void BoneFollower::SetTarget(VMDLModel* targetModel, int targetNodeIndex)
+void BoneFollower::Set_target(VMDLModel* targetModel, int targetNodeIndex)
 {
 	this->targetModel = targetModel;
 	this->targetNodeIndex = targetNodeIndex;
@@ -58,21 +48,13 @@ void BoneFollower::SetTarget(VMDLModel* targetModel, int targetNodeIndex)
 
 	if (!targetModel) return;
 
-	const std::vector<VMDLModel::Node>& nodes = targetModel->GetNodes();
+	const std::vector<VMDLModel::Node>& nodes = targetModel->Get_nodes();
 	if (targetNodeIndex < 0 || targetNodeIndex >= static_cast<int>(nodes.size())) return;
 
 	targetNodeName = nodes[targetNodeIndex].name;
 }
 
-void BoneFollower::SetOffset(const Transform& offset)
-{
-	this->offset = offset;
-}
-
-void BoneFollower::SetOffset(
-	const Vector3& position,
-	const Quaternion& rotation,
-	const Vector3& scale)
+void BoneFollower::Set_offset(const Vector3& position, const Quaternion& rotation, const Vector3& scale)
 {
 	offset.position = position;
 	offset.rotation = rotation;
@@ -84,7 +66,7 @@ void BoneFollower::ApplyFollow()
 	Actor* ownerActor = dynamic_cast<Actor*>(owner);
 	if (!ownerActor || !targetModel) return;
 
-	const std::vector<VMDLModel::Node>& nodes = targetModel->GetNodes();
+	const std::vector<VMDLModel::Node>& nodes = targetModel->Get_nodes();
 	if (targetNodeIndex < 0 || targetNodeIndex >= static_cast<int>(nodes.size())) return;
 
 	Vector3 targetScale;
@@ -93,17 +75,12 @@ void BoneFollower::ApplyFollow()
 	Matrix targetWorldTransform = nodes[targetNodeIndex].worldTransform;
 	targetWorldTransform.Decompose(targetScale, targetRotation, targetPosition);
 
-	Matrix targetTransform =
-		Matrix::CreateScale(targetScale) *
-		Matrix::CreateFromQuaternion(targetRotation) *
-		Matrix::CreateTranslation(targetPosition);
+	Matrix targetTransform = Matrix::CreateScale(targetScale) * Matrix::CreateFromQuaternion(targetRotation) *
+							 Matrix::CreateTranslation(targetPosition);
 	Matrix worldTransform = offset.GetMatrix() * targetTransform;
 
 	worldTransform.Decompose(
-		ownerActor->transform.scale,
-		ownerActor->transform.rotation,
-		ownerActor->transform.position);
-
+		ownerActor->transform.scale, ownerActor->transform.rotation, ownerActor->transform.position);
 
 	SyncRigidbody(ownerActor);
 }
@@ -117,6 +94,5 @@ void BoneFollower::SyncRigidbody(Actor* ownerActor)
 	rb->SetRotation(ownerActor->transform.rotation);
 
 	RigidbodyDynamic* dynamicRb = dynamic_cast<RigidbodyDynamic*>(rb);
-	if (dynamicRb)
-		dynamicRb->SetVelocity(Vector3::Zero);
+	if (dynamicRb) dynamicRb->SetVelocity(Vector3::Zero);
 }

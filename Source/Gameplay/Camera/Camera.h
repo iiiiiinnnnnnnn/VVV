@@ -1,27 +1,27 @@
 #pragma once
 
-#include "Core/Object/Component.h"
+#include "Core/Foundation/Property.h"
 
-#include <cstdint>
-#include <algorithm>
+#include "Core/Object/Component.h"
 
 // カメラ
 class Camera : public Component
 {
-public:
+  public:
 	Camera(Object* owner, int priority = 0);
 	void OnAwake() override;
 
 	void OnDrawGUI() override
 	{
 		float degrees = GetVerticalFovDegrees();
-		if (ImGui::DragFloat("Field of View", &degrees, 0.1f, 10.0f, 120.0f, "%.1f"))
-			SetVerticalFovDegrees(degrees);
+		if (ImGui::DragFloat("Field of View", &degrees, 0.1f, 10.0f, 120.0f, "%.1f")) SetVerticalFovDegrees(degrees);
 		int value = priority;
-		if (ImGui::DragInt("Priority", &value))
-			SetPriority(value);
+		if (ImGui::DragInt("Priority", &value)) SetPriority(value);
 	}
-	const char* GetDebugName() const override { return ICON_FA_VIDEO " カメラ"; }
+	const char* GetDebugName() const override
+	{
+		return ICON_FA_VIDEO " カメラ";
+	}
 
 	// 指定方向を向く
 	void SetLookAt(const Vector3& eye, const Vector3& focus, const Vector3& up);
@@ -29,7 +29,10 @@ public:
 	// パースペクティブ設定
 	void SetPerspectiveFov(float fovY, float aspect, float nearZ, float farZ);
 
-	float GetVerticalFovDegrees() const { return DirectX::XMConvertToDegrees(verticalFov); }
+	float GetVerticalFovDegrees() const
+	{
+		return DirectX::XMConvertToDegrees(verticalFov);
+	}
 	void SetVerticalFovDegrees(float degrees)
 	{
 		// コントローラーが投影行列を更新しても、手動で指定した視野角を維持する
@@ -38,58 +41,82 @@ public:
 	}
 
 	// ビュー行列取得
-	const Matrix& GetView() const { SyncTransform(); return view; }
+	const Matrix& GetView() const
+	{
+		SyncTransform();
+		return view;
+	}
 
 	// プロジェクション行列取得
-	const Matrix& GetProjection() const { return projection; }
+	GETTER(projection)
 
 	// ビュープロジェクション行列取得
 	const Matrix& GetViewProjection() const
 	{
 		static Matrix viewProjection;
-		viewProjection = GetView() * GetProjection();
+		viewProjection = GetView() * Get_projection();
 		return viewProjection;
 	}
 
-	// ワールド座標の点、または球が視錐台に入っているか。遮蔽物は考慮しない。
+	// ワールド座標の点、または球が視錐台に入っているか遮蔽物は考慮しない
 	bool IsInView(const Vector3& position, float radius = 0.0f) const;
 
-	// 点が画面内にあり、地形・Propに遮られていないか。target自身は遮蔽物から除外する。
+	// 点が画面内にあり、地形・Propに遮られていないかtarget自身は遮蔽物から除外する
 	bool IsVisible(const Vector3& position, const Object* target = nullptr) const;
 
-	// 対象のローカル座標で指定した球を、複数点の遮蔽物判定で確認する。
+	// 対象のローカル座標で指定した球を、複数点の遮蔽物判定で確認する
 	bool IsVisible(const Object& target, const Vector3& centerOffset, float radius) const;
 
 	// 視点取得
-	const Vector3& GetEye() const { SyncTransform(); return eye; }
+	const Vector3& GetEye() const
+	{
+		SyncTransform();
+		return eye;
+	}
 
 	// 注視点取得
-	const Vector3& GetFocus() const { SyncTransform(); return focus; }
+	const Vector3& GetFocus() const
+	{
+		SyncTransform();
+		return focus;
+	}
 
 	// 上方向取得
-	const Vector3& GetUp() const { SyncTransform(); return up; }
+	const Vector3& GetUp() const
+	{
+		SyncTransform();
+		return up;
+	}
 
 	// 前方向取得
-	const Vector3& GetFront() const { SyncTransform(); return front; }
+	const Vector3& GetFront() const
+	{
+		SyncTransform();
+		return front;
+	}
 
 	// 右方向取得
-	const Vector3& GetRight() const { SyncTransform(); return right; }
+	const Vector3& GetRight() const
+	{
+		SyncTransform();
+		return right;
+	}
 
-	int GetPriority() const { return priority; }
+	GETTER(priority)
 	void SetPriority(int value)
 	{
 		priority = value;
 		priorityChanged = true;
 	}
 
-private:
+  private:
 	void SyncTransform() const;
 	mutable Vector3 transformPosition;
 	mutable Quaternion transformRotation;
 	bool viewConfigured = false;
 	float focusDistance = 5.0f;
 	mutable Matrix view;
-	Matrix		projection;
+	Matrix projection;
 	float verticalFov = DirectX::XM_PIDIV4;
 	float fovOverride = 0.0f;
 	float aspectRatio = 1280.0f / 720.0f;
@@ -106,8 +133,11 @@ private:
 	bool priorityChanged = false;
 	int normalizedPriority = 0;
 
-	bool HasPriorityChange() const { return priorityChanged; }
-	int GetNormalizedPriority() const { return normalizedPriority; }
+	bool HasPriorityChange() const
+	{
+		return priorityChanged;
+	}
+	GETTER(normalizedPriority)
 	void SetNormalizedPriority(int value)
 	{
 		priority = value;

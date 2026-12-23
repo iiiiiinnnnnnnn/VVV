@@ -1,15 +1,6 @@
 #include "PhysicsLayerManager.h"
-#include <imgui.h>
-#include <imgui_stdlib.h>
-#include "Physics/Core/PhysicsManager.h"
-#include <fstream>
-#include <stdexcept>
-#include <filesystem>
-#include "Application/Tools/Dialog.h"
-#include "Resource/ResourceManager.h"
-#include "Resource/ResourcePath.h"
+#include "Core/Foundation/Console.h"
 
-// Cereal
 #include <cereal/cereal.hpp>
 #include <cereal/archives/binary.hpp>
 #include <cereal/types/string.hpp>
@@ -17,6 +8,10 @@
 #include <cereal/types/utility.hpp>
 #include <cereal/types/array.hpp>
 
+#include "Physics/Core/PhysicsManager.h"
+#include "Application/Tools/Dialog.h"
+#include "Resource/ResourceManager.h"
+#include "Resource/ResourcePath.h"
 
 std::filesystem::path GetPhysicsLayerPath()
 {
@@ -38,7 +33,8 @@ bool PhysicsLayerManager::Load(const std::string& path)
 	{
 		const auto filepath = ResourceManager::Instance().ResolveEditPath(path, ResourceManager::ResourceType::PhysicsLayers);
 		std::ifstream ifs(filepath, std::ios::binary);
-		if (!ifs) throw std::runtime_error("Cannot open physics layers");
+		if (!ifs) Console::LogThrow("物理レイヤー設定を開けません");
+
 		PhysicsLayers loaded{};
 		cereal::BinaryInputArchive archive(ifs);
 		archive(loaded);
@@ -47,11 +43,13 @@ bool PhysicsLayerManager::Load(const std::string& path)
 		pathInput = currentPath;
 		fileStatus = "読み込みました。";
 		PhysicsManager::Instance().RefreshLayerFiltering();
+
 		return true;
 	}
 	catch (const std::exception&)
 	{
 		fileStatus = "読み込みに失敗しました。";
+
 		return false;
 	}
 }
@@ -63,22 +61,25 @@ bool PhysicsLayerManager::Save(const std::string& path)
 		const auto filepath = ResourceManager::Instance().ResolveEditPath(path, ResourceManager::ResourceType::PhysicsLayers);
 		const auto saved = ResourceManager::Instance().SaveResourceFile(filepath, [&](const std::filesystem::path& destination) {
 			std::ofstream ofs(destination, std::ios::binary);
-			if (!ofs) throw std::runtime_error("Cannot save physics layers");
+			if (!ofs) Console::LogThrow("物理レイヤー設定を保存できません");
+
 			{
 				cereal::BinaryOutputArchive archive(ofs);
 				archive(CEREAL_NVP(settings));
 			}
 			ofs.close();
-			if (!ofs) throw std::runtime_error("Cannot write physics layers");
+			if (!ofs) Console::LogThrow("物理レイヤー設定を書き込めません");
 		});
 		currentPath = saved.string();
 		pathInput = currentPath;
 		fileStatus = "保存しました。";
+
 		return true;
 	}
 	catch (const std::exception&)
 	{
 		fileStatus = "保存に失敗しました。";
+
 		return false;
 	}
 }
@@ -152,11 +153,13 @@ void PhysicsLayerManager::DrawGUI(bool* open)
 	if (ImGui::Begin(ICON_FA_LAYER_GROUP " 物理レイヤー", open, ImGuiWindowFlags_MenuBar))
 	{
 		const char* filter = "Physics Layers (*.physicslayers)\0*.physicslayers\0";
+
 		auto openFile = [&]()
 		{
 			std::string path = pathInput;
 			if (Dialog::OpenFileName(path, filter, "物理レイヤーを開く") == DialogResult::OK) Load(path);
 		};
+
 		auto saveAs = [&]()
 		{
 			std::string path = pathInput;
@@ -287,7 +290,7 @@ void PhysicsLayerManager::DrawGUI(bool* open)
 	ImGui::PopStyleVar();
 }
 
-LayerId PhysicsLayerManager::GetLayerId(const char* name) const
+LayerId PhysicsLayerManager::Get_layerId(const char* name) const
 {
 	if (std::string_view(name) == "Everything")
 		return EverythingLayerId;
@@ -311,12 +314,15 @@ const std::string& PhysicsLayerManager::GetLayerName(LayerId id) const
 {
 	static const std::string empty;
 	if (id >= EditableLayerCount) return empty;
+
 	return settings.layerNames[id];
 }
 
 std::string PhysicsLayerManager::GetLayerDisplayName(LayerId id) const
 {
 	if (id >= EditableLayerCount) return std::to_string(id) + ": (Invalid)";
+
 	const std::string& name = GetLayerName(id);
+
 	return std::to_string(id) + ": " + (name.empty() ? ("(空)") : name);
 }

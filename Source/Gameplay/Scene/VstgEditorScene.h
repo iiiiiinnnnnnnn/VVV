@@ -1,12 +1,5 @@
 #pragma once
 
-#include <filesystem>
-#include <memory>
-#include <string>
-#include <unordered_map>
-#include <vector>
-#include <utility>
-
 #include "Rendering/Lighting/LightManager.h"
 #include "EditorScene.h"
 #include "Resource/VSTG.h"
@@ -39,7 +32,10 @@ class VstgEditorScene : public EditorScene
 	void ConfigureRenderSettings(RenderSettings& settings) override;
 	void OnRender(RenderContext& rc) override;
 	void OnDrawGUI() override;
-	bool UsesGameDebugGUI() const override { return false; }
+	bool UsesGameDebugGUI() const override
+	{
+		return false;
+	}
 	bool OnRequestExit() override;
 
   private:
@@ -56,7 +52,14 @@ class VstgEditorScene : public EditorScene
 	float GetTerrainLayerValue(int index) const;
 	float SampleBrushMask(float u, float v) const;
 
-	enum class BrushMode { RaiseLower, SetHeight, Paint, GrassPaint, NavMeshPaint };
+	enum class BrushMode
+	{
+		RaiseLower,
+		Set_height,
+		Paint,
+		GrassPaint,
+		NavMeshPaint
+	};
 	struct TerrainBrush
 	{
 		std::string name;
@@ -105,7 +108,14 @@ class VstgEditorScene : public EditorScene
 	void SaveEditorSettings() const;
 	void UpdateTitle();
 
-	enum class EditorLightType { None, Point, Spot, Area, Directional };
+	enum class EditorLightType
+	{
+		None,
+		Point,
+		Spot,
+		Area,
+		Directional
+	};
 	Light* GetSelectedLight();
 	void SelectLight(EditorLightType type, int index);
 	void DrawHierarchy();
@@ -123,12 +133,10 @@ class VstgEditorScene : public EditorScene
 	void DrawPlacementDropTarget(const ImVec2& viewportMin, const ImVec2& viewportMax);
 	void DrawObjectGizmo(const ImVec2& viewportMin, const ImVec2& viewportMax);
 	void DrawDecalPalette();
-	bool ScreenToTerrainPoint(
-		const ImVec2& mousePosition, Vector3& point, Vector3* normal = nullptr) const;
-	bool ScreenToPlacementSurface(const ImVec2& mousePosition, Vector3& point,
-		Vector3& normal, int ignoredPropIndex = -1) const;
-	void SelectObjectAt(
-		const ImVec2& mousePosition, const ImVec2& viewportMin, const ImVec2& viewportMax);
+	bool ScreenToTerrainPoint(const ImVec2& mousePosition, Vector3& point, Vector3* normal = nullptr) const;
+	bool ScreenToPlacementSurface(
+		const ImVec2& mousePosition, Vector3& point, Vector3& normal, int ignoredPropIndex = -1) const;
+	void SelectObjectAt(const ImVec2& mousePosition, const ImVec2& viewportMin, const ImVec2& viewportMax);
 
 	// 編集対象
 	std::filesystem::path path;

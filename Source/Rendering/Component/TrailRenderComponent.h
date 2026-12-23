@@ -1,8 +1,10 @@
 ﻿#pragma once
 
-#include "Application/Time/Timer.h"
+#include "Core/Foundation/Property.h"
+
 #include <deque>
 
+#include "Application/Time/Clock.h"
 #include "Core/Object/Component.h"
 #include "Resource/VMDLModel.h"
 
@@ -44,16 +46,15 @@ public:
         Vector3 root;
         Vector3 tip;
         Vector3 tipFull;
-        Game::Timer age{0.0f};
+        Stopwatch age;
     };
-    const std::deque<TrailPoint>& GetPoints() const { return points; }
-    float GetLifeTime() const { return lifeTime; }
+    GETTER(points)
+    GETTER(lifeTime)
 
     void StartTrail() { stopping = false; }
 	void StopTrail() { stopping = true; }
 	void ResetTrail();
-	void SetUseUnscaledTime(bool value) { useUnscaledTime = value; }
-	bool GetUseUnscaledTime() const { return useUnscaledTime; }
+	GETTER(useUnscaledTime)
 
 private:
     void BuildTrailVertices();
@@ -78,5 +79,8 @@ private:
     std::deque<TrailPoint> points;
 
     static constexpr float SAMPLE_INTERVAL = 0.01f;
-    Game::Timer sampleTimer{SAMPLE_INTERVAL};
+    Countdown sampleTimer{SAMPLE_INTERVAL};
+
+public:
+	SETTER(useUnscaledTime)
 };

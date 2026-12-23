@@ -1,7 +1,6 @@
-﻿#include "Resource/ResourceManager.h"
-#include "Application/SettingsAndDebug/DebugUtil.h"
-#include <Dx11Kit/Dx11Kit.h>
-#include "PrimitiveRenderer.h"
+﻿#include "PrimitiveRenderer.h"
+
+#include "Resource/ResourceManager.h"
 #include "Rendering/Core/Graphics.h"
 
 // コンストラクタ
@@ -13,11 +12,11 @@ PrimitiveRenderer::PrimitiveRenderer(ID3D11Device* device)
 		{"COLOR", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0},
 	};
 	// 頂点シェーダー
-	vertexShader = std::make_unique<Gpu::VertexShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/PrimitiveRendererVS.cso").c_str(),
+	vertexShader = std::make_unique<Gpu::VertexShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/PrimitiveRendererVS.cso").c_str(),
 		inputElementDesc);
 
 	// ピクセルシェーダー
-	pixelShader = std::make_unique<Gpu::PixelShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/PrimitiveRendererPS.cso").c_str());
+	pixelShader = std::make_unique<Gpu::PixelShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/PrimitiveRendererPS.cso").c_str());
 
 	// 定数バッファ
 	constantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(CbScene));
@@ -168,6 +167,7 @@ void PrimitiveRenderer::RenderTriangles(
 	const Game::Graphics* graphicsResources)
 {
 	if (triangleVertices.empty()) return;
+
 	const auto previousBlend = Gpu::BlendState::Capture(dc);
 	const auto previousDepth = Gpu::DepthStencilState::Capture(dc);
 	const auto previousRasterizer = Gpu::RasterizerState::Capture(dc);

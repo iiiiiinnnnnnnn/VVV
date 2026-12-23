@@ -18,7 +18,7 @@ class CharacterController;
 
 class TestPlayScene : public Scene
 {
-public:
+  public:
 	TestPlayScene();
 
 	~TestPlayScene() override;
@@ -35,7 +35,7 @@ public:
 	void ConfigurePostProcess(Game::PostProcess& value) override;
 	bool ShouldApplyGameplayPostEffects() const override;
 
-private:
+  private:
 	void OnMovieQteResult(bool success);
 	void OnPauseChanged(bool paused);
 	void ReturnToTitle();
@@ -56,7 +56,7 @@ private:
 	ThirdPersonCameraController* thirdPersonCamera = nullptr;
 	PauseMenuWidget* pauseMenu = nullptr;
 	MovieCameraController* movieCamera = nullptr;
-	CharacterController*  playerCC= nullptr;
+	CharacterController* playerCC = nullptr;
 	bool moviePreviewTransition = false;
 	Aracore* movieBoss = nullptr;
 
@@ -66,5 +66,4 @@ private:
 
 	const Vector2 DefaultXboxControllerPos = Vector2{-48.0f, 686.0f};
 	std::shared_ptr<XboxControllerWidget> xboxControllerWidget;
-
 };

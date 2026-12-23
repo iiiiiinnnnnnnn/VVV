@@ -22,11 +22,11 @@ struct Transform
 	// 位置・回転・スケールを設定する
 	void SetPosition(const Vector3& position);
 	void SetRotation(const Quaternion& rotation);
-	void SetAngle(const Vector3& euler);
+	void Set_angle(const Vector3& euler);
 	void SetScale(const Vector3& scale);
 	void SetPosition(float x, float y, float z);
 	void SetRotation(float x, float y, float z, float w);
-	void SetAngle(float x, float y, float z);
+	void Set_angle(float x, float y, float z);
 	void SetScale(float x, float y, float z);
 	void SetScale(float scale);
 

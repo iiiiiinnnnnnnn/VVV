@@ -8,13 +8,12 @@
 #include "Physics/Core/PhysicsComponent.h"
 #include "Resource/ResourceManager.h"
 #include "Rendering/Component/HitstopVibrationComponent.h"
-#include <algorithm>
-#include <cmath>
 #include "Deer.h"
 
 Crystal::Crystal(const Transform& transform, const std::string& modelPath, bool plsEndTutorial)
 	: Entity("Crystal", "Crystal", true, transform), modelPath(modelPath), plsEndTutorial(plsEndTutorial)
-{}
+{
+}
 
 Crystal::~Crystal()
 {
@@ -50,8 +49,10 @@ void Crystal::OnUpdate()
 	if (deathCleanupPending)
 	{
 		if (GetComponent<ActorHitstopComponent>()->IsStopping()) return;
+
 		CrystalPart::Spawn(transform, crystalCenter, crystalSize, {0.0f, 3.0f, 0.0f}, 4.0f, 0.6f, this);
 		Destroy();
+
 		return;
 	}
 
@@ -60,8 +61,8 @@ void Crystal::OnUpdate()
 
 void Crystal::OnDamaged(const DamageData& damageData)
 {
-	vmdl->GetRenderer()->PlaySoundSource("ATTACK", &transform.position);
-	if (damageData.attackerCollider && damageData.attackerCollider->GetOwner()->CompareTag("Player"))
+	vmdl->Get_renderer()->PlaySoundSource("ATTACK", &transform.position);
+	if (damageData.attackerCollider && damageData.attackerCollider->Get_owner()->CompareTag("Player"))
 	{
 		// プレイヤーだけhitstop
 		GetComponent<ActorHitstopComponent>()->Request(0.07f);
@@ -76,8 +77,9 @@ void Crystal::OnDead(const DamageData& damageData)
 
 	life = 0.0f;
 	deathCleanupPending = true;
+
 	for (PhysicsComponent* collider : GetComponents<PhysicsComponent>())
-		if (collider) collider->SetActive(false);
+		if (collider) collider->Set_active(false);
 	PlayBreakSound();
 	PlayBreakParticle();
 }
@@ -88,12 +90,13 @@ void Crystal::TakeDamage(const DamageData& damageData)
 
 	if (plsEndTutorial)
 	{
-		auto list = ActorManager::GetActive()->GetActorsByTag("Enemy");
+		auto list = Actor::FindAllByTag("Enemy");
+
 		for (auto& e : list)
 		{
 			if (auto deer = dynamic_cast<Deer*>(e))
 			{
-				if (deer->IsMonban())
+				if (deer->Is_monban())
 				{
 					d.damage = 0.0f;
 					break;
@@ -112,11 +115,12 @@ bool Crystal::PlayBreakSound()
 
 	const bool isLarge = largestScale >= 1.0f;
 	const char* sourceName = isLarge ? "BREAK_LARGE" : "BREAK_SMALL";
-	if (vmdl->GetRenderer()->PlaySoundSource(sourceName, &transform.position)) return true;
-	return vmdl->GetRenderer()->PlaySoundSource("BREAK", &transform.position);
+	if (vmdl->Get_renderer()->PlaySoundSource(sourceName, &transform.position)) return true;
+
+	return vmdl->Get_renderer()->PlaySoundSource("BREAK", &transform.position);
 }
 
 bool Crystal::PlayBreakParticle()
 {
-	return vmdl->GetRenderer()->PlayParticleEmitter("BREAK");
+	return vmdl->Get_renderer()->PlayParticleEmitter("BREAK");
 }

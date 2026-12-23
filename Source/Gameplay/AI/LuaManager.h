@@ -1,15 +1,8 @@
 #pragma once
 
-#include <chrono>
-#include <filesystem>
-#include <memory>
-#include <mutex>
-#include <string>
-#include <unordered_map>
-
 class LuaManager
 {
-public:
+  public:
 	struct ScriptSource
 	{
 		std::string path;
@@ -21,7 +14,7 @@ public:
 	std::shared_ptr<const ScriptSource> Reload(const std::string& path);
 	void Update();
 
-private:
+  private:
 	struct CachedScript
 	{
 		std::shared_ptr<const ScriptSource> source;
@@ -31,8 +24,7 @@ private:
 
 	LuaManager() = default;
 	static std::string ResolveScriptPath(const std::string& path);
-	bool ReadScript(const std::string& path, CachedScript& script,
-		std::filesystem::file_time_type writeTime);
+	bool ReadScript(const std::string& path, CachedScript& script, std::filesystem::file_time_type writeTime);
 
 	std::mutex mutex;
 	std::unordered_map<std::string, CachedScript> scripts;

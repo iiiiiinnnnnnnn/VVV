@@ -1,11 +1,11 @@
-﻿#include <ProfileKit/ProfileKit.h>
-#include "Core/Foundation/Logger.h"
-#include "PhysicsManager.h"
+﻿#include "PhysicsManager.h"
+
+#include <ProfileKit/ProfileKit.h>
+
 #include "Application/Time/GameTime.h"
 #include "Gameplay/Actor/Actor.h"
 #include "PhysicsComponent.h"
 #include "Application/SettingsAndDebug/PhysicsLayerManager.h"
-#include <cmath>
 
 static PxFilterFlags LayerFilterShader(
     PxFilterObjectAttributes attr0, PxFilterData fd0,
@@ -26,6 +26,7 @@ static PxFilterFlags LayerFilterShader(
     if (PxFilterObjectIsTrigger(attr0) || PxFilterObjectIsTrigger(attr1))
     {
         pairFlags = PxPairFlag::eTRIGGER_DEFAULT;
+
         return PxFilterFlag::eDEFAULT;
     }
 
@@ -47,8 +48,10 @@ static Actor* ToActor(PxActor* pxActor)
 
     Actor* actor = static_cast<Actor*>(pxActor->userData);
     if (!actor) return nullptr;
+
     if (actor->IsPendingDestroy()) return nullptr;
-    if (!actor->IsActive()) return nullptr;
+
+    if (!actor->Is_active()) return nullptr;
 
     return actor;
 }
@@ -57,7 +60,7 @@ static bool IsValidActor(Actor* actor)
 {
     return actor
         && !actor->IsPendingDestroy()
-        && actor->IsActive();
+        && actor->Is_active();
 }
 
 static PhysicsComponent* ToCollider(PxShape* shape, bool requireActor = true)
@@ -65,10 +68,11 @@ static PhysicsComponent* ToCollider(PxShape* shape, bool requireActor = true)
     if (!shape) return nullptr;
 
     PhysicsComponent* collider = static_cast<PhysicsComponent*>(shape->userData);
-    if (!PhysicsComponent::IsLive(collider) || !collider->IsActive()) return nullptr;
+    if (!PhysicsComponent::IsLive(collider) || !collider->Is_active()) return nullptr;
 
-    Object* owner = collider->GetOwner();
-    if (!owner || owner->IsPendingDestroy() || !owner->IsActive()) return nullptr;
+    Object* owner = collider->Get_owner();
+    if (!owner || owner->IsPendingDestroy() || !owner->Is_active()) return nullptr;
+
     if (requireActor && !dynamic_cast<Actor*>(owner)) return nullptr;
 
     return collider;
@@ -76,9 +80,11 @@ static PhysicsComponent* ToCollider(PxShape* shape, bool requireActor = true)
 
 static bool IsValidCollider(PhysicsComponent* collider, bool requireActor = true)
 {
-    if (!PhysicsComponent::IsLive(collider) || !collider->IsActive()) return false;
-    Object* owner = collider->GetOwner();
-    return owner && !owner->IsPendingDestroy() && owner->IsActive()
+    if (!PhysicsComponent::IsLive(collider) || !collider->Is_active()) return false;
+
+    Object* owner = collider->Get_owner();
+
+    return owner && !owner->IsPendingDestroy() && owner->Is_active()
         && (!requireActor || dynamic_cast<Actor*>(owner));
 }
 
@@ -116,8 +122,9 @@ static void DispatchCollisionEnter(
     const Vector3& normal)
 {
     if (!IsValidCollider(a, false) || !IsValidCollider(b, false)) return;
-    Actor* actorA = dynamic_cast<Actor*>(a->GetOwner());
-    Actor* actorB = dynamic_cast<Actor*>(b->GetOwner());
+
+    Actor* actorA = dynamic_cast<Actor*>(a->Get_owner());
+    Actor* actorB = dynamic_cast<Actor*>(b->Get_owner());
 
     if (IsValidActor(actorA)) actorA->OnCollisionEnter(a, b, point, normal);
     if (IsValidCollider(a, false) && IsValidCollider(b, false) && IsValidActor(actorB))
@@ -131,8 +138,9 @@ static void DispatchCollisionStay(
     const Vector3& normal)
 {
     if (!IsValidCollider(a, false) || !IsValidCollider(b, false)) return;
-    Actor* actorA = dynamic_cast<Actor*>(a->GetOwner());
-    Actor* actorB = dynamic_cast<Actor*>(b->GetOwner());
+
+    Actor* actorA = dynamic_cast<Actor*>(a->Get_owner());
+    Actor* actorB = dynamic_cast<Actor*>(b->Get_owner());
 
     if (IsValidActor(actorA)) actorA->OnCollisionStay(a, b, point, normal);
     if (IsValidCollider(a, false) && IsValidCollider(b, false) && IsValidActor(actorB))
@@ -146,8 +154,9 @@ static void DispatchCollisionExit(
     const Vector3& normal)
 {
     if (!IsValidCollider(a, false) || !IsValidCollider(b, false)) return;
-    Actor* actorA = dynamic_cast<Actor*>(a->GetOwner());
-    Actor* actorB = dynamic_cast<Actor*>(b->GetOwner());
+
+    Actor* actorA = dynamic_cast<Actor*>(a->Get_owner());
+    Actor* actorB = dynamic_cast<Actor*>(b->Get_owner());
 
     if (IsValidActor(actorA)) actorA->OnCollisionExit(a, b, point, normal);
     if (IsValidCollider(a, false) && IsValidCollider(b, false) && IsValidActor(actorB))
@@ -161,11 +170,13 @@ static void DispatchTriggerEnter(
     const Vector3& normal)
 {
     if (!IsValidCollider(trigger) || !IsValidCollider(other)) return;
-    Actor* triggerActor = dynamic_cast<Actor*>(trigger->GetOwner());
-    Actor* otherActor = dynamic_cast<Actor*>(other->GetOwner());
+
+    Actor* triggerActor = dynamic_cast<Actor*>(trigger->Get_owner());
+    Actor* otherActor = dynamic_cast<Actor*>(other->Get_owner());
 
     triggerActor->OnTriggerEnter(trigger, other, point, normal);
     if (!IsValidCollider(trigger) || !IsValidCollider(other)) return;
+
     otherActor->OnTriggerEnter(other, trigger, point, -normal);
 }
 
@@ -176,11 +187,13 @@ static void DispatchTriggerStay(
     const Vector3& normal)
 {
     if (!IsValidCollider(trigger) || !IsValidCollider(other)) return;
-    Actor* triggerActor = dynamic_cast<Actor*>(trigger->GetOwner());
-    Actor* otherActor = dynamic_cast<Actor*>(other->GetOwner());
+
+    Actor* triggerActor = dynamic_cast<Actor*>(trigger->Get_owner());
+    Actor* otherActor = dynamic_cast<Actor*>(other->Get_owner());
 
     triggerActor->OnTriggerStay(trigger, other, point, normal);
     if (!IsValidCollider(trigger) || !IsValidCollider(other)) return;
+
     otherActor->OnTriggerStay(other, trigger, point, -normal);
 }
 
@@ -191,11 +204,13 @@ static void DispatchTriggerExit(
     const Vector3& normal)
 {
     if (!IsValidCollider(trigger) || !IsValidCollider(other)) return;
-    Actor* triggerActor = dynamic_cast<Actor*>(trigger->GetOwner());
-    Actor* otherActor = dynamic_cast<Actor*>(other->GetOwner());
+
+    Actor* triggerActor = dynamic_cast<Actor*>(trigger->Get_owner());
+    Actor* otherActor = dynamic_cast<Actor*>(other->Get_owner());
 
     triggerActor->OnTriggerExit(trigger, other, point, normal);
     if (!IsValidCollider(trigger) || !IsValidCollider(other)) return;
+
     otherActor->OnTriggerExit(other, trigger, point, -normal);
 }
 
@@ -394,12 +409,12 @@ PhysicsSceneContext::PhysicsSceneContext(PxVec3 gravity)
 {
 	PhysicsManager& manager = PhysicsManager::Instance();
 
-	PxSceneDesc sceneDesc(manager.GetPhysics()->getTolerancesScale());
+	PxSceneDesc sceneDesc(manager.Get_gPhysics()->getTolerancesScale());
 	sceneDesc.gravity = gravity;
-	sceneDesc.cpuDispatcher = manager.GetDispatcher();
+	sceneDesc.cpuDispatcher = manager.Get_gDispatcher();
 	sceneDesc.filterShader = LayerFilterShader;
 	sceneDesc.flags |= physx::PxSceneFlag::eENABLE_CCD;
-	scene = manager.GetPhysics()->createScene(sceneDesc);
+	scene = manager.Get_gPhysics()->createScene(sceneDesc);
 
 	// コールバック登録
 	scene->setSimulationEventCallback(&eventCallback);
@@ -431,9 +446,10 @@ void PhysicsSceneContext::QueueTriggerSweep(PhysicsComponent* trigger, const PxG
 void PhysicsSceneContext::ReportTriggerSweepHit(
 	PhysicsComponent* trigger, PxShape* shape, const Vector3& point, const Vector3& normal)
 {
-	if (!PhysicsComponent::IsLive(trigger) || !trigger->IsActive()) return;
+	if (!PhysicsComponent::IsLive(trigger) || !trigger->Is_active()) return;
+
 	PhysicsComponent* other = ToCollider(shape);
-	if (!other || other == trigger || other->GetOwner() == trigger->GetOwner()) return;
+	if (!other || other == trigger || other->Get_owner() == trigger->Get_owner()) return;
 
 	eventCallback.ReportSweptTrigger(trigger, other, point, normal);
 }
@@ -453,9 +469,9 @@ void PhysicsSceneContext::ProcessTriggerSweeps()
 			if (!shape || actor == ignoreActor) return PxQueryHitType::eNONE;
 
 			PhysicsComponent* other = static_cast<PhysicsComponent*>(shape->userData);
-			if (!PhysicsComponent::IsLive(other) || !other->IsActive())
+			if (!PhysicsComponent::IsLive(other) || !other->Is_active())
 				return PxQueryHitType::eNONE;
-			if (other == trigger || other->GetOwner() == trigger->GetOwner())
+			if (other == trigger || other->Get_owner() == trigger->Get_owner())
 				return PxQueryHitType::eNONE;
 
 			const LayerId otherLayer = static_cast<LayerId>(shape->getQueryFilterData().word1);
@@ -477,7 +493,7 @@ void PhysicsSceneContext::ProcessTriggerSweeps()
 
 	for (const TriggerSweepRequest& request : triggerSweepRequests)
 	{
-		if (!PhysicsComponent::IsLive(request.trigger) || !request.trigger->IsActive()) continue;
+		if (!PhysicsComponent::IsLive(request.trigger) || !request.trigger->Is_active()) continue;
 
 		filter.trigger = request.trigger;
 		filter.layerId = request.layerId;
@@ -487,6 +503,7 @@ void PhysicsSceneContext::ProcessTriggerSweeps()
 			std::clamp(std::abs(request.startPose.q.dot(request.endPose.q)), 0.0f, 1.0f);
 		const float rotationAngle = 2.0f * std::acos(rotationDot);
 		constexpr float RotationStep = PxPi / 18.0f;
+
 		const int segmentCount =
 			std::max(1, static_cast<int>(std::ceil(rotationAngle / RotationStep)));
 		const Vector3 startPosition = Conv::ToVector3(request.startPose.p);
@@ -496,7 +513,7 @@ void PhysicsSceneContext::ProcessTriggerSweeps()
 
 		for (int segment = 0; segment < segmentCount; ++segment)
 		{
-			if (!PhysicsComponent::IsLive(request.trigger) || !request.trigger->IsActive()) break;
+			if (!PhysicsComponent::IsLive(request.trigger) || !request.trigger->Is_active()) break;
 
 			const float startRate = static_cast<float>(segment) / segmentCount;
 			const float endRate = static_cast<float>(segment + 1) / segmentCount;
@@ -512,6 +529,7 @@ void PhysicsSceneContext::ProcessTriggerSweeps()
 			const PxTransform segmentEnd(
 				Conv::ToPxVec3(segmentEndPosition), Conv::ToPxQuat(segmentEndRotation));
 			Vector3 movement = segmentEndPosition - segmentStartPosition;
+
 			const float distance = movement.Length();
 
 			if (distance > 0.00001f)
@@ -532,7 +550,7 @@ void PhysicsSceneContext::ProcessTriggerSweeps()
 					ReportTriggerSweepHit(request.trigger, hit.shape, point, normal);
 				}
 			}
-			if (!PhysicsComponent::IsLive(request.trigger) || !request.trigger->IsActive()) break;
+			if (!PhysicsComponent::IsLive(request.trigger) || !request.trigger->Is_active()) break;
 
 			PxOverlapBufferN<128> overlaps;
 			scene->overlap(request.geometry.any(), segmentEnd, overlaps, filterData, &filter);
@@ -554,12 +572,14 @@ void PhysicsSceneContext::ProcessTriggerSweeps()
 void PhysicsSceneContext::Simulate()
 {
 	PROFILE_FUNCTION();
+
 	const float deltaTime = Game::Time::deltaTime;
 	if (!(deltaTime > 0.0f)) return;
 
 	// Bound catch-up work after loading and keep each physics step at most 1/60 second.
 	constexpr float maximumStep = 1.0f / 60.0f;
 	constexpr int maximumSteps = 4;
+
 	const float simulationTime = std::min(deltaTime, maximumStep * maximumSteps);
 	const int stepCount = std::clamp(static_cast<int>(std::ceil(simulationTime / maximumStep)), 1, maximumSteps);
 	const float stepTime = simulationTime / stepCount;
@@ -640,11 +660,14 @@ bool PhysicsManager::Raycast(
             physx::PxHitFlags&) override
         {
             if (ignoreActor && rigidActor && rigidActor->userData == ignoreActor) return physx::PxQueryHitType::eNONE;
+
             if (layer < 0) return physx::PxQueryHitType::eBLOCK;
+
             if (!shape) return physx::PxQueryHitType::eNONE;
 
             int otherLayer = static_cast<int>(shape->getSimulationFilterData().word1);
             if (!PhysicsLayerManager::Instance().Collides(layer, otherLayer)) return physx::PxQueryHitType::eNONE;
+
             return physx::PxQueryHitType::eBLOCK;
         }
 
@@ -661,7 +684,7 @@ bool PhysicsManager::Raycast(
     filterCallback.layer = layer;
     filterCallback.ignoreActor = ignoreActor;
 
-    bool result = GetSceneContext().GetScene()->raycast(
+    bool result = GetSceneContext().Get_scene()->raycast(
         pxOrigin,
         pxDirection,
         distance,
@@ -724,7 +747,7 @@ void PhysicsManager::RefreshLayerFiltering()
 	PhysicsSceneContext* context = threadSceneContext ? threadSceneContext : sceneContext.get();
 	if (!context) return;
 
-	PxScene* scene = context->GetScene();
+	PxScene* scene = context->Get_scene();
     if (!scene) return;
 
     const PxActorTypeFlags actorTypes = PxActorTypeFlag::eRIGID_STATIC | PxActorTypeFlag::eRIGID_DYNAMIC;
@@ -751,7 +774,7 @@ void PhysicsManager::Initialize()
 
     // 接続
     if(gPvd->connect(*gPvdTransport, PxPvdInstrumentationFlag::eALL)) {
-        Log("[PhysicsManager] PVD Connected!");
+        Console::Log("[PhysicsManager] PVDに接続しました");
     }
 
     // Physics
@@ -791,15 +814,19 @@ void PhysicsManager::Finalize()
 void CCHitReport::onShapeHit(const PxControllerShapeHit& hit)
 {
     if (!owner) return;
+
     if (!ownerCollider) return;
+
     if (owner->IsPendingDestroy()) return;
-    if (!owner->IsActive()) return;
+
+    if (!owner->Is_active()) return;
 
     int otherLayer = static_cast<int>(hit.shape->getSimulationFilterData().word1);
     if (!PhysicsLayerManager::Instance().Collides(ownerLayer, otherLayer)) return;
 
     PhysicsComponent* otherCollider = ToCollider(hit.shape);
     if (!otherCollider) return;
+
     if (otherCollider == ownerCollider) return;
 
     Vector3 normal = Conv::ToVector3(hit.worldNormal);
@@ -814,7 +841,8 @@ void CCHitReport::onShapeHit(const PxControllerShapeHit& hit)
 void CCHitReport::onControllerHit(const PxControllersHit& hit)
 {
 	if (!owner || !ownerCollider || !hit.other) return;
-	if (owner->IsPendingDestroy() || !owner->IsActive()) return;
+
+	if (owner->IsPendingDestroy() || !owner->Is_active()) return;
 
 	PxShape* otherShape = nullptr;
 	hit.other->getActor()->getShapes(&otherShape, 1);
@@ -834,6 +862,7 @@ void CCHitReport::DispatchEvents()
 {
     PROFILE_FUNCTION();
     if (dispatchedThisFrame) return;
+
     dispatchedThisFrame = true;
 
     std::erase_if(currentFrameColliders, [](const auto& pair)
@@ -846,10 +875,11 @@ void CCHitReport::DispatchEvents()
         return !IsValidCollider(pair.first);
     });
 
-    if (!owner || !ownerCollider || owner->IsPendingDestroy() || !owner->IsActive())
+    if (!owner || !ownerCollider || owner->IsPendingDestroy() || !owner->Is_active())
     {
         currentFrameColliders.clear();
         prevFrameColliders.clear();
+
         return;
     }
 

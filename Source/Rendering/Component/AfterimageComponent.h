@@ -1,10 +1,6 @@
 #pragma once
 
-#include "Application/Time/Timer.h"
-
-#include <memory>
-#include <vector>
-
+#include "Application/Time/Clock.h"
 #include "Core/Object/Component.h"
 #include "Rendering/Core/PBRRenderParams.h"
 
@@ -31,7 +27,7 @@ private:
 	{
 		std::shared_ptr<VMDLModel> model;
 		PBRRenderParams renderParams;
-		Game::Timer age{0.0f};
+		Stopwatch age;
 	};
 
 	void CapturePose();
@@ -40,8 +36,8 @@ private:
 	std::shared_ptr<VMDLModel> sourceModel;
 	std::vector<Afterimage> afterimages;
 
-	Game::Timer captureTimeRemaining{0.0f};
-	Game::Timer captureTimer{0.0f};
+	Countdown captureTimeRemaining{0.0f};
+	Countdown captureTimer{0.0f};
 
 	float captureDuration = 0.22f;
 	float captureInterval = 0.045f;

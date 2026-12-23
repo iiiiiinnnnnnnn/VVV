@@ -1,9 +1,7 @@
 #pragma once
 
-#include <memory>
-#include <vector>
-
 #include "Widget.h"
+#include "Core/Foundation/Property.h"
 
 // Widgetを用途ごとにまとめる階層コンテナ
 class WidgetGroup : public Widget
@@ -17,7 +15,7 @@ public:
 	std::shared_ptr<T> AddChild(std::shared_ptr<T> child)
 	{
 		if (!child || child->IsPendingDestroy() || child->parent == this) return child;
-		for (Widget* ancestor = this; ancestor; ancestor = ancestor->GetParent())
+		for (Widget* ancestor = this; ancestor; ancestor = ancestor->Get_parent())
 			if (ancestor == child.get()) return child;
 
 		child->Awake();
@@ -28,7 +26,7 @@ public:
 		return child;
 	}
 
-	const std::vector<std::shared_ptr<Widget>>& GetChildren() const { return children; }
+	GETTER(children)
 	void SetChildrenActive(bool active);
 
 protected:

@@ -1,6 +1,5 @@
 #pragma once
-#include <string>
-#include <vector>
+#include "Core/Foundation/Property.h"
 
 #include "Core/Object/Component.h"
 #include "DetourNavMesh.h"
@@ -43,7 +42,7 @@ class NavMeshActor : public Component
 	std::string SaveSettingsJson() const;
 	bool LoadSettingsJson(const std::string& text);
 
-	static NavMeshActor* GetActive() { return active; }
+	GETTER_STATIC(active)
 
   private:
 	struct DebugCell

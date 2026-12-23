@@ -1,6 +1,9 @@
 #pragma once
 
+#include "Core/Foundation/Property.h"
+
 #include <DirectXMath.h>
+
 #pragma push_macro("Log")
 #undef Log
 #include <Effekseer.h>
@@ -17,7 +20,7 @@ public:
 	// 再生
 	Effekseer::Handle Play(const Vector3& position, float scale = 1.0f);
 	void SetBillboard(bool value);
-	bool IsBillboard() const { return billboard; }
+	IS(billboard)
 
 	// 停止
 	void Stop(Effekseer::Handle handle);
@@ -28,9 +31,9 @@ public:
 
 	// スケール設定
 	void SetScale(Effekseer::Handle handle, const Vector3& scale);
-	void SetAlpha(Effekseer::Handle handle, float alpha);
+	void Set_alpha(Effekseer::Handle handle, float alpha);
 	void SetTransform(Effekseer::Handle handle, const Matrix& transform);
-	bool IsValid() const { return effekseerEffect != nullptr; }
+	bool Is_valid() const { return effekseerEffect != nullptr; }
 
 private:
 	friend class EffectManager;

@@ -1,9 +1,6 @@
 #pragma once
 
-#include "Application/Time/Timer.h"
-
-#include <memory>
-
+#include "Application/Time/Clock.h"
 #include "Scene.h"
 
 class SpriteWidget;
@@ -20,6 +17,8 @@ class LoadingScene : public Scene
 
   protected:
 	void OnInit() override;
+	void OnUpdate() override;
+	void OnDrawOverlayGUI() override;
 
   private:
 	std::shared_ptr<TextWidget> resourceFileIsLoading = nullptr;

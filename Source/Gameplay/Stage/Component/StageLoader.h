@@ -1,19 +1,7 @@
-// StageLoader.h
 #pragma once
+
+#include "Core/Foundation/Property.h"
 #include "Resource/VMDLModel.h"
-
-#include <imgui.h>
-
-#include <cstdint>
-#include <filesystem>
-#include <functional>
-#include <memory>
-#include <optional>
-#include <string>
-#include <string_view>
-#include <unordered_map>
-#include <vector>
-
 #include "Core/Object/Component.h"
 #include "Gameplay/Actor/Actor.h"
 #include "Rendering/Renderer/WaterRenderer.h"
@@ -52,20 +40,22 @@ class StageLoader : public Component
 
 	void Update() override;
 	void DrawGUI() override;
-	const char* GetDebugName() const override { return ICON_FA_BOX " ステージ読み込み"; }
+	const char* GetDebugName() const override
+	{
+		return ICON_FA_BOX " ステージ読み込み";
+	}
 
 	void LoadJson();
 	void LoadJsonText(const std::string& text);
 	void SaveJson();
 	std::string SaveJsonText();
-	const std::string& GetError() const { return error; }
-	float GetWorldWaterHeight() const { return worldWater.transform.position.y; }
-	using SpawnerFactory = std::function<std::shared_ptr<Actor>(
-		const Transform&, const std::string&, const std::string&)>;
+	GETTER(error)
+	GETTER_NAMED(worldWater.transform.position.y, worldWaterHeight)
+	using SpawnerFactory =
+		std::function<std::shared_ptr<Actor>(const Transform&, const std::string&, const std::string&)>;
 	void RegisterSpawnerFactory(const std::string& entityName, SpawnerFactory factory);
 	std::vector<Spawner*> GetSpawners(std::string_view entityName = {}) const;
-	void SetEditorModels(
-		const std::unordered_map<std::string, std::shared_ptr<VMDLModel>>* models)
+	void SetEditorModels(const std::unordered_map<std::string, std::shared_ptr<VMDLModel>>* models)
 	{
 		editorModels = models;
 		editorSelectionBounds.clear();
@@ -79,24 +69,25 @@ class StageLoader : public Component
 	bool SelectEditorObjectAtRay(const Vector3& origin, const Vector3& direction);
 	void ClearEditorSelection();
 	bool DeleteSelectedEditorObject();
-	int RaycastEditorProps(const Vector3& origin, const Vector3& direction,
-		float& nearestDistance, Vector3& normal, int ignoredPropIndex = -1);
-	bool AddEditorProp(const std::string& modelPath, const Vector3& terrainPoint,
-		const Quaternion& rotation = Quaternion::Identity);
+	int RaycastEditorProps(const Vector3& origin, const Vector3& direction, float& nearestDistance, Vector3& normal,
+		int ignoredPropIndex = -1);
+	bool AddEditorProp(
+		const std::string& modelPath, const Vector3& terrainPoint, const Quaternion& rotation = Quaternion::Identity);
 	void SetEditorPlayerStart(const Vector3& terrainPoint);
 	void AddEditorBlockedArea();
 	void AddEditorEffect(const std::string& effectName, const Vector3& position);
-	bool HasPlayerStart() const { return !playerStartTransforms.empty(); }
-	const std::vector<Transform>& GetPlayerStartTransforms() const { return playerStartTransforms; }
+	bool HasPlayerStart() const
+	{
+		return !playerStartTransforms.empty();
+	}
+	GETTER(playerStartTransforms)
 	const Transform& GetRandomPlayerStartTransform() const;
 	std::vector<std::string> GetMissingModelPaths() const;
-	bool ReplaceMissingModelPath(
-		const std::string& missingPath, const std::string& replacementPath);
+	bool ReplaceMissingModelPath(const std::string& missingPath, const std::string& replacementPath);
 	void RemovePropsWithModelPath(const std::string& modelPath);
-	bool BuildEditorPropTransform(
-		VMDLModel& model, const Vector3& placementPoint, Transform& transform);
-	EditorObjectType GetSelectedEditorObjectType() const { return selectedEditorObjectType; }
-	int GetSelectedEditorObjectIndex() const { return selectedEditorObjectIndex; }
+	bool BuildEditorPropTransform(VMDLModel& model, const Vector3& placementPoint, Transform& transform);
+	GETTER(selectedEditorObjectType)
+	GETTER(selectedEditorObjectIndex)
 	Transform* GetSelectedEditorTransform();
 	void RefreshSelectedEditorObject();
 

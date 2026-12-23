@@ -1,0 +1,717 @@
+{
+  "version": 1,
+  "shaders": {
+    "BaseWidgetPS.cso": {
+      "domain": "Widget",
+      "readOnlyBuffers": [
+        "CbVibration"
+      ],
+      "readOnlyResources": [],
+      "vertexShader": "BaseWidgetVS.cso",
+      "defaults": {
+        "color": {
+          "type": "color",
+          "value": [
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "decodeSrgb": {
+          "type": "float",
+          "value": 0
+        }
+      }
+    },
+    "BaseWidgetVS.cso": {
+      "domain": "Widget",
+      "readOnlyBuffers": [
+        "CbVibration"
+      ],
+      "readOnlyResources": [
+        "transmissionBackground",
+        "shadowMaps",
+        "lut_ggx",
+        "specular_pmrem",
+        "diffuse_iem"
+      ]
+    },
+    "DissolveWidgetPS.cso": {
+      "domain": "Widget",
+      "readOnlyBuffers": [
+        "CbVibration"
+      ],
+      "readOnlyResources": [],
+      "vertexShader": "BaseWidgetVS.cso",
+      "defaults": {
+        "color": {
+          "type": "color",
+          "value": [
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "decodeSrgb": {
+          "type": "float",
+          "value": 0
+        },
+        "amount": {
+          "type": "float",
+          "value": 0
+        },
+        "maskScale": {
+          "type": "float",
+          "value": 1
+        },
+        "softness": {
+          "type": "float",
+          "value": 0
+        },
+        "useTextureAlpha": {
+          "type": "float",
+          "value": 1
+        }
+      }
+    },
+    "FunkyPS.cso": {
+      "domain": "Model",
+      "parameterNamespace": "Funky",
+      "readOnlyBuffers": [
+        "CbVibration"
+      ],
+      "readOnlyResources": [
+        "transmissionBackground",
+        "shadowMaps",
+        "lut_ggx",
+        "specular_pmrem",
+        "diffuse_iem"
+      ],
+      "vertexShader": "PBRVS.cso",
+      "defaults": {
+        "lineWidth": {
+          "type": "float",
+          "value": 4
+        },
+        "speed": {
+          "type": "float",
+          "value": 30
+        }
+      }
+    },
+    "GaussianFilteringPS.cso": {
+      "domain": "Widget",
+      "readOnlyBuffers": [
+        "CbVibration"
+      ],
+      "readOnlyResources": [],
+      "vertexShader": "BaseWidgetVS.cso",
+      "resourceAliases": {
+        "texture0": "widgetTexture"
+      },
+      "defaults": {
+        "color": {
+          "type": "color",
+          "value": [
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "decodeSrgb": {
+          "type": "float",
+          "value": 0
+        },
+        "kernel_size": {
+          "type": "float",
+          "value": 5
+        },
+        "sigma": {
+          "type": "float",
+          "value": 20
+        }
+      },
+      "parameterProvider": "GaussianKernel",
+      "readOnlyParameters": [
+        "weights[*]"
+      ]
+    },
+    "JustDodgeUnlit.cso": {
+      "domain": "Model",
+      "readOnlyBuffers": [
+        "CbVibration"
+      ],
+      "readOnlyResources": [
+        "transmissionBackground",
+        "shadowMaps",
+        "lut_ggx",
+        "specular_pmrem",
+        "diffuse_iem"
+      ],
+      "vertexShader": "PBRVS.cso",
+      "geometryShader": "PBRGS.cso",
+      "geometryCondition": "isFlatShading",
+      "textureFlags": {
+        "baseMap": "useBaseColorTexture",
+        "metalnessMap": "useMetalnessTexture",
+        "roughnessMap": "useRoughnessTexture",
+        "occlusionMap": "useOcclusionTexture",
+        "emissiveMap": "useEmissiveTexture"
+      },
+      "defaults": {
+        "baseColor": {
+          "type": "color",
+          "value": [
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "emissiveColor": {
+          "type": "color",
+          "value": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "emissionColor": {
+          "type": "color",
+          "value": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "metalness": {
+          "type": "float",
+          "value": 0
+        },
+        "roughness": {
+          "type": "float",
+          "value": 0
+        },
+        "transmission": {
+          "type": "float",
+          "value": 0
+        },
+        "indexOfRefraction": {
+          "type": "float",
+          "value": 1.5
+        },
+        "refractionDistance": {
+          "type": "float",
+          "value": 0.18
+        },
+        "occlusion": {
+          "type": "float",
+          "value": 1
+        },
+        "occlusionStrength": {
+          "type": "float",
+          "value": 0
+        },
+        "shadowStrength": {
+          "type": "float",
+          "value": 1
+        },
+        "fresnelColor": {
+          "type": "color",
+          "value": [
+            1,
+            1,
+            1,
+            0
+          ]
+        },
+        "fresnelPower": {
+          "type": "float",
+          "value": 0
+        },
+        "fresnelStrength": {
+          "type": "float",
+          "value": 0
+        },
+        "isFlatShading": {
+          "type": "int",
+          "value": 0
+        }
+      },
+      "fallbackTextures": {
+        "baseMap": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "normalMap": [
+          0.5,
+          0.5,
+          1,
+          1
+        ],
+        "metalnessMap": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessMap": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "occlusionMap": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "emissiveMap": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "readOnlyParameters": [
+        "useBaseColorTexture",
+        "useMetalnessTexture",
+        "useRoughnessTexture",
+        "useOcclusionTexture",
+        "useEmissiveTexture"
+      ]
+    },
+    "PBRGS.cso": {
+      "domain": "Model",
+      "readOnlyBuffers": [
+        "CbVibration"
+      ],
+      "readOnlyResources": [
+        "transmissionBackground",
+        "shadowMaps",
+        "lut_ggx",
+        "specular_pmrem",
+        "diffuse_iem"
+      ]
+    },
+    "PBRPS.cso": {
+      "domain": "Model",
+      "parameterNamespace": "PBR",
+      "readOnlyBuffers": [
+        "CbVibration"
+      ],
+      "readOnlyResources": [
+        "transmissionBackground",
+        "shadowMaps",
+        "lut_ggx",
+        "specular_pmrem",
+        "diffuse_iem"
+      ],
+      "vertexShader": "PBRVS.cso",
+      "geometryShader": "PBRGS.cso",
+      "geometryCondition": "isFlatShading",
+      "textureFlags": {
+        "baseMap": "useBaseColorTexture",
+        "metalnessMap": "useMetalnessTexture",
+        "roughnessMap": "useRoughnessTexture",
+        "occlusionMap": "useOcclusionTexture",
+        "emissiveMap": "useEmissiveTexture"
+      },
+      "defaults": {
+        "baseColor": {
+          "type": "color",
+          "value": [
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "emissiveColor": {
+          "type": "color",
+          "value": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "emissionColor": {
+          "type": "color",
+          "value": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "metalness": {
+          "type": "float",
+          "value": 0
+        },
+        "roughness": {
+          "type": "float",
+          "value": 0
+        },
+        "transmission": {
+          "type": "float",
+          "value": 0
+        },
+        "indexOfRefraction": {
+          "type": "float",
+          "value": 1.5
+        },
+        "refractionDistance": {
+          "type": "float",
+          "value": 0.18
+        },
+        "occlusion": {
+          "type": "float",
+          "value": 1
+        },
+        "occlusionStrength": {
+          "type": "float",
+          "value": 0
+        },
+        "shadowStrength": {
+          "type": "float",
+          "value": 1
+        },
+        "fresnelColor": {
+          "type": "color",
+          "value": [
+            1,
+            1,
+            1,
+            0
+          ]
+        },
+        "fresnelPower": {
+          "type": "float",
+          "value": 0
+        },
+        "fresnelStrength": {
+          "type": "float",
+          "value": 0
+        },
+        "isFlatShading": {
+          "type": "int",
+          "value": 0
+        }
+      },
+      "fallbackTextures": {
+        "baseMap": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "normalMap": [
+          0.5,
+          0.5,
+          1,
+          1
+        ],
+        "metalnessMap": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessMap": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "occlusionMap": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "emissiveMap": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "readOnlyParameters": [
+        "useBaseColorTexture",
+        "useMetalnessTexture",
+        "useRoughnessTexture",
+        "useOcclusionTexture",
+        "useEmissiveTexture"
+      ]
+    },
+    "PBRVS.cso": {
+      "domain": "Model",
+      "readOnlyBuffers": [
+        "CbVibration"
+      ],
+      "readOnlyResources": [
+        "transmissionBackground",
+        "shadowMaps",
+        "lut_ggx",
+        "specular_pmrem",
+        "diffuse_iem"
+      ]
+    },
+    "UnlitPS.cso": {
+      "domain": "Model",
+      "readOnlyBuffers": [
+        "CbVibration"
+      ],
+      "readOnlyResources": [
+        "transmissionBackground",
+        "shadowMaps",
+        "lut_ggx",
+        "specular_pmrem",
+        "diffuse_iem"
+      ],
+      "vertexShader": "PBRVS.cso",
+      "geometryShader": "PBRGS.cso",
+      "geometryCondition": "isFlatShading",
+      "textureFlags": {
+        "baseMap": "useBaseColorTexture",
+        "metalnessMap": "useMetalnessTexture",
+        "roughnessMap": "useRoughnessTexture",
+        "occlusionMap": "useOcclusionTexture",
+        "emissiveMap": "useEmissiveTexture"
+      },
+      "defaults": {
+        "baseColor": {
+          "type": "color",
+          "value": [
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "emissiveColor": {
+          "type": "color",
+          "value": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "emissionColor": {
+          "type": "color",
+          "value": [
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "metalness": {
+          "type": "float",
+          "value": 0
+        },
+        "roughness": {
+          "type": "float",
+          "value": 0
+        },
+        "transmission": {
+          "type": "float",
+          "value": 0
+        },
+        "indexOfRefraction": {
+          "type": "float",
+          "value": 1.5
+        },
+        "refractionDistance": {
+          "type": "float",
+          "value": 0.18
+        },
+        "occlusion": {
+          "type": "float",
+          "value": 1
+        },
+        "occlusionStrength": {
+          "type": "float",
+          "value": 0
+        },
+        "shadowStrength": {
+          "type": "float",
+          "value": 1
+        },
+        "fresnelColor": {
+          "type": "color",
+          "value": [
+            1,
+            1,
+            1,
+            0
+          ]
+        },
+        "fresnelPower": {
+          "type": "float",
+          "value": 0
+        },
+        "fresnelStrength": {
+          "type": "float",
+          "value": 0
+        },
+        "isFlatShading": {
+          "type": "int",
+          "value": 0
+        }
+      },
+      "fallbackTextures": {
+        "baseMap": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "normalMap": [
+          0.5,
+          0.5,
+          1,
+          1
+        ],
+        "metalnessMap": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "roughnessMap": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "occlusionMap": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "emissiveMap": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "readOnlyParameters": [
+        "useBaseColorTexture",
+        "useMetalnessTexture",
+        "useRoughnessTexture",
+        "useOcclusionTexture",
+        "useEmissiveTexture"
+      ]
+    },
+    "VignettePS.cso": {
+      "domain": "Widget",
+      "readOnlyBuffers": [
+        "CbVibration"
+      ],
+      "readOnlyResources": [],
+      "vertexShader": "BaseWidgetVS.cso",
+      "resourceAliases": {
+        "sceneMap": "widgetTexture"
+      },
+      "defaults": {
+        "color": {
+          "type": "color",
+          "value": [
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "decodeSrgb": {
+          "type": "float",
+          "value": 0
+        },
+        "center": {
+          "type": "float2",
+          "value": [
+            0.5,
+            0.5
+          ]
+        },
+        "intensity": {
+          "type": "float",
+          "value": 1.29
+        },
+        "smoothness": {
+          "type": "float",
+          "value": 0.7
+        },
+        "rounded": {
+          "type": "float",
+          "value": 0
+        },
+        "roundness": {
+          "type": "float",
+          "value": 1
+        },
+        "tintColor": {
+          "type": "color",
+          "value": [
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "widgetMode": {
+          "type": "float",
+          "value": 1
+        }
+      }
+    },
+    "WavePS.cso": {
+      "domain": "Widget",
+      "readOnlyBuffers": [
+        "CbVibration"
+      ],
+      "readOnlyResources": [],
+      "vertexShader": "BaseWidgetVS.cso",
+      "defaults": {
+        "color": {
+          "type": "color",
+          "value": [
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "decodeSrgb": {
+          "type": "float",
+          "value": 0
+        },
+        "waveSpeed": {
+          "type": "float",
+          "value": 3
+        },
+        "frequency": {
+          "type": "float",
+          "value": 0.03
+        },
+        "minAlpha": {
+          "type": "float",
+          "value": 0.2
+        }
+      }
+    }
+  }
+}

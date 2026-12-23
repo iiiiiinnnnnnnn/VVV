@@ -1,6 +1,4 @@
 #include "WidgetShadow.h"
-#include <ImGuiToolKit/Drag.h>
-#include <ImGuiToolKit/Color.h>
 
 #include "Widget.h"
 

@@ -1,26 +1,28 @@
 #pragma once
+#include "Core/Foundation/Property.h"
 
-#include "Application/Time/Timer.h"
+#include "Application/Time/Clock.h"
 
-#include <vector>
-
-// Global, unscaled-time driven controller for short slow-motion and freeze
-// effects. Multiple requests may overlap; the strongest slowdown wins.
+// 実時間でスローや停止の長さを管理する
+// 要求が重なったら、最も遅い速度を使う
 class TimeScaleController
 {
-public:
-	// scale is a multiplier in [0, 1]. A value of 0 creates a full hit stop.
+  public:
+	// 速度は0〜1で指定し、0で停止する
 	static void Request(float duration, float scale = 0.0f);
 	static void Update();
 	static void CancelAll();
 
-	static bool IsPlaying() { return !effects.empty(); }
-	static float GetAppliedScale() { return appliedScale; }
+	static bool IsPlaying()
+	{
+		return !effects.empty();
+	}
+	GETTER_STATIC(appliedScale)
 
-private:
+  private:
 	struct Effect
 	{
-		Game::Timer remaining{0.0f};
+		Countdown remaining{0.0f};
 		float scale = 1.0f;
 	};
 

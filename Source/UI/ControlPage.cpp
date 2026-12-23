@@ -1,8 +1,6 @@
 #include "ControlPage.h"
-#include "BackButtonWidget.h"
 
-#include <cmath>
-#include <utility>
+#include "BackButtonWidget.h"
 #include "Application/Time/GameTime.h"
 #include "SpriteWidget.h"
 #include "XboxControllerWidget.h"

@@ -1,11 +1,7 @@
 // PhysicsComponent.h
 #pragma once
 
-#include <mutex>
-#include <string>
-#include <string_view>
-#include <unordered_set>
-#include <utility>
+#include "Core/Foundation/Property.h"
 
 #include "Application/SettingsAndDebug/PhysicsLayerManager.h"
 #include "Core/Object/Component.h"
@@ -32,17 +28,15 @@ public:
 		return liveComponents.contains(collider);
 	}
 
-	LayerId GetLayerId() const { return layerId; }
-	void SetLayerId(LayerId id) { layerId = id; }
+	GETTER(layerId)
 	virtual bool IgnoresLayer(LayerId id) const { return false; }
 	virtual bool IgnoresCollider(const PhysicsComponent& other) const
 	{
-		return IgnoresLayer(other.GetLayerId());
+		return IgnoresLayer(other.Get_layerId());
 	}
-	const std::string& GetName() const { return name; }
+	GETTER(name)
 	bool CompareName(std::string_view value) const { return name == value; }
-	void SetName(const std::string& value) { name = value; }
-	Object* GetOwner() const { return owner; }
+	GETTER(owner)
 
 protected:
 	LayerId layerId = 0;
@@ -51,4 +45,8 @@ protected:
 private:
 	inline static std::mutex liveComponentsMutex;
 	inline static std::unordered_set<const PhysicsComponent*> liveComponents;
+
+public:
+	SETTER(layerId)
+	SETTER(name)
 };

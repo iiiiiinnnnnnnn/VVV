@@ -1,15 +1,9 @@
 #pragma once
-#include <Dx11Kit/Dx11Kit.h>
-#include <d3d11.h>
-#include <wrl.h>
-
-#include <memory>
-#include <string>
-#include <unordered_map>
-#include <vector>
 
 #include "Resource/VMDLModel.h"
 #include "Rendering/Shader/Shader.h"
+#include "Rendering/Core/RenderContext.h"
+#include "Rendering/Core/PBRRenderParams.h"
 #include "Rendering/Shader/SkinningData.h"
 
 class MeshCache;
@@ -17,53 +11,42 @@ class MeshCache;
 class ModelRenderer
 {
 public:
-	ModelRenderer(ID3D11Device* device);
-	~ModelRenderer() {}
+	ModelRenderer() = default;
+	~ModelRenderer() = default;
 
-	void Draw(
-		ModelShaderId shaderId,
-		std::shared_ptr<VMDLModel> model,
-		const PBRRenderParams* params = nullptr);
-	void DrawMeshCache(
-		ModelShaderId shaderId,
-		std::shared_ptr<MeshCache> meshCache,
-		std::shared_ptr<VMDLModel> skeleton,
-		const PBRRenderParams* params = nullptr);
+	void Draw(ModelShaderId shaderId, std::shared_ptr<VMDLModel> model, const PBRRenderParams* params = nullptr);
+	void DrawMeshCache(ModelShaderId shaderId, std::shared_ptr<MeshCache> meshCache, std::shared_ptr<VMDLModel> skeleton,
+	                   const PBRRenderParams* params = nullptr);
 
-	// シェーダーは各マテリアルのIDから選択する。
+	// 各マテリアルのシェーダーパスから描画パイプラインを選択する。
 	void Draw(std::shared_ptr<VMDLModel> model, const PBRRenderParams* params = nullptr);
-	void DrawMeshCache(std::shared_ptr<MeshCache> meshCache, std::shared_ptr<VMDLModel> skeleton,
-		const PBRRenderParams* params = nullptr);
-	ModelShader* GetShader(ModelShaderId id) const;
+	void DrawMeshCache(std::shared_ptr<MeshCache> meshCache, std::shared_ptr<VMDLModel> skeleton, const PBRRenderParams* params = nullptr);
 
 	void Render(const RenderContext& rc);
 
 private:
 	struct DrawInfo
 	{
-		ModelShaderId				shaderId;
-		std::shared_ptr<VMDLModel>	model;
-		std::shared_ptr<MeshCache>	meshCache;
-		const PBRRenderParams*		params;
+		ModelShaderId shaderId;
+		std::shared_ptr<VMDLModel> model;
+		std::shared_ptr<MeshCache> meshCache;
+		const PBRRenderParams* params;
 	};
 
 	struct TransparencyDrawInfo
 	{
 		bool refractive = false;
-		ModelShaderId				shaderId;
-		const VMDLModel::Mesh*		mesh;
-		Matrix					renderScaleTransform;
-		float					distance;
-		const PBRRenderParams*		params;
+		std::shared_ptr<ShaderProgram> shader;
+		const VMDLModel::Mesh* mesh;
+		Matrix renderScaleTransform;
+		float distance;
+		const PBRRenderParams* params;
 	};
 
-	std::unique_ptr<ModelShader>			shaders[static_cast<int>(ModelShaderId::EnumCount)];
-	std::vector<DrawInfo>					drawInfos;
-	std::vector<TransparencyDrawInfo>		transparencyDrawInfos;
+	std::vector<DrawInfo> drawInfos;
+	std::vector<TransparencyDrawInfo> transparencyDrawInfos;
 
-	std::unique_ptr<Gpu::PixelShader> unlitPixelShader;
-	std::unique_ptr<Gpu::PixelShader> justDodgeUnlitPixelShader;
-	std::unique_ptr<Gpu::ConstantBuffer> justDodgeFadeConstantBuffer;
+	std::unordered_set<std::string> reportedShaderErrors;
 	Microsoft::WRL::ComPtr<ID3D11Texture2D> transmissionBackground;
 	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> transmissionBackgroundView;
 };

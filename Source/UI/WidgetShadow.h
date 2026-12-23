@@ -1,8 +1,10 @@
 #pragma once
 
+#include "Core/Foundation/Property.h"
+
 #include "Core/Object/Component.h"
 
-// 影に対応したWidgetへ影描画を追加する
+// Widgetへ影描画を追加する(影対応してるやつのみ)
 class WidgetShadow : public Component
 {
 public:
@@ -11,10 +13,8 @@ public:
 
 	const char* GetDebugName() const override { return "ウィジェットシャドウ"; }
 
-	void SetOffset(const Vector2& value) { offset = value; }
-	void SetColor(const Color& value) { color = value; }
-	const Vector2& GetOffset() const { return offset; }
-	const Color& GetColor() const { return color; }
+	GETTER(offset)
+	GETTER(color)
 
 protected:
 	void OnRender(const RenderContext& rc) override;
@@ -23,4 +23,8 @@ protected:
 private:
 	Vector2 offset;
 	Color color;
+
+public:
+	SETTER(offset)
+	SETTER(color)
 };

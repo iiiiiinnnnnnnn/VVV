@@ -1,8 +1,4 @@
 #include "Light.h"
-#include <imgui.h>
-#include <imgui_stdlib.h>
-#include <ImGuiToolKit/Drag.h>
-#include <ImGuiToolKit/Color.h>
 
 void Light::DrawGUI()
 {

@@ -1,7 +1,4 @@
-// VMDLColliderComponent.cpp
 #include "VMDLColliderComponent.h"
-
-#include <algorithm>
 
 #include "Gameplay/Actor/Actor.h"
 #include "IconsFontAwesome5.h"
@@ -28,20 +25,20 @@ VMDLColliderComponent::VMDLColliderComponent(Object* owner, LayerId layerId, VMD
 
 void VMDLColliderComponent::OnAwake()
 {
-	if (!material) material = PhysicsManager::Instance().GetDefaultMaterial();
+	if (!material) material = PhysicsManager::Instance().Get_gDefaultMaterial();
 	_ASSERT_EXPR(model != nullptr, L"requires model.");
 	_ASSERT_EXPR(nodeIndex >= 0, L"invalid nodeIndex.");
-	_ASSERT_EXPR(model && nodeIndex < static_cast<int>(model->GetNodes().size()),
+	_ASSERT_EXPR(model && nodeIndex < static_cast<int>(model->Get_nodes().size()),
 		L"nodeIndex out of range.");
 
-	if (!model || nodeIndex < 0 || nodeIndex >= static_cast<int>(model->GetNodes().size()))
+	if (!model || nodeIndex < 0 || nodeIndex >= static_cast<int>(model->Get_nodes().size()))
 	{
 		return;
 	}
 
-	PxPhysics* physics = PhysicsManager::Instance().GetPhysics();
+	PxPhysics* physics = PhysicsManager::Instance().Get_gPhysics();
 	const Matrix world =
-		MakeColliderWorld(*model, model->GetNodes()[nodeIndex].worldTransform, offset);
+		MakeColliderWorld(*model, model->Get_nodes()[nodeIndex].worldTransform, offset);
 
 	ghostActor = physics->createRigidDynamic(Conv::ToPxTransform(world));
 	ghostActor->setRigidBodyFlag(PxRigidBodyFlag::eKINEMATIC, true);
@@ -89,7 +86,7 @@ void VMDLColliderComponent::CreateShape()
 		shape = nullptr;
 	}
 
-	PxPhysics* physics = PhysicsManager::Instance().GetPhysics();
+	PxPhysics* physics = PhysicsManager::Instance().Get_gPhysics();
 
 	if (shapeType >= 3)
 	{
@@ -128,22 +125,24 @@ void VMDLColliderComponent::CreateShape()
 	PhysicsManager::SetLayerToShape(shape, layerId);
 	ghostActor->attachShape(*shape);
 
-	if (IsActive() && !ghostActor->getScene())
+	if (Is_active() && !ghostActor->getScene())
 	{
-		PhysicsManager::Instance().GetSceneContext().GetScene()->addActor(*ghostActor);
+		PhysicsManager::Instance().GetSceneContext().Get_scene()->addActor(*ghostActor);
 	}
 }
 
 void VMDLColliderComponent::CreateMeshShape()
 {
-	if (!model || nodeIndex < 0 || nodeIndex >= static_cast<int>(model->GetNodes().size())) return;
+	if (!model || nodeIndex < 0 || nodeIndex >= static_cast<int>(model->Get_nodes().size())) return;
+
 	const int meshIndex = shapeType - 3;
-	const auto& meshes = model->GetMeshes();
+	const auto& meshes = model->Get_meshes();
 	if (meshIndex < 0 || meshIndex >= static_cast<int>(meshes.size())) return;
 
 	const auto& mesh = meshes[meshIndex];
 	if (mesh.vertices.size() < 3 || mesh.indices.size() < 3) return;
-	const auto& nodes = model->GetNodes();
+
+	const auto& nodes = model->Get_nodes();
 	const Matrix meshNodeTransform = mesh.node ? mesh.node->globalTransform : Matrix::Identity;
 	const Matrix meshToCollider =
 		meshNodeTransform * nodes[nodeIndex].globalTransform.Invert();
@@ -156,9 +155,10 @@ void VMDLColliderComponent::CreateMeshShape()
 		vertices.emplace_back(position.x, position.y, position.z);
 	}
 
-	PxCookingParams* cooking = PhysicsManager::Instance().GetCooking();
-	PxPhysics* physics = PhysicsManager::Instance().GetPhysics();
+	PxCookingParams* cooking = PhysicsManager::Instance().Get_gCookingParams();
+	PxPhysics* physics = PhysicsManager::Instance().Get_gPhysics();
 	if (!cooking || !physics) return;
+
 	PxDefaultMemoryOutputStream cookedData;
 	if (isTrigger)
 	{
@@ -173,8 +173,10 @@ void VMDLColliderComponent::CreateMeshShape()
 		PxDefaultMemoryInputData input(cookedData.getData(), cookedData.getSize());
 		PxConvexMesh* convexMesh = physics->createConvexMesh(input);
 		if (!convexMesh) return;
+
 		shape = physics->createShape(PxConvexMeshGeometry(convexMesh), *material, true);
 		convexMesh->release();
+
 		return;
 	}
 
@@ -194,9 +196,11 @@ void VMDLColliderComponent::CreateMeshShape()
 	}
 	description.triangles.data = reversedIndices.empty() ? mesh.indices.data() : reversedIndices.data();
 	if (!PxCookTriangleMesh(*cooking, description, cookedData) || cookedData.getSize() == 0) return;
+
 	PxDefaultMemoryInputData input(cookedData.getData(), cookedData.getSize());
 	PxTriangleMesh* triangleMesh = physics->createTriangleMesh(input);
 	if (!triangleMesh) return;
+
 	shape = physics->createShape(PxTriangleMeshGeometry(triangleMesh), *material, true);
 	triangleMesh->release();
 }
@@ -206,6 +210,7 @@ void VMDLColliderComponent::UpdateScaledSize(Matrix world)
 	if (shapeType < 3)
 	{
 		scaledSize = model ? model->GetScaledAttachmentVector(size) : size;
+
 		return;
 	}
 
@@ -216,6 +221,7 @@ void VMDLColliderComponent::UpdateScaledSize(Matrix world)
 	if (world.Decompose(worldScale, rotation, position))
 	{
 		scaledSize = size * worldScale;
+
 		return;
 	}
 	worldScale = Vector3(
@@ -243,14 +249,14 @@ void VMDLColliderComponent::OnEnabled()
 		return;
 	}
 
-	PhysicsManager::Instance().GetSceneContext().GetScene()->addActor(*ghostActor);
+	PhysicsManager::Instance().GetSceneContext().Get_scene()->addActor(*ghostActor);
 }
 
 void VMDLColliderComponent::OnDisabled()
 {
 	sweepReady = false;
 	CollisionEventCallback& eventCallback =
-		PhysicsManager::Instance().GetSceneContext().GetEventCallback();
+		PhysicsManager::Instance().GetSceneContext().Get_eventCallback();
 	eventCallback.RemoveCollider(this);
 	CCHitReport::RemoveColliderFromAll(this);
 
@@ -268,9 +274,11 @@ void VMDLColliderComponent::OnDisabled()
 bool VMDLColliderComponent::StartDynamicMotion(const Vector3& velocity, const Vector3& angularVelocity)
 {
 	// VMDLの非トリガー・プリミティブ形状を、そのまま動く物理ボディに使う。
-	if (!ghostActor || !shape || isTrigger || shapeType >= 3 || !IsActive()) return false;
+	if (!ghostActor || !shape || isTrigger || shapeType >= 3 || !Is_active()) return false;
+
 	auto* actor = dynamic_cast<Actor*>(owner);
 	if (!actor) return false;
+
 	scaledSize *= Vector3(fabsf(actor->transform.scale.x), fabsf(actor->transform.scale.y),
 		fabsf(actor->transform.scale.z));
 	CreateShape();
@@ -282,26 +290,30 @@ bool VMDLColliderComponent::StartDynamicMotion(const Vector3& velocity, const Ve
 	ghostActor->setAngularVelocity(Conv::ToPxVec3(angularVelocity));
 	ghostActor->setLinearDamping(0.5f);
 	ghostActor->setAngularDamping(2.0f);
+
 	return true;
 }
 
 void VMDLColliderComponent::SyncOwnerTransform()
 {
-	if (!drivesOwner || !ghostActor || !IsActive()) return;
+	if (!drivesOwner || !ghostActor || !Is_active()) return;
+
 	auto* actor = dynamic_cast<Actor*>(owner);
 	if (!actor) return;
+
 	actor->transform = Transform(ownerFromBody * Conv::ToMatrix(ghostActor->getGlobalPose()));
 }
 
 void VMDLColliderComponent::UpdateFromNode()
 {
 	if (drivesOwner) return;
+
 	if (!ghostActor || !model || nodeIndex < 0)
 	{
 		return;
 	}
 
-	const auto& nodes = model->GetNodes();
+	const auto& nodes = model->Get_nodes();
 	if (nodeIndex >= static_cast<int>(nodes.size()))
 	{
 		return;
@@ -313,16 +325,18 @@ void VMDLColliderComponent::UpdateFromNode()
 	UpdateScaledSize(world);
 	if ((scaledSize - previousScaledSize).LengthSquared() > 0.000001f) CreateShape();
 
-	if (!IsActive())
+	if (!Is_active())
 	{
 		ghostActor->setGlobalPose(targetActorPose, false);
 		sweepReady = true;
+
 		return;
 	}
 	if (!sweepReady)
 	{
 		ghostActor->setGlobalPose(targetActorPose, false);
 		sweepReady = true;
+
 		return;
 	}
 
@@ -331,6 +345,7 @@ void VMDLColliderComponent::UpdateFromNode()
 		const PxTransform startPose = PxShapeExt::getGlobalPose(*shape, *ghostActor);
 		const PxTransform endPose = targetActorPose * shape->getLocalPose();
 		const PxVec3 movement = endPose.p - startPose.p;
+
 		const float rotationDot = std::abs(startPose.q.dot(endPose.q));
 		if (movement.magnitudeSquared() > 0.00000001f || rotationDot < 0.999999f)
 		{
@@ -360,20 +375,26 @@ Vector3 VMDLColliderComponent::GetWorldPosition() const
 bool VMDLColliderComponent::GetBoundingSphere(Vector3& center, float& radius) const
 {
 	if (!ghostActor || !shape) return false;
+
 	const PxBounds3 bounds = PxShapeExt::getWorldBounds(*shape, *ghostActor, 1.0f);
 	if (bounds.isEmpty()) return false;
+
 	center = Conv::ToVector3(bounds.getCenter());
 	radius = shapeType == 1 ? scaledSize.x : bounds.getExtents().magnitude();
+
 	return radius > 0.0f;
 }
 
 bool VMDLColliderComponent::GetBounds(Vector3& center, Vector3& size) const
 {
-	if (!ghostActor || !shape || !IsActive()) return false;
+	if (!ghostActor || !shape || !Is_active()) return false;
+
 	const PxBounds3 bounds = PxShapeExt::getWorldBounds(*shape, *ghostActor, 1.0f);
 	if (bounds.isEmpty()) return false;
+
 	center = Conv::ToVector3(bounds.getCenter());
 	size = Conv::ToVector3(bounds.getExtents()) * 2.0f;
+
 	return true;
 }
 
@@ -389,7 +410,7 @@ Actor* VMDLColliderComponent::FindOverlapActorByTag(const std::string& tag) cons
 	PxOverlapBuffer hit;
 
 	const bool hitAny =
-		PhysicsManager::Instance().GetSceneContext().GetScene()->overlap(geometry.any(), pose, hit);
+		PhysicsManager::Instance().GetSceneContext().Get_scene()->overlap(geometry.any(), pose, hit);
 
 	if (!hitAny)
 	{
@@ -410,7 +431,7 @@ Actor* VMDLColliderComponent::FindOverlapActorByTag(const std::string& tag) cons
 			continue;
 		}
 
-		Actor* actor = dynamic_cast<Actor*>(collider->GetOwner());
+		Actor* actor = dynamic_cast<Actor*>(collider->Get_owner());
 		if (!actor || actor == dynamic_cast<Actor*>(owner))
 		{
 			continue;

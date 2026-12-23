@@ -1,85 +1,74 @@
 #pragma once
 
-#include "Resource/VMDLModel.h"
-#include <imgui.h>
-#include <imgui_stdlib.h>
-#include <ImGuiToolKit/Drag.h>
-#include <ImGuiToolKit/Color.h>
 #include <format>
+
+#include "Resource/VMDLModel.h"
 
 class VmdlEditorScene;
 
-class VmdlComponentEditor
+namespace VmdlComponentEditor
 {
-public:
-	static constexpr float ItemWidth = 240.0f;
-	static std::string MakeMeshLabel(const VMDLModel& model, int meshIndex);
+inline constexpr float ItemWidth = 240.0f;
+std::string MakeMeshLabel(const VMDLModel& model, int meshIndex);
 
-protected:
-	template<typename T>
-	static int Count(const T& values) { return static_cast<int>(values.size()); }
-	template<typename T, size_t Size>
-	static constexpr int Count(const T (&)[Size]) { return static_cast<int>(Size); }
-	static bool DrawTransform(VMDLModel& model, VMDLModel::VmdlComponentTransform& transform);
-	static void DrawDistanceMode(bool& attenuate);
-};
-
-class VmdlRigidBodyEditor final : public VmdlComponentEditor
+template <typename T> int Count(const T& values)
 {
-public:
-	static bool DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);
-};
-
-class VmdlColliderEditor final : public VmdlComponentEditor
+	return static_cast<int>(values.size());
+}
+template <typename T, size_t Size> constexpr int Count(const T (&)[Size])
 {
-public:
-	static bool DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);
-};
+	return static_cast<int>(Size);
+}
+bool DrawTransform(VMDLModel& model, VMDLModel::VmdlComponentTransform& transform);
+void DrawDistanceMode(bool& attenuate);
+} // namespace VmdlComponentEditor
 
-class VmdlSpringEditor final : public VmdlComponentEditor
+namespace VmdlRigidBodyEditor
 {
-public:
-	static bool DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);
-};
+bool DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);
+}
 
-class VmdlSpringColliderEditor final : public VmdlComponentEditor
+namespace VmdlColliderEditor
 {
-public:
-	static bool DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);
-};
+bool DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);
+}
 
-class VmdlTrailEditor final : public VmdlComponentEditor
+namespace VmdlSpringEditor
 {
-public:
-	static bool DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);
-};
+bool DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);
+}
 
-class VmdlParticleEditor final : public VmdlComponentEditor
+namespace VmdlSpringColliderEditor
 {
-public:
-	static bool DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);
-};
+bool DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);
+}
 
-class VmdlSoundSourceEditor final : public VmdlComponentEditor
+namespace VmdlTrailEditor
 {
-public:
-	static bool DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);
-};
+bool DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);
+}
 
-class VmdlPointLightEditor final : public VmdlComponentEditor
+namespace VmdlParticleEditor
 {
-public:
-	static bool DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);
-};
+bool DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);
+}
 
-class VmdlCameraShakeEditor final : public VmdlComponentEditor
+namespace VmdlSoundSourceEditor
 {
-public:
-	static bool DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);
-};
+bool DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);
+}
 
-class VmdlRadialBlurEditor final : public VmdlComponentEditor
+namespace VmdlPointLightEditor
 {
-public:
-	static bool DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);
-};
+bool DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);
+}
+
+namespace VmdlCameraShakeEditor
+{
+bool DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);
+}
+
+namespace VmdlRadialBlurEditor
+{
+bool DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);
+}

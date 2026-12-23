@@ -1,6 +1,7 @@
-// TrailRendererPS.hlsl
+#ifndef SHADER_EFFECT_TRAILRENDERERPS_HLSL
+#define SHADER_EFFECT_TRAILRENDERERPS_HLSL
 
-#include "TrailRenderer.hlsli"
+#include "Common/TrailRenderer.hlsli"
 
 float4 main(VS_OUT pin) : SV_TARGET
 {
@@ -11,3 +12,5 @@ float4 main(VS_OUT pin) : SV_TARGET
     float4 gradient = lerp(color, endColor, saturate(pin.uv.y));
     return float4(gradient.rgb, alpha * gradient.a);
 }
+
+#endif

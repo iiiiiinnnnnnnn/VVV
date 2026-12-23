@@ -1,20 +1,11 @@
 #pragma once
 
-#include <Dx11Kit/Dx11Kit.h>
+#include "Core/Foundation/Property.h"
 
-#include "Application/Time/Timer.h"
 
-#include <d3d11.h>
-#include <wrl.h>
 #include <DirectXTex.h>
 
-#include <array>
-#include <cstdint>
-#include <filesystem>
-#include <memory>
-#include <string>
-#include <vector>
-
+#include "Application/Time/Clock.h"
 #include "Core/Object/Transform.h"
 #include "Core/Object/Component.h"
 #include "TerrainGrassRenderer.h"
@@ -76,26 +67,26 @@ public:
 
 	// 地形設定
 
-	float GetTerrainSize() const { return terrainSize; }
+	GETTER(terrainSize)
 	void SetTerrainSize(float value);
 
-	int GetGridResolution() const { return gridResolution; }
+	GETTER(gridResolution)
 	void SetGridResolution(int value);
 
-	float GetTessellationEdgeFactor() const { return tesselation_constant.edge_factor; }
+	GETTER_NAMED(tesselation_constant.edge_factor, tessellationEdgeFactor)
 	void SetTessellationEdgeFactor(float value);
 
-	float GetTessellationInnerFactor() const { return tesselation_constant.inner_factor; }
+	GETTER_NAMED(tesselation_constant.inner_factor, tessellationInnerFactor)
 	void SetTessellationInnerFactor(float value);
 
-	float GetHeightScaler() const { return tesselation_constant.height_scaler; }
+	GETTER_NAMED(tesselation_constant.height_scaler, heightScaler)
 	void SetHeightScaler(float value);
 
-	float GetTilingScale() const { return tesselation_constant.tilling_scale; }
-	void SetTilingScale(float value);
+	GETTER_NAMED(tesselation_constant.tilling_scale, tilingScale)
 
-	int GetHeightMapWidth() const { return TerrainTextureWidth; }
-	int GetHeightMapHeight() const { return TerrainTextureHeight; }
+
+	GETTER(TerrainTextureWidth)
+	GETTER(TerrainTextureHeight)
 	ID3D11ShaderResourceView* GetTerrainDataView() const
 	{
 		return terrainTextureShaderResourceView.Get();
@@ -129,7 +120,7 @@ public:
 	static constexpr int MaxTerrainDecals = 10;
 	void AddDecal(const std::string& path, const Transform& transform, float opacity = 1.0f);
 	void ClearDecals();
-	const std::vector<TerrainDecal>& GetDecals() const { return terrainDecals; }
+	GETTER(terrainDecals)
 
 private:
 	friend class VstgEditorScene;
@@ -150,17 +141,6 @@ private:
 	};
 
 	// 定数バッファ
-
-	struct CbShadowMap
-	{
-		Matrix lightViewProjections[ShadowMapData::CascadeCount];
-		Vector4 cascadeSplits;
-		Vector4 cameraFront;
-		Color shadowColor;
-		float shadowBias;
-		int pcfKernelSize;
-		float dummy[2];
-	};
 
 	struct CbMaterial
 	{
@@ -279,14 +259,6 @@ private:
 	// 定数バッファ更新
 
 	void UpdateTerrainObjectConstantBuffer(ID3D11DeviceContext* dc);
-	void UpdateShadowConstantBuffer(
-		ID3D11DeviceContext* dc,
-		const std::array<Matrix, ShadowMapData::CascadeCount>& lightViewProjections,
-		const Vector4& cascadeSplits,
-		const Vector3& cameraFront,
-		const Color& shadowColor,
-		float shadowBias,
-		int pcfKernelSize);
 	void UpdateMaterialConstantBuffer(ID3D11DeviceContext* dc);
 	void BindDecals(ID3D11DeviceContext* dc);
 
@@ -315,7 +287,6 @@ private:
 
 	// 定数バッファ
 
-	std::unique_ptr<Gpu::ConstantBuffer> shadowMapConstantBuffer;
 	std::unique_ptr<Gpu::ConstantBuffer> materialConstantBuffer;
 	std::unique_ptr<Gpu::ConstantBuffer> terrainObjectConstantBuffer;
 	std::unique_ptr<Gpu::ConstantBuffer> tesselationConstantBuffer;
@@ -380,9 +351,11 @@ private:
 	TerrainGrassRenderer::Settings grassSettings;
 	bool grassDirty = true;
 	std::shared_ptr<Effect> grassRemovalEffect;
-	Game::Timer grassRemovalEffectCooldown{0.0f};
+	Countdown grassRemovalEffectCooldown{0.0f};
 
 	// デカール
 
 	std::vector<TerrainDecal> terrainDecals;
+public:
+	SETTER_NAMED(tesselation_constant.tilling_scale, tilingScale, std::clamp(value, 1.0f, 300.0f))
 };

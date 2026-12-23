@@ -1,16 +1,13 @@
-// TerrainMeshCollider.cpp
 #include "TerrainMeshCollider.h"
-#include <ImGuiToolKit/Drag.h>
+#include "Gameplay/Stage/Stage.h"
+#include "Core/Foundation/Console.h"
+
 #include "Rendering/Core/RenderContext.h"
 #include "Physics/RigidBody/Rigidbody.h"
 #include "Rendering/Core/Graphics.h"
 #include "Rendering/Component/Terrain.h"
 #include "Resource/ResourceManager.h"
 #include "Gameplay/Actor/Actor.h"
-
-#include <cmath>
-#include <stdexcept>
-#include <unordered_map>
 
 TerrainMeshCollider::TerrainMeshCollider(
     Object* owner,
@@ -31,7 +28,7 @@ void TerrainMeshCollider::OnAwake()
 {
     _ASSERT_EXPR(rigidbody != nullptr, L"TerrainMeshCollider requires Rigidbody.");
 
-    this->material = material ? material : PhysicsManager::Instance().GetDefaultMaterial();
+    this->material = material ? material : PhysicsManager::Instance().Get_gDefaultMaterial();
 
     std::vector<Vector3> vertices;
     std::vector<uint32_t> indices;
@@ -119,11 +116,14 @@ void TerrainMeshCollider::BuildChunksFromCachedMesh(
     }
 
     Terrain* terrain = owner->GetComponent<Terrain>();
-    Transform* transform = owner->GetComponent<Transform>();
+    auto* transformActor = dynamic_cast<Actor*>(owner);
+    auto* transformStage = dynamic_cast<Stage*>(owner);
+    Transform* transform = transformActor ? transformActor->Get_transform()
+        : transformStage ? transformStage->Get_transform() : nullptr;
     if (!terrain || !transform) return;
 
-    const float width = terrain->GetTerrainSize() * transform->scale.x;
-    const float depth = terrain->GetTerrainSize() * transform->scale.z;
+    const float width = terrain->Get_terrainSize() * transform->scale.x;
+    const float depth = terrain->Get_terrainSize() * transform->scale.z;
     if (fabsf(width) <= eps || fabsf(depth) <= eps) return;
 
     std::vector<std::unordered_map<uint32_t, uint32_t>> vertexMaps(chunks.size());
@@ -143,6 +143,7 @@ void TerrainMeshCollider::BuildChunksFromCachedMesh(
             (v - collisionArea.minZ) / rangeZ * ChunkCountPerAxis), 0, ChunkCountPerAxis - 1);
         const int chunkIndex = chunkZ * ChunkCountPerAxis + chunkX;
         ColliderChunk& chunk = chunks[chunkIndex];
+
         auto& vertexMap = vertexMaps[chunkIndex];
 
         for (uint32_t sourceIndex : sourceIndices)
@@ -279,6 +280,7 @@ bool TerrainMeshCollider::LoadCachedMesh(
     if (!terrain)
     {
         vxMessage = "Terrain .vx load skipped: Terrain is missing.";
+
         return false;
     }
 
@@ -287,11 +289,13 @@ bool TerrainMeshCollider::LoadCachedMesh(
     if (filepath.empty())
     {
         vxMessage = "Embedded terrain collider will be rebuilt in memory.";
+
         return false;
     }
     if (!std::filesystem::exists(filepath))
     {
         vxMessage = "Terrain .vx not found. GPU bake will create it.";
+
         return false;
     }
 
@@ -299,6 +303,7 @@ bool TerrainMeshCollider::LoadCachedMesh(
     if (!file)
     {
         vxMessage = "Terrain .vx load failed: open failed.";
+
         return false;
     }
 
@@ -315,11 +320,16 @@ bool TerrainMeshCollider::LoadCachedMesh(
         header.indexCount == 0)
     {
         vxMessage = "Terrain .vx load failed: invalid header.";
+
         return false;
     }
 
-    Transform* transform = owner->GetComponent<Transform>();
+    auto* transformActor = dynamic_cast<Actor*>(owner);
+    auto* transformStage = dynamic_cast<Stage*>(owner);
+    Transform* transform = transformActor ? transformActor->Get_transform()
+        : transformStage ? transformStage->Get_transform() : nullptr;
     if (!transform) return false;
+
     const Vector3 scale = transform->scale;
     const uint64_t terrainDataHash = terrain->GetTerrainDataHash();
     if (!nearlyEqual(header.minX, collisionArea.minX) ||
@@ -330,13 +340,14 @@ bool TerrainMeshCollider::LoadCachedMesh(
         !nearlyEqual(header.scaleX, scale.x) ||
         !nearlyEqual(header.scaleY, scale.y) ||
         !nearlyEqual(header.scaleZ, scale.z) ||
-        !nearlyEqual(header.terrainSize, terrain->GetTerrainSize()) ||
-        header.gridResolution != terrain->GetGridResolution() ||
-        !nearlyEqual(header.edgeFactor, terrain->GetTessellationEdgeFactor()) ||
-        !nearlyEqual(header.innerFactor, terrain->GetTessellationInnerFactor()) ||
-        !nearlyEqual(header.heightScaler, terrain->GetHeightScaler()))
+        !nearlyEqual(header.terrainSize, terrain->Get_terrainSize()) ||
+        header.gridResolution != terrain->Get_gridResolution() ||
+        !nearlyEqual(header.edgeFactor, terrain->Get_tessellationEdgeFactor()) ||
+        !nearlyEqual(header.innerFactor, terrain->Get_tessellationInnerFactor()) ||
+        !nearlyEqual(header.heightScaler, terrain->Get_heightScaler()))
     {
         vxMessage = "Terrain .vx ignored: terrain collider setting changed.";
+
         return false;
     }
 
@@ -355,10 +366,12 @@ bool TerrainMeshCollider::LoadCachedMesh(
         vertices.clear();
         indices.clear();
         vxMessage = "Terrain .vx load failed: data is truncated.";
+
         return false;
     }
 
     vxMessage = "Terrain .vx loaded: " + filepath.generic_string();
+
     return true;
 }
 
@@ -366,13 +379,14 @@ bool TerrainMeshCollider::SaveCachedMesh(
     const std::vector<Vector3>& vertices,
     const std::vector<uint32_t>& indices)
 {
-#if !defined(_DEBUG) && !defined(VVV_DEVELOPMENT)
+#if !defined(_DEV)
     return false;
 #else
     Terrain* terrain = owner->GetComponent<Terrain>();
     if (!terrain || vertices.empty() || indices.empty())
     {
         vxMessage = "Terrain .vx save skipped: mesh is empty.";
+
         return false;
     }
 
@@ -380,6 +394,7 @@ bool TerrainMeshCollider::SaveCachedMesh(
     if (filepath.empty())
     {
         vxMessage = "Embedded terrain collider is kept in memory.";
+
         return false;
     }
     std::error_code error;
@@ -391,11 +406,16 @@ bool TerrainMeshCollider::SaveCachedMesh(
     if (error)
     {
         vxMessage = "Terrain .vx save failed: directory creation failed.";
+
         return false;
     }
 
-    Transform* transform = owner->GetComponent<Transform>();
+    auto* transformActor = dynamic_cast<Actor*>(owner);
+    auto* transformStage = dynamic_cast<Stage*>(owner);
+    Transform* transform = transformActor ? transformActor->Get_transform()
+        : transformStage ? transformStage->Get_transform() : nullptr;
     if (!transform) return false;
+
     const Vector3 scale = transform->scale;
 
     TerrainColliderVxHeader header{};
@@ -409,11 +429,11 @@ bool TerrainMeshCollider::SaveCachedMesh(
     header.scaleX = scale.x;
     header.scaleY = scale.y;
     header.scaleZ = scale.z;
-    header.terrainSize = terrain->GetTerrainSize();
-    header.gridResolution = terrain->GetGridResolution();
-    header.edgeFactor = terrain->GetTessellationEdgeFactor();
-    header.innerFactor = terrain->GetTessellationInnerFactor();
-    header.heightScaler = terrain->GetHeightScaler();
+    header.terrainSize = terrain->Get_terrainSize();
+    header.gridResolution = terrain->Get_gridResolution();
+    header.edgeFactor = terrain->Get_tessellationEdgeFactor();
+    header.innerFactor = terrain->Get_tessellationInnerFactor();
+    header.heightScaler = terrain->Get_heightScaler();
 
     try
     {
@@ -423,14 +443,16 @@ bool TerrainMeshCollider::SaveCachedMesh(
             file.write(reinterpret_cast<const char*>(vertices.data()), sizeof(Vector3) * vertices.size());
             file.write(reinterpret_cast<const char*>(indices.data()), sizeof(uint32_t) * indices.size());
             file.close();
-            if (!file) throw std::runtime_error("Terrain .vx write failed.");
+            if (!file) Console::LogThrow("地形.vxの書き込みに失敗しました");
         });
         vxMessage = "Terrain .vx saved: " + filepath.generic_string();
+
         return true;
     }
     catch (const std::exception& exception)
     {
         vxMessage = exception.what();
+
         return false;
     }
 #endif
@@ -438,8 +460,12 @@ bool TerrainMeshCollider::SaveCachedMesh(
 
 void TerrainMeshCollider::ApplyOwnerScale(std::vector<Vector3>& vertices) const
 {
-    Transform* transform = owner->GetComponent<Transform>();
+    auto* transformActor = dynamic_cast<Actor*>(owner);
+    auto* transformStage = dynamic_cast<Stage*>(owner);
+    Transform* transform = transformActor ? transformActor->Get_transform()
+        : transformStage ? transformStage->Get_transform() : nullptr;
     if (!transform) return;
+
     const Vector3 scale = transform->scale;
     for (Vector3& vertex : vertices)
     {
@@ -457,11 +483,12 @@ void TerrainMeshCollider::UpdateShape(
     if (vertices.empty() || indices.empty())
     {
         ReleaseShape(shape);
+
         return;
     }
 
-    PxPhysics* physics = PhysicsManager::Instance().GetPhysics();
-    PxCookingParams* cookingParams = PhysicsManager::Instance().GetCooking();
+    PxPhysics* physics = PhysicsManager::Instance().Get_gPhysics();
+    PxCookingParams* cookingParams = PhysicsManager::Instance().Get_gCookingParams();
     PxRigidActor* rigidActor = rigidbody->GetRigidActor();
 
     _ASSERT_EXPR(physics != nullptr, L"PhysX is not initialized.");
@@ -489,6 +516,7 @@ void TerrainMeshCollider::UpdateShape(
     meshDesc.triangles.data = indices.data();
 
     PxDefaultMemoryOutputStream writeBuffer;
+
     const bool cooked = PxCookTriangleMesh(*cookingParams, meshDesc, writeBuffer);
     _ASSERT_EXPR(cooked, L"Failed to cook Terrain TriangleMesh.");
 
@@ -529,7 +557,7 @@ void TerrainMeshCollider::Render(const RenderContext& rc)
     Terrain* terrain = owner->GetComponent<Terrain>();
     if (terrain != nullptr)
     {
-        const float terrainSize = terrain->GetTerrainSize();
+        const float terrainSize = terrain->Get_terrainSize();
         const float halfTerrainSize = terrainSize * 0.5f;
 
         // collision range
@@ -597,8 +625,8 @@ void TerrainMeshCollider::DrawGUI()
     if (terrain != nullptr)
     {
         ImGui::Text("HeightMap: %d x %d",
-            terrain->GetHeightMapWidth(),
-            terrain->GetHeightMapHeight());
+            terrain->Get_TerrainTextureWidth(),
+            terrain->Get_TerrainTextureHeight());
         ImGui::Text("VX: %s", terrain->GetColliderVertexPath().generic_string().c_str());
     }
     ImGui::Text("%s", vxMessage.c_str());

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Core/Foundation/Property.h"
+
 #include "Entity.h"
 
 class VMDL;
@@ -12,30 +14,40 @@ class HitstopVibrationComponent;
 
 class Deer : public Entity
 {
-public:
+  public:
 	Deer(const Transform& transform, const std::string& modelPath = "Deer", bool inBossField = false);
 	~Deer() override;
 	void OnUpdate() override;
 	void OnLateUpdate() override;
 	void OnDrawGUI() override;
-	void OnCollisionEnter(PhysicsComponent* self, PhysicsComponent* other, const Vector3& point, const Vector3& normal) override;
-	void OnTriggerEnter(PhysicsComponent* self, PhysicsComponent* other, const Vector3& point, const Vector3& normal) override;
+	void OnCollisionEnter(
+		PhysicsComponent* self, PhysicsComponent* other, const Vector3& point, const Vector3& normal) override;
+	void OnTriggerEnter(
+		PhysicsComponent* self, PhysicsComponent* other, const Vector3& point, const Vector3& normal) override;
 	void TakeDamage(const DamageData& damageData) override;
 	void SetMonban(bool value)
 	{
 		monban = value;
-		SetMaxLifeAndLife(GetMaxLife() * 3);
+		SetMaxLifeAndLife(Get_maxLife() * 3);
 	}
-	bool IsMonban() const
-	{
-		return monban;
-	}
+	IS(monban)
 
   private:
-	void BreakCrystalOnContact(PhysicsComponent* self, PhysicsComponent* other, const Vector3& point, const Vector3& normal);
+	void BreakCrystalOnContact(
+		PhysicsComponent* self, PhysicsComponent* other, const Vector3& point, const Vector3& normal);
 	void OnAwake() override;
 	void ConfigureAI();
-	enum class AnimationAction { Idle, Walking, Found, Preparing, Charging, Resting, Arrived, GettingUp };
+	enum class AnimationAction
+	{
+		Idle,
+		Walking,
+		Found,
+		Preparing,
+		Charging,
+		Resting,
+		Arrived,
+		GettingUp
+	};
 	void BeginStationaryAction(AnimationAction action);
 	void BeginWander();
 	void UpdateWander();

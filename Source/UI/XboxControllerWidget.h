@@ -1,15 +1,15 @@
 #pragma once
 
+#include "Core/Foundation/Property.h"
+
 #include "WidgetGroup.h"
 #include "Gameplay/Player/LocalPlayerInput.h"
-#include <utility>
 
 class XboxControllerWidget : public WidgetGroup
 {
 public:
-	explicit XboxControllerWidget(
+	XboxControllerWidget(
 		const std::string& name, std::weak_ptr<Object> inputOwner = {}, const Vector2& position = Vector2::Zero, const Vector2& scale = Vector2::One);
-	void SetInputOwner(std::weak_ptr<Object> value) { inputOwner = std::move(value); }
 
 protected:
 	void OnAwake() override;
@@ -30,11 +30,17 @@ private:
 		float offTimer = 0.4f; // 消灯タイマー(これがないとチカチカする)
 	};
 	std::vector<ControlHighlight> highlights;
+
 	std::weak_ptr<Object> inputOwner;
+
 	Vector2 vibrationPower = Vector2::Zero;
 	Vector2 vibrationAmplitude = Vector2::Zero;
 	Vector2 vibrationOffset = Vector2::Zero;
+
 	float vibrationDuration = 0.5f;
 	float vibrationRemaining = 0.0f;
 	float previousVibrationDuration = 0.0f;
+
+public:
+	SETTER_VALUE(inputOwner, std::move(value))
 };

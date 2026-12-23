@@ -1,4 +1,3 @@
-// HumanoidFootIK.h
 #pragma once
 
 #include "Resource/VMDLModel.h"
@@ -11,16 +10,22 @@ class HumanoidFootIK : public Component
 {
   public:
 	void OnAwake() override;
-	HumanoidFootIK(Object* owner, LayerId layerId, VMDLModel* model, Animator* animator,
-		const char* activeStateName, const char* pelvisName, const char* thighLName,
-		const char* calfLName, const char* footLName, const char* ballLName, const char* thighRName,
-		const char* calfRName, const char* footRName, const char* ballRName);
+	HumanoidFootIK(Object* owner, LayerId layerId, VMDLModel* model, Animator* animator, const char* activeStateName,
+		const char* pelvisName, const char* thighLName, const char* calfLName, const char* footLName,
+		const char* ballLName, const char* thighRName, const char* calfRName, const char* footRName,
+		const char* ballRName);
 	~HumanoidFootIK() override = default;
 
 	void LateUpdate() override;
 	void DrawGUI() override;
-	const char* GetDebugName() const override { return ICON_FA_BONE " 人型足の接地補正"; }
-	int GetUpdateOrder() const override { return 200; }
+	const char* GetDebugName() const override
+	{
+		return ICON_FA_BONE " 人型足の接地補正";
+	}
+	int GetUpdateOrder() const override
+	{
+		return 200;
+	}
 
 	void SetRay(float up, float down, float contactOffset);
 	void SetHipOffsetLimit(float minOffsetY, float maxOffsetY);

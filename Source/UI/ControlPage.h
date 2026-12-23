@@ -1,7 +1,6 @@
 #pragma once
 
 #include "WidgetGroup.h"
-#include <functional>
 #include "BackButtonWidget.h"
 
 class ButtonBarWidget;

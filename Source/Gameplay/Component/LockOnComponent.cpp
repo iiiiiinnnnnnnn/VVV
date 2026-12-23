@@ -1,14 +1,13 @@
-#include <ProfileKit/ProfileKit.h>
-#include <ImGuiToolKit/Drag.h>
 #include "LockOnComponent.h"
+#include "Gameplay/Stage/Stage.h"
+
+#include <ProfileKit/ProfileKit.h>
 
 #include "Application/Time/GameTime.h"
 #include "Gameplay/Actor/Actor.h"
-#include "Gameplay/Actor/ActorManager.h"
 #include "Gameplay/Actor/Entity.h"
 
-LockOnComponent::LockOnComponent(Object* owner)
-	: Component(owner)
+LockOnComponent::LockOnComponent(Object* owner) : Component(owner)
 {
 }
 
@@ -25,11 +24,16 @@ void LockOnComponent::OnUpdate()
 	if (!ownerEntity || ownerEntity->IsDead())
 	{
 		ClearTarget();
+
 		return;
 	}
 	if (target && !IsTargetValid()) ClearTarget();
 
-	Transform* ownerTransform = owner->GetTransform();
+	auto* transformActor = dynamic_cast<Actor*>(owner);
+	auto* transformStage = dynamic_cast<Stage*>(owner);
+	Transform* ownerTransform = transformActor	 ? transformActor->Get_transform()
+								: transformStage ? transformStage->Get_transform()
+												 : nullptr;
 	if (!ownerTransform) return;
 
 	Vector3 direction = Vector3::Zero;
@@ -40,8 +44,11 @@ void LockOnComponent::OnUpdate()
 		if (direction.LengthSquared() > lostRange * lostRange) ClearTarget();
 	}
 	if (!target) return;
-	if (!aimActive || ownerEntity->IsDead() || rotationPaused || rotationPauseTimer.GetRemaining() > 0.0f) return;
+
+	if (!aimActive || ownerEntity->IsDead() || rotationPaused || rotationPauseTimer.Get_remaining() > 0.0f) return;
+
 	if (direction.LengthSquared() <= eps) return;
+
 	direction.Normalize();
 
 	Vector3 forward = ownerTransform->GetForward();
@@ -50,12 +57,9 @@ void LockOnComponent::OnUpdate()
 	forward.Normalize();
 
 	const float targetYaw = atan2f(direction.x, direction.z);
-	const Quaternion targetRotation =
-		Quaternion::CreateFromYawPitchRoll(targetYaw, 0.0f, 0.0f);
-	const float rate =
-		1.0f - expf(-rotationSpeed * Game::Time::deltaTime);
-	ownerTransform->SetRotation(
-		Quaternion::Slerp(ownerTransform->rotation, targetRotation, rate));
+	const Quaternion targetRotation = Quaternion::CreateFromYawPitchRoll(targetYaw, 0.0f, 0.0f);
+	const float rate = 1.0f - expf(-rotationSpeed * Game::Time::deltaTime);
+	ownerTransform->SetRotation(Quaternion::Slerp(ownerTransform->rotation, targetRotation, rate));
 }
 
 void LockOnComponent::OnDisabled()
@@ -66,19 +70,20 @@ void LockOnComponent::OnDisabled()
 void LockOnComponent::OnDrawGUI()
 {
 	if (target && !IsTargetValid()) ClearTarget();
-	ImGui::Text("Target: %s", target ? target->GetName().c_str() : "None");
+	ImGui::Text("Target: %s", target ? target->Get_name().c_str() : "None");
 	ImGui::DragFloat("Acquire Range", &acquireRange, 0.1f, 0.0f, 1000.0f);
 	ImGui::DragFloat("Lost Range", &lostRange, 0.1f, 0.0f, 1000.0f);
 	ImGuiToolKit::DragSpeedFloat("Rotation Speed", &rotationSpeed, 0.1f, 0.0f, 30.0f);
 	ImGui::Text("Aim Active: %s", aimActive ? "true" : "false");
 	ImGui::Text("Rotation Paused: %s", rotationPaused ? "true" : "false");
-	ImGui::Text("Rotation Pause: %.2f", rotationPauseTimer.GetRemaining());
+	ImGui::Text("Rotation Pause: %.2f", rotationPauseTimer.Get_remaining());
 	if (target && ImGui::Button("Clear Target")) ClearTarget();
 }
 
 void LockOnComponent::LockOn(Actor* actor)
 {
 	if (!actor || actor == owner || actor->IsPendingDestroy()) return;
+
 	const Entity* entity = dynamic_cast<const Entity*>(actor);
 	if (entity && entity->IsDead())
 	{
@@ -86,37 +91,47 @@ void LockOnComponent::LockOn(Actor* actor)
 		return;
 	}
 	if (target == actor && IsTargetValid()) return;
+
 	target = actor;
 	targetLifetime = actor->weak_from_this();
 }
 
-// 攻撃時は既存のロックオン対象を優先し、対象がなければ最寄りの敵を選ぶ。
+// 攻撃時は既存のロックオン対象を優先し、対象がなければ最寄りの敵を選ぶ
 Actor* LockOnComponent::GetAttackCandidate() const
 {
-	if (!IsActive() || !ownerEntity || !owner->IsActive() || ownerEntity->IsDead()) return nullptr;
-	const Transform* ownerTransform = owner->GetTransform();
+	if (!Is_active() || !ownerEntity || !owner->Is_active() || ownerEntity->IsDead()) return nullptr;
+
+	auto* transformActor = dynamic_cast<Actor*>(owner);
+	auto* transformStage = dynamic_cast<Stage*>(owner);
+	const Transform* ownerTransform = transformActor   ? transformActor->Get_transform()
+									  : transformStage ? transformStage->Get_transform()
+													   : nullptr;
 	if (!ownerTransform) return nullptr;
+
 	if (IsTargetValid())
 	{
 		Vector3 difference = target->transform.position - ownerTransform->position;
 		difference.y = 0.0f;
 		if (difference.LengthSquared() <= lostRange * lostRange) return target;
 	}
-	ActorManager* actorManager = ActorManager::GetActive();
-	if (!actorManager) return nullptr;
 
 	Actor* nearest = nullptr;
+
 	float nearestDistanceSquared = acquireRange * acquireRange;
-	for (Actor* actor : actorManager->GetActorsByTag("Enemy"))
+
+	for (Actor* actor : Actor::FindAllByTag("Enemy"))
 	{
-		if (!actor || actor == owner || !actor->IsActive() || actor->IsPendingDestroy()) continue;
+		if (!actor || actor == owner || !actor->Is_active() || actor->IsPendingDestroy()) continue;
+
 		const Entity* entity = dynamic_cast<const Entity*>(actor);
 		if (entity && entity->IsDead()) continue;
 
 		Vector3 difference = actor->transform.position - ownerTransform->position;
 		difference.y = 0.0f;
+
 		const float distanceSquared = difference.LengthSquared();
 		if (distanceSquared > nearestDistanceSquared) continue;
+
 		nearestDistanceSquared = distanceSquared;
 		nearest = actor;
 	}
@@ -127,8 +142,15 @@ Actor* LockOnComponent::GetAttackCandidate() const
 bool LockOnComponent::LockOnNearestEnemy()
 {
 	Actor* candidate = GetAttackCandidate();
-	if (!candidate) { ClearTarget(); return false; }
+	if (!candidate)
+	{
+		ClearTarget();
+
+		return false;
+	}
+
 	LockOn(candidate);
+
 	return true;
 }
 
@@ -136,22 +158,31 @@ bool LockOnComponent::LockOnNearestEnemy()
 void LockOnComponent::ReleaseIfMovingAway(const Vector3& worldMoveDirection)
 {
 	if (!target) return;
+
 	if (!IsTargetValid())
 	{
 		ClearTarget();
+
 		return;
 	}
 
 	Vector3 moveDirection = worldMoveDirection;
 	moveDirection.y = 0.0f;
 	if (moveDirection.LengthSquared() <= eps) return;
+
 	moveDirection.Normalize();
 
-	Transform* ownerTransform = owner ? owner->GetTransform() : nullptr;
+	auto* transformActor = dynamic_cast<Actor*>(owner);
+	auto* transformStage = dynamic_cast<Stage*>(owner);
+	Transform* ownerTransform = transformActor	 ? transformActor->Get_transform()
+								: transformStage ? transformStage->Get_transform()
+												 : nullptr;
 	if (!ownerTransform) return;
+
 	Vector3 directionToTarget = target->transform.position - ownerTransform->position;
 	directionToTarget.y = 0.0f;
 	if (directionToTarget.LengthSquared() <= eps) return;
+
 	directionToTarget.Normalize();
 
 	if (moveDirection.Dot(directionToTarget) < releaseMoveDot) ClearTarget();
@@ -172,8 +203,10 @@ bool LockOnComponent::IsTargetValid() const
 {
 	const auto actorOwner = targetLifetime.lock();
 	if (!actorOwner || actorOwner.get() != target) return false;
-	if (!ownerEntity || ownerEntity->IsDead() || !target->IsActive() || target->IsPendingDestroy()) return false;
+
+	if (!ownerEntity || ownerEntity->IsDead() || !target->Is_active() || target->IsPendingDestroy()) return false;
 
 	const Entity* entity = dynamic_cast<const Entity*>(target);
+
 	return !entity || !entity->IsDead();
 }

@@ -1,7 +1,4 @@
 #include "AfterimageComponent.h"
-#include <ImGuiToolKit/Drag.h>
-
-#include <algorithm>
 
 #include "Application/Time/GameTime.h"
 #include "Rendering/Core/Graphics.h"
@@ -48,13 +45,13 @@ void AfterimageComponent::OnLateUpdate()
 
 	afterimages.erase(
 		std::remove_if(afterimages.begin(), afterimages.end(),
-			[this](const Afterimage& afterimage) { return afterimage.age.GetElapsed() >= lifetime; }),
+			[this](const Afterimage& afterimage) { return afterimage.age.Get_elapsed() >= lifetime; }),
 		afterimages.end());
 
-	if (captureTimeRemaining.GetRemaining() > 0.0f)
+	if (captureTimeRemaining.Get_remaining() > 0.0f)
 	{
 		captureTimer.Update(deltaTime);
-		if (captureTimer.GetRemaining() <= 0.0f)
+		if (captureTimer.Get_remaining() <= 0.0f)
 		{
 			CapturePose();
 			captureTimer.Reset(std::max(captureInterval, 0.001f));
@@ -93,20 +90,21 @@ void AfterimageComponent::OnDrawGUI()
 
 void AfterimageComponent::CapturePose()
 {
-	if (!sourceModel || sourceModel->GetNodes().empty()) return;
+	if (!sourceModel || sourceModel->Get_nodes().empty()) return;
+
 	if (static_cast<int>(afterimages.size()) >= maxAfterimages) return;
 
 	Afterimage& afterimage = afterimages.emplace_back();
 	std::vector<std::shared_ptr<MeshCache>> caches;
 	if (const auto* renderer = owner->GetComponent<VMDLModelComponent>())
 	{
-		for (const auto& [slot, cache] : renderer->GetMeshCaches()) caches.push_back(cache);
-		for (const auto& [group, cache] : renderer->GetExternalMeshCaches()) caches.push_back(cache);
+		for (const auto& [slot, cache] : renderer->Get_meshCaches()) caches.push_back(cache);
+		for (const auto& [group, cache] : renderer->Get_externalMeshCaches()) caches.push_back(cache);
 	}
 	afterimage.model = sourceModel->CloneRenderPose(caches);
 	afterimage.renderParams.justDodgeUnlit = true;
 
-	for (const VMDLModel::Material& material : afterimage.model->GetMaterials())
+	for (const VMDLModel::Material& material : afterimage.model->Get_materials())
 	{
 		PBRMaterialParams& params = afterimage.renderParams.materials[material.name];
 		params.useBaseColorTexture = false;
@@ -118,7 +116,8 @@ void AfterimageComponent::CapturePose()
 void AfterimageComponent::UpdateRenderParams(Afterimage& afterimage) const
 {
 	afterimage.renderParams.justDodgeFade =
-	{afterimage.age.GetElapsed(), lifetime, lifetime * 0.2f, lifetime};
+	{afterimage.age.Get_elapsed(), lifetime, lifetime * 0.2f, lifetime};
+
 	const float alpha = std::clamp(maxOpacity, 0.0f, 0.98f);
 
 	for (auto& [name, params] : afterimage.renderParams.materials)

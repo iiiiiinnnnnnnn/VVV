@@ -1,6 +1,8 @@
 #pragma once
+
+#include "Core/Foundation/Property.h"
 #include "Core/Object/Component.h"
-#include "Rendering/Core/SpriteRenderParams.h"
+#include "Rendering/Core/WidgetRenderParams.h"
 
 class Texture;
 
@@ -12,12 +14,9 @@ public:
 	void OnAwake() override;
 	void OnRender(const RenderContext& rc) override;
 	const char* GetDebugName() const override { return ICON_FA_IMAGE " スプライト描画"; }
-	void SetTexture(const std::string& path);
+	void Set_texture(const std::string& path);
 	void SetRect(const Vector2& position, const Vector2& size) { localPosition = position; localSize = size; }
 	void SetSourceRect(const Vector2& position, const Vector2& size) { sourcePosition = position; sourceSize = size; }
-	void SetFill(float value) { fill = std::clamp(value, 0.0f, 1.0f); }
-	void SetColor(const Color& value) { color = value; }
-	void SetRenderParams(const SpriteRenderParams& value) { renderParams = value; }
 
 private:
 	std::string path;
@@ -28,5 +27,10 @@ private:
 	Vector2 sourceSize = Vector2::Zero;
 	Color color = Color(1, 1, 1, 1);
 	float fill = 1.0f;
-	SpriteRenderParams renderParams;
+	WidgetRenderParams renderParams;
+
+public:
+	SETTER(color)
+	SETTER(renderParams)
+	SETTER_VALUE(fill, std::clamp(value, 0.0f, 1.0f))
 };

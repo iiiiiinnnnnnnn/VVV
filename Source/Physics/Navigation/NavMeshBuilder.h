@@ -5,9 +5,9 @@
 #include <memory>
 #include <span>
 
-class NavMeshBuilder
+
+namespace NavMeshBuilder
 {
-public:
 	using Point = std::array<float, 3>;
 
 	struct Bounds
@@ -100,13 +100,13 @@ public:
 		const char* stage = "input";
 	};
 
-	static int GetBorderSize();
-	static BuildRegion GetTileRegion(const Tile& tile, const BuildSettings& settings);
+	int GetBorderSize();
+	BuildRegion GetTileRegion(const Tile& tile, const BuildSettings& settings);
 
-	static bool BuildFromHeightMap(const HeightMap& heightMap, const BuildSettings& settings,
+	bool BuildFromHeightMap(const HeightMap& heightMap, const BuildSettings& settings,
 		const BuildRegion& region, TileData& result);
-	static bool BuildFromMesh(const Mesh& input, const BuildSettings& settings,
+	bool BuildFromMesh(const Mesh& input, const BuildSettings& settings,
 		const BuildRegion& region, TileData& result);
-	static bool BuildTile(const HeightMap& heightMap, const BuildSettings& settings,
+	bool BuildTile(const HeightMap& heightMap, const BuildSettings& settings,
 		const Tile& tile, TileData& result);
-};
+}

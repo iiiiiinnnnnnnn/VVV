@@ -1,11 +1,10 @@
 #pragma once
 
 #include "Scene.h"
-#include <vector>
 
 class Actor;
 class WidgetGroup;
-class TitleLogoWidget;
+class SpriteWidget;
 class ButtonBarWidget;
 class ControlPage;
 class ResourcePage;
@@ -18,19 +17,22 @@ class DissolveWidget;
 
 class TitleScene : public Scene
 {
-public:
+  public:
 	TitleScene();
 	~TitleScene() override;
 
-protected:
+  protected:
 	void OnInit() override;
 	void OnUpdate() override;
 	void OnRender(RenderContext& rc) override;
 	void OnDrawGUI() override;
 	bool UsesGameDebugGUI() const override;
-	MouseCursorMode GetMouseCursorMode() const override { return MouseCursorMode::VisibleFree; }
+	MouseCursorMode GetMouseCursorMode() const override
+	{
+		return MouseCursorMode::VisibleFree;
+	}
 
-private:
+  private:
 	enum class MenuAction
 	{
 		Play,
@@ -58,7 +60,7 @@ private:
 	std::shared_ptr<WidgetGroup> mainHud;
 	std::shared_ptr<WidgetGroup> buttonsHud;
 	std::shared_ptr<WidgetGroup> debugsHud;
-	std::shared_ptr<TitleLogoWidget> titleLogo;
+	std::shared_ptr<SpriteWidget> titleLogo;
 	std::shared_ptr<ButtonBarWidget> buttonBarWidget;
 	std::shared_ptr<ControlPage> controlPage;
 	std::shared_ptr<ResourcePage> resourcePage;

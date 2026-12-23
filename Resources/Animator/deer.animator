@@ -2,8 +2,8 @@
     "animationMode": "VMDLModel",
     "layers": [
         {
-            "anyStateEditorPosX": 273,
-            "anyStateEditorPosY": -343,
+            "anyStateEditorPosX": -287.0,
+            "anyStateEditorPosY": -119.0,
             "anyStateTransitions": [
                 {
                     "canInterrupt": true,
@@ -17,12 +17,12 @@
                     "excludedFromStateIndices": [
                         4
                     ],
-                    "exitTime": 1,
+                    "exitTime": 1.0,
                     "hasExitTime": false,
                     "isAny": true,
                     "priority": 10,
-                    "sourceProgressMax": 1,
-                    "sourceProgressMin": 0,
+                    "sourceProgressMax": 1.0,
+                    "sourceProgressMin": 0.0,
                     "toStateIndex": 4,
                     "transitionDuration": 0.05000000074505806
                 },
@@ -43,12 +43,12 @@
                     "excludedFromStateIndices": [
                         10
                     ],
-                    "exitTime": 1,
+                    "exitTime": 1.0,
                     "hasExitTime": false,
                     "isAny": true,
                     "priority": 1,
-                    "sourceProgressMax": 1,
-                    "sourceProgressMin": 0,
+                    "sourceProgressMax": 1.0,
+                    "sourceProgressMin": 0.0,
                     "toStateIndex": 10,
                     "transitionDuration": 0.11999999731779099
                 },
@@ -70,12 +70,12 @@
                         11,
                         13
                     ],
-                    "exitTime": 1,
+                    "exitTime": 1.0,
                     "hasExitTime": false,
                     "isAny": true,
                     "priority": 1,
-                    "sourceProgressMax": 1,
-                    "sourceProgressMin": 0,
+                    "sourceProgressMax": 1.0,
+                    "sourceProgressMin": 0.0,
                     "toStateIndex": 11,
                     "transitionDuration": 0.11999999731779099
                 },
@@ -96,12 +96,12 @@
                     "excludedFromStateIndices": [
                         14
                     ],
-                    "exitTime": 1,
+                    "exitTime": 1.0,
                     "hasExitTime": false,
                     "isAny": true,
                     "priority": 1,
-                    "sourceProgressMax": 1,
-                    "sourceProgressMin": 0,
+                    "sourceProgressMax": 1.0,
+                    "sourceProgressMin": 0.0,
                     "toStateIndex": 14,
                     "transitionDuration": 0.11999999731779099
                 },
@@ -122,12 +122,12 @@
                     "excludedFromStateIndices": [
                         12
                     ],
-                    "exitTime": 1,
+                    "exitTime": 1.0,
                     "hasExitTime": false,
                     "isAny": true,
                     "priority": 1,
-                    "sourceProgressMax": 1,
-                    "sourceProgressMin": 0,
+                    "sourceProgressMax": 1.0,
+                    "sourceProgressMin": 0.0,
                     "toStateIndex": 12,
                     "transitionDuration": 0.11999999731779099
                 },
@@ -153,12 +153,12 @@
                     "excludedFromStateIndices": [
                         5
                     ],
-                    "exitTime": 1,
+                    "exitTime": 1.0,
                     "hasExitTime": false,
                     "isAny": true,
                     "priority": 1,
-                    "sourceProgressMax": 1,
-                    "sourceProgressMin": 0,
+                    "sourceProgressMax": 1.0,
+                    "sourceProgressMin": 0.0,
                     "toStateIndex": 5,
                     "transitionDuration": 0.11999999731779099
                 },
@@ -184,12 +184,12 @@
                     "excludedFromStateIndices": [
                         6
                     ],
-                    "exitTime": 1,
+                    "exitTime": 1.0,
                     "hasExitTime": false,
                     "isAny": true,
                     "priority": 1,
-                    "sourceProgressMax": 1,
-                    "sourceProgressMin": 0,
+                    "sourceProgressMax": 1.0,
+                    "sourceProgressMin": 0.0,
                     "toStateIndex": 6,
                     "transitionDuration": 0.11999999731779099
                 },
@@ -210,12 +210,12 @@
                     "excludedFromStateIndices": [
                         7
                     ],
-                    "exitTime": 1,
+                    "exitTime": 1.0,
                     "hasExitTime": false,
                     "isAny": true,
                     "priority": 1,
-                    "sourceProgressMax": 1,
-                    "sourceProgressMin": 0,
+                    "sourceProgressMax": 1.0,
+                    "sourceProgressMin": 0.0,
                     "toStateIndex": 7,
                     "transitionDuration": 0.11999999731779099
                 },
@@ -241,12 +241,12 @@
                     "excludedFromStateIndices": [
                         8
                     ],
-                    "exitTime": 1,
+                    "exitTime": 1.0,
                     "hasExitTime": false,
                     "isAny": true,
                     "priority": 1,
-                    "sourceProgressMax": 1,
-                    "sourceProgressMin": 0,
+                    "sourceProgressMax": 1.0,
+                    "sourceProgressMin": 0.0,
                     "toStateIndex": 8,
                     "transitionDuration": 0.11999999731779099
                 },
@@ -277,12 +277,12 @@
                     "excludedFromStateIndices": [
                         9
                     ],
-                    "exitTime": 1,
+                    "exitTime": 1.0,
                     "hasExitTime": false,
                     "isAny": true,
                     "priority": 1,
-                    "sourceProgressMax": 1,
-                    "sourceProgressMin": 0,
+                    "sourceProgressMax": 1.0,
+                    "sourceProgressMin": 0.0,
                     "toStateIndex": 9,
                     "transitionDuration": 0.11999999731779099
                 },
@@ -312,18 +312,18 @@
                         {
                             "mode": 0,
                             "paramName": "speed",
-                            "threshold": 0.00009999999747378752
+                            "threshold": 9.999999747378752e-05
                         }
                     ],
                     "excludedFromStateIndices": [
                         3
                     ],
-                    "exitTime": 1,
+                    "exitTime": 1.0,
                     "hasExitTime": false,
                     "isAny": true,
                     "priority": 1,
-                    "sourceProgressMax": 1,
-                    "sourceProgressMin": 0,
+                    "sourceProgressMax": 1.0,
+                    "sourceProgressMin": 0.0,
                     "toStateIndex": 3,
                     "transitionDuration": 0.11999999731779099
                 },
@@ -346,12 +346,12 @@
                         1,
                         2
                     ],
-                    "exitTime": 1,
+                    "exitTime": 1.0,
                     "hasExitTime": false,
                     "isAny": true,
                     "priority": 1,
-                    "sourceProgressMax": 1,
-                    "sourceProgressMin": 0,
+                    "sourceProgressMax": 1.0,
+                    "sourceProgressMin": 0.0,
                     "toStateIndex": 0,
                     "transitionDuration": 0.11999999731779099
                 },
@@ -381,7 +381,7 @@
                         {
                             "mode": 1,
                             "paramName": "speed",
-                            "threshold": 0.00009999999747378752
+                            "threshold": 9.999999747378752e-05
                         }
                     ],
                     "excludedFromStateIndices": [
@@ -389,12 +389,12 @@
                         1,
                         2
                     ],
-                    "exitTime": 1,
+                    "exitTime": 1.0,
                     "hasExitTime": false,
                     "isAny": true,
                     "priority": 1,
-                    "sourceProgressMax": 1,
-                    "sourceProgressMin": 0,
+                    "sourceProgressMax": 1.0,
+                    "sourceProgressMin": 0.0,
                     "toStateIndex": 0,
                     "transitionDuration": 0.11999999731779099
                 }
@@ -406,16 +406,17 @@
             "name": "Base Layer",
             "states": [
                 {
+                    "animationName": "A_Armature_idle_breathe",
                     "blockAnyStateTransitions": false,
                     "callbacks": [],
-                    "editorPosX": -334,
-                    "editorPosY": 260,
+                    "editorPosX": -14.0,
+                    "editorPosY": -109.0,
                     "hasEditorPosition": true,
                     "loop": false,
                     "name": "idle",
-                    "playbackEnd": 1,
-                    "playbackStart": 0,
-                    "speed": 1,
+                    "playbackEnd": 1.0,
+                    "playbackStart": 0.0,
+                    "speed": 1.0,
                     "transitions": [
                         {
                             "canInterrupt": false,
@@ -432,29 +433,29 @@
                                 }
                             ],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1,
+                            "exitTime": 1.0,
                             "hasExitTime": true,
                             "isAny": false,
                             "priority": 0,
-                            "sourceProgressMax": 1,
-                            "sourceProgressMin": 0,
+                            "sourceProgressMax": 1.0,
+                            "sourceProgressMin": 0.0,
                             "toStateIndex": 1,
                             "transitionDuration": 0.11999999731779099
                         }
-                    ],
-                    "animationName": "A_Armature_idle_breathe"
+                    ]
                 },
                 {
+                    "animationName": "A_Armature_idle_breathe",
                     "blockAnyStateTransitions": false,
                     "callbacks": [],
-                    "editorPosX": -500,
-                    "editorPosY": 0,
+                    "editorPosX": -554.0,
+                    "editorPosY": -45.0,
                     "hasEditorPosition": true,
                     "loop": false,
                     "name": "idleRepeat",
-                    "playbackEnd": 1,
-                    "playbackStart": 0,
-                    "speed": 1,
+                    "playbackEnd": 1.0,
+                    "playbackStart": 0.0,
+                    "speed": 1.0,
                     "transitions": [
                         {
                             "canInterrupt": false,
@@ -471,29 +472,29 @@
                                 }
                             ],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1,
+                            "exitTime": 1.0,
                             "hasExitTime": true,
                             "isAny": false,
                             "priority": 0,
-                            "sourceProgressMax": 1,
-                            "sourceProgressMin": 0,
+                            "sourceProgressMax": 1.0,
+                            "sourceProgressMin": 0.0,
                             "toStateIndex": 2,
                             "transitionDuration": 0.11999999731779099
                         }
-                    ],
-                    "animationName": "A_Armature_idle_breathe"
+                    ]
                 },
                 {
+                    "animationName": "A_Armature_idle_look_around",
                     "blockAnyStateTransitions": false,
                     "callbacks": [],
-                    "editorPosX": -458,
-                    "editorPosY": 115,
+                    "editorPosX": -510.0,
+                    "editorPosY": 83.0,
                     "hasEditorPosition": true,
                     "loop": false,
                     "name": "idleLook",
-                    "playbackEnd": 1,
-                    "playbackStart": 0,
-                    "speed": 1,
+                    "playbackEnd": 1.0,
+                    "playbackStart": 0.0,
+                    "speed": 1.0,
                     "transitions": [
                         {
                             "canInterrupt": false,
@@ -510,169 +511,169 @@
                                 }
                             ],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1,
+                            "exitTime": 1.0,
                             "hasExitTime": true,
                             "isAny": false,
                             "priority": 0,
-                            "sourceProgressMax": 1,
-                            "sourceProgressMin": 0,
+                            "sourceProgressMax": 1.0,
+                            "sourceProgressMin": 0.0,
                             "toStateIndex": 0,
                             "transitionDuration": 0.11999999731779099
                         }
-                    ],
-                    "animationName": "A_Armature_idle_look_around"
+                    ]
                 },
                 {
+                    "animationName": "A_Armature_walk",
                     "blockAnyStateTransitions": false,
                     "callbacks": [],
-                    "editorPosX": 50,
-                    "editorPosY": 0,
+                    "editorPosX": 50.0,
+                    "editorPosY": -13.0,
                     "hasEditorPosition": true,
                     "loop": true,
                     "name": "walk",
-                    "playbackEnd": 1,
-                    "playbackStart": 0,
-                    "speed": 0.5,
-                    "transitions": [],
-                    "animationName": "A_Armature_walk"
+                    "playbackEnd": 1.0,
+                    "playbackStart": 0.0,
+                    "speed": 1.0,
+                    "transitions": []
                 },
                 {
+                    "animationName": "A_Armature_death",
                     "blockAnyStateTransitions": true,
                     "callbacks": [],
-                    "editorPosX": 422,
-                    "editorPosY": -333,
+                    "editorPosX": 6.0,
+                    "editorPosY": -237.0,
                     "hasEditorPosition": true,
                     "loop": false,
                     "name": "dead",
                     "playbackEnd": 0.2906250059604645,
-                    "playbackStart": 0,
-                    "speed": 1,
-                    "transitions": [],
-                    "animationName": "A_Armature_death"
+                    "playbackStart": 0.0,
+                    "speed": 2.0,
+                    "transitions": []
                 },
                 {
+                    "animationName": "A_Armature_kick_hind_single_L",
                     "blockAnyStateTransitions": false,
                     "callbacks": [
                         {
-                            "enterTimePer": 1,
-                            "exitTimePer": 2,
+                            "enterTimePer": 1.0,
+                            "exitTimePer": 2.0,
                             "label": "ActionFinished",
                             "useSeconds": false
                         }
                     ],
-                    "editorPosX": 214,
-                    "editorPosY": -525,
+                    "editorPosX": 194.0,
+                    "editorPosY": -525.0,
                     "hasEditorPosition": true,
                     "loop": false,
                     "name": "readyL",
-                    "playbackEnd": 1,
-                    "playbackStart": 0,
-                    "speed": 1,
-                    "transitions": [],
-                    "animationName": "A_Armature_kick_hind_single_L"
+                    "playbackEnd": 1.0,
+                    "playbackStart": 0.0,
+                    "speed": 1.0,
+                    "transitions": []
                 },
                 {
+                    "animationName": "A_Armature_kick_hind_single_R",
                     "blockAnyStateTransitions": false,
                     "callbacks": [
                         {
-                            "enterTimePer": 1,
-                            "exitTimePer": 2,
+                            "enterTimePer": 1.0,
+                            "exitTimePer": 2.0,
                             "label": "ActionFinished",
                             "useSeconds": false
                         }
                     ],
-                    "editorPosX": 198,
-                    "editorPosY": -653,
+                    "editorPosX": 198.0,
+                    "editorPosY": -653.0,
                     "hasEditorPosition": true,
                     "loop": false,
                     "name": "readyR",
-                    "playbackEnd": 1,
-                    "playbackStart": 0,
-                    "speed": 1,
-                    "transitions": [],
-                    "animationName": "A_Armature_kick_hind_single_R"
+                    "playbackEnd": 1.0,
+                    "playbackStart": 0.0,
+                    "speed": 1.0,
+                    "transitions": []
                 },
                 {
+                    "animationName": "A_Armature_gallop",
                     "blockAnyStateTransitions": false,
                     "callbacks": [],
-                    "editorPosX": 342,
-                    "editorPosY": -221,
+                    "editorPosX": 54.0,
+                    "editorPosY": 99.0,
                     "hasEditorPosition": true,
                     "loop": true,
                     "name": "run",
-                    "playbackEnd": 1,
-                    "playbackStart": 0,
+                    "playbackEnd": 1.0,
+                    "playbackStart": 0.0,
                     "speed": 1.399999976158142,
-                    "transitions": [],
-                    "animationName": "A_Armature_gallop"
+                    "transitions": []
                 },
                 {
+                    "animationName": "A_Armature_turn_90_L",
                     "blockAnyStateTransitions": false,
                     "callbacks": [],
-                    "editorPosX": -270,
-                    "editorPosY": -173,
+                    "editorPosX": -26.0,
+                    "editorPosY": 323.0,
                     "hasEditorPosition": true,
                     "loop": true,
                     "name": "turnL",
-                    "playbackEnd": 1,
-                    "playbackStart": 0,
-                    "speed": 1,
-                    "transitions": [],
-                    "animationName": "A_Armature_turn_90_L"
+                    "playbackEnd": 1.0,
+                    "playbackStart": 0.0,
+                    "speed": 1.0,
+                    "transitions": []
                 },
                 {
+                    "animationName": "A_Armature_turn_90_R",
                     "blockAnyStateTransitions": false,
                     "callbacks": [],
-                    "editorPosX": 50,
-                    "editorPosY": 180,
+                    "editorPosX": -30.0,
+                    "editorPosY": 227.0,
                     "hasEditorPosition": true,
                     "loop": true,
                     "name": "turnR",
-                    "playbackEnd": 1,
-                    "playbackStart": 0,
-                    "speed": 1,
-                    "transitions": [],
-                    "animationName": "A_Armature_turn_90_R"
+                    "playbackEnd": 1.0,
+                    "playbackStart": 0.0,
+                    "speed": 1.0,
+                    "transitions": []
                 },
                 {
+                    "animationName": "A_Armature_rear_up",
                     "blockAnyStateTransitions": false,
                     "callbacks": [
                         {
-                            "enterTimePer": 1,
-                            "exitTimePer": 2,
+                            "enterTimePer": 1.0,
+                            "exitTimePer": 2.0,
                             "label": "ActionFinished",
                             "useSeconds": false
                         }
                     ],
-                    "editorPosX": -250,
-                    "editorPosY": -400,
+                    "editorPosX": -250.0,
+                    "editorPosY": -400.0,
                     "hasEditorPosition": true,
                     "loop": false,
                     "name": "found",
-                    "playbackEnd": 1,
-                    "playbackStart": 0,
-                    "speed": 1,
-                    "transitions": [],
-                    "animationName": "A_Armature_rear_up"
+                    "playbackEnd": 1.0,
+                    "playbackStart": 0.0,
+                    "speed": 1.0,
+                    "transitions": []
                 },
                 {
+                    "animationName": "A_Armature_lie_down",
                     "blockAnyStateTransitions": false,
                     "callbacks": [
                         {
-                            "enterTimePer": 1,
-                            "exitTimePer": 2,
+                            "enterTimePer": 1.0,
+                            "exitTimePer": 2.0,
                             "label": "ActionFinished",
                             "useSeconds": false
                         }
                     ],
-                    "editorPosX": -526,
-                    "editorPosY": -301,
+                    "editorPosX": -526.0,
+                    "editorPosY": -301.0,
                     "hasEditorPosition": true,
                     "loop": false,
                     "name": "rest",
-                    "playbackEnd": 1,
-                    "playbackStart": 0,
-                    "speed": 1,
+                    "playbackEnd": 1.0,
+                    "playbackStart": 0.0,
+                    "speed": 1.0,
                     "transitions": [
                         {
                             "canInterrupt": false,
@@ -689,83 +690,82 @@
                                 }
                             ],
                             "excludedFromStateIndices": [],
-                            "exitTime": 1,
+                            "exitTime": 1.0,
                             "hasExitTime": true,
                             "isAny": false,
                             "priority": 1,
-                            "sourceProgressMax": 1,
-                            "sourceProgressMin": 0,
+                            "sourceProgressMax": 1.0,
+                            "sourceProgressMin": 0.0,
                             "toStateIndex": 13,
-                            "transitionDuration": 0
+                            "transitionDuration": 0.0
                         }
-                    ],
-                    "animationName": "A_Armature_lie_down"
+                    ]
                 },
                 {
+                    "animationName": "A_Armature_paw_ground",
                     "blockAnyStateTransitions": false,
                     "callbacks": [
                         {
-                            "enterTimePer": 1,
-                            "exitTimePer": 2,
+                            "enterTimePer": 1.0,
+                            "exitTimePer": 2.0,
                             "label": "ActionFinished",
                             "useSeconds": false
                         }
                     ],
-                    "editorPosX": 274,
-                    "editorPosY": -93,
+                    "editorPosX": -682.0,
+                    "editorPosY": -157.0,
                     "hasEditorPosition": true,
                     "loop": false,
                     "name": "arrived",
-                    "playbackEnd": 1,
-                    "playbackStart": 0,
-                    "speed": 1,
-                    "transitions": [],
-                    "animationName": "A_Armature_paw_ground"
+                    "playbackEnd": 1.0,
+                    "playbackStart": 0.0,
+                    "speed": 1.0,
+                    "transitions": []
                 },
                 {
+                    "animationName": "A_Armature_lie_down",
                     "blockAnyStateTransitions": false,
                     "callbacks": [
                         {
-                            "enterTimePer": 1,
-                            "exitTimePer": 2,
+                            "enterTimePer": 1.0,
+                            "exitTimePer": 2.0,
                             "label": "ActionFinished",
                             "useSeconds": false
                         }
                     ],
-                    "editorPosX": -478,
-                    "editorPosY": -477,
+                    "editorPosX": -478.0,
+                    "editorPosY": -477.0,
                     "hasEditorPosition": true,
                     "loop": false,
                     "name": "seated",
-                    "playbackEnd": 1,
-                    "playbackStart": 1,
-                    "speed": 1,
-                    "transitions": [],
-                    "animationName": "A_Armature_lie_down"
+                    "playbackEnd": 1.0,
+                    "playbackStart": 1.0,
+                    "speed": 1.0,
+                    "transitions": []
                 },
                 {
+                    "animationName": "A_Armature_get_up",
                     "blockAnyStateTransitions": false,
                     "callbacks": [
                         {
-                            "enterTimePer": 1,
-                            "exitTimePer": 2,
+                            "enterTimePer": 1.0,
+                            "exitTimePer": 2.0,
                             "label": "ActionFinished",
                             "useSeconds": false
                         }
                     ],
-                    "editorPosX": -94,
-                    "editorPosY": -557,
+                    "editorPosX": -94.0,
+                    "editorPosY": -557.0,
                     "hasEditorPosition": true,
                     "loop": false,
                     "name": "getUp",
-                    "playbackEnd": 1,
-                    "playbackStart": 0,
-                    "speed": 1,
-                    "transitions": [],
-                    "animationName": "A_Armature_get_up"
+                    "playbackEnd": 1.0,
+                    "playbackStart": 0.0,
+                    "speed": 1.0,
+                    "transitions": []
                 }
             ],
-            "weight": 1
+            "weight": 1.0
         }
     ],
     "parameters": [
@@ -777,7 +777,7 @@
         {
             "name": "action",
             "type": "int",
-            "value": 0
+            "value": 1
         },
         {
             "name": "preparation",
@@ -792,7 +792,7 @@
         {
             "name": "speed",
             "type": "float",
-            "value": 0
+            "value": 1.0
         },
         {
             "name": "turnR",

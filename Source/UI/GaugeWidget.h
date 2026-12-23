@@ -1,11 +1,8 @@
 #pragma once
 
-#include "Application/Time/Timer.h"
+#include "Core/Foundation/Property.h"
 
-#include <memory>
-#include <string>
-#include <functional>
-
+#include "Application/Time/Clock.h"
 #include "DissolveWidget.h"
 
 class SpriteRendererComponent;
@@ -13,29 +10,22 @@ class SpriteRendererComponent;
 class GaugeWidget : public DissolveWidget
 {
 public:
-	void OnAwake() override;
-	void Render(const RenderContext& rc) override;
 	GaugeWidget(const std::string& name, const std::string& maskPath = "Resources/UI/dissolve_animation.png", bool revealOnStart = true);
 
+	void OnAwake() override;
+	void Render(const RenderContext& rc) override;
+	
 	// 値は0〜1。SetValueは補間し、SetValueImmediateは即時反映する。
 	void SetValue(float ratio);
 	void SetValueImmediate(float ratio);
-	float GetValue() const { return targetValue; }
-	float GetDisplayedValue() const { return displayedValue; }
-	void SetValueSmoothingSpeed(float value) { smoothingSpeed = value; }
+	GETTER(targetValue)
+	GETTER(displayedValue)
 
 	// 非表示中も更新を続け、ディゾルブだけを切り替える
 	void SetVisibility(bool visible) { targetDissolve = visible ? 0.0f : 1.0f; }
-	void SetRevealDuration(float seconds) { revealDuration = std::max(seconds, 0.0f); }
 	void SetFillRect(const Vector2& position, const Vector2& size);
-	void SetDamageTrailColor(const Color& value) { damageTrailColor = value; }
-	void SetDamageTrailEnabled(bool value) { damageTrailEnabled = value; }
 
-	void SetOnValueChanged(std::function<void(float)> callback)
-	{
-		onValueChanged = std::move(callback);
-	}
-	bool IsDragging() const { return dragging; }
+	IS(dragging)
 
 protected:
 	void OnUpdate() override;
@@ -57,9 +47,16 @@ protected:
 	bool damageTrailEnabled = true;
 	float damageTrailValue = 1.0f;
 	float damageTrailDelay = 0.367f;
-	Game::Timer damageTrailTimer{0.0f};
+	Countdown damageTrailTimer{0.0f};
 	float damageTrailSpeed = 0.411f;
 	Color damageTrailColor = Color(1.0f, 0, 0, 0.1764f);
 	std::function<void(float)> onValueChanged; // 変更通知
 	bool dragging = false;
+
+public:
+	SETTER(smoothingSpeed)
+	SETTER(damageTrailColor)
+	SETTER(damageTrailEnabled)
+	SETTER_VALUE(revealDuration, std::max(value, 0.0f))
+	SETTER_VALUE(onValueChanged, std::move(value))
 };

@@ -1,12 +1,11 @@
-#include <ProfileKit/ProfileKit.h>
-#include <imgui.h>
-#include <imgui_stdlib.h>
-#include <ImGuiToolKit/Drag.h>
-#include <ImGuiToolKit/Color.h>
-#include "IconsFontAwesome5.h"
 #include "Scene.h"
+#include "UI/WidgetGroup.h"
+
+#include <ProfileKit/ProfileKit.h>
+#include <format>
+
+#include "IconsFontAwesome5.h"
 #include "Rendering/Renderer/ImGuiRenderer.h"
-#include <cmath>
 #include "Application/Time/GameTime.h"
 #include "Animation/Animator.h"
 #include "Rendering/Lighting/Light.h"
@@ -28,14 +27,6 @@
 #include "Physics/Core/PhysicsManager.h"
 #include "Physics/Collider/CharacterController.h"
 
-#include <cctype>
-#include <chrono>
-#include <ctime>
-#include <filesystem>
-#include <format>
-#include <fstream>
-#include <mutex>
-
 Scene::Scene() = default;
 Scene::~Scene()
 {
@@ -46,6 +37,7 @@ void Scene::Uninit()
 {
 	PROFILE_FUNCTION();
 	if (uninitialized) return;
+
 	uninitialized = true;
 	if (initialized) OnUninit();
 	initialized = false;
@@ -62,6 +54,9 @@ void Scene::Init()
 {
 	PROFILE_FUNCTION();
 	if (initialized || uninitialized) return;
+
+	SceneManager::ContextScope context(this, nullptr);
+
 	try
 	{
 		postProcess.Init();
@@ -80,10 +75,10 @@ void Scene::Init()
 	}
 }
 
-void Scene::OpenAnimatorEditor(const std::string& path, std::shared_ptr<VMDLModel> model,
-	std::weak_ptr<Actor> liveOwner)
+void Scene::OpenAnimatorEditor(
+	const std::string& path, std::shared_ptr<VMDLModel> model, std::weak_ptr<Actor> liveOwner)
 {
-	// エディター自身の「開く」からも呼ばれるため、描画中には作り直さない。
+	// エディター自身の「開く」からも呼ばれるため、描画中には作り直さない
 	pendingAnimatorPath = path;
 	pendingAnimatorModel = std::move(model);
 	pendingLiveAnimatorOwner = std::move(liveOwner);
@@ -93,21 +88,23 @@ void Scene::OpenAnimatorEditor(const std::string& path, std::shared_ptr<VMDLMode
 void Scene::DrawAnimatorEditor()
 {
 	if (!initialized) return;
+
 	if (animatorOpenRequested)
 	{
 		animatorOpenRequested = false;
+
 		const auto previousLiveOwner = liveAnimatorOwner;
 		liveAnimatorOwner = std::move(pendingLiveAnimatorOwner);
+
 		const auto liveOwner = liveAnimatorOwner.lock();
-		Animator* liveAnimator = liveOwner && !liveOwner->IsPendingDestroy()
-			? liveOwner->GetComponent<Animator>() : nullptr;
+		Animator* liveAnimator =
+			liveOwner && !liveOwner->IsPendingDestroy() ? liveOwner->GetComponent<Animator>() : nullptr;
 		if (liveAnimator)
 		{
 			if (animatorEditor) animatorEditor->editorOpen = false;
 			if (auto* renderer = liveOwner->GetComponent<VMDLModelComponent>())
-				liveAnimator->NowPreviewVMDLModel = renderer->GetSharedModel();
-			else
-				liveAnimator->NowPreviewVMDLModel = liveAnimator->GetModel();
+				liveAnimator->NowPreviewVMDLModel = renderer->Get_sharedModel();
+			else liveAnimator->NowPreviewVMDLModel = liveAnimator->Get_model();
 			liveAnimator->previewVmdlOwner = liveOwner;
 			liveAnimator->previewModelFromScene = true;
 			liveAnimator->OpenEditorWindow();
@@ -118,23 +115,25 @@ void Scene::DrawAnimatorEditor()
 				(pendingAnimatorModel && animatorEditor->NowPreviewVMDLModel != pendingAnimatorModel))
 			{
 				auto model = pendingAnimatorModel ? std::move(pendingAnimatorModel)
-					: animatorEditor ? animatorEditor->NowPreviewVMDLModel : nullptr;
+							 : animatorEditor	  ? animatorEditor->NowPreviewVMDLModel
+												  : nullptr;
 				const auto previewOwner = !previousLiveOwner.expired() ? previousLiveOwner
-					: animatorEditor ? animatorEditor->previewVmdlOwner : std::weak_ptr<Actor>{};
+										  : animatorEditor			   ? animatorEditor->previewVmdlOwner
+																	   : std::weak_ptr<Actor>{};
 				const bool fromScene = !previewOwner.expired();
 
-				// 再生中のコンポーネントではなく、Scene専用の編集データを保持する。
+				// 再生中のコンポーネントではなく、Scene専用の編集データを保持する
 				animatorEditor = std::make_unique<Animator>(nullptr, nullptr, true);
 				animatorEditor->NowPreviewVMDLModel = std::move(model);
 				animatorEditor->previewVmdlOwner = previewOwner;
 				animatorEditor->previewModelFromScene = fromScene;
-				if (!pendingAnimatorPath.empty())
-					animatorEditor->Load(pendingAnimatorPath);
-				else
-					animatorEditor->AddLayer("Base Layer");
+				if (!pendingAnimatorPath.empty()) animatorEditor->Load(pendingAnimatorPath);
+				else animatorEditor->AddLayer("Base Layer");
 			}
+
 			animatorEditor->OpenEditorWindow();
 		}
+
 		pendingAnimatorPath.clear();
 		pendingAnimatorModel.reset();
 	}
@@ -142,16 +141,15 @@ void Scene::DrawAnimatorEditor()
 	if (const auto liveOwner = liveAnimatorOwner.lock())
 	{
 		if (liveOwner->IsPendingDestroy()) return;
+
 		if (Animator* liveAnimator = liveOwner->GetComponent<Animator>())
 		{
-			if (liveAnimator->editorOpen)
-				liveAnimator->DrawEditor(&liveAnimator->editorOpen);
+			if (liveAnimator->editorOpen) liveAnimator->DrawEditor(&liveAnimator->editorOpen);
 			return;
 		}
 	}
 
-	if (animatorEditor && animatorEditor->editorOpen)
-		animatorEditor->DrawEditor(&animatorEditor->editorOpen);
+	if (animatorEditor && animatorEditor->editorOpen) animatorEditor->DrawEditor(&animatorEditor->editorOpen);
 }
 
 void Scene::SwitchToDebugMode()
@@ -160,36 +158,34 @@ void Scene::SwitchToDebugMode()
 
 	Stage& stage = *currentStage;
 	Camera* sourceCamera = stage.GetActiveCamera();
-	if (Camera* debugCamera = stage.GetDebugCamera())
+	if (Camera* debugCamera = stage.Get_debugCamera())
 	{
 		if (sourceCamera && sourceCamera != debugCamera)
 		{
-			debugCamera->SetLookAt(
-				sourceCamera->GetEye(), sourceCamera->GetFocus(), sourceCamera->GetUp());
+			debugCamera->SetLookAt(sourceCamera->GetEye(), sourceCamera->GetFocus(), sourceCamera->GetUp());
 			if (FreeCameraController* controller =
 					dynamic_cast<FreeCameraController*>(stage.GetCameraController(debugCamera)))
 				controller->SyncCameraToController(*sourceCamera);
 		}
-		// 停止中のデバッグカメラは周囲を確認しやすい広めの視野角にする。
+		// 停止中のデバッグカメラは周囲を確認しやすい広めの視野角にする
 		const float width = std::max(Game::Graphics::ScreenWidth, 1.0f);
 		const float height = std::max(Game::Graphics::ScreenHeight, 1.0f);
 		debugCamera->SetPerspectiveFov(DirectX::XMConvertToRadians(75.0f), width / height, 0.1f, 1000.0f);
-		debugCamera->SetActive(true);
-		if (CameraController* controller = stage.GetCameraController(debugCamera))
-			controller->SetActive(true);
+		debugCamera->Set_active(true);
+		if (CameraController* controller = stage.GetCameraController(debugCamera)) controller->Set_active(true);
 		stage.PromoteCamera(debugCamera);
 	}
 	else
 	{
 		Actor* cameraActor = stage.GetDefaultCameraActor();
 		if (!cameraActor) return;
-		if (ThirdPersonCameraController* controller =
-				cameraActor->GetComponent<ThirdPersonCameraController>())
-			controller->SetActive(false);
+
+		if (ThirdPersonCameraController* controller = cameraActor->GetComponent<ThirdPersonCameraController>())
+			controller->Set_active(false);
 		if (FreeCameraController* controller = cameraActor->GetComponent<FreeCameraController>())
 		{
 			if (sourceCamera) controller->SyncCameraToController(*sourceCamera);
-			controller->SetActive(true);
+			controller->Set_active(true);
 		}
 	}
 
@@ -202,19 +198,17 @@ void Scene::SwitchToPlayMode()
 	if (!currentStage) return;
 
 	Stage& stage = *currentStage;
-	if (Camera* debugCamera = stage.GetDebugCamera())
+	if (Camera* debugCamera = stage.Get_debugCamera())
 	{
-		if (CameraController* controller = stage.GetCameraController(debugCamera))
-			controller->SetActive(false);
-		debugCamera->SetActive(false);
+		if (CameraController* controller = stage.GetCameraController(debugCamera)) controller->Set_active(false);
+		debugCamera->Set_active(false);
 	}
 
 	Actor* cameraActor = stage.GetDefaultCameraActor();
 	if (FreeCameraController* controller = cameraActor->GetComponent<FreeCameraController>())
-		controller->SetActive(false);
-	if (ThirdPersonCameraController* controller =
-			cameraActor->GetComponent<ThirdPersonCameraController>())
-		controller->SetActive(true);
+		controller->Set_active(false);
+	if (ThirdPersonCameraController* controller = cameraActor->GetComponent<ThirdPersonCameraController>())
+		controller->Set_active(true);
 
 	isCursorReleased = false;
 	Game::Time::scale = 1.0f;
@@ -230,6 +224,7 @@ void Scene::Update()
 {
 	PROFILE_FUNCTION();
 	if (!initialized) return;
+
 	OnUpdate();
 	ApplyMouseCursorMode();
 
@@ -245,15 +240,20 @@ void Scene::Update()
 		auto openedStage = std::make_unique<Stage>();
 		if (openedStage->LoadVSTG(pendingStagePath))
 		{
+			openedStage->Awake();
+			openedStage->Start();
+
 			currentStage = std::move(openedStage);
 			selectedLight = nullptr;
 			editorSelectionType = -1;
 		}
+
 		pendingStagePath.clear();
 	}
 	if (!currentStage)
 	{
 		widgetManager.Update();
+
 		return;
 	}
 
@@ -295,19 +295,19 @@ void Scene::Update()
 	if (CameraController* controller = stage.GetActiveCameraController())
 		controller->SetInputEnabled(!isCursorReleased && shouldUpdateWorld);
 
-	if (Camera* camera = stage.GetActiveCamera())
-		UpdateCamFov(*camera, !ImGui::GetIO().WantCaptureMouse);
+	if (Camera* camera = stage.GetActiveCamera()) UpdateCamFov(*camera, !ImGui::GetIO().WantCaptureMouse);
 	if (auto* controller = dynamic_cast<FreeCameraController*>(stage.GetActiveCameraController()))
 	{
-		float speed = controller->GetMoveSpeed();
+		float speed = controller->Get_moveSpeed();
 		UpdateCamSpeed(speed, !isCursorReleased && shouldUpdateWorld && !ImGui::GetIO().WantCaptureMouse);
-		controller->SetMoveSpeed(speed);
+		controller->Set_moveSpeed(speed);
 	}
 
 	SelectPausedActor();
 	if (!shouldUpdateWorld)
 	{
 		widgetManager.Update();
+
 		return;
 	}
 
@@ -322,16 +322,19 @@ void Scene::Update()
 				PxShape* shapeB = nullptr;
 				a.getActor()->getShapes(&shapeA, 1);
 				b.getActor()->getShapes(&shapeB, 1);
+
 				auto* controllerA = static_cast<CharacterController*>(shapeA->userData);
 				auto* controllerB = static_cast<CharacterController*>(shapeB->userData);
-				if (!controllerA->IsPushable() || !controllerB->IsPushable()) return false;
+				if (!controllerA->Is_pushable() || !controllerB->Is_pushable()) return false;
+
 				return CCFilterCallback::filter(a, b);
 			}
 		};
 		static ControllerInteractionFilter controllerFilter;
-		PhysicsManager::Instance().GetSceneContext().GetControllerManager()->computeInteractions(
+		PhysicsManager::Instance().GetSceneContext().Get_controllerManager()->computeInteractions(
 			Game::Time::deltaTime, &controllerFilter);
 	}
+
 	stage.Update();
 
 	widgetManager.Update();
@@ -374,21 +377,18 @@ void Scene::SelectPausedActor()
 	if (!isCursorReleased) return;
 
 	auto& io = ImGui::GetIO();
-	if (!UsesGameDebugGUI() || !showGameEditorGUI || !currentStage || Game::Time::scale > 0.0f)
-		return;
+	if (!UsesGameDebugGUI() || !showGameEditorGUI || !currentStage || Game::Time::scale > 0.0f) return;
 	if (!InputKit::InputSystem::IsFocusedWindow(true) || io.WantCaptureMouse) return;
 
 	InputKit::Mouse& mouse = InputKit::InputSystem::Instance().GetMouse();
 	if ((mouse.GetButtonDown() & InputKit::Mouse::BTN_LEFT) == 0) return;
 
 	Camera* camera = currentStage->GetActiveCamera();
-	if (!camera || Game::Graphics::ScreenWidth <= 0.0f || Game::Graphics::ScreenHeight <= 0.0f)
-		return;
+	if (!camera || Game::Graphics::ScreenWidth <= 0.0f || Game::Graphics::ScreenHeight <= 0.0f) return;
 
 	const Vector2 mouseNdc = Game::Graphics::Instance().GetMouseNDC(
-		static_cast<float>(mouse.GetPositionX()),
-		static_cast<float>(mouse.GetPositionY()));
-	const Matrix inverseViewProjection = (camera->GetView() * camera->GetProjection()).Invert();
+		static_cast<float>(mouse.GetPositionX()), static_cast<float>(mouse.GetPositionY()));
+	const Matrix inverseViewProjection = (camera->GetView() * camera->Get_projection()).Invert();
 	const DirectX::XMVECTOR nearPointValue = DirectX::XMVector3TransformCoord(
 		DirectX::XMVectorSet(mouseNdc.x, mouseNdc.y, 0.0f, 1.0f), inverseViewProjection);
 	const DirectX::XMVECTOR farPointValue = DirectX::XMVector3TransformCoord(
@@ -399,11 +399,9 @@ void Scene::SelectPausedActor()
 	DirectX::XMStoreFloat3(&farPoint, farPointValue);
 
 	PhysicsManager::PhysicsRaycastHit hit;
-	if (!PhysicsManager::Instance().Raycast(nearPoint, farPoint - nearPoint, 10000.0f, hit) ||
-		!hit.actor)
-		return;
+	if (!PhysicsManager::Instance().Raycast(nearPoint, farPoint - nearPoint, 10000.0f, hit) || !hit.actor) return;
 
-	currentStage->GetActorManager().SetSelectedActor(hit.actor);
+	currentStage->Get_actorManager().Set_selectedActor(hit.actor);
 	editorSelectionType = 0;
 	requestInspectorTab = true;
 	if (FreeCameraController* controller =
@@ -417,6 +415,7 @@ void Scene::Render()
 {
 	PROFILE_FUNCTION();
 	if (!initialized) return;
+
 	DrawToolWindows();
 	if (!currentStage)
 	{
@@ -427,21 +426,21 @@ void Scene::Render()
 		rc.graphics = &graphics;
 		graphics.UpdateCommonBuffers(rc);
 
-		widgetManager.Render(rc, true);
+		widgetManager.Render(rc);
 		graphics.GetSpriteRenderer()->Render(rc);
-		widgetManager.Render(rc, false);
-		graphics.GetSpriteRenderer()->Render(rc);
+		EffectManager::Instance().Render2D(rc);
+
 		return;
 	}
 
 	Stage& stage = *currentStage;
 	Camera* activeCamera = stage.GetActiveCamera();
 	if (!activeCamera) return;
+
 	Camera& camera = *activeCamera;
-	ActorManager& actorManager = stage.GetActorManager();
-	LightManager& lightManager = stage.GetLightManager();
-	if (Terrain* terrain = stage.GetComponent<Terrain>())
-		terrain->ApplyDistanceFogSettings(renderSettings);
+	ActorManager& actorManager = stage.Get_actorManager();
+	LightManager& lightManager = stage.Get_lightManager();
+	if (Terrain* terrain = stage.GetComponent<Terrain>()) terrain->ApplyDistanceFogSettings(renderSettings);
 	ConfigureRenderSettings(renderSettings);
 	renderSettings.distanceFogEnabled &= renderSettings.showFog;
 	Game::Graphics& graphics = Game::Graphics::Instance();
@@ -482,13 +481,16 @@ void Scene::Render()
 			if (!actor || actor->IsPendingDestroy()) continue;
 
 			auto* mrc = actor->GetComponent<VMDLModelComponent>();
-			if (mrc && mrc->IsActive())
+			if (mrc && mrc->Is_active())
 			{
-				graphics.GetShadowMapRenderer()->Draw(mrc->GetModel(), &mrc->GetRenderParams());
-				for (const auto& [slot, meshCache] : mrc->GetMeshCaches())
-					graphics.GetShadowMapRenderer()->Draw(mrc->GetModel(), &meshCache->GetMeshes(), &mrc->GetRenderParams());
-				for (const auto& [groupIndex, meshCache] : mrc->GetExternalMeshCaches())
-					graphics.GetShadowMapRenderer()->Draw(mrc->GetModel(), &meshCache->GetMeshes(), &mrc->GetRenderParams());
+				graphics.GetShadowMapRenderer()->Draw(mrc->Get_model(), &mrc->Get_renderParams());
+
+				for (const auto& [slot, meshCache] : mrc->Get_meshCaches())
+					graphics.GetShadowMapRenderer()->Draw(
+						mrc->Get_model(), &meshCache->Get_meshes(), &mrc->Get_renderParams());
+				for (const auto& [groupIndex, meshCache] : mrc->Get_externalMeshCaches())
+					graphics.GetShadowMapRenderer()->Draw(
+						mrc->Get_model(), &meshCache->Get_meshes(), &mrc->Get_renderParams());
 			}
 
 			auto* terrain = actor->GetComponent<Terrain>();
@@ -498,38 +500,41 @@ void Scene::Render()
 			}
 		}
 
-		graphics.GetShadowMapRenderer()->Render(
-			rc, lightManager.GetDirectionalLight().GetDirection(), 500.0f);
+		graphics.GetShadowMapRenderer()->Render(rc, lightManager.GetDirectionalLight().GetDirection(), 500.0f);
 
 		for (int cascadeIndex = 0; cascadeIndex < ShadowMapData::CascadeCount; ++cascadeIndex)
 		{
-			shadowMapData.shadowMaps[cascadeIndex] =
-				graphics.GetShadowMapRenderer()->GetDepthSRV(cascadeIndex);
+			shadowMapData.shadowMaps[cascadeIndex] = graphics.GetShadowMapRenderer()->GetDepthSRV(cascadeIndex);
 			shadowMapData.lightViewProjections[cascadeIndex] =
 				graphics.GetShadowMapRenderer()->GetLightViewProjection(cascadeIndex);
 		}
-		shadowMapData.cascadeSplits = graphics.GetShadowMapRenderer()->GetCascadeSplits();
-		shadowMapData.shadowBias = graphics.GetShadowMapRenderer()->GetShadowBias();
+
+		shadowMapData.cascadeSplits = graphics.GetShadowMapRenderer()->Get_cascadeSplits();
+		shadowMapData.shadowBias = graphics.GetShadowMapRenderer()->Get_comparisonBias();
 		rc.shadowMapData = shadowMapData;
+		graphics.UpdateShadowData(rc);
 	}
 
-	if (stage.IsAutoRenderFunctionCutOff())
+	if (stage.Is_cutOffAutoRenderFunction())
 	{
 		OnRender(rc);
 		DrawGUI(rc);
 		OnDrawOverlayGUI();
+
 		return;
 	}
 
 	// ---- シーン描画 → sceneBuffer ----------------------------------------
 	sceneBuffer->Clear(dc);
 	rc.depthTarget->Clear(dc, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
+
 	const auto sceneOutput = RenderOutput::CaptureOutput(dc);
 	RenderOutput::Bind(dc, sceneBuffer, rc.depthTarget, false);
 	{
 		RenderWorld(rc);
 		OnRender(rc);
 	}
+
 	RenderOutput::RestoreOutput(dc, sceneOutput);
 
 	RenderSceneOutput(rc, displayBuffer);
@@ -543,9 +548,9 @@ void Scene::RenderWorld(RenderContext& rc)
 {
 	auto& graphics = *rc.graphics;
 	Stage& stage = *currentStage;
-	ActorManager& actorManager = stage.GetActorManager();
-	graphics.GetSkyBoxRenderer()->Render(rc.deviceContext, &graphics, *rc.camera,
-		graphics.GetIBLSpecularPMREM(), rc.renderSettings);
+	ActorManager& actorManager = stage.Get_actorManager();
+	graphics.GetSkyBoxRenderer()->Render(
+		rc.deviceContext, &graphics, *rc.camera, graphics.GetIBLSpecularPMREM(), rc.renderSettings);
 
 	stage.Render(rc);
 
@@ -554,14 +559,13 @@ void Scene::RenderWorld(RenderContext& rc)
 
 	for (Actor* actor : actorManager.GetActors())
 	{
-		if (!actor || actor->IsPendingDestroy() || actor->IsAutoRenderFunctionCutOff()) continue;
+		if (!actor || actor->IsPendingDestroy() || actor->Is_cutOffAutoRenderFunction()) continue;
 
-		for (TrailRenderComponent* trail : actor->GetComponents<TrailRenderComponent>())
-			trail->RenderTrail(rc);
-		for (VMDLParticleEmitterComponent* emitter :
-			actor->GetComponents<VMDLParticleEmitterComponent>())
+		for (TrailRenderComponent* trail : actor->GetComponents<TrailRenderComponent>()) trail->RenderTrail(rc);
+		for (VMDLParticleEmitterComponent* emitter : actor->GetComponents<VMDLParticleEmitterComponent>())
 			emitter->RenderParticles(rc);
 	}
+
 	EffectManager::Instance().Render(rc);
 }
 
@@ -570,8 +574,9 @@ void Scene::RenderSceneOutput(RenderContext& rc, RenderTarget* output)
 	auto& graphics = *rc.graphics;
 	auto* dc = rc.deviceContext;
 	Stage& stage = *currentStage;
-	ActorManager& actorManager = stage.GetActorManager();
+	ActorManager& actorManager = stage.Get_actorManager();
 	Camera& camera = *rc.camera;
+
 	auto* primitiveRenderer = graphics.GetPrimitiveRenderer();
 	auto* sceneBuffer = graphics.GetFrameBuffer(Game::FrameBufferId::Scene);
 	auto* luminanceBuffer = graphics.GetFrameBuffer(Game::FrameBufferId::Luminance);
@@ -580,64 +585,58 @@ void Scene::RenderSceneOutput(RenderContext& rc, RenderTarget* output)
 	auto* postProcessBuffer = graphics.GetFrameBuffer(Game::FrameBufferId::PostProcess);
 	auto* postProcessBuffer2 = graphics.GetFrameBuffer(Game::FrameBufferId::PostProcess2);
 
-	for (WaterRenderer* water : stage.GetComponents<WaterRenderer>())
-		water->ApplyUnderwaterContext(rc);
+	for (WaterRenderer* water : stage.GetComponents<WaterRenderer>()) water->ApplyUnderwaterContext(rc);
 	for (Actor* actor : actorManager.GetActors())
 	{
-		if (!actor || !actor->IsActive() || actor->IsPendingDestroy()) continue;
-		for (WaterRenderer* water : actor->GetComponents<WaterRenderer>())
-			water->ApplyUnderwaterContext(rc);
+		if (!actor || !actor->Is_active() || actor->IsPendingDestroy()) continue;
+
+		for (WaterRenderer* water : actor->GetComponents<WaterRenderer>()) water->ApplyUnderwaterContext(rc);
 	}
 
 	ConfigurePostProcess(postProcess);
 
-	postProcess.PrepareSceneColor(rc, sceneBuffer, luminanceBuffer, bloomWorkBuffer,
-		ssaoBuffer, postProcessBuffer, postProcessBuffer2);
-
-	// PostProcessありのウィジェット
-	rc.depthTarget->Clear(dc, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
-	const auto widgetOutput = RenderOutput::CaptureOutput(dc);
-	RenderOutput::Bind(dc, postProcessBuffer, rc.depthTarget, false);
-	{
-		widgetManager.Render(rc, true);
-		graphics.GetSpriteRenderer()->Render(rc);
-		EffectManager::Instance().Render2D(rc, true);
-	}
-	RenderOutput::RestoreOutput(dc, widgetOutput);
+	postProcess.PrepareSceneColor(
+		rc, sceneBuffer, luminanceBuffer, bloomWorkBuffer, ssaoBuffer, postProcessBuffer, postProcessBuffer2);
 
 	postProcess.ClearRuntimeEffects();
 
-	if (ShouldApplyGameplayPostEffects())
-		PostProcessController::Instance().ApplyTo(postProcess);
+	if (ShouldApplyGameplayPostEffects()) PostProcessController::Instance().ApplyTo(postProcess);
 
-	// ---- Final PostProcess: postProcessBuffer → output --------------------
-	postProcess.RenderFinal(
-		rc, postProcessBuffer->GetSRV(), postProcessBuffer2, postProcessBuffer, output);
+	// ポストエフェクトの結果を出力する
+	postProcess.RenderFinal(rc, postProcessBuffer->GetSRV(), postProcessBuffer2, postProcessBuffer, output);
 	rc.depthTarget->Clear(dc, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
 	RenderOutput::Bind(dc, output, rc.depthTarget, false);
 
 	// ShapeRenderer描画
-	graphics.GetShapeRenderer()->Render(dc, camera.GetView(), camera.GetProjection());
+	graphics.GetShapeRenderer()->Render(dc, camera.GetView(), camera.Get_projection());
 
 	// PrimitiveRenderer描画
-	primitiveRenderer->RenderTriangles(dc, camera.GetView(), camera.GetProjection(), &graphics);
+	primitiveRenderer->RenderTriangles(dc, camera.GetView(), camera.Get_projection(), &graphics);
 
-	primitiveRenderer->Render(
-		dc, camera.GetView(), camera.GetProjection(), D3D11_PRIMITIVE_TOPOLOGY_LINELIST);
+	primitiveRenderer->Render(dc, camera.GetView(), camera.Get_projection(), D3D11_PRIMITIVE_TOPOLOGY_LINELIST);
 
-	// PostProcessなしのウィジェット
-	widgetManager.Render(rc, false);
+	// UIはポストエフェクト後に描画する
+	widgetManager.Render(rc);
 	graphics.GetSpriteRenderer()->Render(rc);
-	EffectManager::Instance().Render2D(rc, false);
+	EffectManager::Instance().Render2D(rc);
 }
 
 // 共通の補助ウィンドウ
 void Scene::DrawWindowMenu()
 {
-	if (!ImGui::BeginMenu(ICON_FA_WINDOW_MAXIMIZE " " "ウィンドウ")) return;
-	ImGui::MenuItem(ICON_FA_KEYBOARD " " "入力アクション", nullptr, &showInputSystemWindow);
-	ImGui::MenuItem(ICON_FA_LAYER_GROUP " " "物理レイヤー", nullptr, &showPhysicsLayerWindow);
-	ImGui::MenuItem(ICON_FA_WAVE_SQUARE " " "負荷プロファイラ", nullptr, &showProfilerWindow);
+	if (!ImGui::BeginMenu(ICON_FA_WINDOW_MAXIMIZE " "
+												  "ウィンドウ"))
+		return;
+
+	ImGui::MenuItem(ICON_FA_KEYBOARD " "
+									 "入力アクション",
+		nullptr, &showInputSystemWindow);
+	ImGui::MenuItem(ICON_FA_LAYER_GROUP " "
+										"物理レイヤー",
+		nullptr, &showPhysicsLayerWindow);
+	ImGui::MenuItem(ICON_FA_WAVE_SQUARE " "
+										"負荷プロファイラ",
+		nullptr, &showProfilerWindow);
 	ImGui::EndMenu();
 }
 
@@ -649,19 +648,20 @@ void Scene::DrawEditorText(const std::string& title, bool alignRight)
 	{
 		float width = ImGui::CalcTextSize(fpsText.c_str()).x;
 		if (!title.empty()) width += spacing + ImGui::CalcTextSize(title.c_str()).x;
-		ImGui::SetCursorPosX(std::max(ImGui::GetCursorPosX() + spacing,
-			ImGui::GetWindowWidth() - width - ImGui::GetStyle().WindowPadding.x));
+		ImGui::SetCursorPosX(std::max(
+			ImGui::GetCursorPosX() + spacing, ImGui::GetWindowWidth() - width - ImGui::GetStyle().WindowPadding.x));
 	}
+
 	ImGui::TextColored(ImVec4(0.45f, 1.0f, 0.55f, 1.0f), "%s", fpsText.c_str());
 	if (title.empty()) return;
+
 	ImGui::SameLine(0.0f, spacing);
 	ImGui::TextUnformatted(title.c_str());
 }
 
 void Scene::DrawToolWindows()
 {
-	if (showPhysicsLayerWindow)
-		PhysicsLayerManager::Instance().DrawGUI(&showPhysicsLayerWindow);
+	if (showPhysicsLayerWindow) PhysicsLayerManager::Instance().DrawGUI(&showPhysicsLayerWindow);
 	if (showInputSystemWindow)
 	{
 		ImGui::SetNextWindowSize({1100.0f, 650.0f}, ImGuiCond_FirstUseEver);
@@ -676,8 +676,7 @@ void Scene::DrawToolWindows()
 		ImGui::SetNextWindowSize({1100.0f, 650.0f}, ImGuiCond_FirstUseEver);
 		ImGui::SetNextWindowSizeConstraints({760.0f, 400.0f}, {10000.0f, 10000.0f});
 		ImGui::SetNextWindowBgAlpha(1.0f);
-		if (ImGui::Begin("負荷プロファイラ", &showProfilerWindow))
-			Profiler::DrawGUI();
+		if (ImGui::Begin("負荷プロファイラ", &showProfilerWindow)) Profiler::DrawGUI();
 		ImGui::End();
 	}
 }
@@ -689,13 +688,15 @@ void Scene::DrawGUI(RenderContext& rc)
 
 	auto& io = ImGui::GetIO();
 	if (!currentStage) return;
+
 	if (!UsesGameDebugGUI())
 	{
 		OnDrawGUI();
+
 		return;
 	}
-	if (!io.WantTextInput && !io.KeyCtrl && !io.KeyAlt && !io.KeySuper &&
-		!ImGui::IsMouseDown(ImGuiMouseButton_Right) && !ImGui::IsMouseDown(ImGuiMouseButton_Middle))
+	if (!io.WantTextInput && !io.KeyCtrl && !io.KeyAlt && !io.KeySuper && !ImGui::IsMouseDown(ImGuiMouseButton_Right) &&
+		!ImGui::IsMouseDown(ImGuiMouseButton_Middle))
 	{
 		if (ImGui::IsKeyPressed(ImGuiKey_F, false)) renderSettings.showFog = !renderSettings.showFog;
 		if (ImGui::IsKeyPressed(ImGuiKey_G, false)) renderSettings.showGrass = !renderSettings.showGrass;
@@ -703,48 +704,45 @@ void Scene::DrawGUI(RenderContext& rc)
 	if (!showGameEditorGUI)
 	{
 		gameEditorResizeEdge = 0;
+
 		return;
 	}
 
 	auto* uiViewport = ImGui::GetMainViewport();
-	const Vector2 uiScale = {
-		uiViewport->Size.x / std::max(Game::Graphics::ScreenWidth, 1.0f),
-		uiViewport->Size.y / std::max(Game::Graphics::ScreenHeight, 1.0f)
-	};
+	const Vector2 uiScale = {uiViewport->Size.x / std::max(Game::Graphics::ScreenWidth, 1.0f),
+		uiViewport->Size.y / std::max(Game::Graphics::ScreenHeight, 1.0f)};
+
 	auto* uiDrawList = ImGui::GetBackgroundDrawList(uiViewport);
 	const auto selectedWidget = widgetManager.GetSelectedWidget();
 	const auto drawWidgetBounds = [&](const auto& self, const std::shared_ptr<Widget>& widget) -> void {
-		if (!widget || !widget->IsActive() || widget->IsPendingDestroy()) return;
+		if (!widget || !widget->Is_active() || widget->IsPendingDestroy()) return;
 
 		auto* group = dynamic_cast<WidgetGroup*>(widget.get());
 		if (widget->rect.size.x > 0.0f && widget->rect.size.y > 0.0f)
 		{
-			const Matrix world = widget->GetWorldTransform();
+			const Matrix world = widget->Get_worldTransform();
 			const Vector2 corners[] = {
-				{0.0f, 0.0f},
-				{widget->rect.size.x, 0.0f},
-				widget->rect.size,
-				{0.0f, widget->rect.size.y}
-			};
+				{0.0f, 0.0f}, {widget->rect.size.x, 0.0f}, widget->rect.size, {0.0f, widget->rect.size.y}};
 			ImVec2 points[4];
+
 			for (size_t i = 0; i < _countof(corners); ++i)
 			{
 				const Vector2 point = Vector2::Transform(corners[i], world);
-				points[i] = {
-					uiViewport->Pos.x + point.x * uiScale.x,
-					uiViewport->Pos.y + point.y * uiScale.y
-				};
+				points[i] = {uiViewport->Pos.x + point.x * uiScale.x, uiViewport->Pos.y + point.y * uiScale.y};
 			}
+
 			const bool selected = widget == selectedWidget;
 			const ImU32 color = selected ? IM_COL32(255, 210, 60, 255)
-				: group ? IM_COL32(90, 180, 255, 100) : IM_COL32(40, 220, 190, 200);
+								: group	 ? IM_COL32(90, 180, 255, 100)
+										 : IM_COL32(40, 220, 190, 200);
 			uiDrawList->AddQuad(points[0], points[1], points[2], points[3], color, selected ? 2.0f : 1.0f);
 		}
 
 		if (group)
-			for (const auto& child : group->GetChildren()) self(self, child);
+			for (const auto& child : group->Get_children()) self(self, child);
 	};
-	for (const auto& widget : widgetManager.GetWidgets()) drawWidgetBounds(drawWidgetBounds, widget);
+
+	for (const auto& widget : widgetManager.Get_data()) drawWidgetBounds(drawWidgetBounds, widget);
 
 	const bool restoreLayoutTabs = !gameEditorLayoutLoaded;
 	auto& layout = ImGuiRenderer::GetGameEditorLayoutSettings();
@@ -754,54 +752,76 @@ void Scene::DrawGUI(RenderContext& rc)
 		{
 			if (std::isfinite(layout.leftWidth) && layout.leftWidth > 0.0f) gameEditorLeftWidth = layout.leftWidth;
 			if (std::isfinite(layout.rightWidth) && layout.rightWidth > 0.0f) gameEditorRightWidth = layout.rightWidth;
-			if (std::isfinite(layout.panelHeight) && layout.panelHeight > 0.0f) gameEditorPanelHeight = layout.panelHeight;
+			if (std::isfinite(layout.panelHeight) && layout.panelHeight > 0.0f)
+				gameEditorPanelHeight = layout.panelHeight;
 			hierarchyTab = std::clamp(layout.hierarchyTab, 0, 2);
 			inspectorTab = std::clamp(layout.inspectorTab, 0, 1);
 			sceneSettingsPage = std::clamp(layout.sceneSettingsPage, 0, 4);
 		}
+
 		gameEditorLayoutLoaded = true;
 	}
+
 	const int restoredHierarchyTab = hierarchyTab;
 	const int restoredInspectorTab = inspectorTab;
 	Stage& stage = *currentStage;
 	Camera* activeCamera = stage.GetActiveCamera();
 	if (!activeCamera) return;
+
 	Camera& camera = *activeCamera;
-	ActorManager& actorManager = stage.GetActorManager();
-	LightManager& lightManager = stage.GetLightManager();
+	ActorManager& actorManager = stage.Get_actorManager();
+	LightManager& lightManager = stage.Get_lightManager();
 	{
 		if (ImGui::BeginMainMenuBar())
 		{
-			if (ImGui::BeginMenu(ICON_FA_FILE " " "ファイル"))
+			if (ImGui::BeginMenu(ICON_FA_FILE " "
+											  "ファイル"))
 			{
-				if (ImGui::MenuItem(ICON_FA_FOLDER_OPEN " " "ステージを開く"))
+				if (ImGui::MenuItem(ICON_FA_FOLDER_OPEN " "
+														"ステージを開く"))
 				{
 					std::string filename;
-					if (Dialog::OpenFileName(filename, "VSTG (*.vstg)\0*.vstg\0",
-							"Open Stage") == DialogResult::OK)
+					if (Dialog::OpenFileName(filename, "VSTG (*.vstg)\0*.vstg\0", "Open Stage") == DialogResult::OK)
 						pendingStagePath = filename;
 				}
+
 				ImGui::Separator();
-				if (ImGui::MenuItem(ICON_FA_SIGN_OUT_ALT " " "終了"))
+				if (ImGui::MenuItem(ICON_FA_SIGN_OUT_ALT " "
+														 "終了"))
 				{
 					if (OnRequestExit())
 					{
 						SceneManager::Instance().LoadScene<TitleScene>();
 					}
 				}
+
 				ImGui::EndMenu();
 			}
-			if (ImGui::BeginMenu(ICON_FA_EYE " " "表示"))
+			if (ImGui::BeginMenu(ICON_FA_EYE " "
+											 "表示"))
 			{
-				ImGui::MenuItem(ICON_FA_LEAF " " "草", "G", &renderSettings.showGrass);
-				ImGui::MenuItem(ICON_FA_SMOG " " "フォグ", "F", &renderSettings.showFog);
+				ImGui::MenuItem(ICON_FA_LEAF " "
+											 "草",
+					"G", &renderSettings.showGrass);
+				ImGui::MenuItem(ICON_FA_SMOG " "
+											 "フォグ",
+					"F", &renderSettings.showFog);
 				ImGui::Separator();
-				ImGui::MenuItem(ICON_FA_BUG " " "デバッグ表示", "F3", &renderSettings.showDebug);
-				ImGui::Checkbox(ICON_FA_SHAPES " " "コライダー", &renderSettings.showColliderDebug);
-				ImGui::Checkbox(ICON_FA_PUZZLE_PIECE " " "コンポーネント", &renderSettings.showComponentDebug);
-				ImGui::Checkbox(ICON_FA_PROJECT_DIAGRAM " " "ナビメッシュ移動範囲", &renderSettings.showNavMeshDebug);
+				ImGui::MenuItem(ICON_FA_BUG " "
+											"デバッグ表示",
+					"F3", &renderSettings.showDebug);
+				ImGui::Checkbox(ICON_FA_SHAPES " "
+											   "コライダー",
+					&renderSettings.showColliderDebug);
+				ImGui::Checkbox(ICON_FA_PUZZLE_PIECE " "
+													 "コンポーネント",
+					&renderSettings.showComponentDebug);
+				ImGui::Checkbox(ICON_FA_PROJECT_DIAGRAM " "
+														"ナビメッシュ移動範囲",
+					&renderSettings.showNavMeshDebug);
 				ImGui::EndMenu();
 			}
+
 			DrawWindowMenu();
 			ImGui::Separator();
 			if (ImGui::MenuItem(ICON_FA_PLAY "##PlayGame", nullptr, false, Game::Time::scale <= 0.0f))
@@ -819,26 +839,23 @@ void Scene::DrawGUI(RenderContext& rc)
 
 		const ImGuiViewport* viewport = ImGui::GetMainViewport();
 		constexpr float windowMargin = 10.0f;
-		const ImVec2 contentPosition = {
-			viewport->WorkPos.x + windowMargin, viewport->WorkPos.y + windowMargin};
+		const ImVec2 contentPosition = {viewport->WorkPos.x + windowMargin, viewport->WorkPos.y + windowMargin};
 		const ImVec2 contentSize = {std::max(1.0f, viewport->WorkSize.x - windowMargin * 2.0f),
 			std::max(1.0f, viewport->WorkSize.y - windowMargin * 2.0f)};
 
 		const float minimumPanelWidth = std::min(240.0f, contentSize.x * 0.4f);
-		const float minimumCenterWidth = std::min(240.0f,
-			std::max(1.0f, contentSize.x - minimumPanelWidth * 2.0f));
-		const float maximumPanelTotal = std::max(
-			minimumPanelWidth * 2.0f, contentSize.x - minimumCenterWidth);
-		gameEditorLeftWidth = std::clamp(gameEditorLeftWidth, minimumPanelWidth,
-			maximumPanelTotal - minimumPanelWidth);
-		gameEditorRightWidth = std::clamp(gameEditorRightWidth, minimumPanelWidth,
-			maximumPanelTotal - gameEditorLeftWidth);
+		const float minimumCenterWidth = std::min(240.0f, std::max(1.0f, contentSize.x - minimumPanelWidth * 2.0f));
+		const float maximumPanelTotal = std::max(minimumPanelWidth * 2.0f, contentSize.x - minimumCenterWidth);
+		gameEditorLeftWidth = std::clamp(gameEditorLeftWidth, minimumPanelWidth, maximumPanelTotal - minimumPanelWidth);
+		gameEditorRightWidth =
+			std::clamp(gameEditorRightWidth, minimumPanelWidth, maximumPanelTotal - gameEditorLeftWidth);
 
 		if (gameEditorPanelHeight <= 0.0f) gameEditorPanelHeight = contentSize.y;
 		gameEditorPanelHeight = std::clamp(gameEditorPanelHeight, std::min(240.0f, contentSize.y), contentSize.y);
 
 		// 透明ウィンドウではなく境界の座標で判定し、パネルとの重なりを避ける
 		constexpr float resizeHitRadius = 6.0f;
+
 		int hoveredResizeEdge = 0;
 		if (!ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel))
 		{
@@ -849,8 +866,10 @@ void Scene::DrawGUI(RenderContext& rc)
 			if (hitsVerticalEdge(contentPosition.x + gameEditorLeftWidth)) hoveredResizeEdge = 1;
 			else if (hitsVerticalEdge(contentPosition.x + contentSize.x - gameEditorRightWidth)) hoveredResizeEdge = 2;
 			else if (ImGui::IsMouseHoveringRect(
-				{contentPosition.x, contentPosition.y + gameEditorPanelHeight - resizeHitRadius},
-				{contentPosition.x + contentSize.x, contentPosition.y + gameEditorPanelHeight + resizeHitRadius}, false))
+						 {contentPosition.x, contentPosition.y + gameEditorPanelHeight - resizeHitRadius},
+						 {contentPosition.x + contentSize.x,
+							 contentPosition.y + gameEditorPanelHeight + resizeHitRadius},
+						 false))
 				hoveredResizeEdge = 3;
 		}
 		if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) gameEditorResizeEdge = 0;
@@ -863,35 +882,53 @@ void Scene::DrawGUI(RenderContext& rc)
 			ImGui::SetNextFrameWantCaptureMouse(true);
 		}
 		if (gameEditorResizeEdge == 1)
-			gameEditorLeftWidth = std::clamp(gameEditorLeftWidth + io.MouseDelta.x,
-				minimumPanelWidth, maximumPanelTotal - gameEditorRightWidth);
+			gameEditorLeftWidth = std::clamp(
+				gameEditorLeftWidth + io.MouseDelta.x, minimumPanelWidth, maximumPanelTotal - gameEditorRightWidth);
 		else if (gameEditorResizeEdge == 2)
-			gameEditorRightWidth = std::clamp(gameEditorRightWidth - io.MouseDelta.x,
-				minimumPanelWidth, maximumPanelTotal - gameEditorLeftWidth);
+			gameEditorRightWidth = std::clamp(
+				gameEditorRightWidth - io.MouseDelta.x, minimumPanelWidth, maximumPanelTotal - gameEditorLeftWidth);
 		else if (gameEditorResizeEdge == 3)
-			gameEditorPanelHeight = std::clamp(gameEditorPanelHeight + io.MouseDelta.y,
-				std::min(240.0f, contentSize.y), contentSize.y);
+			gameEditorPanelHeight =
+				std::clamp(gameEditorPanelHeight + io.MouseDelta.y, std::min(240.0f, contentSize.y), contentSize.y);
 
-		const ImGuiWindowFlags panelWindowFlags = ImGuiWindowFlags_NoMove |
-			ImGuiWindowFlags_NoResize |
-			ImGuiWindowFlags_NoSavedSettings |
-			(cursorResizeEdge ? ImGuiWindowFlags_NoMouseInputs : 0);
+		const ImGuiWindowFlags panelWindowFlags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
+												  ImGuiWindowFlags_NoSavedSettings |
+												  (cursorResizeEdge ? ImGuiWindowFlags_NoMouseInputs : 0);
 
-		// 一覧は選択だけを担当し、詳細は右側のInspectorへ表示する。
+		// 一覧は選択だけを担当し、詳細は右側のInspectorへ表示する
 		ImGui::SetNextWindowPos(contentPosition, ImGuiCond_Always);
 		ImGui::SetNextWindowSize({gameEditorLeftWidth, gameEditorPanelHeight}, ImGuiCond_Always);
 		if (ImGui::Begin("ヒエラルキー##GameEditor", nullptr, panelWindowFlags))
 		{
 			if (ImGui::BeginTabBar("##HierarchyTabs"))
 			{
-				if (ImGui::BeginTabItem("Actor", nullptr, restoreLayoutTabs && restoredHierarchyTab == 0 ? ImGuiTabItemFlags_SetSelected : 0)) { hierarchyTab = 0; ImGui::EndTabItem(); }
-				if (ImGui::BeginTabItem("Widget", nullptr, restoreLayoutTabs && restoredHierarchyTab == 1 ? ImGuiTabItemFlags_SetSelected : 0)) { hierarchyTab = 1; ImGui::EndTabItem(); }
-				if (ImGui::BeginTabItem("Light", nullptr, restoreLayoutTabs && restoredHierarchyTab == 2 ? ImGuiTabItemFlags_SetSelected : 0)) { hierarchyTab = 2; ImGui::EndTabItem(); }
+				if (ImGui::BeginTabItem("Actor", nullptr,
+						restoreLayoutTabs && restoredHierarchyTab == 0 ? ImGuiTabItemFlags_SetSelected : 0))
+				{
+					hierarchyTab = 0;
+					ImGui::EndTabItem();
+				}
+				if (ImGui::BeginTabItem("Widget", nullptr,
+						restoreLayoutTabs && restoredHierarchyTab == 1 ? ImGuiTabItemFlags_SetSelected : 0))
+				{
+					hierarchyTab = 1;
+					ImGui::EndTabItem();
+				}
+				if (ImGui::BeginTabItem("Light", nullptr,
+						restoreLayoutTabs && restoredHierarchyTab == 2 ? ImGuiTabItemFlags_SetSelected : 0))
+				{
+					hierarchyTab = 2;
+					ImGui::EndTabItem();
+				}
+
 				ImGui::EndTabBar();
 			}
+
 			ImGui::SetNextItemWidth(-1.0f);
-			ImGui::InputTextWithHint("##HierarchySearch", "名前・タグ・種類で検索", hierarchySearch, sizeof(hierarchySearch));
+			ImGui::InputTextWithHint(
+				"##HierarchySearch", "名前・タグ・種類で検索", hierarchySearch, sizeof(hierarchySearch));
 			const ImGuiTextFilter filter(hierarchySearch);
+
 			const auto select = [&](int type) {
 				editorSelectionType = type;
 				inspectorTab = 0;
@@ -908,11 +945,18 @@ void Scene::DrawGUI(RenderContext& rc)
 					if (ImGui::MenuItem("Point")) added = lightManager.AddPointLight();
 					if (ImGui::MenuItem("Spot")) added = lightManager.AddSpotLight();
 					if (ImGui::MenuItem("Area")) added = lightManager.AddAreaLight();
-					if (added) { selectedLight = added; select(2); }
+					if (added)
+					{
+						selectedLight = added;
+						select(2);
+					}
+
 					ImGui::EndPopup();
 				}
+
 				ImGui::EndDisabled();
 			}
+
 			ImGui::Separator();
 			if (ImGui::BeginChild("##HierarchyItems"))
 			{
@@ -920,24 +964,27 @@ void Scene::DrawGUI(RenderContext& rc)
 				{
 					if (widgetManager.DrawGUI(hierarchySearch)) select(1);
 				}
-				else if (ImGui::BeginTable("ObjectList", 2,
-					ImGuiTableFlags_RowBg))
+				else if (ImGui::BeginTable("ObjectList", 2, ImGuiTableFlags_RowBg))
 				{
 					ImGui::TableSetupColumn("On", ImGuiTableColumnFlags_WidthFixed, 28.0f);
 					ImGui::TableSetupColumn("名前", ImGuiTableColumnFlags_WidthStretch, 2.0f);
+
 					const auto row = [&](Object& object, bool selected) {
 						ImGui::TableNextRow(0, ImGui::GetFrameHeight() + 4.0f);
 						ImGui::TableSetColumnIndex(0);
-						bool active = object.IsActive();
-						if (ImGui::Checkbox("##Active", &active)) object.SetActive(active);
+
+						bool active = object.Is_active();
+						if (ImGui::Checkbox("##Active", &active)) object.Set_active(active);
 						ImGui::TableSetColumnIndex(1);
-						const char* name = object.GetName().empty() ? "(Unnamed)" : object.GetName().c_str();
+						const char* name = object.Get_name().empty() ? "名前なし" : object.Get_name().c_str();
 						// Checkboxの行ベースライン分を戻し、Selectableの中央揃えと二重に加算しない
 						ImGui::SetCursorPosY(ImGui::GetCursorPosY() - ImGui::GetStyle().FramePadding.y);
 						ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, {0.0f, 0.5f});
+
 						const bool clicked = ImGui::Selectable(name, selected, 0, {0, ImGui::GetFrameHeight()});
 						ImGui::PopStyleVar();
 						if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", name);
+
 						return clicked;
 					};
 					if (hierarchyTab == 0)
@@ -945,11 +992,17 @@ void Scene::DrawGUI(RenderContext& rc)
 						for (Actor* actor : actorManager.GetActors())
 						{
 							if (!actor || actor->IsPendingDestroy()) continue;
-							const std::string searchText = actor->GetName() + " " + actor->GetTag();
+
+							const std::string searchText = actor->Get_name() + " " + actor->Get_tag();
 							if (!filter.PassFilter(searchText.c_str())) continue;
+
 							ImGui::PushID(actor);
-							if (row(*actor, editorSelectionType == 0 && actor == actorManager.GetSelectedActor()))
-							{ actorManager.SetSelectedActor(actor); select(0); }
+							if (row(*actor, editorSelectionType == 0 && actor == actorManager.Get_selectedActor()))
+							{
+								actorManager.Set_selectedActor(actor);
+								select(0);
+							}
+
 							ImGui::PopID();
 						}
 					}
@@ -957,56 +1010,70 @@ void Scene::DrawGUI(RenderContext& rc)
 					{
 						const auto drawLight = [&](Light& light, const char* type) {
 							if (light.IsPendingDestroy()) return;
-							const std::string searchText = light.GetName() + " " + type;
+
+							const std::string searchText = light.Get_name() + " " + type;
 							if (!filter.PassFilter(searchText.c_str())) return;
+
 							ImGui::PushID(&light);
 							if (row(light, editorSelectionType == 2 && selectedLight == &light))
-							{ selectedLight = &light; select(2); }
+							{
+								selectedLight = &light;
+								select(2);
+							}
+
 							ImGui::PopID();
 						};
-						for (auto& light : lightManager.GetDirectionalLights()) drawLight(light, "Dir");
-						for (auto& light : lightManager.GetPointLights()) drawLight(light, "Point");
-						for (auto& light : lightManager.GetSpotLights()) drawLight(light, "Spot");
-						for (auto& light : lightManager.GetAreaLights()) drawLight(light, "Area");
+
+						for (auto& light : lightManager.Get_directionalLights()) drawLight(light, "Dir");
+						for (auto& light : lightManager.Get_pointLights()) drawLight(light, "Point");
+						for (auto& light : lightManager.Get_spotLights()) drawLight(light, "Spot");
+						for (auto& light : lightManager.Get_areaLights()) drawLight(light, "Area");
 					}
+
 					ImGui::EndTable();
 				}
 			}
+
 			ImGui::EndChild();
 		}
+
 		ImGui::End();
 
 		// ユーザー設定
 
-
 		// シーン設定
 		ImGui::SetNextWindowPos(
-			{contentPosition.x + contentSize.x - gameEditorRightWidth, contentPosition.y},
-			ImGuiCond_Always);
+			{contentPosition.x + contentSize.x - gameEditorRightWidth, contentPosition.y}, ImGuiCond_Always);
 		ImGui::SetNextWindowSize({gameEditorRightWidth, gameEditorPanelHeight}, ImGuiCond_Always);
 		if (ImGui::Begin("インスペクタ##GameEditor", nullptr, panelWindowFlags))
 		{
 			if (ImGui::BeginTabBar("##InspectorTabs"))
 			{
-				if (ImGui::BeginTabItem("Inspector", nullptr, (requestInspectorTab || (restoreLayoutTabs && restoredInspectorTab == 0)) ? ImGuiTabItemFlags_SetSelected : 0)) { inspectorTab = 0; ImGui::EndTabItem(); }
-				if (ImGui::BeginTabItem("Scene Settings", nullptr, restoreLayoutTabs && restoredInspectorTab == 1 ? ImGuiTabItemFlags_SetSelected : 0)) { inspectorTab = 1; ImGui::EndTabItem(); }
+				if (ImGui::BeginTabItem("Inspector", nullptr,
+						(requestInspectorTab || (restoreLayoutTabs && restoredInspectorTab == 0))
+							? ImGuiTabItemFlags_SetSelected
+							: 0))
+				{
+					inspectorTab = 0;
+					ImGui::EndTabItem();
+				}
+				if (ImGui::BeginTabItem("Scene Settings", nullptr,
+						restoreLayoutTabs && restoredInspectorTab == 1 ? ImGuiTabItemFlags_SetSelected : 0))
+				{
+					inspectorTab = 1;
+					ImGui::EndTabItem();
+				}
+
 				ImGui::EndTabBar();
 				requestInspectorTab = false;
 			}
 			if (inspectorTab == 0)
 			{
-				const auto deleteButton = [](Object& object) {
-					ImGui::PushID(&object);
-					ImGui::Separator();
-					if (ImGui::Button("削除", {120.0f, 0.0f})) object.Destroy();
-					ImGui::PopID();
-				};
 				if (editorSelectionType == 0)
 				{
-					Actor* selected = actorManager.GetSelectedActor();
+					Actor* selected = actorManager.Get_selectedActor();
 					if (selected && actorManager.Contains(selected) && !selected->IsPendingDestroy())
 					{
-						deleteButton(*selected);
 						selected->DrawGUI();
 					}
 				}
@@ -1015,41 +1082,51 @@ void Scene::DrawGUI(RenderContext& rc)
 					auto selected = widgetManager.GetSelectedWidget();
 					if (selected)
 					{
-						deleteButton(*selected);
 						selected->DrawGUI();
 					}
 				}
 				else if (editorSelectionType == 2)
 				{
 					bool valid = false;
-					const auto check = [&](Light& light) { if (&light == selectedLight && !light.IsPendingDestroy()) valid = true; };
-					for (auto& light : lightManager.GetDirectionalLights()) check(light);
-					for (auto& light : lightManager.GetPointLights()) check(light);
-					for (auto& light : lightManager.GetSpotLights()) check(light);
-					for (auto& light : lightManager.GetAreaLights()) check(light);
+					const auto check = [&](Light& light) {
+						if (&light == selectedLight && !light.IsPendingDestroy()) valid = true;
+					};
+
+					for (auto& light : lightManager.Get_directionalLights()) check(light);
+					for (auto& light : lightManager.Get_pointLights()) check(light);
+					for (auto& light : lightManager.Get_spotLights()) check(light);
+					for (auto& light : lightManager.Get_areaLights()) check(light);
 					if (valid)
-					{ ImGui::PushID(selectedLight); selectedLight->DrawGUI(); ImGui::PopID(); deleteButton(*selectedLight); }
-					else { selectedLight = nullptr; }
+					{
+						ImGui::PushID(selectedLight);
+						selectedLight->DrawGUI();
+						ImGui::PopID();
+					}
+					else
+					{
+						selectedLight = nullptr;
+					}
 				}
 			}
 			else
 			{
-				ImGui::Combo("設定カテゴリ", &sceneSettingsPage,
-					"シーン固有\0時間\0カメラ\0環境\0画面効果\0");
+				ImGui::Combo("設定カテゴリ", &sceneSettingsPage, "シーン固有\0時間\0カメラ\0環境\0画面効果\0");
 				ImGui::Separator();
-				if (sceneSettingsPage == 3)
-					ImGuiToolKit::ColorEdit3("環境光", &lightManager.GetAmbientColor().x);
-				
+				if (sceneSettingsPage == 3) ImGuiToolKit::ColorEdit3("環境光", &lightManager.Get_ambientColor().x);
+
 				// カメラ
-				if (sceneSettingsPage == 2 && ImGui::CollapsingHeader(ICON_FA_CAMERA " " "カメラ", ImGuiTreeNodeFlags_DefaultOpen))
+				if (sceneSettingsPage == 2 && ImGui::CollapsingHeader(ICON_FA_CAMERA " "
+																					 "カメラ",
+												  ImGuiTreeNodeFlags_DefaultOpen))
 				{
-					ImGui::Text("優先度: %d", camera.GetPriority());
-					if (CameraController* controller = stage.GetActiveCameraController())
-						controller->DrawGUI();
+					ImGui::Text("優先度: %d", camera.Get_priority());
+					if (CameraController* controller = stage.GetActiveCameraController()) controller->DrawGUI();
 				}
 
 				// 時間
-				if (sceneSettingsPage == 1 && ImGui::CollapsingHeader(ICON_FA_CLOCK " " "時間", ImGuiTreeNodeFlags_DefaultOpen))
+				if (sceneSettingsPage == 1 && ImGui::CollapsingHeader(ICON_FA_CLOCK " "
+																					"時間",
+												  ImGuiTreeNodeFlags_DefaultOpen))
 				{
 					ImGui::Text("経過時間: %.4f", Game::Time::time);
 					ImGui::Text("非スケール差分時間: %.4f", Game::Time::unscaledDeltaTime);
@@ -1060,11 +1137,14 @@ void Scene::DrawGUI(RenderContext& rc)
 				// 環境
 				if (sceneSettingsPage == 3)
 				{
-					if (ImGui::CollapsingHeader(ICON_FA_SUN " " "シャドウ", ImGuiTreeNodeFlags_DefaultOpen))
+					if (ImGui::CollapsingHeader(ICON_FA_SUN " "
+															"シャドウ",
+							ImGuiTreeNodeFlags_DefaultOpen))
 					{
 						Game::Graphics::Instance().GetShadowMapRenderer()->DrawGUI();
 					}
-					if (ImGui::CollapsingHeader(ICON_FA_CLOUD " " "スカイボックス",
+					if (ImGui::CollapsingHeader(ICON_FA_CLOUD " "
+															  "スカイボックス",
 							ImGuiTreeNodeFlags_DefaultOpen))
 					{
 						Game::Graphics& graphics = Game::Graphics::Instance();
@@ -1074,7 +1154,9 @@ void Scene::DrawGUI(RenderContext& rc)
 				}
 
 				// 画面効果
-				if (sceneSettingsPage == 4 && ImGui::CollapsingHeader(ICON_FA_MAGIC " " "ポストプロセス", ImGuiTreeNodeFlags_DefaultOpen))
+				if (sceneSettingsPage == 4 && ImGui::CollapsingHeader(ICON_FA_MAGIC " "
+																					"ポストプロセス",
+												  ImGuiTreeNodeFlags_DefaultOpen))
 				{
 					postProcess.DrawGUI();
 
@@ -1089,15 +1171,19 @@ void Scene::DrawGUI(RenderContext& rc)
 				if (sceneSettingsPage == 0) OnDrawGUI();
 			}
 		}
+
 		ImGui::End();
 
 		// 描画順に左右されず、パネルの境界を画面上で示す
 		ImDrawList* resizeDrawList = ImGui::GetForegroundDrawList(const_cast<ImGuiViewport*>(viewport));
+
 		const auto drawResizeEdge = [&](int edge, const ImVec2& from, const ImVec2& to) {
 			const bool active = gameEditorResizeEdge == edge;
 			const bool hovered = hoveredResizeEdge == edge;
-			resizeDrawList->AddLine(from, to, ImGui::GetColorU32(active
-				? ImGuiCol_SeparatorActive : hovered ? ImGuiCol_SeparatorHovered : ImGuiCol_Separator),
+			resizeDrawList->AddLine(from, to,
+				ImGui::GetColorU32(active	 ? ImGuiCol_SeparatorActive
+								   : hovered ? ImGuiCol_SeparatorHovered
+											 : ImGuiCol_Separator),
 				active || hovered ? 3.0f : 1.0f);
 		};
 		drawResizeEdge(1, {contentPosition.x + gameEditorLeftWidth, contentPosition.y},
@@ -1108,9 +1194,9 @@ void Scene::DrawGUI(RenderContext& rc)
 			{contentPosition.x + contentSize.x, contentPosition.y + gameEditorPanelHeight});
 
 		const bool layoutChanged = !layout.loaded || layout.leftWidth != gameEditorLeftWidth ||
-			layout.rightWidth != gameEditorRightWidth || layout.panelHeight != gameEditorPanelHeight ||
-			layout.hierarchyTab != hierarchyTab || layout.inspectorTab != inspectorTab ||
-			layout.sceneSettingsPage != sceneSettingsPage;
+								   layout.rightWidth != gameEditorRightWidth ||
+								   layout.panelHeight != gameEditorPanelHeight || layout.hierarchyTab != hierarchyTab ||
+								   layout.inspectorTab != inspectorTab || layout.sceneSettingsPage != sceneSettingsPage;
 		if (layoutChanged && !gameEditorResizeEdge)
 		{
 			layout.loaded = true;
@@ -1122,7 +1208,6 @@ void Scene::DrawGUI(RenderContext& rc)
 			layout.sceneSettingsPage = sceneSettingsPage;
 			ImGuiRenderer::SaveSettings();
 		}
-
 	}
 }
 
@@ -1138,9 +1223,10 @@ RenderSettings Scene::previewRenderSettings;
 void Scene::CapturePreviewEnvironment()
 {
 	if (!currentStage) return;
+
 	previewLighting = std::make_unique<LightManager>();
-	previewLighting->SetDirectionalLight(currentStage->GetLightManager().GetDirectionalLight());
-	previewLighting->SetAmbientColor(currentStage->GetLightManager().GetAmbientColor());
+	previewLighting->SetDirectionalLight(currentStage->Get_lightManager().GetDirectionalLight());
+	previewLighting->Set_ambientColor(currentStage->Get_lightManager().Get_ambientColor());
 	if (!previewPostProcess) previewPostProcess = std::make_unique<Game::PostProcess>();
 	previewPostProcess->CopySettingsFrom(postProcess);
 	previewRenderSettings = renderSettings;

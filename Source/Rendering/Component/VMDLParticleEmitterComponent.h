@@ -1,7 +1,6 @@
 #pragma once
 
-#include <memory>
-#include <vector>
+#include "Core/Foundation/Property.h"
 
 #include "Core/Object/Component.h"
 #include "Rendering/Effect/Effect.h"
@@ -19,12 +18,12 @@ public:
 	void OnDrawGUI() override;
 	const char* GetDebugName() const override { return ICON_FA_MAGIC " エフェクト"; }
 	void SetEmitting(bool value);
-	bool IsEmitting() const { return emitting; }
+	IS(emitting)
 	bool IsPlaying() const { return !playbacks.empty(); }
 	void Play(bool detached = false);
-	void SetSettings(const VMDLModel::VmdlParticleEmitter& value);
-	const std::string& GetEmitterName() const { return settings.name; }
-	bool IsValid() const { return effect && effect->IsValid(); }
+	void Set_settings(const VMDLModel::VmdlParticleEmitter& value);
+	GETTER_NAMED(settings.name, emitterName)
+	bool Is_valid() const { return effect && effect->Is_valid(); }
 
 private:
 	struct Playback
@@ -33,12 +32,16 @@ private:
 		Matrix initialTransform = Matrix::Identity;
 	};
 
-	Matrix GetWorldTransform() const;
+	Matrix Get_worldTransform() const;
 	void Stop();
 	int GetUpdateOrder() const override { return 10; }
 	VMDLModel* model = nullptr;
 	VMDLModel::VmdlParticleEmitter settings;
+	Vector3 worldPositionOffset = Vector3::Zero;
 	std::shared_ptr<Effect> effect;
 	std::vector<Playback> playbacks;
 	bool emitting = false;
+
+public:
+	SETTER(worldPositionOffset)
 };

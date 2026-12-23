@@ -1,10 +1,8 @@
 #pragma once
-#include <d3d11.h>
-#include <wrl.h>
 
-#include <array>
 
 #include "Gameplay/Camera/Camera.h"
+#include "Rendering/Shader/ShadowData.h"
 
 class LightManager;
 class DepthTarget;
@@ -46,7 +44,7 @@ struct RenderSettings
 // シャドウマップ用情報
 struct ShadowMapData
 {
-	static constexpr int CascadeCount = 4;
+	static constexpr int CascadeCount = ShadowData::CascadeCount;
 	std::array<ID3D11ShaderResourceView*, CascadeCount> shadowMaps{};
 	std::array<Matrix, CascadeCount> lightViewProjections{};
 	Vector4 cascadeSplits = {};

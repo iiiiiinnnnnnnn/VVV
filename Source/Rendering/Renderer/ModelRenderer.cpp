@@ -1,35 +1,94 @@
-#include "Rendering/Shader/ModelMaterialParameters.h"
-#include <ProfileKit/ProfileKit.h>
-#include "Resource/Texture.h"
-#include "Rendering/Core/Graphics.h"
-#include <Dx11Kit/Dx11Kit.h>
-#include <algorithm>
-#include "Application/SettingsAndDebug/DebugUtil.h"
-#include "Resource/MeshCache.h"
 #include "ModelRenderer.h"
-#include "Rendering/Shader/PBRShader.h"
-#include "Rendering/Shader/FunkyShader.h"
-#include "Resource/ResourceManager.h"
 
-// コンストラクタ
-ModelRenderer::ModelRenderer(ID3D11Device* device)
+#include <ProfileKit/ProfileKit.h>
+
+#include "Rendering/Core/MaterialManager.h"
+#include "Rendering/Core/Graphics.h"
+#include "Resource/MeshCache.h"
+
+static Color ModelMaterialColor(const Material& material, const char* name, const Color& fallback)
 {
-	unlitPixelShader = std::make_unique<Gpu::PixelShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/UnlitPS.cso").c_str());
-	justDodgeUnlitPixelShader = std::make_unique<Gpu::PixelShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/JustDodgeUnlit.cso").c_str());
-	justDodgeFadeConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(Vector4));
+	if (const auto* value = material.parameters.Find<Color>(name)) return *value;
 
-	auto pbr = std::make_unique<PBRShader>(device);
-	shaders[static_cast<int>(pbr->GetId())] = std::move(pbr);
+	if (const auto* value = material.parameters.Find<Vector4>(name))
+		return Color(value->x, value->y, value->z, value->w);
 
-	auto funky = std::make_unique<FunkyShader>(device);
-	shaders[static_cast<int>(funky->GetId())] = std::move(funky);
+	return fallback;
 }
 
-ModelShader* ModelRenderer::GetShader(ModelShaderId id) const
+static MaterialMap ModelDrawParameters(const RenderContext& rc, const Material& material, const PBRRenderParams* params,
+	const PBRMaterialParams* values, ID3D11ShaderResourceView* background)
 {
-	const int index = static_cast<int>(id);
-	if (index < 0 || index >= static_cast<int>(ModelShaderId::EnumCount)) return nullptr;
-	return shaders[index].get();
+	MaterialMap result;
+	if (rc.renderSettings.pointMaterialTextures) result.Set("materialSampler0", MaterialSampler::PointWrapBaseLevel);
+	const auto texture = [&](const std::string& name, ID3D11ShaderResourceView* view) {
+		MaterialTexture value;
+		value.view = view;
+		value.assigned = view != nullptr;
+		result.Set(name, value);
+	};
+	for (int i = 0; i < ShadowMapData::CascadeCount; ++i)
+	{
+		texture("shadowMaps[" + std::to_string(i) + "]", rc.shadowMapData.shadowMaps[i]);
+	}
+	texture("lut_ggx", rc.iblData.ggxLookUpTableMap);
+	texture("specular_pmrem", rc.iblData.specularPremappingRadianceEnvironmentMap);
+	texture("diffuse_iem", rc.iblData.diffuseIrradianceEnvironmentMap);
+	texture("transmissionBackground", background);
+	result.Set("vivDir", params ? params->vibrationDirection : Vector3::Zero);
+	result.Set("vivPower", params ? params->vibrationPower : 0.0f);
+	if (params && params->dissolveAmount != 0)
+		result.Set("dissolveAmount", std::clamp(params->dissolveAmount, 0.0f, 1.0f));
+
+	Color baseColor = values && values->baseColor
+						  ? *values->baseColor
+						  : ModelMaterialColor(material, "baseColor",
+								material.parameters.Get<Color>("PBR", "baseColor", Color(1, 1, 1, 1)));
+	if (params) baseColor *= params->baseColorTint;
+	result.Set("baseColor", baseColor);
+	if (values)
+	{
+		if (values->metalness) result.Set("metalness", std::clamp(*values->metalness, 0.0f, 1.0f));
+		if (values->roughness) result.Set("roughness", std::clamp(*values->roughness, 0.0001f, 1.0f));
+		if (values->occlusion) result.Set("occlusion", std::clamp(*values->occlusion, 0.0f, 1.0f));
+		if (values->occlusionStrength)
+			result.Set("occlusionStrength", std::clamp(*values->occlusionStrength, 0.0f, 1.0f));
+		if (values->shadowStrength) result.Set("shadowStrength", std::clamp(*values->shadowStrength, 0.0f, 1.0f));
+		if (values->fresnelColor) result.Set("fresnelColor", *values->fresnelColor);
+		if (values->fresnelPower) result.Set("fresnelPower", std::max(*values->fresnelPower, 0.0001f));
+		if (values->fresnelStrength) result.Set("fresnelStrength", std::max(*values->fresnelStrength, 0.0f));
+	}
+	if (values && values->emissionColor) result.Set("emissionColor", *values->emissionColor);
+	if (values && values->useBaseColorTexture) result.Set("useBaseColorTexture", *values->useBaseColorTexture ? 1 : 0);
+	if (values && values->metalness) result.Set("useMetalnessTexture", 0);
+	if (values && values->roughness) result.Set("useRoughnessTexture", 0);
+	if (values && values->occlusion) result.Set("useOcclusionTexture", 0);
+	const float transmission =
+		std::clamp(values && values->transmission ? *values->transmission
+												  : material.parameters.Get<float>("PBR", "transmission", 0.0f),
+			0.0f, 1.0f);
+	if (values && values->transmission) result.Set("transmission", transmission);
+	if (values && values->isFlatShading) result.Set("isFlatShading", *values->isFlatShading ? 1 : 0);
+
+	if (transmission > 0)
+	{
+		result.Set("isFlatShading", 1);
+		result.Set("metalness", 0.0f);
+		result.Set(
+			"roughness", std::clamp(material.parameters.Get<float>("PBR", "crystalRoughness", 0.12f), 0.0001f, 1.0f));
+		result.Set("useMetalnessTexture", 0);
+		result.Set("useRoughnessTexture", 0);
+		result.Set("occlusionStrength", 0.0f);
+		result.Set("fresnelStrength", 0.0f);
+	}
+	if (params && params->justDodgeUnlit)
+	{
+		result.Set("elapsedTime", params->justDodgeFade.x);
+		result.Set("lifetime", params->justDodgeFade.y);
+		result.Set("fadeInDuration", params->justDodgeFade.z);
+		result.Set("fadeOutDuration", params->justDodgeFade.w);
+	}
+	return result;
 }
 
 void ModelRenderer::Draw(std::shared_ptr<VMDLModel> model, const PBRRenderParams* params)
@@ -37,17 +96,14 @@ void ModelRenderer::Draw(std::shared_ptr<VMDLModel> model, const PBRRenderParams
 	Draw(ModelShaderId::PBR, std::move(model), params);
 }
 
-void ModelRenderer::DrawMeshCache(std::shared_ptr<MeshCache> meshCache,
-	std::shared_ptr<VMDLModel> skeleton, const PBRRenderParams* params)
+void ModelRenderer::DrawMeshCache(
+	std::shared_ptr<MeshCache> meshCache, std::shared_ptr<VMDLModel> skeleton, const PBRRenderParams* params)
 {
 	DrawMeshCache(ModelShaderId::PBR, std::move(meshCache), std::move(skeleton), params);
 }
 
 // 箱描画
-void ModelRenderer::Draw(
-	ModelShaderId shaderId,
-	std::shared_ptr<VMDLModel> model,
-	const PBRRenderParams* params)
+void ModelRenderer::Draw(ModelShaderId shaderId, std::shared_ptr<VMDLModel> model, const PBRRenderParams* params)
 {
 	DrawInfo& drawInfo = drawInfos.emplace_back();
 	drawInfo.shaderId = shaderId;
@@ -56,13 +112,11 @@ void ModelRenderer::Draw(
 }
 
 // MeshCacheを描画待ちへ追加
-void ModelRenderer::DrawMeshCache(
-	ModelShaderId shaderId,
-	std::shared_ptr<MeshCache> meshCache,
-	std::shared_ptr<VMDLModel> skeleton,
-	const PBRRenderParams* params)
+void ModelRenderer::DrawMeshCache(ModelShaderId shaderId, std::shared_ptr<MeshCache> meshCache,
+	std::shared_ptr<VMDLModel> skeleton, const PBRRenderParams* params)
 {
 	if (!meshCache || !skeleton) return;
+
 	DrawInfo& drawInfo = drawInfos.emplace_back();
 	drawInfo.shaderId = shaderId;
 	drawInfo.model = std::move(skeleton);
@@ -70,166 +124,146 @@ void ModelRenderer::DrawMeshCache(
 	drawInfo.params = params;
 }
 
-// 描画実行
 void ModelRenderer::Render(const RenderContext& rc)
 {
 	PROFILE_FUNCTION();
-	ID3D11DeviceContext* dc = rc.deviceContext;
 
-	auto drawMesh = [&](const VMDLModel::Mesh& mesh, const Matrix& renderScaleTransform,
-		ModelShader* shader, const PBRRenderParams* params, DrawPass pass)
-	{
-		// 頂点バッファ設定
+	auto* dc = rc.deviceContext;
+	rc.graphics->BindCommonSamplers(dc);
+
+	auto& manager = MaterialManager::Instance();
+	ID3D11ShaderResourceView* background = nullptr;
+
+	const auto drawMesh = [&](const VMDLModel::Mesh& mesh, const Matrix& transform,
+							  const std::shared_ptr<ShaderProgram>& selected, const PBRRenderParams* params,
+							  bool transparent) {
 		UINT stride = sizeof(VMDLModel::Vertex);
-		UINT offset = 0;
-		mesh.vertexBuffer->Bind(dc, stride, 0, offset);
-		mesh.indexBuffer->Bind(dc, DXGI_FORMAT_R32_UINT, 0);
+		mesh.geometry->vertexBuffer->Bind(dc, stride, 0, 0);
+		mesh.geometry->indexBuffer->Bind(dc, DXGI_FORMAT_R32_UINT, 0);
 		Gpu::VertexBuffer::SetTopology(dc, D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-
-		// スケルトン用定数バッファ更新
-		SkinningData skinningData{};
-		if (mesh.bones.size() > 0)
-		{
-			for (size_t i = 0; i < mesh.bones.size() && i < _countof(skinningData.boneTransforms); ++i)
-			{
-				const VMDLModel::Bone& bone = mesh.bones.at(i);
-				skinningData.boneTransforms[i] =
-					bone.offsetTransform * bone.node->worldTransform * renderScaleTransform;
-			}
-		}
+		SkinningData skinning{};
+		if (mesh.bones.empty()) skinning.boneTransforms[0] = mesh.node->worldTransform * transform;
 		else
-		{
-			skinningData.boneTransforms[0] = mesh.node->worldTransform * renderScaleTransform;
-		}
-		rc.graphics->UpdateSkinningData(skinningData);
+			for (size_t i = 0; i < mesh.bones.size() && i < std::size(skinning.boneTransforms); ++i)
+				skinning.boneTransforms[i] =
+					mesh.bones[i].offsetTransform * mesh.bones[i].node->worldTransform * transform;
+		rc.graphics->UpdateSkinningData(skinning);
 
 		const auto drawMode = [&](ShadingMode mode) {
-			const PBRMaterialParams* materialParams = nullptr;
+			const PBRMaterialParams* values = nullptr;
 			if (params)
 			{
-				const auto it = params->materials.find(mesh.material->name);
-				if (it != params->materials.end()) materialParams = &it->second;
+				const auto found = params->materials.find(mesh.material->name);
+				if (found != params->materials.end()) values = &found->second;
 			}
-
-			// 表示モード用の上書きはこのメッシュだけに適用する
-			PBRMaterialParams previewMaterial;
+			PBRMaterialParams preview;
 			if (mode != ShadingMode::Shading)
 			{
-				if (materialParams) previewMaterial = *materialParams;
-				previewMaterial.transmission = 0.0f;
+				if (values) preview = *values;
+				preview.transmission = 0.0f;
 				if (mode == ShadingMode::Solid || mode == ShadingMode::SolidAndWire)
 				{
-					if (!previewMaterial.baseColor) previewMaterial.baseColor = Color(0.72f, 0.72f, 0.75f, 1.0f);
-					previewMaterial.useBaseColorTexture = false;
+					if (!preview.baseColor) preview.baseColor = Color(0.72f, 0.72f, 0.75f, 1);
+					preview.useBaseColorTexture = false;
 				}
 				else if (mode == ShadingMode::Wire)
 				{
-					previewMaterial.baseColor = Color(0.08f, 0.08f, 0.08f, 1.0f);
-					previewMaterial.useBaseColorTexture = false;
+					preview.baseColor = Color(0.08f, 0.08f, 0.08f, 1);
+					preview.useBaseColorTexture = false;
 				}
-				materialParams = &previewMaterial;
+				values = &preview;
 			}
-			shader->Update(rc, mesh, params, materialParams);
-
-			if (params && params->justDodgeUnlit)
-			{
-				justDodgeUnlitPixelShader->Bind(dc);
-				justDodgeFadeConstantBuffer->Update(dc, &params->justDodgeFade);
-				justDodgeFadeConstantBuffer->BindPS(dc, 3);
-			}
+			auto program = selected;
+			if (params && params->justDodgeUnlit) program = manager.FindShader("JustDodgeUnlit.cso");
 			else if ((params && params->unlit) || mode == ShadingMode::Unlit || mode == ShadingMode::Wire)
-				unlitPixelShader->Bind(dc);
-
-			if (mode == ShadingMode::Wire)
-				rc.graphics->WireframeRasterizerState->Bind(dc);
-			else
+				program = manager.FindShader("UnlitPS.cso");
+			if (!program || !program->IsDrawable() || program->domain != "Model")
 			{
-				const float transmission = materialParams && materialParams->transmission
-					? *materialParams->transmission : mesh.material->parameters.Get(PBRParameters::Transmission);
-				(pass == DrawPass::Transparent && transmission > 0.0f
-					? *rc.graphics->BackCullRasterizerState : *rc.graphics->SolidRasterizerState).Bind(dc);
+				const std::string message = mesh.material->shaderPath + ": " +
+											(program ? program->pipelineError : "マテリアルシェーダーを利用できません");
+				if (reportedShaderErrors.insert(message).second) Console::Log(message);
+				return;
 			}
-			mesh.indexBuffer->Draw(dc, mesh.indexCount);
+			auto overrides = ModelDrawParameters(rc, *mesh.material, params, values, background);
+			const auto* transmissionValue = overrides.Find<float>("transmission");
+			const float transmission = transmissionValue
+										   ? *transmissionValue
+										   : mesh.material->parameters.Get<float>("PBR", "transmission", 0.0f);
+			(transparent ? *rc.graphics->TransparentBlendState : *rc.graphics->OpaqueBlendState).Bind(dc);
+			((transparent || (mode == ShadingMode::Wire && rc.renderSettings.shadingMode == ShadingMode::SolidAndWire))
+					? *rc.graphics->DepthReadState
+					: *rc.graphics->DepthWriteState)
+				.Bind(dc);
+			if (mode == ShadingMode::Wire) rc.graphics->WireframeRasterizerState->Bind(dc);
+			else
+				(transparent && transmission > 0 ? *rc.graphics->BackCullRasterizerState
+												 : *rc.graphics->SolidRasterizerState)
+					.Bind(dc);
+			try
+			{
+				program->Bind(dc, mesh.material->parameters, overrides);
+				mesh.geometry->indexBuffer->Draw(dc, mesh.indexCount);
+			}
+			catch (const std::exception& error)
+			{
+				const std::string message = program->path + ": " + error.what();
+				if (reportedShaderErrors.insert(message).second) Console::Log(message);
+			}
+			program->Unbind(dc);
 		};
-
 		drawMode(rc.renderSettings.shadingMode);
 		if (rc.renderSettings.shadingMode == ShadingMode::SolidAndWire)
 		{
-			const auto previousDepth = Gpu::DepthStencilState::Capture(dc);
-			const auto previousRasterizer = Gpu::RasterizerState::Capture(dc);
-			rc.graphics->DepthReadState->Bind(dc);
+			const auto depth = Gpu::DepthStencilState::Capture(dc);
+			const auto rasterizer = Gpu::RasterizerState::Capture(dc);
 			drawMode(ShadingMode::Wire);
-			Gpu::DepthStencilState::Restore(dc, previousDepth);
-			Gpu::RasterizerState::Restore(dc, previousRasterizer.Get());
+			Gpu::DepthStencilState::Restore(dc, depth);
+			Gpu::RasterizerState::Restore(dc, rasterizer.Get());
 		}
 	};
-
-	// 不透明描画処理
-	for (DrawInfo& drawInfo : drawInfos)
+	for (const auto& info : drawInfos)
 	{
-		ModelShader* currentShader = nullptr;
-		const Matrix renderScaleTransform = drawInfo.model->GetRenderScaleTransform();
-
-		const auto& meshes = drawInfo.meshCache
-			? drawInfo.meshCache->GetMeshes()
-			: drawInfo.model->GetMeshes();
-		for (const VMDLModel::Mesh& mesh : meshes)
+		if (!info.model) continue;
+		const auto transform = info.model->GetRenderScaleTransform();
+		const auto& meshes = info.meshCache ? info.meshCache->Get_meshes() : info.model->Get_meshes();
+		for (const auto& mesh : meshes)
 		{
-			// 描画しないメッシュはスキップ
-			if (!mesh.isDraw || !mesh.vertexBuffer || !mesh.indexBuffer || mesh.indexCount == 0)
-				continue;
-
-			auto* shader = GetShader(mesh.material->shaderId);
-			if (!shader) shader = GetShader(drawInfo.shaderId);
-			if (!shader) continue;
-
-			// 半透明メッシュ登録
-			float w = mesh.material->parameters.Get(PBRParameters::BaseColor).w;
-			float transmission = mesh.material->parameters.Get(PBRParameters::Transmission);
-			if (drawInfo.params)
+			if (!mesh.isDraw || !mesh.material || !mesh.node || !mesh.geometry || !mesh.indexCount) continue;
+			const auto fallback = info.shaderId == ModelShaderId::Funky ? "FunkyPS.cso" : "PBRPS.cso";
+			auto program = manager.FindShader(mesh.material->shaderPath.empty() ? fallback : mesh.material->shaderPath);
+			float alpha = ModelMaterialColor(*mesh.material, "baseColor",
+				mesh.material->parameters.Get<Color>("PBR", "baseColor", Color(1, 1, 1, 1)))
+							  .w;
+			float transmission = mesh.material->parameters.Get<float>("PBR", "transmission", 0.0f);
+			if (info.params)
 			{
-				const auto it = drawInfo.params->materials.find(mesh.material->name);
-				if (it != drawInfo.params->materials.end() && it->second.baseColor)
-					w = it->second.baseColor->w;
-				if (it != drawInfo.params->materials.end() && it->second.transmission)
-					transmission = *it->second.transmission;
+				const auto found = info.params->materials.find(mesh.material->name);
+				if (found != info.params->materials.end())
+				{
+					if (found->second.baseColor) alpha = found->second.baseColor->w;
+					if (found->second.transmission) transmission = *found->second.transmission;
+				}
 			}
-			if (rc.renderSettings.shadingMode != ShadingMode::Shading) transmission = 0.0f;
-			if ((drawInfo.params && drawInfo.params->justDodgeUnlit) ||
-				mesh.material->alphaMode == VMDLModel::AlphaMode::Blend ||
-				transmission > 0.0f || (w > 0.01f && w < 0.99f))
+			if (rc.renderSettings.shadingMode != ShadingMode::Shading) transmission = 0;
+			if ((info.params && info.params->justDodgeUnlit) || mesh.material->alphaMode == AlphaMode::Blend ||
+				transmission > 0 || (alpha > 0.01f && alpha < 0.99f))
 			{
-				TransparencyDrawInfo& transparencyDrawInfo = transparencyDrawInfos.emplace_back();
-				transparencyDrawInfo.refractive = transmission > 0.0f;
-				transparencyDrawInfo.mesh = &mesh;
-				transparencyDrawInfo.shaderId = shader->GetId();
-				transparencyDrawInfo.renderScaleTransform = renderScaleTransform;
-				transparencyDrawInfo.params = drawInfo.params;
-				// カメラとの距離を算出
-				const Vector3 Position = (mesh.node->worldTransform * renderScaleTransform).Translation();
-				DirectX::XMVECTOR Vec = Position - rc.camera->GetEye();
-				transparencyDrawInfo.distance = rc.camera->GetFront().Dot(Vec);
-
-				continue;
+				auto& transparent = transparencyDrawInfos.emplace_back();
+				transparent.refractive = transmission > 0;
+				transparent.shader = program;
+				transparent.mesh = &mesh;
+				transparent.renderScaleTransform = transform;
+				transparent.params = info.params;
+				const Vector3 position = (mesh.node->worldTransform * transform).Translation();
+				transparent.distance = rc.camera ? rc.camera->GetFront().Dot(position - rc.camera->GetEye()) : 0;
 			}
-
-			if (shader != currentShader)
-			{
-				if (currentShader) currentShader->End(rc);
-				shader->Begin(rc, DrawPass::Opaque);
-				currentShader = shader;
-			}
-
-			// 描画
-			drawMesh(mesh, renderScaleTransform, shader, drawInfo.params, DrawPass::Opaque);
+			else drawMesh(mesh, transform, program, info.params, false);
 		}
-
-		if (currentShader) currentShader->End(rc);
 	}
 	drawInfos.clear();
-
 	// Copy the opaque scene before rendering refractive surfaces; never sample the active RTV.
 	Gpu::PixelShader::UnbindShaderResources(dc, 5);
+
 	const bool needsTransmission = std::any_of(transparencyDrawInfos.begin(), transparencyDrawInfos.end(),
 		[](const TransparencyDrawInfo& info) { return info.refractive; });
 	bool backgroundAvailable = false;
@@ -248,7 +282,8 @@ void ModelRenderer::Render(const RenderContext& rc)
 			if (desc.SampleDesc.Count == 1 && desc.ArraySize == 1)
 			{
 				if (!transmissionBackground || !transmissionBackgroundView || desc.Width != previous.Width ||
-					desc.Height != previous.Height || desc.Format != previous.Format || desc.MipLevels != previous.MipLevels)
+					desc.Height != previous.Height || desc.Format != previous.Format ||
+					desc.MipLevels != previous.MipLevels)
 				{
 					transmissionBackgroundView.Reset();
 					transmissionBackground.Reset();
@@ -256,9 +291,11 @@ void ModelRenderer::Render(const RenderContext& rc)
 					desc.Usage = D3D11_USAGE_DEFAULT;
 					desc.CPUAccessFlags = 0;
 					desc.MiscFlags = 0;
+
 					auto device = Game::Graphics::Instance().GetDevice();
 					if (SUCCEEDED(device->CreateTexture2D(&desc, nullptr, transmissionBackground.GetAddressOf())))
-						device->CreateShaderResourceView(transmissionBackground.Get(), nullptr, transmissionBackgroundView.GetAddressOf());
+						device->CreateShaderResourceView(
+							transmissionBackground.Get(), nullptr, transmissionBackgroundView.GetAddressOf());
 				}
 				if (transmissionBackgroundView)
 				{
@@ -268,33 +305,13 @@ void ModelRenderer::Render(const RenderContext& rc)
 			}
 		}
 	}
-	ID3D11ShaderResourceView* background = backgroundAvailable ? transmissionBackgroundView.Get() : nullptr;
-	Gpu::PixelShader::SetShaderResources(dc, 5, background);
+	background = backgroundAvailable ? transmissionBackgroundView.Get() : nullptr;
 
-	// カメラから遠い順にソート
 	std::sort(transparencyDrawInfos.begin(), transparencyDrawInfos.end(),
-		[](const TransparencyDrawInfo& lhs, const TransparencyDrawInfo& rhs)
-		{
-			return lhs.distance > rhs.distance;
-		});
-
-	// 半透明描画処理
-	for (const TransparencyDrawInfo& transparencyDrawInfo : transparencyDrawInfos)
-	{
-		ModelShader* shader = GetShader(transparencyDrawInfo.shaderId);
-		if (!shader) continue;
-
-		shader->Begin(rc, DrawPass::Transparent);
-
-		drawMesh(
-			*transparencyDrawInfo.mesh,
-			transparencyDrawInfo.renderScaleTransform,
-			shader,
-			transparencyDrawInfo.params,
-			DrawPass::Transparent);
-
-		shader->End(rc);
-	}
+		[](const auto& left, const auto& right) { return left.distance > right.distance; });
+	for (const auto& info : transparencyDrawInfos)
+		drawMesh(*info.mesh, info.renderScaleTransform, info.shader, info.params, true);
 	transparencyDrawInfos.clear();
-	Gpu::PixelShader::UnbindShaderResources(dc, 5);
+	rc.graphics->DepthWriteState->Bind(dc);
+	rc.graphics->SolidRasterizerState->Bind(dc);
 }

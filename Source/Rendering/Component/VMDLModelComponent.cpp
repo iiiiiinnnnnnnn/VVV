@@ -1,11 +1,9 @@
-#include "Core/Foundation/StrUtils.h"
-#include "Rendering/Shader/ModelMaterialParameters.h"
-#include "Core/Foundation/Random.h"
-#include "Core/Foundation/Logger.h"
-#include <ProfileKit/ProfileKit.h>
-// VMDLModelComponent.cpp
 #include "VMDLModelComponent.h"
+
+#include <ProfileKit/ProfileKit.h>
 #include <cstring>
+
+// VMDLModelComponent.cpp
 #include "Animation/Animator.h"
 #include "Animation/MultiLegFootIK.h"
 #include "Animation/SpringBone.h"
@@ -31,17 +29,18 @@
 
 namespace
 {
-Vector3 AttachmentPosition(const VMDLModel& model, int nodeIndex,
-	const VMDLModel::VmdlComponentTransform& transform, const Vector3& fallback)
+Vector3 AttachmentPosition(
+	const VMDLModel& model, int nodeIndex, const VMDLModel::VmdlComponentTransform& transform, const Vector3& fallback)
 {
-	if (nodeIndex < 0 || nodeIndex >= static_cast<int>(model.GetNodes().size())) return fallback;
-	return model.GetScaledAttachmentTransform(
-		transform.ToMatrix() * model.GetNodes()[nodeIndex].worldTransform).Translation();
+	if (nodeIndex < 0 || nodeIndex >= static_cast<int>(model.Get_nodes().size())) return fallback;
+
+	return model.GetScaledAttachmentTransform(transform.ToMatrix() * model.Get_nodes()[nodeIndex].worldTransform)
+		.Translation();
 }
 }
 
-VMDLModelComponent::VMDLModelComponent(Object* owner, std::shared_ptr<VMDLModel> model,
-	ModelShaderId shaderId, PBRRenderParams renderParams, bool buildEmbeddedColliders)
+VMDLModelComponent::VMDLModelComponent(Object* owner, std::shared_ptr<VMDLModel> model, ModelShaderId shaderId,
+	PBRRenderParams renderParams, bool buildEmbeddedColliders)
 	: Component(owner), model(model), shaderId(shaderId), renderParams(std::move(renderParams)),
 	  buildEmbeddedColliders(buildEmbeddedColliders)
 {
@@ -55,90 +54,90 @@ void VMDLModelComponent::OnAwake()
 void VMDLModelComponent::BuildAttachments()
 {
 	if (attachmentsBuilt || !model) return;
+
 	attachmentsBuilt = true;
 
-	const Matrix placementTransform =
-		Matrix::CreateTranslation(model->GetVmdlExtensionData().rootOffset);
-	model->UpdateTransform(placementTransform);
+	const auto* actor = dynamic_cast<Actor*>(owner);
+	UpdateModelTransform(actor ? actor->transform.GetMatrix() : Matrix::Identity);
 
-	const auto& data = model->GetVmdlExtensionData();
+	const auto& data = model->Get_vmdlExtensionData();
 	attachmentColliders.assign(data.colliders.size(), nullptr);
-	for (int colliderIndex = 0;
-		buildEmbeddedColliders && colliderIndex < static_cast<int>(data.colliders.size());
+	for (int colliderIndex = 0; buildEmbeddedColliders && colliderIndex < static_cast<int>(data.colliders.size());
 		++colliderIndex)
 	{
 		const auto& value = data.colliders[colliderIndex];
-		if (value.nodeIndex < 0 || value.nodeIndex >= static_cast<int>(model->GetNodes().size()))
-			continue;
+		if (value.nodeIndex < 0 || value.nodeIndex >= static_cast<int>(model->Get_nodes().size())) continue;
 
 		auto colliderTransform = value.transform;
 		colliderTransform.scale = Vector3::One;
 		const Matrix offset = colliderTransform.ToMatrix();
-		const Vector3 colliderSize = value.shape >= 3
-			? value.transform.scale
-			: Vector3(value.size.x * std::abs(value.transform.scale.x),
-				value.size.y * std::abs(value.transform.scale.y),
-				value.size.z * std::abs(value.transform.scale.z));
+		const Vector3 colliderSize = value.shape >= 3 ? value.transform.scale
+													  : Vector3(value.size.x * std::abs(value.transform.scale.x),
+															value.size.y * std::abs(value.transform.scale.y),
+															value.size.z * std::abs(value.transform.scale.z));
 
 		const LayerId colliderLayer = value.layer >= 0 && value.layer < EditableLayerCount
 										  ? static_cast<LayerId>(value.layer)
 										  : attachmentLayerId;
-		auto* collider = owner->AddComponent<VMDLColliderComponent>(colliderLayer, model.get(),
-			value.nodeIndex, value.shape, colliderSize, offset, nullptr, value.trigger);
+		auto* collider = owner->AddComponent<VMDLColliderComponent>(
+			colliderLayer, model.get(), value.nodeIndex, value.shape, colliderSize, offset, nullptr, value.trigger);
 
-		collider->SetName(value.name);
-		collider->SetActive(model->GetColliderInitialActive(colliderIndex));
+		collider->Set_inspectorParent(this);
+		collider->Set_name(value.name);
+		collider->Set_active(model->GetColliderInitialActive(colliderIndex));
 		attachmentColliders[colliderIndex] = collider;
 	}
 
 	std::vector<SpringBoneCollider*> springColliders;
 	for (const auto& value : data.springColliders)
-		springColliders.push_back(owner->AddComponent<SpringBoneCollider>(model.get(), value));
+	{
+		auto* collider = owner->AddComponent<SpringBoneCollider>(model.get(), value);
+		collider->Set_inspectorParent(this);
+		springColliders.push_back(collider);
+	}
 	for (const auto& value : data.springs)
 	{
-		if (value.nodeIndex < 0 || value.nodeIndex >= static_cast<int>(model->GetNodes().size()))
-			continue;
-		auto* spring = owner->AddComponent<SpringBone>(attachmentLayerId, model.get(),
-			value.nodeIndex, value.stiffness, value.drag);
-		spring->SetColliders(springColliders);
-		spring->SetName(value.name);
-		spring->SetMaxAngle(value.maxAngleDegrees);
+		if (value.nodeIndex < 0 || value.nodeIndex >= static_cast<int>(model->Get_nodes().size())) continue;
+		auto* spring = owner->AddComponent<SpringBone>(
+			attachmentLayerId, model.get(), value.nodeIndex, value.stiffness, value.drag);
+		spring->Set_inspectorParent(this);
+		spring->Set_colliders(springColliders);
+		spring->Set_name(value.name);
+		spring->Set_maxAngleDegrees(value.maxAngleDegrees);
 		spring->SetAngleLimits(value.minAnglesDegrees, value.maxAnglesDegrees);
 	}
 
-	const auto& trailData = model->GetVmdlTrailData();
+	const auto& trailData = model->Get_vmdlTrailData();
 	if (buildEmbeddedTrails)
 	{
 		attachmentTrails.assign(trailData.trails.size(), nullptr);
 		for (int trailIndex = 0; trailIndex < static_cast<int>(trailData.trails.size()); ++trailIndex)
 		{
 			const auto& value = trailData.trails[trailIndex];
-			if (value.nodeIndex < 0 || value.nodeIndex >= static_cast<int>(model->GetNodes().size()))
-				continue;
-			auto* trail = owner->AddComponent<TrailRenderComponent>(model.get(), value.nodeIndex,
-				value.rootOffset, value.tipOffset, value.color, value.tipRatio,
-				std::max(0.01f, value.lifeTime), std::max(2, value.maxPoints), value.offsetAngle,
-				value.transform.ToMatrix());
+			if (value.nodeIndex < 0 || value.nodeIndex >= static_cast<int>(model->Get_nodes().size())) continue;
+			auto* trail = owner->AddComponent<TrailRenderComponent>(model.get(), value.nodeIndex, value.rootOffset,
+				value.tipOffset, value.color, value.tipRatio, std::max(0.01f, value.lifeTime),
+				std::max(2, value.maxPoints), value.offsetAngle, value.transform.ToMatrix());
+			trail->Set_inspectorParent(this);
 			if (!model->GetTrailInitialActive(trailIndex)) trail->StopTrail();
 			attachmentTrails[trailIndex] = trail;
 		}
 	}
 
-	const auto& particleData = model->GetVmdlParticleData();
+	const auto& particleData = model->Get_vmdlParticleData();
 	attachmentParticleEmitters.assign(particleData.emitters.size(), nullptr);
 	for (int i = 0; i < static_cast<int>(particleData.emitters.size()); ++i)
 	{
 		const auto& value = particleData.emitters[i];
-		if (value.nodeIndex < 0 || value.nodeIndex >= static_cast<int>(model->GetNodes().size()))
-			continue;
-		attachmentParticleEmitters[i] = owner->AddComponent<VMDLParticleEmitterComponent>(
-			model.get(), value, model->GetParticleInitialActive(i));
+		if (value.nodeIndex < 0 || value.nodeIndex >= static_cast<int>(model->Get_nodes().size())) continue;
+		attachmentParticleEmitters[i] =
+			owner->AddComponent<VMDLParticleEmitterComponent>(model.get(), value, model->GetParticleInitialActive(i));
+		attachmentParticleEmitters[i]->Set_inspectorParent(this);
 	}
 
-	const auto& pointLightData = model->GetVmdlLightData().pointLights;
+	const auto& pointLightData = model->Get_vmdlLightData().pointLights;
 	attachmentPointLights.reserve(pointLightData.size());
-	for (const auto& value : pointLightData)
-		attachmentPointLights.push_back(std::make_shared<PointLight>(value.name));
+	for (const auto& value : pointLightData) attachmentPointLights.push_back(std::make_shared<PointLight>(value.name));
 	SyncPointLights();
 }
 
@@ -150,7 +149,7 @@ PhysicsComponent* VMDLModelComponent::GetAttachmentCollider(const std::string& n
 	}
 	for (VMDLColliderComponent* collider : attachmentColliders)
 	{
-		if (collider && EqualsIgnoreCase(collider->GetName(), name)) return collider;
+		if (collider && StringUtil::EqualsIgnoreCase(collider->Get_name(), name)) return collider;
 	}
 	return nullptr;
 }
@@ -160,10 +159,9 @@ bool VMDLModelComponent::PlayParticleEmitter(const std::string& name, bool detac
 	bool played = false;
 	for (VMDLParticleEmitterComponent* emitter : attachmentParticleEmitters)
 	{
-		if (!emitter || !EqualsIgnoreCase(emitter->GetEmitterName(), name))
-			continue;
+		if (!emitter || !StringUtil::EqualsIgnoreCase(emitter->Get_emitterName(), name)) continue;
 		emitter->Awake();
-		if (!emitter->IsValid()) continue;
+		if (!emitter->Is_valid()) continue;
 		emitter->Play(detached);
 		played = true;
 	}
@@ -175,9 +173,9 @@ bool VMDLModelComponent::SetParticleEmitterSettings(
 {
 	for (VMDLParticleEmitterComponent* emitter : attachmentParticleEmitters)
 	{
-		if (!emitter || !EqualsIgnoreCase(emitter->GetEmitterName(), name))
-			continue;
-		emitter->SetSettings(settings);
+		if (!emitter || !StringUtil::EqualsIgnoreCase(emitter->Get_emitterName(), name)) continue;
+		emitter->Set_settings(settings);
+
 		return true;
 	}
 	return false;
@@ -189,17 +187,17 @@ void VMDLModelComponent::LateUpdate()
 	Actor* actor = dynamic_cast<Actor*>(owner);
 
 	if (!model) return;
+
+	if (autoUpdateTransform && actor) UpdateModelTransform(actor->transform.GetMatrix());
+
 	UpdateAnimationControls();
 	SyncExternalMeshCaches();
-
-	if (autoUpdateTransform)
-		UpdateModelTransform(actor->transform.GetMatrix());
 	SyncPointLights();
 
 	// 多脚IKを使うモデルは、IKで姿勢が確定してから判定を同期
 	// (IKは動いてるのにコライダーが埋まってるとかの問題が出る)
 	const auto* footIK = owner->GetComponent<MultiLegFootIK>();
-	if (!footIK || !footIK->IsActive()) SyncAttachmentColliders();
+	if (!footIK || !footIK->Is_active()) SyncAttachmentColliders();
 	UpdateSoundEvents();
 	UpdatePresentationEvents();
 }
@@ -207,37 +205,40 @@ void VMDLModelComponent::LateUpdate()
 void VMDLModelComponent::SyncAttachmentColliders()
 {
 	if (!model) return;
+
 	Actor* actor = dynamic_cast<Actor*>(owner);
 	Scene* scene = actor ? SceneManager::Instance().GetCurrentScene() : nullptr;
 	Stage* stage = scene ? scene->GetCurrentStage() : nullptr;
 	Terrain* terrain = stage ? stage->GetComponent<Terrain>() : nullptr;
+
 	auto& layers = PhysicsLayerManager::Instance();
 	const LayerId grassLayer = Layers::Get("GrassMap");
 	for (VMDLColliderComponent* collider : attachmentColliders)
 	{
 		if (!collider) continue;
 		collider->UpdateFromNode();
-		if (!terrain || !collider->IsActive() || !layers.Collides(collider->GetLayerId(), grassLayer)) continue;
+		if (!terrain || !collider->Is_active() || !layers.Collides(collider->Get_layerId(), grassLayer)) continue;
 		Vector3 center;
+
 		float radius = 0.0f;
 		if (collider->GetBoundingSphere(center, radius))
-			terrain->RemoveGrassInSphere(center, radius, collider->GetLayerId());
+			terrain->RemoveGrassInSphere(center, radius, collider->Get_layerId());
 	}
 }
 
 void VMDLModelComponent::SyncPointLights()
 {
 	if (!model) return;
-	const auto& values = model->GetVmdlLightData().pointLights;
+
+	const auto& values = model->Get_vmdlLightData().pointLights;
 	if (attachmentPointLights.size() != values.size()) return;
 
 	LightManager* lightManager = nullptr;
 	if (Scene* scene = SceneManager::Instance().GetCurrentScene())
-		if (Stage* stage = scene->GetCurrentStage()) lightManager = &stage->GetLightManager();
+		if (Stage* stage = scene->GetCurrentStage()) lightManager = &stage->Get_lightManager();
 	if (lightManager)
 	{
-		for (const auto& light : attachmentPointLights)
-			lightManager->RegisterAttachedPointLight(light);
+		for (const auto& light : attachmentPointLights) lightManager->RegisterAttachedPointLight(light);
 		registeredPointLightManager = lightManager;
 	}
 
@@ -245,13 +246,13 @@ void VMDLModelComponent::SyncPointLights()
 	{
 		const auto& value = values[i];
 		PointLight& light = *attachmentPointLights[i];
-		light.SetName(value.name);
-		light.SetActive(value.active);
-		light.SetColor(value.color);
-		light.SetIntensity(value.intensity);
-		light.SetRange(value.range);
-		light.transform.position = AttachmentPosition(*model, value.nodeIndex, value.transform,
-			dynamic_cast<Actor*>(owner)->transform.position);
+		light.Set_name(value.name);
+		light.Set_active(value.active);
+		light.Set_color(value.color);
+		light.Set_intensity(value.intensity);
+		light.Set_range(value.range);
+		light.transform.position = AttachmentPosition(
+			*model, value.nodeIndex, value.transform, dynamic_cast<Actor*>(owner)->transform.position);
 	}
 }
 
@@ -259,8 +260,10 @@ void VMDLModelComponent::UpdatePresentationEvents()
 {
 	PROFILE_FUNCTION();
 	if (!model || !presentationEnabled) return;
-	const auto& presentation = model->GetVmdlPresentationData();
+
+	const auto& presentation = model->Get_vmdlPresentationData();
 	if (presentation.cameraShakeTracks.empty() && presentation.radialBlurTracks.empty()) return;
+
 	if (!animator) animator = owner->GetComponent<Animator>();
 	if (!animator) return;
 
@@ -272,10 +275,15 @@ void VMDLModelComponent::UpdatePresentationEvents()
 	{
 		presentationAnimationIndex = -1;
 		presentationAnimationTime = 0.0f;
+
 		return;
 	}
-	if (nextAnimationIndex >= 0) { animationIndex = nextAnimationIndex; time = nextTime; }
-	if (animationIndex < 0 || animationIndex >= static_cast<int>(model->GetAnimations().size())) return;
+	if (nextAnimationIndex >= 0)
+	{
+		animationIndex = nextAnimationIndex;
+		time = nextTime;
+	}
+	if (animationIndex < 0 || animationIndex >= static_cast<int>(model->Get_animations().size())) return;
 
 	Vector3 listenerPosition = dynamic_cast<Actor*>(owner)->transform.position;
 	if (Scene* scene = SceneManager::Instance().GetCurrentScene())
@@ -289,7 +297,7 @@ void VMDLModelComponent::UpdatePresentationEvents()
 	else
 	{
 		PlayPresentationEvents(animationIndex, presentationAnimationTime,
-			model->GetAnimations()[animationIndex].secondsLength, listenerPosition);
+			model->Get_animations()[animationIndex].secondsLength, listenerPosition);
 		PlayPresentationEvents(animationIndex, -0.0001f, time, listenerPosition);
 	}
 	presentationAnimationIndex = animationIndex;
@@ -300,17 +308,22 @@ void VMDLModelComponent::PlayPresentationEvents(
 	int animationIndex, float beginTime, float endTime, const Vector3& listenerPosition)
 {
 	if (!model || endTime <= beginTime + 0.00001f || animationIndex < 0 ||
-		animationIndex >= static_cast<int>(model->GetAnimations().size())) return;
-	const auto& data = model->GetVmdlPresentationData();
-	const std::string& animationName = model->GetAnimations()[animationIndex].name;
-	const auto strengthAt = [this, &listenerPosition](int nodeIndex,
-		const VMDLModel::VmdlComponentTransform& transform, float range, bool attenuate) {
-		const Vector3 origin = AttachmentPosition(*model, nodeIndex, transform,
-			dynamic_cast<Actor*>(owner)->transform.position);
+		animationIndex >= static_cast<int>(model->Get_animations().size()))
+		return;
+	const auto& data = model->Get_vmdlPresentationData();
+	const std::string& animationName = model->Get_animations()[animationIndex].name;
+
+	const auto strengthAt = [this, &listenerPosition](int nodeIndex, const VMDLModel::VmdlComponentTransform& transform,
+								float range, bool attenuate) {
+		const Vector3 origin =
+			AttachmentPosition(*model, nodeIndex, transform, dynamic_cast<Actor*>(owner)->transform.position);
 		const float distance = Vector3::Distance(origin, listenerPosition);
 		if (distance > range) return 0.0f;
+
 		if (!attenuate) return 1.0f;
+
 		const float t = std::clamp(1.0f - distance / std::max(range, 0.01f), 0.0f, 1.0f);
+
 		return t * t * (3.0f - 2.0f * t);
 	};
 	for (const auto& track : data.cameraShakeTracks)
@@ -318,11 +331,11 @@ void VMDLModelComponent::PlayPresentationEvents(
 		if (track.animationName != animationName) continue;
 		for (const auto& key : track.keys)
 		{
-			if (key.seconds <= beginTime + 0.00001f || key.seconds > endTime + 0.00001f ||
-				key.componentIndex < 0 || key.componentIndex >= static_cast<int>(data.cameraShakes.size())) continue;
+			if (key.seconds <= beginTime + 0.00001f || key.seconds > endTime + 0.00001f || key.componentIndex < 0 ||
+				key.componentIndex >= static_cast<int>(data.cameraShakes.size()))
+				continue;
 			const auto& value = data.cameraShakes[key.componentIndex];
-			const float strength = strengthAt(
-				value.nodeIndex, value.transform, value.range, value.distanceAttenuation);
+			const float strength = strengthAt(value.nodeIndex, value.transform, value.range, value.distanceAttenuation);
 			if (strength > 0.0f) CameraEffectController::Request(value.duration, value.intensity * strength);
 		}
 	}
@@ -331,13 +344,14 @@ void VMDLModelComponent::PlayPresentationEvents(
 		if (track.animationName != animationName) continue;
 		for (const auto& key : track.keys)
 		{
-			if (key.seconds <= beginTime + 0.00001f || key.seconds > endTime + 0.00001f ||
-				key.componentIndex < 0 || key.componentIndex >= static_cast<int>(data.radialBlurs.size())) continue;
+			if (key.seconds <= beginTime + 0.00001f || key.seconds > endTime + 0.00001f || key.componentIndex < 0 ||
+				key.componentIndex >= static_cast<int>(data.radialBlurs.size()))
+				continue;
 			const auto& value = data.radialBlurs[key.componentIndex];
-			const float strength = strengthAt(
-				value.nodeIndex, value.transform, value.range, value.distanceAttenuation);
-			if (strength > 0.0f) PostProcessController::Instance().RequestThreaten(value.duration,
-				value.power * strength, value.attackRate, Easing::Type::InSine, Easing::Type::OutCubic);
+			const float strength = strengthAt(value.nodeIndex, value.transform, value.range, value.distanceAttenuation);
+			if (strength > 0.0f)
+				PostProcessController::Instance().RequestThreaten(value.duration, value.power * strength,
+					value.attackRate, Easing::Type::InSine, Easing::Type::OutCubic);
 		}
 	}
 }
@@ -346,7 +360,8 @@ void VMDLModelComponent::UpdateSoundEvents()
 {
 	PROFILE_FUNCTION();
 	if (!model || !soundEnabled) return;
-	const auto& soundData = model->GetVmdlSoundData();
+
+	const auto& soundData = model->Get_vmdlSoundData();
 	for (auto event = activeSoundEvents.begin(); event != activeSoundEvents.end();)
 	{
 		if (!SoundSystem::Instance().IsPlaying(event->voiceId) || event->sourceIndex < 0 ||
@@ -356,10 +371,10 @@ void VMDLModelComponent::UpdateSoundEvents()
 			continue;
 		}
 		const auto& source = soundData.sources[event->sourceIndex];
-		if (source.nodeIndex < 0 || source.nodeIndex >= static_cast<int>(model->GetNodes().size()) ||
-			!SoundSystem::Instance().SetPosition(event->voiceId,
-				AttachmentPosition(*model, source.nodeIndex, source.transform,
-					dynamic_cast<Actor*>(owner)->transform.position)))
+		if (source.nodeIndex < 0 || source.nodeIndex >= static_cast<int>(model->Get_nodes().size()) ||
+			!SoundSystem::Instance().SetPosition(
+				event->voiceId, AttachmentPosition(*model, source.nodeIndex, source.transform,
+									dynamic_cast<Actor*>(owner)->transform.position)))
 		{
 			event = activeSoundEvents.erase(event);
 			continue;
@@ -367,6 +382,7 @@ void VMDLModelComponent::UpdateSoundEvents()
 		++event;
 	}
 	if (soundData.tracks.empty()) return;
+
 	if (!animator) animator = owner->GetComponent<Animator>();
 	if (!animator) return;
 
@@ -378,6 +394,7 @@ void VMDLModelComponent::UpdateSoundEvents()
 	{
 		soundAnimationIndex = -1;
 		soundAnimationTime = 0.0f;
+
 		return;
 	}
 	if (nextAnimationIndex >= 0)
@@ -385,7 +402,7 @@ void VMDLModelComponent::UpdateSoundEvents()
 		animationIndex = nextAnimationIndex;
 		time = nextTime;
 	}
-	if (animationIndex < 0 || animationIndex >= static_cast<int>(model->GetAnimations().size())) return;
+	if (animationIndex < 0 || animationIndex >= static_cast<int>(model->Get_animations().size())) return;
 
 	if (soundAnimationIndex != animationIndex)
 	{
@@ -397,8 +414,7 @@ void VMDLModelComponent::UpdateSoundEvents()
 	}
 	else
 	{
-		PlaySoundEvents(animationIndex, soundAnimationTime,
-			model->GetAnimations()[animationIndex].secondsLength);
+		PlaySoundEvents(animationIndex, soundAnimationTime, model->Get_animations()[animationIndex].secondsLength);
 		PlaySoundEvents(animationIndex, -0.0001f, time);
 	}
 	soundAnimationIndex = animationIndex;
@@ -408,27 +424,27 @@ void VMDLModelComponent::UpdateSoundEvents()
 void VMDLModelComponent::PlaySoundEvents(int animationIndex, float beginTime, float endTime)
 {
 	if (endTime <= beginTime + 0.00001f) return;
-	const auto& animations = model->GetAnimations();
+
+	const auto& animations = model->Get_animations();
 	if (animationIndex < 0 || animationIndex >= static_cast<int>(animations.size())) return;
-	const auto& soundData = model->GetVmdlSoundData();
+
+	const auto& soundData = model->Get_vmdlSoundData();
 	for (const auto& track : soundData.tracks)
 	{
 		if (track.animationName != animations[animationIndex].name) continue;
 		for (const auto& key : track.keys)
 		{
-			if (key.seconds <= beginTime + 0.00001f || key.seconds > endTime + 0.00001f ||
-				key.sourceIndex < 0 || key.sourceIndex >= static_cast<int>(soundData.sources.size()))
+			if (key.seconds <= beginTime + 0.00001f || key.seconds > endTime + 0.00001f || key.sourceIndex < 0 ||
+				key.sourceIndex >= static_cast<int>(soundData.sources.size()))
 				continue;
 			const auto& source = soundData.sources[key.sourceIndex];
 			if (source.soundPath.empty()) continue;
 			const float pitchMin = std::min(source.pitchMin, source.pitchMax);
 			const float pitchMax = std::max(source.pitchMin, source.pitchMax);
-			const float pitch = pitchMax > pitchMin
-				? Random::Range(pitchMin, pitchMax) : pitchMin;
+			const float pitch = pitchMax > pitchMin ? Random::Range(pitchMin, pitchMax) : pitchMin;
 			if (source.spatial)
 			{
-				if (source.nodeIndex < 0 || source.nodeIndex >= static_cast<int>(model->GetNodes().size()))
-					continue;
+				if (source.nodeIndex < 0 || source.nodeIndex >= static_cast<int>(model->Get_nodes().size())) continue;
 				SoundSystem::SpatialOptions options;
 				options.volume = std::max(0.0f, source.volume);
 				options.pitch = pitch;
@@ -437,10 +453,12 @@ void VMDLModelComponent::PlaySoundEvents(int animationIndex, float beginTime, fl
 				options.lowPassHz = source.lowPassHz;
 				options.farLowPassHz = source.farLowPassHz;
 				options.reverbMix = source.reverbMix;
-				const auto voiceId = SoundSystem::Instance().Play3DAt(source.soundPath, AttachmentPosition(*model, source.nodeIndex, source.transform,
-						dynamic_cast<Actor*>(owner)->transform.position), options, source.variant);
-				if (voiceId != SoundSystem::InvalidVoiceId)
-					activeSoundEvents.push_back({voiceId, key.sourceIndex});
+
+				const auto voiceId = SoundSystem::Instance().Play3DAt(source.soundPath,
+					AttachmentPosition(
+						*model, source.nodeIndex, source.transform, dynamic_cast<Actor*>(owner)->transform.position),
+					options, source.variant);
+				if (voiceId != SoundSystem::InvalidVoiceId) activeSoundEvents.push_back({voiceId, key.sourceIndex});
 			}
 			else
 			{
@@ -453,15 +471,13 @@ void VMDLModelComponent::PlaySoundEvents(int animationIndex, float beginTime, fl
 	}
 }
 
-bool VMDLModelComponent::PlaySoundSource(
-	const std::string& name, const Vector3* positionOverride)
+bool VMDLModelComponent::PlaySoundSource(const std::string& name, const Vector3* positionOverride)
 {
 	if (!model || !soundEnabled || name.empty()) return false;
 
-	const auto& sources = model->GetVmdlSoundData().sources;
-	const auto found = std::find_if(sources.begin(), sources.end(), [&name](const auto& source) {
-		return source.name == name;
-	});
+	const auto& sources = model->Get_vmdlSoundData().sources;
+	const auto found =
+		std::find_if(sources.begin(), sources.end(), [&name](const auto& source) { return source.name == name; });
 	if (found == sources.end() || found->soundPath.empty())
 	{
 		return false;
@@ -475,8 +491,8 @@ bool VMDLModelComponent::PlaySoundSource(
 		SoundSystem::PlayOptions options;
 		options.volume = std::max(0.0f, found->volume);
 		options.pitch = pitch;
-		return SoundSystem::Instance().Play(found->soundPath, options, found->variant) !=
-			SoundSystem::InvalidVoiceId;
+
+		return SoundSystem::Instance().Play(found->soundPath, options, found->variant) != SoundSystem::InvalidVoiceId;
 	}
 
 	Vector3 position;
@@ -486,9 +502,8 @@ bool VMDLModelComponent::PlaySoundSource(
 	}
 	else
 	{
-		if (found->nodeIndex < 0 || found->nodeIndex >= static_cast<int>(model->GetNodes().size()))
-			return false;
-		position = model->GetNodes()[found->nodeIndex].worldTransform.Translation();
+		if (found->nodeIndex < 0 || found->nodeIndex >= static_cast<int>(model->Get_nodes().size())) return false;
+		position = model->Get_nodes()[found->nodeIndex].worldTransform.Translation();
 	}
 
 	SoundSystem::SpatialOptions options;
@@ -499,32 +514,37 @@ bool VMDLModelComponent::PlaySoundSource(
 	options.lowPassHz = found->lowPassHz;
 	options.farLowPassHz = found->farLowPassHz;
 	options.reverbMix = found->reverbMix;
-	return SoundSystem::Instance().Play3DAt(found->soundPath, position, options, found->variant) != SoundSystem::InvalidVoiceId;
+
+	return SoundSystem::Instance().Play3DAt(found->soundPath, position, options, found->variant) !=
+		   SoundSystem::InvalidVoiceId;
 }
 
-bool VMDLModelComponent::PlayPresentation(
-	const std::string& name, const Vector3& listenerPosition)
+bool VMDLModelComponent::PlayPresentation(const std::string& name, const Vector3& listenerPosition)
 {
 	if (!model || !presentationEnabled) return false;
+
 	const auto effectOrigin = [this](int nodeIndex) {
-		if (nodeIndex >= 0 && nodeIndex < static_cast<int>(model->GetNodes().size()))
-			return model->GetNodes()[nodeIndex].worldTransform.Translation();
+		if (nodeIndex >= 0 && nodeIndex < static_cast<int>(model->Get_nodes().size()))
+			return model->Get_nodes()[nodeIndex].worldTransform.Translation();
 		return dynamic_cast<Actor*>(owner)->transform.position;
 	};
-	const auto strengthAt = [&listenerPosition, &effectOrigin](
-		int nodeIndex, float range, bool attenuate) {
+
+	const auto strengthAt = [&listenerPosition, &effectOrigin](int nodeIndex, float range, bool attenuate) {
 		const float distance = Vector3::Distance(effectOrigin(nodeIndex), listenerPosition);
 		if (distance > range) return 0.0f;
+
 		if (!attenuate) return 1.0f;
+
 		const float t = std::clamp(1.0f - distance / std::max(range, 0.01f), 0.0f, 1.0f);
+
 		return t * t * (3.0f - 2.0f * t);
 	};
 
 	bool played = false;
-	const auto& data = model->GetVmdlPresentationData();
+	const auto& data = model->Get_vmdlPresentationData();
 	for (const auto& value : data.cameraShakes)
 	{
-		if (!name.empty() && !EqualsIgnoreCase(value.name, name)) continue;
+		if (!name.empty() && !StringUtil::EqualsIgnoreCase(value.name, name)) continue;
 		const float strength = strengthAt(value.nodeIndex, value.range, value.distanceAttenuation);
 		if (strength <= 0.0f) continue;
 		CameraEffectController::Request(value.duration, value.intensity * strength);
@@ -532,29 +552,38 @@ bool VMDLModelComponent::PlayPresentation(
 	}
 	for (const auto& value : data.radialBlurs)
 	{
-		if (!name.empty() && !EqualsIgnoreCase(value.name, name)) continue;
+		if (!name.empty() && !StringUtil::EqualsIgnoreCase(value.name, name)) continue;
 		const float strength = strengthAt(value.nodeIndex, value.range, value.distanceAttenuation);
 		if (strength <= 0.0f) continue;
-		PostProcessController::Instance().RequestThreaten(value.duration,
-			value.power * strength, value.attackRate, Easing::Type::InSine, Easing::Type::OutCubic);
+		PostProcessController::Instance().RequestThreaten(
+			value.duration, value.power * strength, value.attackRate, Easing::Type::InSine, Easing::Type::OutCubic);
 		played = true;
 	}
 	return played;
+}
+
+void VMDLModelComponent::SetModelYawOffset(float radians)
+{
+	modelYawOffset = radians;
+
+	const auto* actor = dynamic_cast<Actor*>(owner);
+	UpdateModelTransform(actor ? actor->transform.GetMatrix() : Matrix::Identity);
 }
 
 void VMDLModelComponent::UpdateModelTransform(const Matrix& actorTransform)
 {
 	PROFILE_FUNCTION();
 	if (!model) return;
+
 	const Matrix placementTransform =
-		Matrix::CreateRotationY(modelYawOffset) *
-		Matrix::CreateTranslation(model->GetVmdlExtensionData().rootOffset);
+		Matrix::CreateRotationY(modelYawOffset) * Matrix::CreateTranslation(model->Get_vmdlExtensionData().rootOffset);
 	model->UpdateTransform(placementTransform * actorTransform);
 }
 
 void VMDLModelComponent::UpdateAnimationControls()
 {
 	if (!model) return;
+
 	if (!animator) animator = owner->GetComponent<Animator>();
 	if (!animator) return;
 
@@ -562,8 +591,7 @@ void VMDLModelComponent::UpdateAnimationControls()
 	float time = 0.0f;
 	int nextAnimationIndex = -1;
 	float nextTime = 0.0f;
-	if (!animator->GetAnimationControlState(
-		animationIndex, time, nextAnimationIndex, nextTime))
+	if (!animator->GetAnimationControlState(animationIndex, time, nextAnimationIndex, nextTime))
 	{
 		if (animationControlsApplied) RestoreAnimationControls();
 		return;
@@ -574,21 +602,18 @@ void VMDLModelComponent::UpdateAnimationControls()
 		if (attachmentColliders[i])
 		{
 			const bool currentActive = model->EvaluateColliderActive(animationIndex, time, i);
-			const bool nextActive = nextAnimationIndex >= 0 &&
-				model->EvaluateColliderActive(nextAnimationIndex, nextTime, i);
-			const auto layerGate =
-				attachmentLayerEnabled.find(attachmentColliders[i]->GetLayerId());
-			const bool layerEnabled =
-				layerGate == attachmentLayerEnabled.end() || layerGate->second;
-			attachmentColliders[i]->SetActive(layerEnabled && (currentActive || nextActive));
+			const bool nextActive =
+				nextAnimationIndex >= 0 && model->EvaluateColliderActive(nextAnimationIndex, nextTime, i);
+			const auto layerGate = attachmentLayerEnabled.find(attachmentColliders[i]->Get_layerId());
+			const bool layerEnabled = layerGate == attachmentLayerEnabled.end() || layerGate->second;
+			attachmentColliders[i]->Set_active(layerEnabled && (currentActive || nextActive));
 		}
 	}
 	for (int i = 0; i < static_cast<int>(attachmentTrails.size()); ++i)
 	{
 		if (!attachmentTrails[i]) continue;
 		const bool currentActive = model->EvaluateTrailActive(animationIndex, time, i);
-		const bool nextActive = nextAnimationIndex >= 0 &&
-			model->EvaluateTrailActive(nextAnimationIndex, nextTime, i);
+		const bool nextActive = nextAnimationIndex >= 0 && model->EvaluateTrailActive(nextAnimationIndex, nextTime, i);
 		if (currentActive || nextActive) attachmentTrails[i]->StartTrail();
 		else attachmentTrails[i]->StopTrail();
 	}
@@ -596,8 +621,8 @@ void VMDLModelComponent::UpdateAnimationControls()
 	{
 		if (!attachmentParticleEmitters[i]) continue;
 		const bool currentActive = model->EvaluateParticleActive(animationIndex, time, i);
-		const bool nextActive = nextAnimationIndex >= 0 &&
-			model->EvaluateParticleActive(nextAnimationIndex, nextTime, i);
+		const bool nextActive =
+			nextAnimationIndex >= 0 && model->EvaluateParticleActive(nextAnimationIndex, nextTime, i);
 		attachmentParticleEmitters[i]->SetEmitting(currentActive || nextActive);
 	}
 	if (nextAnimationIndex >= 0) model->ApplyMorphAnimation(nextAnimationIndex, nextTime);
@@ -608,16 +633,14 @@ void VMDLModelComponent::UpdateAnimationControls()
 void VMDLModelComponent::RestoreAnimationControls()
 {
 	if (!model) return;
+
 	for (int i = 0; i < static_cast<int>(attachmentColliders.size()); ++i)
 	{
 		if (attachmentColliders[i])
 		{
-			const auto layerGate =
-				attachmentLayerEnabled.find(attachmentColliders[i]->GetLayerId());
-			const bool layerEnabled =
-				layerGate == attachmentLayerEnabled.end() || layerGate->second;
-			attachmentColliders[i]->SetActive(
-				layerEnabled && model->GetColliderInitialActive(i));
+			const auto layerGate = attachmentLayerEnabled.find(attachmentColliders[i]->Get_layerId());
+			const bool layerEnabled = layerGate == attachmentLayerEnabled.end() || layerGate->second;
+			attachmentColliders[i]->Set_active(layerEnabled && model->GetColliderInitialActive(i));
 		}
 	}
 	for (int i = 0; i < static_cast<int>(attachmentTrails.size()); ++i)
@@ -641,6 +664,7 @@ void VMDLModelComponent::Render(const RenderContext& rc)
 	if (model)
 	{
 		animatedRenderParams = renderParams;
+
 		int animationIndex = -1;
 		int nextAnimationIndex = -1;
 		float time = 0.0f;
@@ -660,15 +684,19 @@ void VMDLModelComponent::Render(const RenderContext& rc)
 void VMDLModelComponent::SyncExternalMeshCaches()
 {
 	if (!model) return;
-	const auto& groups = model->GetExternalMeshGroups();
-	const auto& modelMeshes = model->GetMeshes();
+
+	const auto& groups = model->Get_externalMeshGroups();
+	const auto& modelMeshes = model->Get_meshes();
 	for (int groupIndex = 0; groupIndex < static_cast<int>(groups.size()); ++groupIndex)
 	{
 		const auto& group = groups[groupIndex];
 		bool active = false;
 		for (int meshIndex : group.meshIndices)
-			if (meshIndex >= 0 && meshIndex < static_cast<int>(modelMeshes.size()) &&
-				modelMeshes[meshIndex].isDraw) { active = true; break; }
+			if (meshIndex >= 0 && meshIndex < static_cast<int>(modelMeshes.size()) && modelMeshes[meshIndex].isDraw)
+			{
+				active = true;
+				break;
+			}
 
 		auto loaded = externalMeshCaches.find(groupIndex);
 		if (!active)
@@ -680,38 +708,34 @@ void VMDLModelComponent::SyncExternalMeshCaches()
 		{
 			try
 			{
-				const std::filesystem::path resolved =
-					ResourceManager::Instance().ResolvePath(group.path);
+				const std::filesystem::path resolved = ResourceManager::Instance().ResolvePath(group.path);
 				auto cache = std::make_shared<MeshCache>(resolved, *model);
 				cache->SyncMaterialsFrom(*model);
 				loaded = externalMeshCaches.emplace(groupIndex, std::move(cache)).first;
 			}
 			catch (const std::exception& exception)
 			{
-				const std::string message = "Lazy VMSH load failed: " + group.path +
-					" (" + exception.what() + ")\n";
-				Log(message.c_str());
+				const std::string message = "Lazy VMSH load failed: " + group.path + " (" + exception.what() + ")\n";
+				Console::Log(message.c_str());
 				continue;
 			}
 		}
 
-		auto& cacheMeshes = loaded->second->GetMeshes();
+		auto& cacheMeshes = loaded->second->Get_meshes();
 		for (auto& cacheMesh : cacheMeshes) cacheMesh.isDraw = false;
 		for (size_t bindingSlot = 0; bindingSlot < group.meshIndices.size(); ++bindingSlot)
 		{
-			const int cacheSlot = bindingSlot < group.cacheMeshIndices.size()
-				? group.cacheMeshIndices[bindingSlot]
-				: static_cast<int>(bindingSlot);
+			const int cacheSlot = bindingSlot < group.cacheMeshIndices.size() ? group.cacheMeshIndices[bindingSlot]
+																			  : static_cast<int>(bindingSlot);
 			const int meshIndex = group.meshIndices[bindingSlot];
 			if (cacheSlot < 0 || cacheSlot >= static_cast<int>(cacheMeshes.size())) continue;
-			cacheMeshes[cacheSlot].isDraw = meshIndex >= 0 &&
-				meshIndex < static_cast<int>(modelMeshes.size()) && modelMeshes[meshIndex].isDraw;
+			cacheMeshes[cacheSlot].isDraw =
+				meshIndex >= 0 && meshIndex < static_cast<int>(modelMeshes.size()) && modelMeshes[meshIndex].isDraw;
 		}
 	}
 	for (auto it = externalMeshCaches.begin(); it != externalMeshCaches.end();)
 	{
-		if (it->first < 0 || it->first >= static_cast<int>(groups.size()))
-			it = externalMeshCaches.erase(it);
+		if (it->first < 0 || it->first >= static_cast<int>(groups.size())) it = externalMeshCaches.erase(it);
 		else ++it;
 	}
 }
@@ -720,6 +744,7 @@ bool VMDLModelComponent::EquipMeshCache(
 	const std::string& slot, const std::string& path, const std::string& fallbackNodeName)
 {
 	if (!model || slot.empty() || path.empty()) return false;
+
 	try
 	{
 		// 新装備の成功後に同じスロットを交換
@@ -731,13 +756,14 @@ bool VMDLModelComponent::EquipMeshCache(
 		}
 		auto loaded = std::make_shared<MeshCache>(resolvedPath, *model, fallbackNodeName);
 		meshCaches[slot] = std::move(loaded);
+
 		return true;
 	}
 	catch (const std::exception& exception)
 	{
-		const std::string message =
-			"MeshCache equip failed: " + path + " (" + exception.what() + ")\n";
-		Log(message.c_str());
+		const std::string message = "MeshCache equip failed: " + path + " (" + exception.what() + ")\n";
+		Console::Log(message.c_str());
+
 		return false;
 	}
 }
@@ -751,15 +777,15 @@ void VMDLModelComponent::UnequipMeshCache(const std::string& slot)
 void VMDLModelComponent::SetMaterialParamsForAllMaterials(const PBRMaterialParams& params)
 {
 	if (!model) return;
-	for (const VMDLModel::Material& material : model->GetMaterials())
-		renderParams.materials[material.name] = params;
+
+	for (const VMDLModel::Material& material : model->Get_materials()) renderParams.materials[material.name] = params;
 }
 
 void VMDLModelComponent::DrawGUI()
 {
 	ImGui::Text("Mesh Caches: %zu", meshCaches.size());
 	for (const auto& [slot, meshCache] : meshCaches)
-		ImGui::BulletText("%s: %zu meshes", slot.c_str(), meshCache->GetMeshes().size());
+		ImGui::BulletText("%s: %zu meshes", slot.c_str(), meshCache->Get_meshes().size());
 
 	auto drawVector3 = [](const char* label, const Vector3& value) {
 		ImGui::Text("%s: %.3f, %.3f, %.3f", label, value.x, value.y, value.z);
@@ -782,8 +808,7 @@ void VMDLModelComponent::DrawGUI()
 		drawVector3("Scale", scale);
 	};
 
-	auto drawNodeTooltip = [&](VMDLModel::Node* node, int nodeIndex,
-							   const std::string& meshIndices) {
+	auto drawNodeTooltip = [&](VMDLModel::Node* node, int nodeIndex, const std::string& meshIndices) {
 		ImGui::BeginTooltip();
 
 		ImGui::Text("Node[%d] %s", nodeIndex, node->name.c_str());
@@ -806,8 +831,7 @@ void VMDLModelComponent::DrawGUI()
 	// ノードツリーを再帰的に描画する関数
 	std::function<void(VMDLModel::Node*)> drawNodeTree = [&](VMDLModel::Node* node) {
 		// 矢印をクリック、またはノードをダブルクリックで階層を開く
-		ImGuiTreeNodeFlags nodeFlags =
-			ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick;
+		ImGuiTreeNodeFlags nodeFlags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_OpenOnDoubleClick;
 
 		// 子がいない場合は矢印をつけない
 		size_t childCount = node->children.size();
@@ -820,9 +844,9 @@ void VMDLModelComponent::DrawGUI()
 		std::string meshIndices = "";
 
 		// このノードに関連するメッシュを探す
-		for (int i = 0; i < model->GetMeshes().size(); i++)
+		for (int i = 0; i < model->Get_meshes().size(); i++)
 		{
-			const VMDLModel::Mesh& mesh = model->GetMeshes()[i];
+			const VMDLModel::Mesh& mesh = model->Get_meshes()[i];
 			if (mesh.node == node)
 			{
 				if (!meshIndices.empty()) meshIndices += ",";
@@ -836,12 +860,12 @@ void VMDLModelComponent::DrawGUI()
 		ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(255, 255, 255, isAnyMeshHidden ? 100 : 255));
 
 		std::string meshStr = meshIndices.empty() ? "" : "{" + meshIndices + "}";
-		int nodeIndex = static_cast<int>(node - model->GetNodes().data());
+
+		int nodeIndex = static_cast<int>(node - model->Get_nodes().data());
 
 		// ノード名とインデックスに続けて、[x, y, z] 形式でポジションを表示
-		bool opened = ImGui::TreeNodeEx(node, nodeFlags, "[%d]%s%s [%.2f, %.2f, %.2f]", nodeIndex,
-			meshStr.c_str(), node->name.c_str(), node->position.x, node->position.y,
-			node->position.z);
+		bool opened = ImGui::TreeNodeEx(node, nodeFlags, "[%d]%s%s [%.2f, %.2f, %.2f]", nodeIndex, meshStr.c_str(),
+			node->name.c_str(), node->position.x, node->position.y, node->position.z);
 
 		ImGui::PopStyleColor();
 
@@ -852,7 +876,7 @@ void VMDLModelComponent::DrawGUI()
 
 		if (ImGui::IsItemClicked() && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
 		{
-			for (VMDLModel::Mesh& mesh : model->GetMeshes())
+			for (VMDLModel::Mesh& mesh : model->Get_meshes())
 			{
 				if (mesh.node == node)
 				{
@@ -873,7 +897,7 @@ void VMDLModelComponent::DrawGUI()
 	};
 
 	// すべてのルートノード（親を持たないノード）を起点に描画
-	for (VMDLModel::Node& node : model->GetNodes())
+	for (VMDLModel::Node& node : model->Get_nodes())
 	{
 		if (node.parent == nullptr)
 		{
@@ -881,41 +905,30 @@ void VMDLModelComponent::DrawGUI()
 		}
 	}
 
-	if (ImGui::TreeNode(ICON_FA_PAINT_BRUSH " Materials"))
+	if (ImGui::TreeNode(ICON_FA_PAINT_BRUSH " マテリアル"))
 	{
-		for (const VMDLModel::Material& material : model->GetMaterials())
+		for (VMDLModel::Material& material : model->Get_materials())
 		{
 			if (ImGui::TreeNode(material.name.c_str()))
 			{
-				ImGui::Text("Base Color: %.3f, %.3f, %.3f, %.3f", material.parameters.Get(PBRParameters::BaseColor).x,
-					material.parameters.Get(PBRParameters::BaseColor).y, material.parameters.Get(PBRParameters::BaseColor).z, material.parameters.Get(PBRParameters::BaseColor).w);
-				ImGui::Text("Emissive Color: %.3f, %.3f, %.3f, %.3f", material.parameters.Get(PBRParameters::EmissiveColor).x,
-					material.parameters.Get(PBRParameters::EmissiveColor).y, material.parameters.Get(PBRParameters::EmissiveColor).z, material.parameters.Get(PBRParameters::EmissiveColor).w);
-				ImGui::Text("Metalness: %.3f", material.parameters.Get(PBRParameters::Metalness));
-				ImGui::Text("Roughness: %.3f", material.parameters.Get(PBRParameters::Roughness));
-				ImGui::Text("Occlusion: %.3f", material.parameters.Get(PBRParameters::Occlusion));
-				ImGui::Text("Occlusion Strength: %.3f", material.parameters.Get(PBRParameters::OcclusionStrength));
-				ImGui::Text("Shadow Strength: %.3f", material.parameters.Get(PBRParameters::ShadowStrength));
+				material.DrawGUI("Model");
 
 				const auto it = renderParams.materials.find(material.name);
 				if (it != renderParams.materials.end())
 				{
 					const PBRMaterialParams& params = it->second;
-					ImGui::SeparatorText("Instance Overrides");
+					ImGui::SeparatorText("インスタンスの上書き");
 					if (params.baseColor)
-						ImGui::Text("Base Color: %.3f, %.3f, %.3f, %.3f", params.baseColor->x,
-							params.baseColor->y, params.baseColor->z, params.baseColor->w);
+						ImGui::Text("基本色: %.3f, %.3f, %.3f, %.3f", params.baseColor->x, params.baseColor->y,
+							params.baseColor->z, params.baseColor->w);
 					if (params.emissionColor)
-						ImGui::Text("Emission: %.3f, %.3f, %.3f, %.3f", params.emissionColor->x,
-							params.emissionColor->y, params.emissionColor->z,
-							params.emissionColor->w);
-					if (params.metalness) ImGui::Text("Metalness: %.3f", *params.metalness);
-					if (params.roughness) ImGui::Text("Roughness: %.3f", *params.roughness);
-					if (params.occlusion) ImGui::Text("Occlusion: %.3f", *params.occlusion);
-					if (params.occlusionStrength)
-						ImGui::Text("Occlusion Strength: %.3f", *params.occlusionStrength);
-					if (params.shadowStrength)
-						ImGui::Text("Shadow Strength: %.3f", *params.shadowStrength);
+						ImGui::Text("発光色: %.3f, %.3f, %.3f, %.3f", params.emissionColor->x, params.emissionColor->y,
+							params.emissionColor->z, params.emissionColor->w);
+					if (params.metalness) ImGui::Text("金属度: %.3f", *params.metalness);
+					if (params.roughness) ImGui::Text("粗さ: %.3f", *params.roughness);
+					if (params.occlusion) ImGui::Text("遮蔽率: %.3f", *params.occlusion);
+					if (params.occlusionStrength) ImGui::Text("遮蔽の強さ: %.3f", *params.occlusionStrength);
+					if (params.shadowStrength) ImGui::Text("影の強さ: %.3f", *params.shadowStrength);
 				}
 				ImGui::TreePop();
 			}

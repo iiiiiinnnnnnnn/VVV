@@ -1,10 +1,8 @@
-#include <ProfileKit/ProfileKit.h>
-#include <Dx11Kit/Dx11Kit.h>
 #include "WaterRenderer.h"
+#include "Gameplay/Stage/Stage.h"
+#include "Gameplay/Actor/Actor.h"
 
-#include <algorithm>
-#include <cmath>
-#include <vector>
+#include <ProfileKit/ProfileKit.h>
 
 #include "Core/Object/Object.h"
 #include "Gameplay/Camera/Camera.h"
@@ -28,9 +26,9 @@ void WaterRenderer::OnAwake()
 		{"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0},
 		{"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0},
 	};
-	vertexShader = std::make_unique<Gpu::VertexShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/WaterSurfaceVS.cso").c_str(),
+	vertexShader = std::make_unique<Gpu::VertexShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/WaterSurfaceVS.cso").c_str(),
 		elements);
-	pixelShader = std::make_unique<Gpu::PixelShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/WaterSurfacePS.cso").c_str());
+	pixelShader = std::make_unique<Gpu::PixelShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/WaterSurfacePS.cso").c_str());
 	constantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(ConstantBuffer));
 	normalTexture = ResourceManager::Instance().LoadTexture(
 		"Resources/Texture/Water/water_normal.png");
@@ -76,17 +74,25 @@ void WaterRenderer::OnAwake()
 
 void WaterRenderer::ApplyUnderwaterContext(RenderContext& rc) const
 {
-	if (!IsActive() || !owner->IsActive() || owner->IsPendingDestroy() || !rc.camera) return;
-	const Transform* transform = owner->GetTransform();
+	if (!Is_active() || !owner->Is_active() || owner->IsPendingDestroy() || !rc.camera) return;
+
+	auto* transformActor = dynamic_cast<Actor*>(owner);
+	auto* transformStage = dynamic_cast<Stage*>(owner);
+	const Transform* transform = transformActor ? transformActor->Get_transform()
+		: transformStage ? transformStage->Get_transform() : nullptr;
 	if (!transform) return;
+
 	if (std::abs(transform->GetMatrix().Determinant()) < 0.000001f) return;
+
 	const Matrix inverseWorld = transform->GetMatrix().Invert();
 	const Vector3 localEye = Vector3::Transform(rc.camera->GetEye(), inverseWorld);
 	if (std::abs(localEye.x) > 0.5f || std::abs(localEye.z) > 0.5f || localEye.y >= 0.0f) return;
 	// 水面直下の10cmで効果を滑らかに立ち上げる。波の細かな上下では切り替えない。
 	const Vector3 surface = Vector3::Transform({localEye.x, 0.0f, localEye.z}, transform->GetMatrix());
+
 	const float blend = std::clamp((surface - rc.camera->GetEye()).Length() / 0.1f, 0.0f, 1.0f);
 	if (blend <= rc.underwaterBlend) return;
+
 	rc.underwaterBlend = blend;
 	rc.underwaterInverseWorld = inverseWorld;
 }
@@ -95,10 +101,15 @@ void WaterRenderer::OnRender(const RenderContext& rc)
 {
 	PROFILE_FUNCTION();
 	if (!vertexBuffer || !constantBuffer) return;
+
 	if (!vertexShader || !pixelShader) return;
+
 	if (!rc.camera || !rc.deviceContext || !rc.graphics) return;
 
-	const Transform* transform = owner->GetTransform();
+	auto* transformActor = dynamic_cast<Actor*>(owner);
+	auto* transformStage = dynamic_cast<Stage*>(owner);
+	const Transform* transform = transformActor ? transformActor->Get_transform()
+		: transformStage ? transformStage->Get_transform() : nullptr;
 	if (!transform) return;
 
 	const Vector3 cameraPosition = rc.camera->GetEye();
@@ -109,7 +120,7 @@ void WaterRenderer::OnRender(const RenderContext& rc)
 	ConstantBuffer constants{};
 	constants.world = renderWorld;
 	const Matrix view = rc.camera->GetView();
-	const Matrix projection = rc.camera->GetProjection();
+	const Matrix projection = rc.camera->Get_projection();
 	constants.viewProjection = view * projection;
 	constants.inverseViewProjection = constants.viewProjection.Invert();
 	constants.cameraPosition = cameraPosition;
@@ -137,26 +148,27 @@ void WaterRenderer::OnRender(const RenderContext& rc)
 	pixelShader->Bind(rc.deviceContext);
 	constantBuffer->BindVS(rc.deviceContext, 0);
 	constantBuffer->BindPS(rc.deviceContext, 0);
+
 	const auto previousOutput = RenderOutput::CaptureOutput(rc.deviceContext);
 	if (rc.depthTarget)
 		rc.deviceContext->OMSetRenderTargets(1, previousOutput.color.GetAddressOf(), rc.depthTarget->GetDSV(true));
 	ID3D11ShaderResourceView* waterTextures[] =
 	{
-		normalTexture ? normalTexture->GetShaderResourceView().Get() : nullptr,
-		heightTexture ? heightTexture->GetShaderResourceView().Get() : nullptr,
-		foamTexture ? foamTexture->GetShaderResourceView().Get() : nullptr,
+		normalTexture ? normalTexture->Get_shaderResourceView().Get() : nullptr,
+		heightTexture ? heightTexture->Get_shaderResourceView().Get() : nullptr,
+		foamTexture ? foamTexture->Get_shaderResourceView().Get() : nullptr,
 		rc.iblData.specularPremappingRadianceEnvironmentMap,
 		rc.depthTarget ? rc.depthTarget->GetSRV() : nullptr,
 	};
 	Gpu::VertexShader::SetShaderResources(rc.deviceContext, 1, waterTextures[1]);
 	Gpu::PixelShader::SetShaderResources(rc.deviceContext, 0, waterTextures);
-	rc.graphics->AnisotropicWrapSamplerState->BindVS(rc.deviceContext, 0);
-	Gpu::SamplerState::BindPS(rc.deviceContext, 0, {rc.graphics->AnisotropicWrapSamplerState.get(), rc.graphics->LinearClampSamplerState.get()});
+
 	UINT stride = sizeof(Vertex);
 	UINT offset = 0;
 	vertexBuffer->Bind(rc.deviceContext, stride, 0, offset);
 	Gpu::IndexBuffer::Unbind(rc.deviceContext, DXGI_FORMAT_UNKNOWN);
 	Gpu::VertexBuffer::SetTopology(rc.deviceContext, D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+	rc.graphics->BindCommonSamplers(rc.deviceContext);
 	vertexBuffer->Draw(rc.deviceContext, vertexCount);
 	Gpu::VertexShader::UnbindShaderResources(rc.deviceContext, 1);
 	Gpu::PixelShader::UnbindShaderResources(rc.deviceContext, 0, _countof(waterTextures));

@@ -1,6 +1,6 @@
-#include <ProfileKit/ProfileKit.h>
-#include <ImGuiToolKit/Drag.h>
 #include "CharacterMotorComponent.h"
+
+#include <ProfileKit/ProfileKit.h>
 
 #include "Animation/Animator.h"
 #include "Application/Time/GameTime.h"
@@ -9,18 +9,14 @@
 #include "Physics/Core/PhysicsManager.h"
 
 CharacterMotorComponent::CharacterMotorComponent(
-	Object* owner,
-	Animator* animator,
-	CharacterController* characterController)
-	: Component(owner)
-	, animator(animator)
-	, characterController(characterController)
+	Object* owner, Animator* animator, CharacterController* characterController)
+	: Component(owner), animator(animator), characterController(characterController)
 {
 }
 
 void CharacterMotorComponent::OnAwake()
 {
-	if (characterController) characterController->SetUseGravity(false);
+	if (characterController) characterController->Set_useGravity(false);
 }
 
 void CharacterMotorComponent::OnUpdate()
@@ -32,14 +28,13 @@ void CharacterMotorComponent::OnUpdate()
 	rootMotionDelta = Vector3::Zero;
 	if (useRootMotion)
 	{
-		const Quaternion rootMotionRotation = animator->GetRootMotionRot();
+		const Quaternion rootMotionRotation = animator->Get_rootMotionRot();
 		actor->transform.SetRotation(actor->transform.rotation * rootMotionRotation);
 
-		const Vector3 localRootMotionDelta = animator->GetRootMotionVec();
-		rootMotionDelta =
-			Vector3::Transform(localRootMotionDelta, actor->transform.rotation) *
-			rootMotionScale;
+		const Vector3 localRootMotionDelta = animator->Get_rootMotionVec();
+		rootMotionDelta = Vector3::Transform(localRootMotionDelta, actor->transform.rotation) * rootMotionScale;
 	}
+
 	UpdateGravity();
 	const Vector3 motorVelocity = externalVelocity + Vector3(0.0f, verticalVelocity, 0.0f);
 	lastMoveDelta = rootMotionDelta + motorVelocity * Game::Time::deltaTime;
@@ -49,21 +44,9 @@ void CharacterMotorComponent::OnUpdate()
 
 void CharacterMotorComponent::OnDrawGUI()
 {
-	ImGui::Text(
-		"Root Motion Delta: %.3f, %.3f, %.3f",
-		rootMotionDelta.x,
-		rootMotionDelta.y,
-		rootMotionDelta.z);
-	ImGui::Text(
-		"External Velocity: %.3f, %.3f, %.3f",
-		externalVelocity.x,
-		externalVelocity.y,
-		externalVelocity.z);
-	ImGui::Text(
-		"Move Delta: %.3f, %.3f, %.3f",
-		lastMoveDelta.x,
-		lastMoveDelta.y,
-		lastMoveDelta.z);
+	ImGui::Text("Root Motion Delta: %.3f, %.3f, %.3f", rootMotionDelta.x, rootMotionDelta.y, rootMotionDelta.z);
+	ImGui::Text("External Velocity: %.3f, %.3f, %.3f", externalVelocity.x, externalVelocity.y, externalVelocity.z);
+	ImGui::Text("Move Delta: %.3f, %.3f, %.3f", lastMoveDelta.x, lastMoveDelta.y, lastMoveDelta.z);
 	ImGui::Text("Grounded: %s", grounded ? "true" : "false");
 	ImGui::Text("Vertical Velocity: %.3f", verticalVelocity);
 	ImGui::Checkbox("Use Root Motion", &useRootMotion);
@@ -93,19 +76,15 @@ bool CharacterMotorComponent::RaycastGround(Vector3& position, Vector3& normal) 
 	if (!actor || !characterController) return false;
 
 	PhysicsManager::PhysicsRaycastHit hit;
-	const Vector3 rayStart =
-		actor->transform.position + Vector3(0.0f, groundSnapUpDistance, 0.0f);
+	const Vector3 rayStart = actor->transform.position + Vector3(0.0f, groundSnapUpDistance, 0.0f);
 	const float rayDistance = groundSnapUpDistance + groundSnapDownDistance;
 	if (!PhysicsManager::Instance().Raycast(
-		rayStart,
-		Vector3::Down,
-		rayDistance,
-		hit,
-		characterController->GetLayerId(),
-		actor)) return false;
+			rayStart, Vector3::Down, rayDistance, hit, characterController->Get_layerId(), actor))
+		return false;
 
 	position = hit.position;
 	normal = hit.normal;
+
 	return true;
 }
 
@@ -113,13 +92,14 @@ void CharacterMotorComponent::UpdateGravity()
 {
 	Vector3 groundPosition;
 	Vector3 groundNormal;
-	grounded = RaycastGround(groundPosition, groundNormal) &&
-		groundNormal.y >= minimumGroundNormalY;
+	grounded = RaycastGround(groundPosition, groundNormal) && groundNormal.y >= minimumGroundNormalY;
 
 	if (!useGravity) return;
+
 	if (grounded && verticalVelocity <= 0.0f)
 	{
 		verticalVelocity = 0.0f;
+
 		return;
 	}
 
@@ -135,12 +115,12 @@ void CharacterMotorComponent::SnapToGroundIfNeeded()
 
 	Vector3 groundPosition;
 	Vector3 groundNormal;
-	grounded = RaycastGround(groundPosition, groundNormal) &&
-		groundNormal.y >= minimumGroundNormalY;
+	grounded = RaycastGround(groundPosition, groundNormal) && groundNormal.y >= minimumGroundNormalY;
 	if (!grounded) return;
 
 	Vector3 targetPosition = actor->transform.position;
 	targetPosition.y = groundPosition.y;
+
 	float rate = 1.0f - expf(-groundSnapSpeed * Game::Time::deltaTime);
 	rate = std::clamp(rate, 0.0f, 1.0f);
 	actor->transform.SetPosition(Vector3::Lerp(actor->transform.position, targetPosition, rate));

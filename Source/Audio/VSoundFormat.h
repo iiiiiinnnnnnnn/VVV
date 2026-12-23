@@ -15,4 +15,4 @@ struct Entry
 	uint32_t compressedSize = 0;
 	uint64_t offset = 0;
 };
-}
+} // namespace VSound

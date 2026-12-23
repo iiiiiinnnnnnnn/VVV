@@ -1,20 +1,19 @@
-﻿#include "Application/Tools/Dialog.h"
-#include <array>
-#include <algorithm>
-#include <filesystem>
+﻿#include "Dialog.h"
+
 #include <cstring>
-#include <vector>
-#include "imgui.h"
 
 static std::string lastPath;
 
 static std::wstring DialogToWide(const char* text, UINT codePage, int length = -1)
 {
 	if (!text) return {};
+
 	const int count = MultiByteToWideChar(codePage, 0, text, length, nullptr, 0);
 	if (!count) return {};
+
 	std::wstring result(count, L'\0');
 	MultiByteToWideChar(codePage, 0, text, length, result.data(), count);
+
 	return result;
 }
 
@@ -36,6 +35,7 @@ static bool CopyDialogPath(const wchar_t* source, char* destination, int size, b
 	const int length = static_cast<int>(end - source + 1);
 	const int count = WideCharToMultiByte(CP_ACP, 0, source, length, nullptr, 0, nullptr, nullptr);
 	if (!count || count > size) return false;
+
 	return WideCharToMultiByte(CP_ACP, 0, source, length, destination, size, nullptr, nullptr) != 0;
 }
 
@@ -50,6 +50,7 @@ DialogResult Dialog::OpenFileName(
 	bool multiSelect)
 {
 	if (!filepath || size <= 0) return DialogResult::Cancel;
+
 	std::string dirname;
 	if (!hWnd) hWnd = ::GetActiveWindow();
 	if (!hWnd) hWnd = ::GetForegroundWindow();
@@ -80,6 +81,7 @@ DialogResult Dialog::OpenFileName(
 	const auto initialFile = DialogToWide(filepath, CP_ACP);
 	std::vector<wchar_t> wideFile(size);
 	if (initialFile.size() > wideFile.size()) return DialogResult::Cancel;
+
 	std::copy(initialFile.begin(), initialFile.end(), wideFile.begin());
 	OPENFILENAMEW ofn{};
 	ofn.lStructSize = sizeof(ofn);
@@ -122,7 +124,9 @@ DialogResult Dialog::OpenFileName(
 	}
 
 	if (!CopyDialogPath(wideFile.data(), filepath, size, multiSelect)) return DialogResult::Cancel;
+
 	lastPath = filepath;
+
 	return DialogResult::OK;
 }
 
@@ -135,6 +139,7 @@ DialogResult Dialog::OpenFileName(
 {
 	std::array<char, MAX_PATH> buffer{};
 	if (filepath.size() >= buffer.size()) return DialogResult::Cancel;
+
 	strcpy_s(buffer.data(), buffer.size(), filepath.c_str());
 	const DialogResult result = OpenFileName(
 		buffer.data(), static_cast<int>(buffer.size()), filter, title, initialDir, hWnd);
@@ -153,6 +158,7 @@ DialogResult Dialog::SaveFileName(
 	HWND hWnd)
 {
 	if (!filepath || size <= 0) return DialogResult::Cancel;
+
 	std::filesystem::path initialDirectory;
 	if (!hWnd) hWnd = ::GetActiveWindow();
 	if (!hWnd) hWnd = ::GetForegroundWindow();
@@ -186,6 +192,7 @@ DialogResult Dialog::SaveFileName(
 	const auto initialFile = DialogToWide(filename.c_str(), CP_ACP);
 	std::vector<wchar_t> wideFile(size);
 	if (initialFile.size() > wideFile.size()) return DialogResult::Cancel;
+
 	std::copy(initialFile.begin(), initialFile.end(), wideFile.begin());
 	OPENFILENAMEW ofn{};
 	ofn.lStructSize = sizeof(ofn);
@@ -211,6 +218,7 @@ DialogResult Dialog::SaveFileName(
 	}
 
 	const BOOL accepted = ::GetSaveFileNameW(&ofn);
+
 	const DWORD dialogError = accepted ? 0 : ::CommDlgExtendedError();
 	if (hWnd)
 	{
@@ -249,6 +257,7 @@ DialogResult Dialog::SaveFileName(
 	}
 
 	if (!CopyDialogPath(wideFile.data(), filepath, size)) return DialogResult::Cancel;
+
 	std::filesystem::path selectedPath(filepath);
 	if (ext && ext[0] != '\0')
 	{
@@ -288,6 +297,7 @@ DialogResult Dialog::SaveFileName(
 {
 	std::array<char, MAX_PATH> buffer{};
 	if (filepath.size() >= buffer.size()) return DialogResult::Cancel;
+
 	strcpy_s(buffer.data(), buffer.size(), filepath.c_str());
 	const DialogResult result = SaveFileName(
 		buffer.data(), static_cast<int>(buffer.size()), filter, title, ext, initialDir, hWnd);

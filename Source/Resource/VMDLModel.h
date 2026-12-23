@@ -1,22 +1,11 @@
-// VMDLModel.h
 #pragma once
-#include <memory>
-#include <Dx11Kit/Dx11Kit.h>
-#include "Rendering/Core/ModelShaderId.h"
-#include "Rendering/Core/MaterialMap.h"
 
-#include "SerialArchive.h"
-#include <d3d11.h>
-#include <wrl.h>
+#include "Core/Foundation/Property.h"
 
-#include <filesystem>
+#include "Rendering/Memory/MeshGeometry.h"
 #include <iosfwd>
-#include <optional>
-#include <string>
-#include <vector>
-
-#include "Core/Foundation/Easing.h"
-#include "Rendering/Core/RenderContext.h"
+#include <DirectXTex.h>
+#include <DDSTextureLoader.h>
 
 // Cereal
 #include <cereal/cereal.hpp>
@@ -25,11 +14,14 @@
 #include <cereal/types/vector.hpp>
 #include <cereal/types/utility.hpp>
 
+#include "Rendering/Core/ModelShaderId.h"
+#include "Rendering/Core/Material.h"
+#include "SerialArchive.h"
+#include "Core/Foundation/Easing.h"
+#include "Rendering/Core/RenderContext.h"
+
 class MeshCache;
 struct PBRRenderParams;
-
-#include <DirectXTex.h>
-#include <DDSTextureLoader.h>
 
 class VMDLModel
 {
@@ -44,8 +36,8 @@ class VMDLModel
 		Matrix ToMatrix() const
 		{
 			return Matrix::CreateScale(scale) *
-				Matrix::CreateFromYawPitchRoll(RAD(rotation.y), RAD(rotation.x), RAD(rotation.z)) *
-				Matrix::CreateTranslation(position);
+				   Matrix::CreateFromYawPitchRoll(RAD(rotation.y), RAD(rotation.x), RAD(rotation.z)) *
+				   Matrix::CreateTranslation(position);
 		}
 
 		template <class Archive> void serialize(Archive& archive);
@@ -94,9 +86,9 @@ class VMDLModel
 		VmdlComponentTransform transform;
 		float stiffness = 0.5f;
 		float drag = 0.2f;
-		float maxAngleDegrees = 180.0f; // アニメーションの向きからの最大角度。180度は制限なし。
-		Vector3 minAnglesDegrees = { -180.0f, -180.0f, -180.0f };
-		Vector3 maxAnglesDegrees = { 180.0f, 180.0f, 180.0f };
+		float maxAngleDegrees = 180.0f; // アニメーションの向きからの最大角度180度は制限なし
+		Vector3 minAnglesDegrees = {-180.0f, -180.0f, -180.0f};
+		Vector3 maxAnglesDegrees = {180.0f, 180.0f, 180.0f};
 
 		template <class Archive> void serialize(Archive& archive);
 		uint64_t serialIdentity = 0;
@@ -201,12 +193,15 @@ class VMDLModel
 		uint64_t serialIdentity = 0;
 	};
 
-	// アニメーションごとのIK接地オフセット。
+	// アニメーションごとのIK接地オフセット
 	struct VmdlIkContactOffsetKeyframe
 	{
 		float seconds = 0.0f;
 		float contactOffset = 0.0f;
-		template <class Archive> void serialize(Archive& archive) { archive(seconds, contactOffset); }
+		template <class Archive> void serialize(Archive& archive)
+		{
+			archive(seconds, contactOffset);
+		}
 		uint64_t serialIdentity = 0;
 	};
 
@@ -214,14 +209,17 @@ class VMDLModel
 	{
 		std::string animationName;
 		std::vector<VmdlIkContactOffsetKeyframe> keys;
-		template <class Archive> void serialize(Archive& archive) { archive(animationName, keys); }
+		template <class Archive> void serialize(Archive& archive)
+		{
+			archive(animationName, keys);
+		}
 		uint64_t serialIdentity = 0;
 	};
 
 	struct VmdlAnimationEditorData
 	{
 		std::vector<VmdlFootWeightTrack> footWeightTracks;
-		// model.ikheighttracksセクションへ保存する。
+		// model.ikheighttracksセクションへ保存する
 		std::vector<VmdlIkContactOffsetTrack> ikContactOffsetTracks;
 
 		template <class Archive> void serialize(Archive& archive);
@@ -411,14 +409,14 @@ class VMDLModel
 		float contactOffset = 0.295f;
 		float maxUpCorrection = 2.0f;
 		float maxDownCorrection = 5.0f;
-		// -1は補間なし。Linearは従来の補間速度を維持する。
+		// -1は補間なしLinearは従来の補間速度を維持する
 		int interpolationEasing = static_cast<int>(Easing::Type::Linear);
 		float InterpolationRate(float speed, float deltaTime) const
 		{
 			if (interpolationEasing < 0) return 1.0f;
-			const auto easing = static_cast<Easing::Type>(std::clamp(
-				interpolationEasing, 0, static_cast<int>(Easing::Type::Count) - 1));
-			// 60Hzでの応答にイージングを適用し、実際の経過時間へ換算する。
+			const auto easing = static_cast<Easing::Type>(
+				std::clamp(interpolationEasing, 0, static_cast<int>(Easing::Type::Count) - 1));
+			// 60Hzでの応答にイージングを適用し、実際の経過時間へ換算する
 			const float rate = Easing::Evaluate(1.0f - std::exp(-speed / 60.0f), easing);
 			return 1.0f - std::pow(1.0f - rate, std::max(deltaTime, 0.0f) * 60.0f);
 		}
@@ -599,8 +597,8 @@ class VMDLModel
 	VMDLModel& operator=(VMDLModel&& other) noexcept;
 
 	std::shared_ptr<VMDLModel> Clone() const;
-	// Lightweight snapshot used by transient visual effects. CPU mesh and
-	// animation data are omitted while GPU buffers and the current pose are kept.
+	// 一時的な描画用にGPUバッファと現在のポーズを保持する
+	// CPU側のメッシュやアニメーションは複製しない
 	std::shared_ptr<VMDLModel> CloneRenderPose() const;
 	std::shared_ptr<VMDLModel> CloneRuntimeInstance(bool includeGeometry = false) const;
 	std::shared_ptr<VMDLModel> CloneRenderPose(const std::vector<std::shared_ptr<MeshCache>>& caches) const;
@@ -625,57 +623,8 @@ class VMDLModel
 		template <class Archive> void serialize(Archive& archive);
 	};
 
-	enum class AlphaMode
-	{
-		Opaque,
-		Mask,
-		Blend
-	};
-
-	struct Material
-	{
-		std::string name;
-		ModelShaderId shaderId = ModelShaderId::PBR;
-		MaterialMap parameters;
-
-		std::string baseTextureFileName;
-		std::string normalTextureFileName;
-		std::string emissiveTextureFileName;
-		std::string occlusionTextureFileName;
-
-		// glTF・既存バイナリの入出力用。描画前に個別マップへ分離する
-		std::string metalnessRoughnessTextureFileName;
-		std::string metalnessTextureFileName;
-		std::string roughnessTextureFileName;
-
-		std::vector<uint8_t> baseTextureDDS;
-		std::vector<uint8_t> normalTextureDDS;
-		std::vector<uint8_t> emissiveTextureDDS;
-		std::vector<uint8_t> occlusionTextureDDS;
-		std::vector<uint8_t> metalnessRoughnessTextureDDS;
-		std::vector<uint8_t> metalnessTextureDDS;
-		std::vector<uint8_t> roughnessTextureDDS;
-
-		float alphaCutoff = 0.5f;
-		AlphaMode alphaMode = AlphaMode::Opaque;
-
-		Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> baseMap;
-		Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> normalMap;
-		Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> emissiveMap;
-		Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> occlusionMap;
-		Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> metalnessMap;
-		Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> roughnessMap;
-
-		// GPU転送後にDDSを解放しても、実テクスチャの有無は保持する
-		bool hasBaseTexture = false;
-		bool hasNormalTexture = false;
-		bool hasEmissiveTexture = false;
-		bool hasOcclusionTexture = false;
-		bool hasMetalnessTexture = false;
-		bool hasRoughnessTexture = false;
-
-		template <class Archive> void serialize(Archive& archive);
-	};
+	using AlphaMode = ::AlphaMode;
+	using Material = ::Material;
 
 	struct MaterialPbrSettings
 	{
@@ -698,6 +647,8 @@ class VMDLModel
 	// VMDL側で保持するマテリアル調整値
 	struct VmdlMaterialData
 	{
+		std::string shaderPath;
+		std::string assetPath;
 		MaterialMap parameters;
 		std::string name;
 		float alphaCutoff = 0.5f;
@@ -722,7 +673,8 @@ class VMDLModel
 
 		template <class Archive> void serialize(Archive& archive)
 		{
-			archive(CEREAL_NVP(seconds), CEREAL_NVP(baseColor), CEREAL_NVP(emissiveColor), CEREAL_NVP(metalness), CEREAL_NVP(roughness));
+			archive(CEREAL_NVP(seconds), CEREAL_NVP(baseColor), CEREAL_NVP(emissiveColor), CEREAL_NVP(metalness),
+				CEREAL_NVP(roughness));
 		}
 		uint64_t serialIdentity = 0;
 	};
@@ -783,8 +735,7 @@ class VMDLModel
 		Node* node = nullptr;
 		bool isDraw = true;
 		uint32_t indexCount = 0;
-		std::shared_ptr<Gpu::VertexBuffer> vertexBuffer;
-		std::shared_ptr<Gpu::IndexBuffer> indexBuffer;
+		std::shared_ptr<const MeshGeometry> geometry;
 
 		template <class Archive> void serialize(Archive& archive);
 	};
@@ -855,57 +806,48 @@ class VMDLModel
 
 	void AppendAnimations(const char* filename);
 
-	const std::vector<Material>& GetMaterials() const { return materials; }
-	std::vector<Material>& GetMaterials() { return materials; }
+	GETTER_MUTABLE(materials)
 
 	bool ReplaceMaterialTexture(
 		size_t materialIndex, MaterialTextureSlot slot, const std::filesystem::path& texturePath);
 
-	bool ExportMaterialTexture(
-		size_t materialIndex, MaterialTextureSlot slot, const std::filesystem::path& savePath);
+	bool ExportMaterialTexture(size_t materialIndex, MaterialTextureSlot slot, const std::filesystem::path& savePath);
 
 	bool ClearMaterialTexture(size_t materialIndex, MaterialTextureSlot slot);
 	bool ResetMaterialToGLB(size_t materialIndex);
 
-	const std::vector<Mesh>& GetMeshes() const { return meshes; }
-	std::vector<Mesh>& GetMeshes() { return meshes; }
+	GETTER_MUTABLE(meshes)
 
 	// 指定メッシュを削除し、モーフとマテリアルの参照番号を詰め直す
 	bool RemoveMeshes(const std::vector<int>& meshIndices);
 	bool RemoveNodes(const std::vector<int>& nodeIndices);
-	bool ExternalizeMeshes(const std::string& path, const std::vector<int>& meshIndices,
-		int activationMorphIndex);
-	bool RestoreExternalMeshes(int meshIndex, const std::filesystem::path& vmshPath,
-		std::string* error = nullptr);
+	bool ExternalizeMeshes(const std::string& path, const std::vector<int>& meshIndices, int activationMorphIndex);
+	bool RestoreExternalMeshes(int meshIndex, const std::filesystem::path& vmshPath, std::string* error = nullptr);
 	bool SetExternalMeshPath(int meshIndex, const std::string& path);
 	bool IsExternalMesh(int meshIndex) const;
 	const ExternalMeshGroup* GetExternalMeshGroupForMesh(int meshIndex) const;
-	const std::vector<ExternalMeshGroup>& GetExternalMeshGroups() const
-	{
-		return externalMeshGroups;
-	}
+	GETTER(externalMeshGroups)
 
-	const std::vector<Animation>& GetAnimations() const { return animations; }
-	std::vector<Animation>& GetAnimations() { return animations; }
+	GETTER_MUTABLE(animations)
 
 	int GetAnimationIndex(const char* name) const;
 
-	const std::vector<Node>& GetNodes() const { return nodes; }
-	std::vector<Node>& GetNodes() { return nodes; }
+	GETTER_MUTABLE(nodes)
 
-	Node* GetRootNode() { return nodes.data(); }
+	Node* GetRootNode()
+	{
+		return nodes.data();
+	}
 
 	int GetNodeIndex(const char* name) const;
 
 	void UpdateTransform(const Matrix& worldTransform);
 
-	const Matrix& GetWorldTransform() const;
 	Matrix GetRenderScaleTransform() const;
 	Matrix GetScaledAttachmentTransform(const Matrix& unscaledWorldTransform) const;
 	Vector3 GetScaledAttachmentVector(const Vector3& unscaledValue) const;
 	Vector3 GetUnscaledAttachmentVector(const Vector3& scaledValue) const;
-	float GetModelScale() const { return modelScale; }
-	void SetModelScale(float value);
+	GETTER(modelScale)
 
 	void ComputeAnimation(int animationIndex, int nodeIndex, float time, NodePose& nodePose) const;
 	void ComputeAnimation(int animationIndex, float time, std::vector<NodePose>& nodePoses) const;
@@ -914,32 +856,28 @@ class VMDLModel
 	float EvaluateIkContactOffset(int animationIndex, float time) const;
 	VmdlIkContactOffsetTrack* FindIkContactOffsetTrack(const std::string& animationName);
 	VmdlIkContactOffsetTrack& GetOrCreateIkContactOffsetTrack(const std::string& animationName);
-	const VmdlFootWeightTrack* FindFootWeightTrack(
-		const std::string& animationName, int footIndex) const;
-	VmdlFootWeightTrack& GetOrCreateFootWeightTrack(
-		const std::string& animationName, int footIndex);
+	const VmdlFootWeightTrack* FindFootWeightTrack(const std::string& animationName, int footIndex) const;
+	VmdlFootWeightTrack& GetOrCreateFootWeightTrack(const std::string& animationName, int footIndex);
 	bool GetColliderInitialActive(int colliderIndex) const;
 	void SetColliderInitialActive(int colliderIndex, bool active);
 	bool EvaluateColliderActive(int animationIndex, float time, int colliderIndex) const;
-	VmdlColliderAnimationTrack& GetOrCreateColliderAnimationTrack(
-		const std::string& animationName, int colliderIndex);
+	VmdlColliderAnimationTrack& GetOrCreateColliderAnimationTrack(const std::string& animationName, int colliderIndex);
 	bool GetTrailInitialActive(int trailIndex) const;
 	void SetTrailInitialActive(int trailIndex, bool active);
 	bool EvaluateTrailActive(int animationIndex, float time, int trailIndex) const;
-	VmdlTrailAnimationTrack& GetOrCreateTrailAnimationTrack(
-		const std::string& animationName, int trailIndex);
+	VmdlTrailAnimationTrack& GetOrCreateTrailAnimationTrack(const std::string& animationName, int trailIndex);
 	bool GetParticleInitialActive(int emitterIndex) const;
 	void SetParticleInitialActive(int emitterIndex, bool active);
 	bool EvaluateParticleActive(int animationIndex, float time, int emitterIndex) const;
-	VmdlParticleAnimationTrack& GetOrCreateParticleAnimationTrack(
-		const std::string& animationName, int emitterIndex);
+	VmdlParticleAnimationTrack& GetOrCreateParticleAnimationTrack(const std::string& animationName, int emitterIndex);
 	VmdlMorphAnimationTrack& GetOrCreateMorphAnimationTrack(const std::string& animationName);
 	const VmdlMorphAnimationTrack* FindMorphAnimationTrack(const std::string& animationName) const;
-	std::vector<VmdlMaterialAnimationTrack>& GetMaterialAnimationTracks() { return materialAnimationTracks; }
-	const std::vector<VmdlMaterialAnimationTrack>& GetMaterialAnimationTracks() const { return materialAnimationTracks; }
+
+	GETTER_MUTABLE(materialAnimationTracks)
 	void RecordMaterialKey(int animationIndex, int materialIndex, float time);
 	void ApplyMaterialAnimation(int animationIndex, float time, PBRRenderParams& params) const;
-	std::optional<VmdlMaterialKeyframe> EvaluateMaterialAnimation(int animationIndex, float time, int materialIndex) const;
+	std::optional<VmdlMaterialKeyframe> EvaluateMaterialAnimation(
+		int animationIndex, float time, int materialIndex) const;
 	void ApplyMorphAnimation(int animationIndex, float time);
 	void RestoreMorphVisibility(const std::vector<uint8_t>& visibility);
 	void RestoreRuntimeMorphVisibility();
@@ -954,49 +892,40 @@ class VMDLModel
 	bool SaveVmdl(const std::filesystem::path& filepath);
 
 	// GLB部分のみ交換
-	bool ReplaceGLBCache(const std::filesystem::path& filepath, float sampleRate = 60.0f,
-		std::string* error = nullptr);
-	VmdlExtensionData& GetVmdlExtensionData() { return vmdlExtensionData; }
-	const VmdlExtensionData& GetVmdlExtensionData() const { return vmdlExtensionData; }
-	VmdlIKSettings& GetVmdlIKSettings() { return vmdlIKSettings; }
-	const VmdlIKSettings& GetVmdlIKSettings() const { return vmdlIKSettings; }
-	std::vector<VmdlIKPole>& GetVmdlIKPoles() { return vmdlIKPoles; }
-	const std::vector<VmdlIKPole>& GetVmdlIKPoles() const { return vmdlIKPoles; }
-	std::vector<VmdlIKRaySettings>& GetVmdlIKRaySettings() { return vmdlIKRaySettings; }
-	const std::vector<VmdlIKRaySettings>& GetVmdlIKRaySettings() const { return vmdlIKRaySettings; }
-	VmdlMultiLegIKSettings& GetVmdlMultiLegIKSettings() { return vmdlMultiLegIKSettings; }
-	const VmdlMultiLegIKSettings& GetVmdlMultiLegIKSettings() const
-	{
-		return vmdlMultiLegIKSettings;
-	}
+	bool ReplaceGLBCache(const std::filesystem::path& filepath, float sampleRate = 60.0f, std::string* error = nullptr);
+
+	GETTER_MUTABLE(vmdlExtensionData)
+
+	GETTER_MUTABLE(vmdlIKSettings)
+
+	GETTER_MUTABLE(vmdlIKPoles)
+
+	GETTER_MUTABLE(vmdlIKRaySettings)
+
+	GETTER_MUTABLE(vmdlMultiLegIKSettings)
 	void ResetVmdlIKLegsForType();
 	bool AutoAssignVmdlIKNodes();
-	VmdlAnimationEditorData& GetVmdlAnimationEditorData() { return vmdlAnimationEditorData; }
-	const VmdlAnimationEditorData& GetVmdlAnimationEditorData() const
-	{
-		return vmdlAnimationEditorData;
-	}
-	VmdlAnimationControlData& GetVmdlAnimationControlData() { return vmdlAnimationControlData; }
-	const VmdlAnimationControlData& GetVmdlAnimationControlData() const
-	{
-		return vmdlAnimationControlData;
-	}
-	VmdlTrailData& GetVmdlTrailData() { return vmdlTrailData; }
-	const VmdlTrailData& GetVmdlTrailData() const { return vmdlTrailData; }
-	VmdlParticleData& GetVmdlParticleData() { return vmdlParticleData; }
-	const VmdlParticleData& GetVmdlParticleData() const { return vmdlParticleData; }
-	VmdlSoundData& GetVmdlSoundData() { return vmdlSoundData; }
-	const VmdlSoundData& GetVmdlSoundData() const { return vmdlSoundData; }
-	VmdlLightData& GetVmdlLightData() { return vmdlLightData; }
-	const VmdlLightData& GetVmdlLightData() const { return vmdlLightData; }
-	VmdlPresentationData& GetVmdlPresentationData() { return vmdlPresentationData; }
-	const VmdlPresentationData& GetVmdlPresentationData() const { return vmdlPresentationData; }
+
+	GETTER_MUTABLE(vmdlAnimationEditorData)
+
+	GETTER_MUTABLE(vmdlAnimationControlData)
+
+	GETTER_MUTABLE(vmdlTrailData)
+
+	GETTER_MUTABLE(vmdlParticleData)
+
+	GETTER_MUTABLE(vmdlSoundData)
+
+	GETTER_MUTABLE(vmdlLightData)
+
+	GETTER_MUTABLE(vmdlPresentationData)
 	void SetNodePoses(const std::vector<NodePose>& nodePoses);
 
 	void GetNodePoses(std::vector<NodePose>& nodePoses) const;
 
   private:
-	struct RenderPoseCloneTag {};
+	struct RenderPoseCloneTag
+	{};
 	VMDLModel(const VMDLModel& other, RenderPoseCloneTag);
 
 	friend class MeshCache;
@@ -1013,17 +942,14 @@ class VMDLModel
 	std::shared_ptr<SerialDocument> serialDocument;
 
 	static void BuildEmbeddedDDSFromFileOrSRV(ID3D11Device* device, const std::filesystem::path& dirpath,
-		const std::string& textureFileName, ID3D11ShaderResourceView* srv,
-		std::vector<uint8_t>& outDDS);
+		const std::string& textureFileName, ID3D11ShaderResourceView* srv, std::vector<uint8_t>& outDDS);
 	static void SplitMetalnessRoughnessTexture(Material& material);
 	static std::vector<uint8_t> PackMetalnessRoughnessTexture(const Material& material);
-	void BuildMaterialEmbeddedDDS(
-		ID3D11Device* device, const std::filesystem::path& dirpath, Material& material);
+	void BuildMaterialEmbeddedDDS(ID3D11Device* device, const std::filesystem::path& dirpath, Material& material);
 	void CreateSRVFromEmbeddedDDSOrFile(ID3D11Device* device, const std::filesystem::path& dirpath,
-		const std::string& textureFileName, const std::vector<uint8_t>& embeddedDDS,
-		uint32_t dummyColor, Microsoft::WRL::ComPtr<ID3D11ShaderResourceView>& srv);
-	void BuildMaterialTextureResources(
-		ID3D11Device* device, const std::filesystem::path& dirpath, Material& material);
+		const std::string& textureFileName, const std::vector<uint8_t>& embeddedDDS, uint32_t dummyColor,
+		Microsoft::WRL::ComPtr<ID3D11ShaderResourceView>& srv);
+	void BuildMaterialTextureResources(ID3D11Device* device, const std::filesystem::path& dirpath, Material& material);
 	void SyncMaterialTextureToSource(size_t materialIndex, MaterialTextureSlot slot);
 	std::vector<VmdlMaterialData> CaptureVmdlMaterialData() const;
 	void ApplyVmdlMaterialData(const std::vector<VmdlMaterialData>& data);
@@ -1056,4 +982,8 @@ class VMDLModel
 	Matrix worldTransform = Matrix::Identity;
 
 	std::filesystem::path modelCacheFilepath;
+
+  public:
+	SETTER_VALUE(modelScale, std::isfinite(value) ? std::clamp(value, 0.0001f, 10000.0f) : 1.0f)
+	GETTER(worldTransform)
 };

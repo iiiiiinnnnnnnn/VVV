@@ -1,24 +1,23 @@
-#include <Dx11Kit/Dx11Kit.h>
-#include <ProfileKit/ProfileKit.h>
-#include "Rendering/Core/Graphics.h"
 #include "EffectManager.h"
-#include "Effect.h"
-#include "Rendering/Core/RenderContext.h"
-#include "Rendering/Effect/EffekseerOverride/Shader.h"
+#include "Core/Foundation/Property.h"
+#include "Core/Foundation/Console.h"
+
+#include <ProfileKit/ProfileKit.h>
+
 #pragma push_macro("Log")
 #undef Log
 #include <EffekseerRendererCommon/EffekseerRenderer.Renderer_Impl.h>
 #pragma pop_macro("Log")
+
+#include "Rendering/Core/Graphics.h"
+#include "Effect.h"
+#include "Rendering/Core/RenderContext.h"
+#include "Rendering/Effect/EffekseerOverride/Shader.h"
+
 #include "Application/Time/GameTime.h"
 #include "Core/Object/Object.h"
 #include "Resource/ResourceManager.h"
-
 #include "Resource/ResourcePath.h"
-
-#include <algorithm>
-#include <cctype>
-#include <fstream>
-#include <stdexcept>
 
 namespace
 {
@@ -26,6 +25,7 @@ void SetBaseMatrix(const Effekseer::ManagerRef& manager, Effekseer::Handle handl
 	const Matrix& transform)
 {
 	if (!manager || handle < 0 || !manager->Exists(handle)) return;
+
 	Effekseer::Matrix43 matrix;
 	for (int row = 0; row < 4; ++row)
 		for (int column = 0; column < 3; ++column)
@@ -38,9 +38,10 @@ class DetachedEffectObject final : public Object
 public:
 	DetachedEffectObject(std::shared_ptr<Effect> effect, const Matrix& transform)
 		: Object("Detached Effect"), effect(std::move(effect)),
-		manager(EffectManager::Instance().GetEffekseerManager())
+		manager(EffectManager::Instance().Get_effekseerManager())
 	{
 		if (!this->effect) return;
+
 		handle = this->effect->Play(Vector3::Zero);
 		if (handle >= 0) this->effect->SetTransform(handle, transform);
 	}
@@ -50,7 +51,7 @@ public:
 		if (effect && manager && handle >= 0 && manager->Exists(handle)) effect->Stop(handle);
 	}
 
-	Effekseer::Handle GetHandle() const { return handle; }
+	GETTER(handle)
 
 protected:
 	void OnUpdate() override
@@ -100,20 +101,23 @@ void EffectManager::InitializeFog()
 	auto* impl = effekseerRenderer->GetImpl();
 	const auto replace = [this](std::unique_ptr<EffekseerRenderer::ShaderBase>& shader,
 		EffekseerRenderer::RendererShaderType type, const char* name) {
-		const std::string base = std::string("Resources/Shader/Effekseer") + name;
+		const std::string base = std::string("Resources/Shader/System/Effekseer") + name;
 		Gpu::ShaderBytecode vs;
 		vs.Load((base + "VS.cso").c_str());
 		Gpu::ShaderBytecode ps;
 		ps.Load((base + "PS.cso").c_str());
+
 		auto replacement = effekseerRenderer->GetGraphicsDevice()->CreateShaderFromBinary(
 			vs.GetData(), static_cast<int32_t>(vs.GetSize()),
 			ps.GetData(), static_cast<int32_t>(ps.GetSize()));
-		if (!replacement) throw std::runtime_error("Failed to create effect fog shader: " + base);
+		if (!replacement) Console::LogThrow("エフェクト用フォグシェーダーの作成に失敗しました: " + base);
+
 		auto device = effekseerRenderer->GetGraphicsDevice();
 		auto layout = EffekseerRenderer::GetVertexLayout(device, type);
 		std::unique_ptr<EffekseerRendererDX11::Shader> fogShader(
 			EffekseerRendererDX11::Shader::Create(device, replacement, layout, name));
-		if (!fogShader) throw std::runtime_error("Failed to create effect fog layout: " + base);
+		if (!fogShader) Console::LogThrow("エフェクト用フォグの入力レイアウト作成に失敗しました: " + base);
+
 		const auto* original = static_cast<EffekseerRendererDX11::Shader*>(shader.get());
 		fogShader->SetVertexConstantBufferSize(original->GetVertexConstantBufferSize());
 		fogShader->SetPixelConstantBufferSize(original->GetPixelConstantBufferSize());
@@ -171,10 +175,12 @@ void EffectManager::Update(const Camera* camera)
 Effekseer::Handle EffectManager::PlayDetached(
 	const std::shared_ptr<Effect>& effect, const Matrix& transform, bool billboard)
 {
-	if (!effect || !effect->IsValid()) return -1;
+	if (!effect || !effect->Is_valid()) return -1;
+
 	auto object = std::make_shared<DetachedEffectObject>(effect, transform);
-	const Effekseer::Handle handle = object->GetHandle();
+	const Effekseer::Handle handle = object->Get_handle();
 	if (handle < 0) return -1;
+
 	for (EffectPlayback& playback : effectPlaybacks)
 	{
 		if (playback.effect != effect.get() || playback.handle != handle) continue;
@@ -184,13 +190,14 @@ Effekseer::Handle EffectManager::PlayDetached(
 	object->Awake();
 	object->Start();
 	playbackObjects.push_back(std::move(object));
+
 	return handle;
 }
 
 Effekseer::Handle EffectManager::Play2D(const std::shared_ptr<Effect>& effect,
-	const Vector2& screenPosition, float scale, bool affectedByPostProcess)
+	const Vector2& screenPosition, float scale)
 {
-	if (!effekseerManager || !effect || !effect->IsValid()) return -1;
+	if (!effekseerManager || !effect || !effect->Is_valid()) return -1;
 
 	const float width = Game::Graphics::ScreenWidth;
 	const float height = Game::Graphics::ScreenHeight;
@@ -202,7 +209,7 @@ Effekseer::Handle EffectManager::Play2D(const std::shared_ptr<Effect>& effect,
 	const auto handle = effect->Play(position, scale);
 	if (handle < 0) return handle;
 
-	const int layer = affectedByPostProcess ? 1 : 2;
+	constexpr int layer = 1;
 	effekseerManager->SetLayer(handle, layer);
 
 	for (EffectPlayback& playback : effectPlaybacks)
@@ -234,13 +241,15 @@ std::vector<std::string> EffectManager::GetEffectPaths()
 		paths.push_back(ResourceManager::ShortResourcePath(ResourcePath::Text(relative), ResourceManager::ResourceType::Effect));
 	}
 	std::sort(paths.begin(), paths.end());
+
 	return paths;
 }
 
 std::shared_ptr<Effect> EffectManager::LoadEffect(std::string_view effectPath)
 {
 	PROFILE_FUNCTION();
-	if (effectPath.empty()) throw std::runtime_error("Effect path is empty");
+	if (effectPath.empty()) Console::LogThrow("エフェクトのパスが空です");
+
 	const auto path = std::filesystem::weakly_canonical(ResourceManager::ResolveSourcePath(
 		ResourcePath::Path(ResourceManager::Instance().ResolveResourcePath(effectPath, ResourceManager::ResourceType::Effect))));
 	const std::string key = ResourcePath::Text(path);
@@ -249,17 +258,20 @@ std::shared_ptr<Effect> EffectManager::LoadEffect(std::string_view effectPath)
 	else
 	{
 		std::ifstream input(path, std::ios::binary | std::ios::ate);
-		if (!input) throw std::runtime_error("Effect file was not found: " + key);
+		if (!input) Console::LogThrow("Effect fileが見つかりません: " + key);
+
 		const std::streamsize size = input.tellg();
-		if (size <= 0) throw std::runtime_error("Effect file is empty: " + key);
+		if (size <= 0) Console::LogThrow("エフェクトファイルが空です: " + key);
+
 		input.seekg(0);
 		std::vector<uint8_t> loadedData(static_cast<size_t>(size));
 		if (!input.read(reinterpret_cast<char*>(loadedData.data()), size))
-			throw std::runtime_error("Effect file read failed: " + key);
+			Console::LogThrow("エフェクトファイルの読み込みに失敗しました: " + key);
 		data = &effectData.emplace(key, std::move(loadedData)).first->second;
 	}
 	auto loaded = std::shared_ptr<Effect>(new Effect(data->data(), data->size()));
-	if (!loaded->IsValid()) throw std::runtime_error("Effect load failed: " + key);
+	if (!loaded->Is_valid()) Console::LogThrow("エフェクトの読み込みに失敗しました: " + key);
+
 	return loaded;
 }
 
@@ -267,6 +279,7 @@ void EffectManager::RegisterPlayback(
 	const Effect* effect, Effekseer::Handle handle, bool billboard)
 {
 	if (!effect || handle < 0) return;
+
 	std::erase_if(effectPlaybacks, [handle](const EffectPlayback& playback)
 	{
 		return playback.handle == handle;
@@ -283,6 +296,7 @@ void EffectManager::SetPlaybackTransform(
 		if (playback.effect != effect || playback.handle != handle) continue;
 		playback.transform = transform;
 		SetBaseMatrix(effekseerManager, handle, transform);
+
 		return;
 	}
 }
@@ -292,6 +306,7 @@ Matrix EffectManager::CreateBillboardTransform(const Matrix& source, const Matri
 	const Vector3 sourceRight(source._11, source._12, source._13);
 	const Vector3 sourceUp(source._21, source._22, source._23);
 	const Vector3 sourceFront(source._31, source._32, source._33);
+
 	const float scaleX = sourceRight.Length();
 	const float scaleY = sourceUp.Length();
 	const float scaleZ = sourceFront.Length();
@@ -322,6 +337,7 @@ void EffectManager::SetPlaybackPosition(
 		playback.transform._42 = position.y;
 		playback.transform._43 = position.z;
 		SetBaseMatrix(effekseerManager, handle, playback.transform);
+
 		return;
 	}
 }
@@ -337,9 +353,11 @@ void EffectManager::SetPlaybackScale(
 		Vector3 position;
 		Matrix matrix = playback.transform;
 		if (!matrix.Matrix::Decompose(currentScale, rotation, position)) return;
+
 		playback.transform = Matrix::CreateScale(scale) *
 			Matrix::CreateFromQuaternion(rotation) * Matrix::CreateTranslation(position);
 		SetBaseMatrix(effekseerManager, handle, playback.transform);
+
 		return;
 	}
 }
@@ -347,6 +365,7 @@ void EffectManager::SetPlaybackScale(
 void EffectManager::SetBillboard(const Effect* effect, bool value)
 {
 	if (!effect) return;
+
 	for (EffectPlayback& playback : effectPlaybacks)
 	{
 		if (playback.effect != effect) continue;
@@ -376,8 +395,9 @@ void EffectManager::Render(const RenderContext& rc)
 {
 	PROFILE_FUNCTION();
 	if (!rc.camera) return;
+
 	const Matrix& view = rc.camera->GetView();
-	const Matrix& projection = rc.camera->GetProjection();
+	const Matrix& projection = rc.camera->Get_projection();
 	const RenderSettings& settings = rc.renderSettings;
 	// ビュー＆プロジェクション行列をEffekseerレンダラに設定
 	effekseerRenderer->SetCameraMatrix(*reinterpret_cast<const Effekseer::Matrix44*>(&view));
@@ -401,6 +421,7 @@ void EffectManager::Render(const RenderContext& rc)
 	effekseerRenderer->BeginRendering();
 
 	ID3D11DeviceContext* dc = rc.deviceContext;
+
 	const auto viewport = RenderOutput::GetViewport(dc);
 	FogConstants fog{};
 	fog.inverseViewProjection = (view * projection).Invert();
@@ -427,7 +448,7 @@ void EffectManager::Render(const RenderContext& rc)
 	Gpu::ConstantBuffer::BindNativePS(dc, 13, previousFogBuffer.Get());
 }
 
-void EffectManager::Render2D(const RenderContext& rc, bool affectedByPostProcess)
+void EffectManager::Render2D(const RenderContext& rc)
 {
 	PROFILE_FUNCTION();
 	// 2d描画
@@ -438,7 +459,8 @@ void EffectManager::Render2D(const RenderContext& rc, bool affectedByPostProcess
 
 	const Matrix view = Matrix::Identity;
 	const Matrix projection = DirectX::XMMatrixOrthographicLH(width, height, -10000.0f, 10000.0f);
-	const int layer = affectedByPostProcess ? 1 : 2;
+
+	constexpr int layer = 1;
 
 	// ビュー＆プロジェクション行列をEffekseerレンダラに設定
 	effekseerRenderer->SetCameraMatrix(*reinterpret_cast<const Effekseer::Matrix44*>(&view));
@@ -453,6 +475,7 @@ void EffectManager::Render2D(const RenderContext& rc, bool affectedByPostProcess
 	// 2d用のシェーダー作るの手間なので中身のないfogだけ入れとく
 
 	FogConstants fog{};
+
 	auto previousFogBuffer = Gpu::ConstantBuffer::GetBoundPS(dc, 13);
 
 	fogConstantBuffer->Update(dc, &fog);
@@ -460,7 +483,7 @@ void EffectManager::Render2D(const RenderContext& rc, bool affectedByPostProcess
 
 	const Matrix viewProjection = view * projection;
 
-	// 2d描画だけに限定してpost processも考慮
+	// 2Dエフェクトだけを描画する
 	Effekseer::Manager::DrawParameter parameter;
 	parameter.CameraCullingMask = 1 << layer;
 	parameter.ViewProjectionMatrix =

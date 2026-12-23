@@ -1,5 +1,6 @@
-#include "Framework.h"
 #include <random>
+
+#include "Framework.h"
 
 const LONG SCREEN_WIDTH = 1920;
 const LONG SCREEN_HEIGHT = 1080;
@@ -7,14 +8,18 @@ const LONG SCREEN_HEIGHT = 1080;
 LRESULT CALLBACK fnWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam)
 {
 	Framework *f = reinterpret_cast<Framework*>(GetWindowLongPtr(hwnd, GWLP_USERDATA));
+
 	return f ? f->HandleMessage(hwnd, msg, wparam, lparam) : DefWindowProc(hwnd, msg, wparam, lparam);
 }
 
 INT WINAPI wWinMain(HINSTANCE instance, HINSTANCE prev_instance, LPWSTR cmd_line, INT cmd_show)
 {
+	if (Console::RunViewer(cmd_line)) return 0;
+
 	// カレントディレクトリを実行ファイルのあるディレクトリに変更
 	wchar_t executablePath[MAX_PATH]{};
 	if (!GetModuleFileNameW(nullptr, executablePath, _countof(executablePath))) return -1;
+
 	SetCurrentDirectoryW(std::filesystem::path(executablePath).parent_path().c_str());
 
 	// ランダムシードを初期化
@@ -36,15 +41,16 @@ INT WINAPI wWinMain(HINSTANCE instance, HINSTANCE prev_instance, LPWSTR cmd_line
 	wcex.hCursor = LoadCursor(NULL, IDC_ARROW);
 	wcex.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
 	wcex.lpszMenuName = NULL;
-	wcex.lpszClassName = _T("VEER");
+	wcex.lpszClassName = _T("ApplicationWindow");
 	wcex.hIconSm = 0;
 	RegisterClassEx(&wcex);
 
 	RECT rc = { 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT };
 	AdjustWindowRect(&rc, WS_OVERLAPPEDWINDOW, FALSE);
+
 	HWND hWnd = CreateWindow(
-		_T("VEER"),
-		_T("VEER"),
+		_T("ApplicationWindow"),
+		_T(GAME_NAME),
 		(WS_OVERLAPPEDWINDOW ^ WS_MAXIMIZEBOX ^ WS_THICKFRAME),
 		0,
 		0,

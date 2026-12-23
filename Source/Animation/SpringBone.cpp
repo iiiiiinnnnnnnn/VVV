@@ -1,6 +1,7 @@
-#include <ProfileKit/ProfileKit.h>
-#include <ImGuiToolKit/Drag.h>
 #include "SpringBone.h"
+
+#include <ProfileKit/ProfileKit.h>
+
 #include "SpringBoneCollider.h"
 #include "Gameplay/Component/ActorHitstopComponent.h"
 #include "Gameplay/Actor/Actor.h"
@@ -10,113 +11,97 @@
 
 namespace
 {
-    Vector3 SafeNormalize(const Vector3& value, const Vector3& fallback)
-    {
-        Vector3 result = value;
-        if (result.LengthSquared() <= 0.000001f)
-            return fallback;
-
-        result.Normalize();
-        return result;
-    }
-
-    Quaternion MakeRotationBetweenDirections(
-        const Vector3& fromDirection,
-        const Vector3& toDirection)
-    {
-        Vector3 from = SafeNormalize(fromDirection, { 0.0f, 0.0f, 1.0f });
-        Vector3 to = SafeNormalize(toDirection, from);
-
-        float dot = from.Dot(to);
-        dot = std::clamp(dot, -1.0f, 1.0f);
-
-        if (dot > 0.9999f)
-        {
-            return Quaternion::Identity;
-        }
-
-        if (dot < -0.9999f)
-        {
-            Vector3 axis = Vector3(1.0f, 0.0f, 0.0f).Cross(from);
-
-            if (axis.LengthSquared() <= 0.000001f)
-            {
-                axis = Vector3(0.0f, 1.0f, 0.0f).Cross(from);
-            }
-
-            axis = SafeNormalize(axis, { 0.0f, 1.0f, 0.0f });
-
-            Quaternion result = Quaternion::CreateFromAxisAngle(axis, DirectX::XM_PI);
-            result.Normalize();
-            return result;
-        }
-
-        Vector3 axis = from.Cross(to);
-        axis = SafeNormalize(axis, { 0.0f, 1.0f, 0.0f });
-
-        float angle = acosf(dot);
-
-        Quaternion result = Quaternion::CreateFromAxisAngle(axis, angle);
-        result.Normalize();
-        return result;
-    }
-
-    Matrix MakeBoneDebugTransform(const Vector3& start, const Vector3& end, float& length)
-    {
-        Vector3 dir = end - start;
-        length = dir.Length();
-
-        if (length <= 0.0001f)
-            return Matrix::Identity;
-
-        dir /= length;
-
-        Vector3 up = { 0.0f, 1.0f, 0.0f };
-        if (fabsf(dir.Dot(up)) > 0.99f)
-            up = { 1.0f, 0.0f, 0.0f };
-
-        Vector3 right = up.Cross(dir);
-        right.Normalize();
-
-        up = dir.Cross(right);
-        up.Normalize();
-
-        DirectX::XMMATRIX world;
-        world.r[0] = DirectX::XMVectorScale(DirectX::XMLoadFloat3(&right), length);
-        world.r[1] = DirectX::XMVectorScale(DirectX::XMLoadFloat3(&up), length);
-        world.r[2] = DirectX::XMVectorScale(DirectX::XMLoadFloat3(&dir), length);
-        world.r[3] = DirectX::XMVectorSet(start.x, start.y, start.z, 1.0f);
-
-        Matrix result;
-        DirectX::XMStoreFloat4x4(&result, world);
-        return result;
-    }
-
-
-}
-
-SpringBone::SpringBone(
-    Object* owner,
-	LayerId layerId,
-    VMDLModel* model,
-    std::vector<std::string> boneContainNames)
-    : PhysicsComponent(owner, layerId)
-    , model(model)
+Vector3 SafeNormalize(const Vector3& value, const Vector3& fallback)
 {
-    BuildBones(boneContainNames);
+	Vector3 result = value;
+	if (result.LengthSquared() <= 0.000001f) return fallback;
+
+	result.Normalize();
+
+	return result;
 }
 
-SpringBone::SpringBone(
-	Object* owner,
-	LayerId layerId,
-	VMDLModel* model,
-	int rootNodeIndex,
-	float stiffness,
-	float drag)
-	: PhysicsComponent(owner, layerId)
-	, stiffness(stiffness)
-	, damping(drag)
-	, model(model)
+Quaternion MakeRotationBetweenDirections(const Vector3& fromDirection, const Vector3& toDirection)
+{
+	Vector3 from = SafeNormalize(fromDirection, {0.0f, 0.0f, 1.0f});
+	Vector3 to = SafeNormalize(toDirection, from);
+
+	float dot = from.Dot(to);
+	dot = std::clamp(dot, -1.0f, 1.0f);
+
+	if (dot > 0.9999f)
+	{
+		return Quaternion::Identity;
+	}
+
+	if (dot < -0.9999f)
+	{
+		Vector3 axis = Vector3(1.0f, 0.0f, 0.0f).Cross(from);
+
+		if (axis.LengthSquared() <= 0.000001f)
+		{
+			axis = Vector3(0.0f, 1.0f, 0.0f).Cross(from);
+		}
+
+		axis = SafeNormalize(axis, {0.0f, 1.0f, 0.0f});
+
+		Quaternion result = Quaternion::CreateFromAxisAngle(axis, DirectX::XM_PI);
+		result.Normalize();
+
+		return result;
+	}
+
+	Vector3 axis = from.Cross(to);
+	axis = SafeNormalize(axis, {0.0f, 1.0f, 0.0f});
+
+	float angle = acosf(dot);
+
+	Quaternion result = Quaternion::CreateFromAxisAngle(axis, angle);
+	result.Normalize();
+
+	return result;
+}
+
+Matrix MakeBoneDebugTransform(const Vector3& start, const Vector3& end, float& length)
+{
+	Vector3 dir = end - start;
+	length = dir.Length();
+
+	if (length <= 0.0001f) return Matrix::Identity;
+
+	dir /= length;
+
+	Vector3 up = {0.0f, 1.0f, 0.0f};
+	if (fabsf(dir.Dot(up)) > 0.99f) up = {1.0f, 0.0f, 0.0f};
+
+	Vector3 right = up.Cross(dir);
+	right.Normalize();
+
+	up = dir.Cross(right);
+	up.Normalize();
+
+	DirectX::XMMATRIX world;
+	world.r[0] = DirectX::XMVectorScale(DirectX::XMLoadFloat3(&right), length);
+	world.r[1] = DirectX::XMVectorScale(DirectX::XMLoadFloat3(&up), length);
+	world.r[2] = DirectX::XMVectorScale(DirectX::XMLoadFloat3(&dir), length);
+	world.r[3] = DirectX::XMVectorSet(start.x, start.y, start.z, 1.0f);
+
+	Matrix result;
+	DirectX::XMStoreFloat4x4(&result, world);
+
+	return result;
+}
+
+} // namespace
+
+SpringBone::SpringBone(Object* owner, LayerId layerId, VMDLModel* model, std::vector<std::string> boneContainNames)
+	: PhysicsComponent(owner, layerId), model(model)
+{
+	BuildBones(boneContainNames);
+}
+
+SpringBone::SpringBone(Object* owner, LayerId layerId, VMDLModel* model, int rootNodeIndex, float stiffness, float drag)
+	: PhysicsComponent(owner, layerId), stiffness(stiffness), damping(drag), model(model)
 {
 	BuildBones(rootNodeIndex);
 }
@@ -124,11 +109,10 @@ SpringBone::SpringBone(
 void SpringBone::BuildBones(int rootNodeIndex)
 {
 	bones.clear();
-	if (!model || rootNodeIndex < 0 || rootNodeIndex >= static_cast<int>(model->GetNodes().size())) return;
+	if (!model || rootNodeIndex < 0 || rootNodeIndex >= static_cast<int>(model->Get_nodes().size())) return;
 
-	const auto addBone = [this](int nodeIndex)
-	{
-		const auto& node = model->GetNodes()[nodeIndex];
+	const auto addBone = [this](int nodeIndex) {
+		const auto& node = model->Get_nodes()[nodeIndex];
 		Bone bone;
 		bone.nodeIndex = nodeIndex;
 		bone.localPosition = node.position;
@@ -140,505 +124,473 @@ void SpringBone::BuildBones(int rootNodeIndex)
 	};
 
 	std::vector<int> pending{rootNodeIndex};
+
 	while (!pending.empty())
 	{
 		const int nodeIndex = pending.back();
 		pending.pop_back();
 		addBone(nodeIndex);
-		for (const auto* child : model->GetNodes()[nodeIndex].children)
+
+		for (const auto* child : model->Get_nodes()[nodeIndex].children)
 		{
-			pending.push_back(static_cast<int>(child - model->GetNodes().data()));
+			pending.push_back(static_cast<int>(child - model->Get_nodes().data()));
 		}
 	}
-	std::sort(bones.begin(), bones.end(), [this](const Bone& a, const Bone& b)
-	{
-		return GetNodeDepth(a.nodeIndex) < GetNodeDepth(b.nodeIndex);
-	});
+
+	std::sort(bones.begin(), bones.end(),
+		[this](const Bone& a, const Bone& b) { return GetNodeDepth(a.nodeIndex) < GetNodeDepth(b.nodeIndex); });
 	initialized = false;
 }
 
 void SpringBone::BuildBones(const std::vector<std::string>& boneContainNames)
 {
-    bones.clear();
+	bones.clear();
 
-    if (model == nullptr)
-        return;
+	if (model == nullptr) return;
 
-    std::vector<VMDLModel::Node>& nodes = model->GetNodes();
+	std::vector<VMDLModel::Node>& nodes = model->Get_nodes();
 
-    for (int nodeIndex = 0; nodeIndex < static_cast<int>(nodes.size()); ++nodeIndex)
-    {
-        VMDLModel::Node& node = nodes[nodeIndex];
+	for (int nodeIndex = 0; nodeIndex < static_cast<int>(nodes.size()); ++nodeIndex)
+	{
+		VMDLModel::Node& node = nodes[nodeIndex];
 
-        if (!ContainsAnyName(node.name, boneContainNames))
-            continue;
+		if (!ContainsAnyName(node.name, boneContainNames)) continue;
 
-        Bone bone;
-        bone.nodeIndex = nodeIndex;
-        bone.localPosition = node.position;
-        bone.localRotation = node.rotation;
-        bone.worldTransform = node.worldTransform;
-        bone.currentWorldPosition = bone.worldTransform.Translation();
-        bone.oldWorldPosition = bone.currentWorldPosition;
-        bones.push_back(bone);
-    }
+		Bone bone;
+		bone.nodeIndex = nodeIndex;
+		bone.localPosition = node.position;
+		bone.localRotation = node.rotation;
+		bone.worldTransform = node.worldTransform;
+		bone.currentWorldPosition = bone.worldTransform.Translation();
+		bone.oldWorldPosition = bone.currentWorldPosition;
+		bones.push_back(bone);
+	}
 
-    std::sort(bones.begin(), bones.end(),
-              [this](const Bone& a, const Bone& b)
-    {
-        return GetNodeDepth(a.nodeIndex) < GetNodeDepth(b.nodeIndex);
-    });
+	std::sort(bones.begin(), bones.end(),
+		[this](const Bone& a, const Bone& b) { return GetNodeDepth(a.nodeIndex) < GetNodeDepth(b.nodeIndex); });
 
-    initialized = false;
+	initialized = false;
 }
 
-bool SpringBone::ContainsAnyName(
-    const std::string& nodeName,
-    const std::vector<std::string>& boneContainNames)
+bool SpringBone::ContainsAnyName(const std::string& nodeName, const std::vector<std::string>& boneContainNames)
 {
-    for (const std::string& containName : boneContainNames)
-    {
-        if (containName.empty())
-            continue;
+	for (const std::string& containName : boneContainNames)
+	{
+		if (containName.empty()) continue;
 
-        if (nodeName.find(containName) != std::string::npos)
-            return true;
-    }
+		if (nodeName.find(containName) != std::string::npos) return true;
+	}
 
-    return false;
+	return false;
 }
 
 int SpringBone::GetNodeDepth(int nodeIndex) const
 {
-    if (model == nullptr)
-        return 0;
+	if (model == nullptr) return 0;
 
-    const std::vector<VMDLModel::Node>& nodes = model->GetNodes();
-    if (nodeIndex < 0 || nodeIndex >= static_cast<int>(nodes.size()))
-        return 0;
+	const std::vector<VMDLModel::Node>& nodes = model->Get_nodes();
+	if (nodeIndex < 0 || nodeIndex >= static_cast<int>(nodes.size())) return 0;
 
-    int depth = 0;
-    const VMDLModel::Node* node = &nodes[nodeIndex];
+	int depth = 0;
+	const VMDLModel::Node* node = &nodes[nodeIndex];
 
-    while (node != nullptr && node->parent != nullptr)
-    {
-        ++depth;
-        node = node->parent;
-    }
+	while (node != nullptr && node->parent != nullptr)
+	{
+		++depth;
+		node = node->parent;
+	}
 
-    return depth;
+	return depth;
 }
 
 SpringBone::Bone* SpringBone::FindBone(int nodeIndex)
 {
-    for (Bone& bone : bones)
-    {
-        if (bone.nodeIndex == nodeIndex)
-            return &bone;
-    }
+	for (Bone& bone : bones)
+	{
+		if (bone.nodeIndex == nodeIndex) return &bone;
+	}
 
-    return nullptr;
+	return nullptr;
 }
 
 const SpringBone::Bone* SpringBone::FindBone(int nodeIndex) const
 {
-    for (const Bone& bone : bones)
-    {
-        if (bone.nodeIndex == nodeIndex)
-            return &bone;
-    }
+	for (const Bone& bone : bones)
+	{
+		if (bone.nodeIndex == nodeIndex) return &bone;
+	}
 
-    return nullptr;
+	return nullptr;
 }
 
 void SpringBone::ApplyCapsuleCollision(Vector3& worldPosition) const
 {
-    if (!model) return;
-    for (const SpringBoneCollider* collider : colliders)
-        if (collider) collider->ResolveCollision(worldPosition, collisionRadius);
+	if (!model) return;
+
+	for (const SpringBoneCollider* collider : colliders)
+		if (collider) collider->ResolveCollision(worldPosition, collisionRadius);
 }
 
-void SpringBone::ApplyAngleLimit(Vector3& position, const Vector3& origin,
-    const Vector3& restDirection, float boneLength) const
+void SpringBone::ApplyAngleLimit(
+	Vector3& position, const Vector3& origin, const Vector3& restDirection, float boneLength) const
 {
-    if (maxAngleDegrees >= 180.0f) return;
+	if (maxAngleDegrees >= 180.0f) return;
 
-    // アニメーションの向きを円錐の中心とし、超過した方向を境界へ戻す。
-    const Vector3 axis = SafeNormalize(restDirection, { 0.0f, 0.0f, 1.0f });
-    const Vector3 direction = SafeNormalize(position - origin, axis);
-    const float limit = DirectX::XMConvertToRadians(maxAngleDegrees);
-    const float dot = std::clamp(axis.Dot(direction), -1.0f, 1.0f);
-    if (dot >= cosf(limit))
-    {
-        position = origin + direction * boneLength;
-        return;
-    }
+	// アニメーションの向きを円錐の中心とし、超過した方向を境界へ戻す
+	const Vector3 axis = SafeNormalize(restDirection, {0.0f, 0.0f, 1.0f});
+	const Vector3 direction = SafeNormalize(position - origin, axis);
 
-    Vector3 tangent = direction - axis * dot;
-    if (tangent.LengthSquared() <= 0.000001f)
-    {
-        const Vector3 reference = fabsf(axis.y) < 0.9f
-            ? Vector3(0.0f, 1.0f, 0.0f) : Vector3(1.0f, 0.0f, 0.0f);
-        tangent = reference.Cross(axis);
-    }
-    tangent.Normalize();
-    position = origin + (axis * cosf(limit) + tangent * sinf(limit)) * boneLength;
+	const float limit = DirectX::XMConvertToRadians(maxAngleDegrees);
+	const float dot = std::clamp(axis.Dot(direction), -1.0f, 1.0f);
+	if (dot >= cosf(limit))
+	{
+		position = origin + direction * boneLength;
+
+		return;
+	}
+
+	Vector3 tangent = direction - axis * dot;
+	if (tangent.LengthSquared() <= 0.000001f)
+	{
+		const Vector3 reference = fabsf(axis.y) < 0.9f ? Vector3(0.0f, 1.0f, 0.0f) : Vector3(1.0f, 0.0f, 0.0f);
+		tangent = reference.Cross(axis);
+	}
+
+	tangent.Normalize();
+	position = origin + (axis * cosf(limit) + tangent * sinf(limit)) * boneLength;
 }
 
 void SpringBone::SetAngleLimits(const Vector3& minimum, const Vector3& maximum)
 {
-    const Vector3 lower = Vector3::Min(minimum, maximum);
-    const Vector3 upper = Vector3::Max(minimum, maximum);
-    minAnglesDegrees = lower;
-    maxAnglesDegrees = upper;
-    minAnglesDegrees.Clamp(Vector3(-180.0f), Vector3(180.0f));
-    maxAnglesDegrees.Clamp(Vector3(-180.0f), Vector3(180.0f));
+	const Vector3 lower = Vector3::Min(minimum, maximum);
+	const Vector3 upper = Vector3::Max(minimum, maximum);
+	minAnglesDegrees = lower;
+	maxAnglesDegrees = upper;
+	minAnglesDegrees.Clamp(Vector3(-180.0f), Vector3(180.0f));
+	maxAnglesDegrees.Clamp(Vector3(-180.0f), Vector3(180.0f));
 }
 
-Quaternion SpringBone::ApplyAxisAngleLimits(Vector3& position, const Matrix& baseWorld,
-    const Vector3& localDirection, float boneLength) const
+Quaternion SpringBone::ApplyAxisAngleLimits(
+	Vector3& position, const Matrix& baseWorld, const Vector3& localDirection, float boneLength) const
 {
-    const Vector3 target = SafeNormalize(
-        Vector3::Transform(position, baseWorld.Invert()), localDirection);
-    Quaternion rotation = MakeRotationBetweenDirections(localDirection, target);
-    if (minAnglesDegrees == Vector3(-180.0f) && maxAnglesDegrees == Vector3(180.0f))
-        return rotation;
+	const Vector3 target = SafeNormalize(Vector3::Transform(position, baseWorld.Invert()), localDirection);
+	Quaternion rotation = MakeRotationBetweenDirections(localDirection, target);
+	if (minAnglesDegrees == Vector3(-180.0f) && maxAnglesDegrees == Vector3(180.0f)) return rotation;
 
-    // 絶対姿勢ではなく、アニメーション姿勢からの追加回転をローカルXYZで制限する。
-    Vector3 angles = rotation.ToEuler();
-    angles.x = std::clamp(angles.x, DirectX::XMConvertToRadians(minAnglesDegrees.x), DirectX::XMConvertToRadians(maxAnglesDegrees.x));
-    angles.y = std::clamp(angles.y, DirectX::XMConvertToRadians(minAnglesDegrees.y), DirectX::XMConvertToRadians(maxAnglesDegrees.y));
-    angles.z = std::clamp(angles.z, DirectX::XMConvertToRadians(minAnglesDegrees.z), DirectX::XMConvertToRadians(maxAnglesDegrees.z));
-    rotation = Quaternion::CreateFromYawPitchRoll(angles.y, angles.x, angles.z);
-    rotation.Normalize();
+	// 絶対姿勢ではなく、アニメーション姿勢からの追加回転をローカルXYZで制限する
+	Vector3 angles = rotation.ToEuler();
+	angles.x = std::clamp(
+		angles.x, DirectX::XMConvertToRadians(minAnglesDegrees.x), DirectX::XMConvertToRadians(maxAnglesDegrees.x));
+	angles.y = std::clamp(
+		angles.y, DirectX::XMConvertToRadians(minAnglesDegrees.y), DirectX::XMConvertToRadians(maxAnglesDegrees.y));
+	angles.z = std::clamp(
+		angles.z, DirectX::XMConvertToRadians(minAnglesDegrees.z), DirectX::XMConvertToRadians(maxAnglesDegrees.z));
+	rotation = Quaternion::CreateFromYawPitchRoll(angles.y, angles.x, angles.z);
+	rotation.Normalize();
 
-    // 制限した回転と次フレームの物理位置を一致させる。
-    const Vector3 worldDirection = SafeNormalize(Vector3::TransformNormal(
-        Vector3::Transform(localDirection, rotation), baseWorld), baseWorld.Forward());
-    position = baseWorld.Translation() + worldDirection * boneLength;
-    return rotation;
+	// 制限した回転と次フレームの物理位置を一致させる
+	const Vector3 worldDirection = SafeNormalize(
+		Vector3::TransformNormal(Vector3::Transform(localDirection, rotation), baseWorld), baseWorld.Forward());
+	position = baseWorld.Translation() + worldDirection * boneLength;
+
+	return rotation;
 }
 
 void SpringBone::Reset()
 {
-    initialized = true;
+	initialized = true;
 
-    if (model == nullptr)
-        return;
+	if (model == nullptr) return;
 
-	Matrix ownerWorldTransform = model->GetWorldTransform();
-    model->UpdateTransform(ownerWorldTransform);
+	Matrix ownerWorldTransform = model->Get_worldTransform();
+	model->UpdateTransform(ownerWorldTransform);
 
-    std::vector<VMDLModel::Node>& nodes = model->GetNodes();
+	std::vector<VMDLModel::Node>& nodes = model->Get_nodes();
 
-    for (Bone& bone : bones)
-    {
-        if (bone.nodeIndex < 0 || bone.nodeIndex >= static_cast<int>(nodes.size()))
-            continue;
+	for (Bone& bone : bones)
+	{
+		if (bone.nodeIndex < 0 || bone.nodeIndex >= static_cast<int>(nodes.size())) continue;
 
-        VMDLModel::Node& node = nodes[bone.nodeIndex];
-        bone.localPosition = node.position;
-        bone.localRotation = node.rotation;
-        bone.worldTransform = node.worldTransform;
-        bone.currentWorldPosition = bone.worldTransform.Translation();
-        bone.oldWorldPosition = bone.currentWorldPosition;
-    }
+		VMDLModel::Node& node = nodes[bone.nodeIndex];
+		bone.localPosition = node.position;
+		bone.localRotation = node.rotation;
+		bone.worldTransform = node.worldTransform;
+		bone.currentWorldPosition = bone.worldTransform.Translation();
+		bone.oldWorldPosition = bone.currentWorldPosition;
+	}
 }
 
 void SpringBone::LateUpdate()
 {
 	PROFILE_FUNCTION();
 	if (ActorHitstopComponent::IsModelStopping(owner, model)) return;
-    if (model == nullptr || bones.empty())
-        return;
+	if (model == nullptr || bones.empty()) return;
 
-    if (!initialized)
-        Reset();
+	if (!initialized) Reset();
 
-	const float elapsedTime = std::max(
-		useUnscaledTime ? Game::Time::unscaledDeltaTime : Game::Time::deltaTime, 0.0f);
-    if (elapsedTime <= 0.0f)
-        return;
+	const float elapsedTime = std::max(useUnscaledTime ? Game::Time::unscaledDeltaTime : Game::Time::deltaTime, 0.0f);
+	if (elapsedTime <= 0.0f) return;
 
-    std::vector<VMDLModel::Node>& nodes = model->GetNodes();
-    const int nodeCount = static_cast<int>(nodes.size());
+	std::vector<VMDLModel::Node>& nodes = model->Get_nodes();
 
-	Matrix ownerWorldTransform = model->GetWorldTransform();
+	const int nodeCount = static_cast<int>(nodes.size());
 
-    model->UpdateTransform(ownerWorldTransform);
+	Matrix ownerWorldTransform = model->Get_worldTransform();
 
-    std::vector<Vector3> baseLocalPositions(nodeCount);
-    std::vector<Quaternion> baseLocalRotations(nodeCount);
-    std::vector<Matrix> baseWorldTransforms(nodeCount);
+	model->UpdateTransform(ownerWorldTransform);
 
-    for (int i = 0; i < nodeCount; ++i)
-    {
-        baseLocalPositions[i] = nodes[i].position;
-        baseLocalRotations[i] = nodes[i].rotation;
-        baseWorldTransforms[i] = nodes[i].worldTransform;
-    }
+	std::vector<Vector3> baseLocalPositions(nodeCount);
+	std::vector<Quaternion> baseLocalRotations(nodeCount);
+	std::vector<Matrix> baseWorldTransforms(nodeCount);
 
-    int subStepCount = 1;
-    if (maxSubStepTime > 0.0f)
-    {
-        subStepCount = static_cast<int>(ceilf(elapsedTime / maxSubStepTime));
-        subStepCount = std::clamp(subStepCount, 1, maxSubSteps);
-    }
+	for (int i = 0; i < nodeCount; ++i)
+	{
+		baseLocalPositions[i] = nodes[i].position;
+		baseLocalRotations[i] = nodes[i].rotation;
+		baseWorldTransforms[i] = nodes[i].worldTransform;
+	}
 
-    const float stepTime = elapsedTime / static_cast<float>(subStepCount);
+	int subStepCount = 1;
+	if (maxSubStepTime > 0.0f)
+	{
+		subStepCount = static_cast<int>(ceilf(elapsedTime / maxSubStepTime));
+		subStepCount = std::clamp(subStepCount, 1, maxSubSteps);
+	}
 
-    const float referenceDeltaTime = 1.0f / 60.0f;
-    const float stepRate = stepTime / referenceDeltaTime;
+	const float stepTime = elapsedTime / static_cast<float>(subStepCount);
 
-    const float dampingBase = std::clamp(damping, 0.0f, 1.0f);
-    const float stiffnessBase = std::clamp(stiffness, 0.0f, 1.0f);
+	const float referenceDeltaTime = 1.0f / 60.0f;
+	const float stepRate = stepTime / referenceDeltaTime;
 
-    const float stepDamping = powf(dampingBase, stepRate);
-    const float stepStiffness = 1.0f - powf(1.0f - stiffnessBase, stepRate);
+	const float dampingBase = std::clamp(damping, 0.0f, 1.0f);
+	const float stiffnessBase = std::clamp(stiffness, 0.0f, 1.0f);
 
-    const float stepMaxVelocity = maxVelocity > 0.0f
-        ? maxVelocity * stepRate
-        : 0.0f;
+	const float stepDamping = powf(dampingBase, stepRate);
+	const float stepStiffness = 1.0f - powf(1.0f - stiffnessBase, stepRate);
 
-    for (int subStep = 0; subStep < subStepCount; ++subStep)
-    {
-        for (Bone& bone : bones)
-        {
-            if (bone.nodeIndex < 0 || bone.nodeIndex >= nodeCount)
-                continue;
+	const float stepMaxVelocity = maxVelocity > 0.0f ? maxVelocity * stepRate : 0.0f;
 
-            VMDLModel::Node& node = nodes[bone.nodeIndex];
-            if (node.parent == nullptr)
-                continue;
+	for (int subStep = 0; subStep < subStepCount; ++subStep)
+	{
+		for (Bone& bone : bones)
+		{
+			if (bone.nodeIndex < 0 || bone.nodeIndex >= nodeCount) continue;
 
-            const int parentNodeIndex = static_cast<int>(node.parent - &nodes[0]);
-            Bone* parentBone = FindBone(parentNodeIndex);
+			VMDLModel::Node& node = nodes[bone.nodeIndex];
+			if (node.parent == nullptr) continue;
 
-            Matrix parentWorldTransform = parentBone != nullptr
-                ? parentBone->worldTransform
-                : baseWorldTransforms[parentNodeIndex];
+			const int parentNodeIndex = static_cast<int>(node.parent - &nodes[0]);
+			Bone* parentBone = FindBone(parentNodeIndex);
 
-            Bone* childBone = nullptr;
-            VMDLModel::Node* childNode = nullptr;
+			Matrix parentWorldTransform =
+				parentBone != nullptr ? parentBone->worldTransform : baseWorldTransforms[parentNodeIndex];
 
-            for (VMDLModel::Node* candidateChildNode : node.children)
-            {
-                const int childNodeIndex = static_cast<int>(candidateChildNode - &nodes[0]);
-                Bone* foundChildBone = FindBone(childNodeIndex);
+			Bone* childBone = nullptr;
+			VMDLModel::Node* childNode = nullptr;
 
-                if (foundChildBone != nullptr)
-                {
-                    childBone = foundChildBone;
-                    childNode = candidateChildNode;
-                    break;
-                }
-            }
+			for (VMDLModel::Node* candidateChildNode : node.children)
+			{
+				const int childNodeIndex = static_cast<int>(candidateChildNode - &nodes[0]);
+				Bone* foundChildBone = FindBone(childNodeIndex);
 
-            if (childBone == nullptr || childNode == nullptr)
-                continue;
+				if (foundChildBone != nullptr)
+				{
+					childBone = foundChildBone;
+					childNode = candidateChildNode;
+					break;
+				}
+			}
 
-            if (childBone->nodeIndex < 0 || childBone->nodeIndex >= nodeCount)
-                continue;
+			if (childBone == nullptr || childNode == nullptr) continue;
 
-            const int boneNodeIndex = bone.nodeIndex;
-            const int childNodeIndex = childBone->nodeIndex;
+			if (childBone->nodeIndex < 0 || childBone->nodeIndex >= nodeCount) continue;
 
-            bone.localPosition = baseLocalPositions[boneNodeIndex];
-            childBone->localPosition = baseLocalPositions[childNodeIndex];
+			const int boneNodeIndex = bone.nodeIndex;
+			const int childNodeIndex = childBone->nodeIndex;
 
-            Quaternion baseLocalRotation = baseLocalRotations[boneNodeIndex];
-            Quaternion childBaseLocalRotation = baseLocalRotations[childNodeIndex];
+			bone.localPosition = baseLocalPositions[boneNodeIndex];
+			childBone->localPosition = baseLocalPositions[childNodeIndex];
 
-            Matrix baseLocalTransform =
-                Matrix::CreateFromQuaternion(baseLocalRotation) *
-                Matrix::CreateTranslation(bone.localPosition);
+			Quaternion baseLocalRotation = baseLocalRotations[boneNodeIndex];
+			Quaternion childBaseLocalRotation = baseLocalRotations[childNodeIndex];
 
-            bone.worldTransform = baseLocalTransform * parentWorldTransform;
+			Matrix baseLocalTransform =
+				Matrix::CreateFromQuaternion(baseLocalRotation) * Matrix::CreateTranslation(bone.localPosition);
 
-            Vector3 parentWorldPosition = bone.worldTransform.Translation();
+			bone.worldTransform = baseLocalTransform * parentWorldTransform;
 
-            Vector3 animatedChildWorldPosition =
-                Vector3::Transform(childBone->localPosition, bone.worldTransform);
+			Vector3 parentWorldPosition = bone.worldTransform.Translation();
 
-            Vector3 restDirection = animatedChildWorldPosition - parentWorldPosition;
-            float boneLength = restDirection.Length();
+			Vector3 animatedChildWorldPosition = Vector3::Transform(childBone->localPosition, bone.worldTransform);
 
-            if (boneLength <= 0.0001f)
-                continue;
+			Vector3 restDirection = animatedChildWorldPosition - parentWorldPosition;
 
-            Vector3 currentChildWorldPosition = childBone->currentWorldPosition;
+			float boneLength = restDirection.Length();
 
-            const float resetDistance = boneLength * 3.0f;
-            if ((currentChildWorldPosition - animatedChildWorldPosition).LengthSquared() >
-                resetDistance * resetDistance)
-            {
-                currentChildWorldPosition = animatedChildWorldPosition;
-                childBone->currentWorldPosition = animatedChildWorldPosition;
-                childBone->oldWorldPosition = animatedChildWorldPosition;
-            }
+			if (boneLength <= 0.0001f) continue;
 
-            Vector3 velocity = currentChildWorldPosition - childBone->oldWorldPosition;
-            childBone->oldWorldPosition = currentChildWorldPosition;
+			Vector3 currentChildWorldPosition = childBone->currentWorldPosition;
 
-            velocity *= stepDamping;
-            velocity += gravity * stepTime;
+			const float resetDistance = boneLength * 3.0f;
+			if ((currentChildWorldPosition - animatedChildWorldPosition).LengthSquared() >
+				resetDistance * resetDistance)
+			{
+				currentChildWorldPosition = animatedChildWorldPosition;
+				childBone->currentWorldPosition = animatedChildWorldPosition;
+				childBone->oldWorldPosition = animatedChildWorldPosition;
+			}
 
-            if (stepMaxVelocity > 0.0f)
-            {
-                const float maxVelocitySq = stepMaxVelocity * stepMaxVelocity;
-                if (velocity.LengthSquared() > maxVelocitySq)
-                {
-                    velocity.Normalize();
-                    velocity *= stepMaxVelocity;
-                }
-            }
+			Vector3 velocity = currentChildWorldPosition - childBone->oldWorldPosition;
+			childBone->oldWorldPosition = currentChildWorldPosition;
 
-            Vector3 nextChildWorldPosition = currentChildWorldPosition + velocity;
+			velocity *= stepDamping;
+			velocity += gravity * stepTime;
 
-            nextChildWorldPosition +=
-                (animatedChildWorldPosition - nextChildWorldPosition) * stepStiffness;
+			if (stepMaxVelocity > 0.0f)
+			{
+				const float maxVelocitySq = stepMaxVelocity * stepMaxVelocity;
+				if (velocity.LengthSquared() > maxVelocitySq)
+				{
+					velocity.Normalize();
+					velocity *= stepMaxVelocity;
+				}
+			}
 
-            const Vector3 localDirection = SafeNormalize(
-                childBone->localPosition, { 0.0f, 0.0f, 1.0f });
-            const int iterations = std::max(solverIterations, 1);
-            for (int iteration = 0; iteration < iterations; ++iteration)
-            {
-                Vector3 toChild = nextChildWorldPosition - parentWorldPosition;
+			Vector3 nextChildWorldPosition = currentChildWorldPosition + velocity;
 
-                if (toChild.LengthSquared() <= 0.000001f)
-                {
-                    toChild = restDirection;
-                }
+			nextChildWorldPosition += (animatedChildWorldPosition - nextChildWorldPosition) * stepStiffness;
 
-                toChild = SafeNormalize(toChild, restDirection);
-                nextChildWorldPosition = parentWorldPosition + toChild * boneLength;
+			const Vector3 localDirection = SafeNormalize(childBone->localPosition, {0.0f, 0.0f, 1.0f});
+			const int iterations = std::max(solverIterations, 1);
 
-                ApplyCapsuleCollision(nextChildWorldPosition);
-                ApplyAngleLimit(nextChildWorldPosition, parentWorldPosition, restDirection, boneLength);
-                ApplyAxisAngleLimits(nextChildWorldPosition, bone.worldTransform, localDirection, boneLength);
-            }
+			for (int iteration = 0; iteration < iterations; ++iteration)
+			{
+				Vector3 toChild = nextChildWorldPosition - parentWorldPosition;
 
-            ApplyCapsuleCollision(nextChildWorldPosition);
-            ApplyAngleLimit(nextChildWorldPosition, parentWorldPosition, restDirection, boneLength);
+				if (toChild.LengthSquared() <= 0.000001f)
+				{
+					toChild = restDirection;
+				}
 
-            const Quaternion springRotation = ApplyAxisAngleLimits(
-                nextChildWorldPosition, bone.worldTransform, localDirection, boneLength);
-            childBone->currentWorldPosition = nextChildWorldPosition;
+				toChild = SafeNormalize(toChild, restDirection);
+				nextChildWorldPosition = parentWorldPosition + toChild * boneLength;
 
-            bone.localRotation = springRotation * baseLocalRotation;
-            bone.localRotation.Normalize();
+				ApplyCapsuleCollision(nextChildWorldPosition);
+				ApplyAngleLimit(nextChildWorldPosition, parentWorldPosition, restDirection, boneLength);
+				ApplyAxisAngleLimits(nextChildWorldPosition, bone.worldTransform, localDirection, boneLength);
+			}
 
-            Matrix finalLocalTransform =
-                Matrix::CreateFromQuaternion(bone.localRotation) *
-                Matrix::CreateTranslation(bone.localPosition);
+			ApplyCapsuleCollision(nextChildWorldPosition);
+			ApplyAngleLimit(nextChildWorldPosition, parentWorldPosition, restDirection, boneLength);
 
-            bone.worldTransform = finalLocalTransform * parentWorldTransform;
+			const Quaternion springRotation =
+				ApplyAxisAngleLimits(nextChildWorldPosition, bone.worldTransform, localDirection, boneLength);
+			childBone->currentWorldPosition = nextChildWorldPosition;
 
-            childBone->localRotation = childBaseLocalRotation;
+			bone.localRotation = springRotation * baseLocalRotation;
+			bone.localRotation.Normalize();
 
-            Matrix childLocalTransform =
-                Matrix::CreateFromQuaternion(childBone->localRotation) *
-                Matrix::CreateTranslation(childBone->localPosition);
+			Matrix finalLocalTransform =
+				Matrix::CreateFromQuaternion(bone.localRotation) * Matrix::CreateTranslation(bone.localPosition);
 
-            childBone->worldTransform = childLocalTransform * bone.worldTransform;
-        }
-    }
+			bone.worldTransform = finalLocalTransform * parentWorldTransform;
 
-    for (Bone& bone : bones)
-    {
-        if (bone.nodeIndex < 0 || bone.nodeIndex >= nodeCount)
-            continue;
+			childBone->localRotation = childBaseLocalRotation;
 
-        nodes[bone.nodeIndex].rotation = bone.localRotation;
-    }
+			Matrix childLocalTransform = Matrix::CreateFromQuaternion(childBone->localRotation) *
+										 Matrix::CreateTranslation(childBone->localPosition);
 
-    model->UpdateTransform(ownerWorldTransform);
+			childBone->worldTransform = childLocalTransform * bone.worldTransform;
+		}
+	}
 
-    for (Bone& bone : bones)
-    {
-        if (bone.nodeIndex < 0 || bone.nodeIndex >= nodeCount)
-            continue;
+	for (Bone& bone : bones)
+	{
+		if (bone.nodeIndex < 0 || bone.nodeIndex >= nodeCount) continue;
 
-        bone.worldTransform = nodes[bone.nodeIndex].worldTransform;
-    }
+		nodes[bone.nodeIndex].rotation = bone.localRotation;
+	}
+
+	model->UpdateTransform(ownerWorldTransform);
+
+	for (Bone& bone : bones)
+	{
+		if (bone.nodeIndex < 0 || bone.nodeIndex >= nodeCount) continue;
+
+		bone.worldTransform = nodes[bone.nodeIndex].worldTransform;
+	}
 }
 
 void SpringBone::Render(const RenderContext& rc)
 {
-    if (!showDebug) return;
+	if (!showDebug) return;
 
-    Game::Graphics& graphics = Game::Graphics::Instance();
-    PrimitiveRenderer* primitiveRenderer = graphics.GetPrimitiveRenderer();
-    ShapeRenderer* shapeRenderer = graphics.GetShapeRenderer();
+	Game::Graphics& graphics = Game::Graphics::Instance();
+	PrimitiveRenderer* primitiveRenderer = graphics.GetPrimitiveRenderer();
+	ShapeRenderer* shapeRenderer = graphics.GetShapeRenderer();
 
-    if (primitiveRenderer == nullptr || shapeRenderer == nullptr)
-        return;
+	if (primitiveRenderer == nullptr || shapeRenderer == nullptr) return;
 
-    const std::vector<VMDLModel::Node>& nodes = model->GetNodes();
+	const std::vector<VMDLModel::Node>& nodes = model->Get_nodes();
 
-    if (drawBones)
-    {
-        for (const Bone& bone : bones)
-        {
-            if (bone.nodeIndex < 0 || bone.nodeIndex >= static_cast<int>(nodes.size()))
-                continue;
+	if (drawBones)
+	{
+		for (const Bone& bone : bones)
+		{
+			if (bone.nodeIndex < 0 || bone.nodeIndex >= static_cast<int>(nodes.size())) continue;
 
-            const VMDLModel::Node& node = nodes[bone.nodeIndex];
+			const VMDLModel::Node& node = nodes[bone.nodeIndex];
 
-            const Bone* childBone = nullptr;
-            for (VMDLModel::Node* childNode : node.children)
-            {
-                const int childNodeIndex = static_cast<int>(childNode - &nodes[0]);
-                childBone = FindBone(childNodeIndex);
+			const Bone* childBone = nullptr;
 
-                if (childBone != nullptr)
-                    break;
-            }
+			for (VMDLModel::Node* childNode : node.children)
+			{
+				const int childNodeIndex = static_cast<int>(childNode - &nodes[0]);
+				childBone = FindBone(childNodeIndex);
 
-            if (childBone == nullptr)
-                continue;
+				if (childBone != nullptr) break;
+			}
 
-            Vector3 parentPosition = bone.worldTransform.Translation();
-            Vector3 childPosition = childBone->worldTransform.Translation();
+			if (childBone == nullptr) continue;
 
-            float length = 0.0f;
-            Matrix debugTransform = MakeBoneDebugTransform(parentPosition, childPosition, length);
+			Vector3 parentPosition = bone.worldTransform.Translation();
+			Vector3 childPosition = childBone->worldTransform.Translation();
 
-            if (length <= 0.0001f)
-                continue;
+			float length = 0.0f;
+			Matrix debugTransform = MakeBoneDebugTransform(parentPosition, childPosition, length);
 
-            primitiveRenderer->DrawAxis(debugTransform, { 1.0f, 1.0f, 0.0f, 1.0f });
-            shapeRenderer->DrawBone(debugTransform, length, { 1.0f, 1.0f, 0.0f, 1.0f });
-        }
-    }
+			if (length <= 0.0001f) continue;
 
-
+			primitiveRenderer->DrawAxis(debugTransform, {1.0f, 1.0f, 0.0f, 1.0f});
+			shapeRenderer->DrawBone(debugTransform, length, {1.0f, 1.0f, 0.0f, 1.0f});
+		}
+	}
 }
 
 void SpringBone::DrawGUI()
 {
-    ImGui::Text("Bones: %d", static_cast<int>(bones.size()));
-    ImGui::Text("Colliders: %d", static_cast<int>(colliders.size()));
+	ImGui::Text("Bones: %d", static_cast<int>(bones.size()));
+	ImGui::Text("Colliders: %d", static_cast<int>(colliders.size()));
 
-    if (ImGui::Button("物理初期化"))
-        Reset();
+	if (ImGui::Button("物理初期化")) Reset();
 
-    ImGui::Separator();
+	ImGui::Separator();
 	ImGui::DragFloat3("重力", &gravity.x, 0.01f, -10.0f, 10.0f, "%.3f");
 	ImGui::DragFloat("減衰", &damping, 0.001f, 0.0f, 1.0f, "%.3f");
 	ImGuiToolKit::DragSpeedFloat("最大Velocity", &maxVelocity, 0.01f, 0.0f, 10.0f, "%.3f");
 
-    ImGui::Separator();
-    ImGui::Text("Collision / Solver");
-    ImGuiToolKit::DragSizeFloat("Collision Radius", &collisionRadius, 0.001f, 0.0f, 1.0f, "%.3f");
-    ImGui::DragFloat("Stiffness", &stiffness, 0.001f, 0.0f, 1.0f, "%.3f");
-    ImGui::SliderFloat("Max Angle (deg)", &maxAngleDegrees, 0.0f, 180.0f, "%.1f");
-    bool angleChanged = ImGui::SliderFloat3("Min XYZ (deg)", &minAnglesDegrees.x, -180.0f, 180.0f, "%.1f");
-    angleChanged |= ImGui::SliderFloat3("Max XYZ (deg)", &maxAnglesDegrees.x, -180.0f, 180.0f, "%.1f");
-    if (angleChanged) SetAngleLimits(minAnglesDegrees, maxAnglesDegrees);
-    ImGuiToolKit::DragDelayFloat("Max SubStep Time", &maxSubStepTime, 0.0001f, 0.001f, 0.1f, "%.4f");
-    ImGui::DragInt("Max SubSteps", &maxSubSteps, 1, 1, 16);
-    ImGui::DragInt("Solver Iterations", &solverIterations, 1, 1, 12);
+	ImGui::Separator();
+	ImGui::Text("Collision / Solver");
+	ImGuiToolKit::DragSizeFloat("Collision Radius", &collisionRadius, 0.001f, 0.0f, 1.0f, "%.3f");
+	ImGui::DragFloat("Stiffness", &stiffness, 0.001f, 0.0f, 1.0f, "%.3f");
+	ImGui::SliderFloat("Max Angle (deg)", &maxAngleDegrees, 0.0f, 180.0f, "%.1f");
 
-    ImGui::Checkbox("Draw Bones", &drawBones);
+	bool angleChanged = ImGui::SliderFloat3("Min XYZ (deg)", &minAnglesDegrees.x, -180.0f, 180.0f, "%.1f");
+	angleChanged |= ImGui::SliderFloat3("Max XYZ (deg)", &maxAnglesDegrees.x, -180.0f, 180.0f, "%.1f");
+	if (angleChanged) SetAngleLimits(minAnglesDegrees, maxAnglesDegrees);
+	ImGuiToolKit::DragDelayFloat("Max SubStep Time", &maxSubStepTime, 0.0001f, 0.001f, 0.1f, "%.4f");
+	ImGui::DragInt("Max SubSteps", &maxSubSteps, 1, 1, 16);
+	ImGui::DragInt("Solver Iterations", &solverIterations, 1, 1, 12);
+
+	ImGui::Checkbox("Draw Bones", &drawBones);
 }

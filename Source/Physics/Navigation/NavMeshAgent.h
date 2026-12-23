@@ -1,5 +1,6 @@
 #pragma once
-#include <string>
+
+#include "Core/Foundation/Property.h"
 
 #include "Core/Object/Component.h"
 
@@ -13,40 +14,26 @@ public:
 
 	void Update() override;
 	void UpdateMovement();
-	void SetManualUpdate(bool value) { manualUpdate = value; }
-	bool IsManualUpdate() const { return manualUpdate; }
-	void SetStayOnNavMesh(bool value) { stayOnNavMesh = value; }
-	void SetTurnThresholdDegrees(float degrees) { turnThreshold = RAD(std::max(degrees, 0.0f)); }
-	bool IsTurning() const { return turning; }
+	IS(manualUpdate)
+	IS(turning)
 	bool FacePosition(const Vector3& position);
 	void DrawGUI() override;
 	const char* GetDebugName() const override { return ICON_FA_MAP " ナビメッシュ移動"; }
 
-	void SetTarget(Actor* target) { this->target = target; }
-	void SetTargetTag(const std::string& tag) { targetTag = tag; }
-	void SetAutoMove(bool enabled) { autoMove = enabled; }
-	void SetMovementPaused(bool value) { movementPaused = value; }
-	void SetRotationPaused(bool value) { rotationPaused = value; }
-	void SetAngularSpeed(float degrees) { angularSpeed = std::max(degrees, 0.0f); }
-	void SetChargeMovement(bool value) { chargeMovement = value; }
 	// Bypass pathfinding without charge-specific cliff/contact stops.
-	void SetDirectMovement(bool value) { directMovement = value; }
 	void MoveToTarget(Actor* targetActor);
 	void MoveToPosition(const Vector3& targetPosition);
 	bool MoveToRandomPosition(float minDistance, float maxDistance);
 	void Stop();
 
-	void SetSpeed(float value) { speed = value; }
-	void SetTurnSpeed(float value) { turnSpeed = std::max(value, 0.0f); }
-	void SetStoppingDistance(float value) { stoppingDistance = std::max(value, 0.0f); }
-	float GetSpeed() const { return speed; }
-	float GetStoppingDistance() const { return stoppingDistance; }
-	float GetMoveAmount() const { return currentSpeed; }
-	float GetTurnAngle() const { return currentTurnAngle; }
-	const Vector3& GetMoveDelta() const { return lastMoveDelta; }
-	const Vector3& GetDestination() const { return destination; }
+	GETTER(speed)
+	GETTER(stoppingDistance)
+	GETTER(currentSpeed)
+	GETTER(currentTurnAngle)
+	GETTER(lastMoveDelta)
+	GETTER(destination)
 	bool HasDestination() const { return hasDestination; }
-	const std::string& GetStatusMessage() const { return statusMessage; }
+	GETTER(statusMessage)
 
 private:
 	Actor* FindTargetByTag();
@@ -80,4 +67,20 @@ private:
 	Vector3 lastMoveDelta = Vector3::Zero;
 	float currentSpeed = 0.0f;
 	float speed = 3.5f;
+
+public:
+	SETTER(speed)
+	SETTER(manualUpdate)
+	SETTER(stayOnNavMesh)
+	SETTER(target)
+	SETTER(targetTag)
+	SETTER(autoMove)
+	SETTER(movementPaused)
+	SETTER(rotationPaused)
+	SETTER(chargeMovement)
+	SETTER(directMovement)
+	SETTER_VALUE(turnThreshold, RAD(std::max(value, 0.0f)))
+	SETTER_VALUE(angularSpeed, std::max(value, 0.0f))
+	SETTER_VALUE(turnSpeed, std::max(value, 0.0f))
+	SETTER_VALUE(stoppingDistance, std::max(value, 0.0f))
 };

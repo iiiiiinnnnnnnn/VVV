@@ -1,9 +1,6 @@
 #include "ResourcePage.h"
-#include "BackButtonWidget.h"
 
-#include <algorithm>
-#include <imgui.h>
-#include <utility>
+#include "BackButtonWidget.h"
 #include "Resource/ResourceManager.h"
 
 ResourcePage::ResourcePage(const std::string& name, std::function<void()> onBack,
@@ -15,14 +12,14 @@ ResourcePage::ResourcePage(const std::string& name, std::function<void()> onBack
 void ResourcePage::OnAwake()
 {
 	AddChild(std::make_shared<BackButtonWidget>("ResourceBack", onBack, buttonBar));
-#if defined(_DEBUG) || defined(VVV_DEVELOPMENT)
+#if defined(_DEV)
 	ResourceManager::Instance().ReloadResourceList();
 #endif
 }
 
 void ResourcePage::DrawWindow()
 {
-#if defined(_DEBUG) || defined(VVV_DEVELOPMENT)
+#if defined(_DEV)
 	const ImGuiViewport* viewport = ImGui::GetMainViewport();
 	ImGui::SetNextWindowPos(
 		{viewport->WorkPos.x + viewport->WorkSize.x * 0.5f,

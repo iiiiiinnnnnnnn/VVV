@@ -1,29 +1,25 @@
-#include <Dx11Kit/Dx11Kit.h>
+#include "Terrain.h"
+#include "Gameplay/Stage/Stage.h"
+#include "Core/Foundation/Console.h"
+
 #include <ProfileKit/ProfileKit.h>
+#include <DirectXTex.h>
+#include <cfloat>
 
 #include "IconsFontAwesome5.h"
-#include "Terrain.h"
-
 #include "Gameplay/Actor/Actor.h"
 #include "Rendering/Core/Graphics.h"
 #include "Resource/Texture.h"
 #include "Resource/ImageData.h"
 #include "../Lighting/LightManager.h"
 #include "Application/Time/GameTime.h"
-#include "Application/SettingsAndDebug/DebugUtil.h"
 #include "Physics/Collider/TerrainMeshCollider.h"
 #include "Physics/Navigation/NavMeshActor.h"
 #include "Resource/Texture.h"
 #include "Resource/ResourceManager.h"
 #include "Resource/ResourcePath.h"
-#include "Core/Foundation/Json.h"
 #include "Rendering/Effect/Effect.h"
 #include "Rendering/Effect/EffectManager.h"
-#include <DirectXTex.h>
-
-#include <cfloat>
-#include <cmath>
-#include <stdexcept>
 
 Terrain::Terrain(Object* owner)
 	: Component(owner)
@@ -43,10 +39,11 @@ void Terrain::AddDecal(const std::string& path, const Transform& transform, floa
 		terrainDecals.erase(terrainDecals.begin());
 	if (path.empty() || std::abs(transform.scale.x) < 0.0001f ||
 		std::abs(transform.scale.z) < 0.0001f)
-		throw std::invalid_argument("Invalid terrain decal parameters.");
+		Console::LogThrow("地形デカールのパラメーターが不正です");
 
 	auto texture = ResourceManager::Instance().LoadTexture(path, ResourceManager::ResourceType::DecalTex);
-	if (!texture) throw std::runtime_error("Terrain decal texture could not be loaded: " + path);
+	if (!texture) Console::LogThrow("地形デカールのテクスチャを読み込めません: " + path);
+
 	terrainDecals.push_back({transform, path, std::move(texture), std::clamp(opacity, 0.0f, 1.0f)});
 }
 
@@ -60,6 +57,7 @@ void Terrain::BindDecals(ID3D11DeviceContext* dc)
 
 		// 真上からの投影。高さやX/Z回転に依存させず、Y回転だけを使用する。
 		const Vector3 forward = decal.transform.GetForward();
+
 		const float yaw = std::atan2(forward.x, forward.z);
 		const Matrix world = Matrix::CreateScale(decal.transform.scale.x, 1.0f, decal.transform.scale.z)
 			* Matrix::CreateRotationY(yaw)
@@ -67,7 +65,7 @@ void Terrain::BindDecals(ID3D11DeviceContext* dc)
 		const int index = constants.count++;
 		constants.worldToDecal[index] = world.Invert();
 		constants.parameters[index] = Vector4(decal.opacity, 0.0f, 0.0f, 0.0f);
-		textures[index] = decal.texture->GetShaderResourceView().Get();
+		textures[index] = decal.texture->Get_shaderResourceView().Get();
 	}
 	terrainDecalConstantBuffer->Update(dc, &constants);
 	terrainDecalConstantBuffer->BindPS(dc, 5);
@@ -124,16 +122,11 @@ void Terrain::SetHeightScaler(float value)
 	MarkTerrainMeshDirty();
 }
 
-void Terrain::SetTilingScale(float value)
-{
-	tesselation_constant.tilling_scale = std::clamp(value, 1.0f, 300.0f);
-}
 
 void Terrain::InitializeGpuResources()
 {
 	ID3D11Device* device = Game::Graphics::Instance().GetDevice();
 
-	shadowMapConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(CbShadowMap));
 
 	materialConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(CbMaterial));
 
@@ -142,7 +135,6 @@ void Terrain::InitializeGpuResources()
 	tesselationConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(CbTessellation));
 
 	terrainLayerConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(CbTerrainLayer));
-	static_assert(sizeof(CbTerrainDecal) == MaxTerrainDecals * 80 + 16);
 	terrainDecalConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(CbTerrainDecal));
 
 	terrainColliderBuildConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(CbTerrainColliderBuild));
@@ -157,16 +149,16 @@ void Terrain::InitializeGpuResources()
 		{"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0},
 	};
 
-	terrainVertexShader = std::make_unique<Gpu::VertexShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/TerrainPrimitiveMeshVS.cso").c_str(),
+	terrainVertexShader = std::make_unique<Gpu::VertexShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/TerrainPrimitiveMeshVS.cso").c_str(),
 		inputElementDescs);
 
-	terrainHullShader = std::make_unique<Gpu::HullShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/TerrainPrimitiveHS.cso").c_str());
+	terrainHullShader = std::make_unique<Gpu::HullShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/TerrainPrimitiveHS.cso").c_str());
 
-	terrainDomainShader = std::make_unique<Gpu::DomainShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/TerrainPrimitiveDS.cso").c_str());
+	terrainDomainShader = std::make_unique<Gpu::DomainShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/TerrainPrimitiveDS.cso").c_str());
 
-	terrainPixelShader = std::make_unique<Gpu::PixelShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/TerrainPrimitivePS.cso").c_str());
+	terrainPixelShader = std::make_unique<Gpu::PixelShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/TerrainPrimitivePS.cso").c_str());
 
-	terrainColliderBuildComputeShader = std::make_unique<Gpu::ComputeShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/TerrainColliderBuildCS.cso").c_str());
+	terrainColliderBuildComputeShader = std::make_unique<Gpu::ComputeShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/TerrainColliderBuildCS.cso").c_str());
 
 	defaultBaseTexture = std::make_shared<Texture>(device, 0xFFFFFFFFu);
 	defaultNormalTexture = std::make_shared<Texture>(device, 0xFFFF7F7Fu);
@@ -350,14 +342,14 @@ void Terrain::CreateTerrainTexture(ID3D11Device* device)
 		&data,
 		terrainTexture.GetAddressOf());
 
-	_ASSERT_EXPR(SUCCEEDED(hr), HRTrace(hr));
+	if (FAILED(hr)) Console::LogThrow("地形テクスチャの作成に失敗しました");
 
 	hr = device->CreateShaderResourceView(
 		terrainTexture.Get(),
 		nullptr,
 		terrainTextureShaderResourceView.GetAddressOf());
 
-	_ASSERT_EXPR(SUCCEEDED(hr), HRTrace(hr));
+	if (FAILED(hr)) Console::LogThrow("地形テクスチャビューの作成に失敗しました");
 }
 
 void Terrain::UploadTerrainTexture(ID3D11DeviceContext* dc)
@@ -390,7 +382,10 @@ void Terrain::ClearTerrainTexture()
 
 void Terrain::UpdateTerrainObjectConstantBuffer(ID3D11DeviceContext* dc)
 {
-	Transform* transform = owner->GetComponent<Transform>();
+	auto* transformActor = dynamic_cast<Actor*>(owner);
+	auto* transformStage = dynamic_cast<Stage*>(owner);
+	Transform* transform = transformActor ? transformActor->Get_transform()
+		: transformStage ? transformStage->Get_transform() : nullptr;
 	if (!transform) return;
 
 	CbTerrainObject cbObject{};
@@ -399,36 +394,6 @@ void Terrain::UpdateTerrainObjectConstantBuffer(ID3D11DeviceContext* dc)
 	cbObject.heightMapTexelSize = 1.0f / static_cast<float>(TerrainTextureWidth);
 
 	terrainObjectConstantBuffer->Update(dc, &cbObject);
-}
-
-void Terrain::UpdateShadowConstantBuffer(
-	ID3D11DeviceContext* dc,
-	const std::array<Matrix, ShadowMapData::CascadeCount>& lightViewProjections,
-	const Vector4& cascadeSplits,
-	const Vector3& cameraFront,
-	const Color& shadowColor,
-	float shadowBias,
-	int pcfKernelSize)
-{
-	CbShadowMap cbShadow{};
-	for (int cascadeIndex = 0;
-		 cascadeIndex < ShadowMapData::CascadeCount;
-		 ++cascadeIndex)
-	{
-		cbShadow.lightViewProjections[cascadeIndex] =
-			lightViewProjections[cascadeIndex];
-	}
-	cbShadow.cascadeSplits = cascadeSplits;
-	cbShadow.cameraFront = Vector4(
-		cameraFront.x,
-		cameraFront.y,
-		cameraFront.z,
-		0.0f);
-	cbShadow.shadowColor = shadowColor;
-	cbShadow.shadowBias = shadowBias;
-	cbShadow.pcfKernelSize = pcfKernelSize;
-
-	shadowMapConstantBuffer->Update(dc, &cbShadow);
 }
 
 void Terrain::UpdateMaterialConstantBuffer(ID3D11DeviceContext* dc)
@@ -488,14 +453,6 @@ void Terrain::Render(const RenderContext& rc)
 	}
 
 	UpdateTerrainObjectConstantBuffer(dc);
-	UpdateShadowConstantBuffer(
-		dc,
-		rc.shadowMapData.lightViewProjections,
-		rc.shadowMapData.cascadeSplits,
-		rc.camera->GetFront(),
-		rc.shadowMapData.shadowColor,
-		rc.shadowMapData.shadowBias,
-		rc.shadowMapData.pcfKernelSize);
 	UpdateMaterialConstantBuffer(dc);
 
 	tesselationConstantBuffer->Update(dc, &tesselation_constant);
@@ -503,6 +460,7 @@ void Terrain::Render(const RenderContext& rc)
 	CbTerrainLayer cbTerrainLayer{};
 	cbTerrainLayer.navMeshMaskInitialized = navMeshMaskInitialized;
 	cbTerrainLayer.layerCount = std::max(static_cast<int>(terrainLayers.size()), 1);
+
 	const auto* preview = rc.renderSettings.terrainBrushPreview;
 	if (preview && preview->terrain != this) preview = nullptr;
 	if (preview)
@@ -533,9 +491,8 @@ void Terrain::Render(const RenderContext& rc)
 	Gpu::DomainShader::Unbind(dc);
 	terrainPixelShader->Bind(dc);
 
-	shadowMapConstantBuffer->BindVS(dc, 0);
 	terrainObjectConstantBuffer->BindVS(dc, 3);
-	Gpu::ConstantBuffer::BindPS(dc, 0, {shadowMapConstantBuffer.get(), materialConstantBuffer.get(), tesselationConstantBuffer.get()});
+	Gpu::ConstantBuffer::BindPS(dc, 1, {materialConstantBuffer.get(), tesselationConstantBuffer.get()});
 	terrainLayerConstantBuffer->BindPS(dc, 4);
 
 	ID3D11ShaderResourceView* terrainSrv = terrainTextureShaderResourceView.Get();
@@ -563,15 +520,15 @@ void Terrain::Render(const RenderContext& rc)
 
 	if (terrainLayers.empty())
 	{
-		terrainBaseColorSrvs[0] = defaultBaseTexture->GetShaderResourceView().Get();
-		terrainNormalSrvs[0] = defaultNormalTexture->GetShaderResourceView().Get();
+		terrainBaseColorSrvs[0] = defaultBaseTexture->Get_shaderResourceView().Get();
+		terrainNormalSrvs[0] = defaultNormalTexture->Get_shaderResourceView().Get();
 	}
 	Gpu::PixelShader::SetShaderResources(dc, 20, terrainBaseColorSrvs);
 	Gpu::PixelShader::SetShaderResources(dc, 36, terrainNormalSrvs);
 	BindDecals(dc);
 
-	Gpu::SamplerState::BindPS(dc, 0, {rc.graphics->PointClampSamplerState.get(), rc.graphics->LinearClampSamplerState.get(), rc.graphics->AnisotropicWrapSamplerState.get()});
 
+	rc.graphics->BindCommonSamplers(dc);
 	indexBuffer->Draw(dc, indexCount);
 	if (rc.renderSettings.shadingMode == ShadingMode::SolidAndWire)
 	{
@@ -586,7 +543,6 @@ void Terrain::Render(const RenderContext& rc)
 	}
 	rc.graphics->SolidRasterizerState->Bind(dc);
 
-	Gpu::ConstantBuffer::UnbindVS(dc, 0);
 	Gpu::ConstantBuffer::UnbindVS(dc, 3);
 	Gpu::ConstantBuffer::UnbindPS(dc, 0, 3);
 	Gpu::ConstantBuffer::UnbindPS(dc, 4);
@@ -600,7 +556,6 @@ void Terrain::Render(const RenderContext& rc)
 	Gpu::PixelShader::UnbindShaderResources(dc, 36, MaxTerrainLayers);
 	Gpu::PixelShader::UnbindShaderResources(dc, 52, MaxTerrainDecals);
 
-	Gpu::SamplerState::UnbindPS(dc, 0, 3);
 
 	Gpu::VertexShader::Unbind(dc);
 	Gpu::PixelShader::Unbind(dc);
@@ -617,7 +572,10 @@ void Terrain::Render(const RenderContext& rc)
 		Matrix terrainWorld = Matrix::Identity;
 		if (owner)
 		{
-			const Transform* transform = owner->GetTransform();
+			auto* transformActor = dynamic_cast<Actor*>(owner);
+			auto* transformStage = dynamic_cast<Stage*>(owner);
+			const Transform* transform = transformActor ? transformActor->Get_transform()
+				: transformStage ? transformStage->Get_transform() : nullptr;
 			if (transform)
 			{
 				terrainWorld = transform->GetMatrix();
@@ -644,18 +602,6 @@ void Terrain::RenderShadowMap(
 		CreateGridMesh(Game::Graphics::Instance().GetDevice());
 	}
 	UpdateTerrainObjectConstantBuffer(dc);
-	UpdateShadowConstantBuffer(
-		dc,
-		std::array<Matrix, ShadowMapData::CascadeCount>{
-			lightViewProjection,
-			lightViewProjection,
-			lightViewProjection,
-			lightViewProjection},
-		Vector4(FLT_MAX, FLT_MAX, FLT_MAX, FLT_MAX),
-		Vector3::Forward,
-		Color(0.0f, 0.0f, 0.0f, 1.0f),
-		0.0f,
-		1);
 
 	CameraData cbScene{};
 	cbScene.viewProjection = lightViewProjection;
@@ -676,12 +622,10 @@ void Terrain::RenderShadowMap(
 	Gpu::DomainShader::Unbind(dc);
 	Gpu::PixelShader::Unbind(dc);
 
-	shadowMapConstantBuffer->BindVS(dc, 0);
 	terrainObjectConstantBuffer->BindVS(dc, 3);
 
 	indexBuffer->Draw(dc, indexCount);
 
-	Gpu::ConstantBuffer::UnbindVS(dc, 0);
 	Gpu::ConstantBuffer::UnbindVS(dc, 3);
 
 	Gpu::VertexShader::Unbind(dc);
@@ -695,12 +639,14 @@ bool Terrain::AddTerrainLayer(const std::string& baseColorPath, const std::strin
 	auto& resources = ResourceManager::Instance();
 	const auto type = ResourceManager::ResourceType::TerrainLayer;
 	const std::string basePath = ResourceManager::PortableResourcePath(resources.ResolveEditPath(baseColorPath, type));
+
 	const auto key = ResourceManager::ShortResourcePath(basePath, type);
 	for (const auto& layer : terrainLayers)
 		if (ResourceManager::ShortResourcePath(layer.baseColorPath, type) == key) return true;
 	if (terrainLayers.size() >= MaxTerrainLayers)
 	{
 		terrainIoMessage = "地形レイヤー数の上限です。";
+
 		return false;
 	}
 	TerrainLayer layer;
@@ -708,14 +654,15 @@ bool Terrain::AddTerrainLayer(const std::string& baseColorPath, const std::strin
 	layer.baseColorPath = basePath;
 	if (!normalPath.empty()) layer.normalPath = ResourceManager::PortableResourcePath(resources.ResolveEditPath(normalPath, type));
 	MipmapTexture baseTexture(layer.baseColorPath.c_str());
-	layer.baseColorView = baseTexture.GetShaderResourceView();
-	if (layer.normalPath.empty()) layer.normalView = defaultNormalTexture->GetShaderResourceView();
+	layer.baseColorView = baseTexture.Get_shaderResourceView();
+	if (layer.normalPath.empty()) layer.normalView = defaultNormalTexture->Get_shaderResourceView();
 	else
 	{
 		MipmapTexture normalTexture(layer.normalPath.c_str());
-		layer.normalView = normalTexture.GetShaderResourceView();
+		layer.normalView = normalTexture.Get_shaderResourceView();
 	}
 	terrainLayers.push_back(std::move(layer));
+
 	return true;
 }
 
@@ -724,17 +671,19 @@ bool Terrain::SaveTerrainTexture(const std::string& filename)
 	if (filename.empty())
 	{
 		terrainIoMessage = "Terrain save failed: filename is empty.";
+
 		return false;
 	}
 
 	if (terrainPixels.size() != static_cast<size_t>(TerrainTextureWidth * TerrainTextureHeight))
 	{
 		terrainIoMessage = "Terrain save failed: terrain data size is invalid.";
+
 		return false;
 	}
 
 	std::filesystem::path filepath(filename);
-	if (ToLowerWString(filepath.extension().wstring()) != L".dds")
+	if (StringUtil::ToLower(filepath.extension().wstring()) != L".dds")
 	{
 		filepath.replace_extension(L".dds");
 	}
@@ -748,6 +697,7 @@ bool Terrain::SaveTerrainTexture(const std::string& filename)
 	if (error)
 	{
 		terrainIoMessage = "Terrain save failed: directory creation failed.";
+
 		return false;
 	}
 
@@ -763,17 +713,19 @@ bool Terrain::SaveTerrainTexture(const std::string& filename)
 	{
 		filepath = ResourceManager::Instance().SaveResourceFile(filepath, [&](const std::filesystem::path& destination) {
 			if (FAILED(DirectX::SaveToDDSFile(image, DirectX::DDS_FLAGS_NONE, destination.c_str())))
-				throw std::runtime_error("Terrain DDS save failed.");
+				Console::LogThrow("地形DDSの保存に失敗しました");
 		});
 	}
 	catch (const std::exception& exception)
 	{
 		terrainIoMessage = exception.what();
+
 		return false;
 	}
 
 	terrainFilePath = filepath.generic_string();
 	terrainIoMessage = "Terrain saved: " + terrainFilePath;
+
 	return true;
 }
 
@@ -782,35 +734,42 @@ bool Terrain::LoadTerrainTexture(const std::string& filename)
 	if (filename.empty())
 	{
 		terrainIoMessage = "Terrain load failed: filename is empty.";
+
 		return false;
 	}
 
 	const std::filesystem::path filepath(filename);
 	if (!std::filesystem::exists(filepath))
 	{
-		terrainIoMessage = "Terrain load failed: file not found.";
+		terrainIoMessage = "Terrain load failed: fileが見つかりません";
+
 		return false;
 	}
 
 	ImageData decodedImage;
 	HRESULT hr = decodedImage.LoadFile(filepath);
-	const auto& sourceMetadata = decodedImage.GetMetadata();
-	const auto& sourceImage = decodedImage.GetImage();
+
+	const auto& sourceMetadata = decodedImage.Get_metadata();
+	const auto& sourceImage = decodedImage.Get_image();
 	if (FAILED(hr))
 	{
 		terrainIoMessage = "Terrain load failed: image load error.";
+
 		return false;
 	}
 
 	if (!LoadTerrainImage(sourceMetadata, sourceImage)) return false;
+
 	terrainFilePath = filepath.generic_string();
 	terrainIoMessage = "Terrain loaded. Collider rebuild is pending.";
+
 	return true;
 }
 
 bool Terrain::SaveTerrainMemory(std::vector<uint8_t>& bytes) const
 {
 	if (terrainPixels.size() != static_cast<size_t>(TerrainTextureWidth * TerrainTextureHeight)) return false;
+
 	DirectX::Image image{};
 	image.width = TerrainTextureWidth;
 	image.height = TerrainTextureHeight;
@@ -823,18 +782,23 @@ bool Terrain::SaveTerrainMemory(std::vector<uint8_t>& bytes) const
 
 	const auto* begin = static_cast<const uint8_t*>(blob.GetBufferPointer());
 	bytes.assign(begin, begin + blob.GetBufferSize());
+
 	return true;
 }
 
 bool Terrain::LoadTerrainMemory(const std::vector<uint8_t>& bytes)
 {
 	if (bytes.empty()) return false;
+
 	DirectX::TexMetadata metadata{};
 	DirectX::ScratchImage image;
 	if (FAILED(DirectX::LoadFromDDSMemory(bytes.data(), bytes.size(), DirectX::DDS_FLAGS_NONE, &metadata, image))) return false;
+
 	if (!LoadTerrainImage(metadata, image)) return false;
+
 	terrainFilePath.clear();
 	terrainIoMessage = "Terrain loaded from VSTG.";
+
 	return true;
 }
 
@@ -893,6 +857,7 @@ bool Terrain::LoadSettingsJson(const std::string& text)
 	const auto loadColor = [](const json& value, const Color& fallback)
 	{
 		if (!value.is_array() || value.size() < 4) return fallback;
+
 		return Color(
 			value[0].get<float>(),
 			value[1].get<float>(),
@@ -953,6 +918,7 @@ bool Terrain::LoadSettingsJson(const std::string& text)
 			if (!AddTerrainLayer(layer.value("baseColor", ""), layer.value("normal", ""))) return false;
 
 		MarkTerrainMeshDirty();
+
 		return true;
 	}
 	catch (const json::exception&)
@@ -993,6 +959,7 @@ bool Terrain::LoadTerrainImage(const DirectX::TexMetadata& sourceMetadata, const
 		if (FAILED(hr))
 		{
 			terrainIoMessage = "Terrain load failed: format conversion error.";
+
 			return false;
 		}
 
@@ -1003,6 +970,7 @@ bool Terrain::LoadTerrainImage(const DirectX::TexMetadata& sourceMetadata, const
 	if (metadata.width != TerrainTextureWidth || metadata.height != TerrainTextureHeight)
 	{
 		terrainIoMessage = "Terrain load failed: image must be 1024 x 1024.";
+
 		return false;
 	}
 
@@ -1010,6 +978,7 @@ bool Terrain::LoadTerrainImage(const DirectX::TexMetadata& sourceMetadata, const
 	if (!image)
 	{
 		terrainIoMessage = "Terrain load failed: image data is empty.";
+
 		return false;
 	}
 
@@ -1043,8 +1012,10 @@ bool Terrain::LoadTerrainImage(const DirectX::TexMetadata& sourceMetadata, const
 std::filesystem::path Terrain::GetColliderVertexPath() const
 {
 	if (terrainFilePath.empty()) return {};
+
 	std::filesystem::path filepath(terrainFilePath);
 	filepath.replace_extension(".vx");
+
 	return filepath;
 }
 
@@ -1068,6 +1039,7 @@ bool Terrain::BuildGpuColliderMesh(
 	}
 
 	terrainIoMessage = "Terrain collider baked from render mesh.";
+
 	return true;
 }
 
@@ -1077,6 +1049,7 @@ void Terrain::BakeCollider()
 	if (!collider)
 	{
 		pendingColliderRebuild = true;
+
 		return;
 	}
 
@@ -1119,14 +1092,19 @@ float Terrain::GetHeightByUV(float u, float v) const
 
 float Terrain::GetHeightByWorldPos(const Vector3& worldPosition) const
 {
-	const Transform* transform = owner ? owner->GetTransform() : nullptr;
+	auto* transformActor = dynamic_cast<Actor*>(owner);
+	auto* transformStage = dynamic_cast<Stage*>(owner);
+	const Transform* transform = transformActor ? transformActor->Get_transform()
+		: transformStage ? transformStage->Get_transform() : nullptr;
 	if (!transform || terrainPixels.empty() || terrainSize <= 0.0f) return worldPosition.y;
 
 	const Matrix world = transform->GetMatrix();
 	Vector3 localPosition = Vector3::Transform(worldPosition, world.Invert());
+
 	const float u = localPosition.x / terrainSize + 0.5f;
 	const float v = localPosition.z / terrainSize + 0.5f;
 	localPosition.y = GetHeightByUV(u, v);
+
 	return Vector3::Transform(localPosition, world).y;
 }
 
@@ -1137,6 +1115,7 @@ float Terrain::GetNavigationHeightByUV(float u, float v) const
 
 	const int x = std::clamp(static_cast<int>(floorf(u * TerrainTextureWidth)), 0, TerrainTextureWidth - 1);
 	const int y = std::clamp(static_cast<int>(floorf(v * TerrainTextureHeight)), 0, TerrainTextureHeight - 1);
+
 	return navigationBaseHeights[static_cast<size_t>(y) * TerrainTextureWidth + x] * tesselation_constant.height_scaler;
 }
 
@@ -1144,6 +1123,7 @@ void Terrain::GetNavigationHeightRange(float& minHeight, float& maxHeight) const
 {
 	minHeight = FLT_MAX;
 	maxHeight = -FLT_MAX;
+
 	const auto include = [&](float height)
 	{
 		height *= tesselation_constant.height_scaler;
@@ -1164,10 +1144,12 @@ void Terrain::GetNavigationHeightRange(float& minHeight, float& maxHeight) const
 float Terrain::GetNavMeshMaskByUV(float u, float v) const
 {
 	if (terrainPixels.empty() || u < 0.0f || u > 1.0f || v < 0.0f || v > 1.0f) return 0.0f;
+
 	if (!navMeshMaskInitialized) return 1.0f;
 
 	const int x = std::min(static_cast<int>(u * TerrainTextureWidth), TerrainTextureWidth - 1);
 	const int y = std::min(static_cast<int>(v * TerrainTextureHeight), TerrainTextureHeight - 1);
+
 	return std::clamp(terrainPixels[static_cast<size_t>(y) * TerrainTextureWidth + x].w, 0.0f, 1.0f);
 }
 
@@ -1216,6 +1198,7 @@ float Terrain::GetSurfaceHeightByUV(float u, float v, bool navigationBase) const
 	}
 
 	const float height11 = (navigationBase ? GetNavigationHeightByUV(u1, v1) : GetHeightByUV(u1, v1));
+
 	return height10 * (1.0f - zRatio) +
 		height01 * (1.0f - xRatio) +
 		height11 * (xRatio + zRatio - 1.0f);
@@ -1274,6 +1257,7 @@ Vector3 Terrain::GetSurfaceNormalByUV(float u, float v, bool navigationBase) con
 	if (normal.LengthSquared() <= eps) return Vector3::UnitY;
 
 	normal.Normalize();
+
 	return normal;
 }
 
@@ -1299,12 +1283,17 @@ int Terrain::GetSurfaceLayerIndex(const Vector3& worldPosition) const
 {
 	if (terrainPixels.empty() || terrainLayers.empty()) return -1;
 
-	const Transform* transform = owner ? owner->GetComponent<Transform>() : nullptr;
+	auto* transformActor = dynamic_cast<Actor*>(owner);
+	auto* transformStage = dynamic_cast<Stage*>(owner);
+	const Transform* transform = transformActor ? transformActor->Get_transform()
+		: transformStage ? transformStage->Get_transform() : nullptr;
 	if (!transform) return -1;
 
 	const Vector3 localPosition = Vector3::Transform(worldPosition, transform->GetMatrix().Invert());
+
 	const float u = localPosition.x / terrainSize + 0.5f;
 	const float v = localPosition.z / terrainSize + 0.5f;
+
 	return GetSurfaceLayerIndexByUV(u, v);
 }
 
@@ -1331,13 +1320,14 @@ int Terrain::GetSurfaceLayerIndexByUV(float u, float v) const
 std::string Terrain::GetSurfaceLayerName(const Vector3& worldPosition) const
 {
 	const int index = GetSurfaceLayerIndex(worldPosition);
+
 	return index >= 0 && index < static_cast<int>(terrainLayers.size())
 		? terrainLayers[index].name : std::string{};
 }
 
 void Terrain::PlayGrassRemovalEffect(const Vector3& worldPosition)
 {
-	if (grassRemovalEffectCooldown.GetRemaining() > 0.0f) return;
+	if (grassRemovalEffectCooldown.Get_remaining() > 0.0f) return;
 
 	auto& effects = EffectManager::Instance();
 	if (!grassRemovalEffect) grassRemovalEffect = effects.LoadEffect("feather");
@@ -1350,15 +1340,20 @@ void Terrain::PlayGrassRemovalEffect(const Vector3& worldPosition)
 bool Terrain::RemoveGrassInSphere(const Vector3& worldCenter, float worldRadius, LayerId sourceLayer)
 {
 	if (!PhysicsLayerManager::Instance().Collides(sourceLayer, Layers::Get("GrassMap"))) return false;
+
 	if (terrainPixels.empty() || worldRadius <= 0.0f) return false;
 
-	const Transform* transform = owner ? owner->GetTransform() : nullptr;
+	auto* transformActor = dynamic_cast<Actor*>(owner);
+	auto* transformStage = dynamic_cast<Stage*>(owner);
+	const Transform* transform = transformActor ? transformActor->Get_transform()
+		: transformStage ? transformStage->Get_transform() : nullptr;
 	if (!transform) return false;
 
 	// 球の範囲を地形座標へ移し、調べる草マップの領域を絞る。
 	const Matrix& world = transform->GetMatrix();
 	const Matrix inverse = world.Invert();
 	const Vector3 center = Vector3::Transform(worldCenter, inverse);
+
 	const float radiusX = worldRadius * Vector3(inverse._11, inverse._21, inverse._31).Length();
 	const float radiusZ = worldRadius * Vector3(inverse._13, inverse._23, inverse._33).Length();
 	const float halfSize = terrainSize * 0.5f;
@@ -1367,6 +1362,7 @@ bool Terrain::RemoveGrassInSphere(const Vector3& worldCenter, float worldRadius,
 	const auto texel = [&](float coordinate, int count) {
 		return static_cast<int>(std::clamp(coordinate / terrainSize + 0.5f, 0.0f, 1.0f) * (count - 1));
 	};
+
 	const int x0 = std::max(texel(center.x - radiusX, TerrainTextureWidth) - 1, 0);
 	const int x1 = std::min(texel(center.x + radiusX, TerrainTextureWidth) + 1, TerrainTextureWidth - 1);
 	const int z0 = std::max(texel(center.z - radiusZ, TerrainTextureHeight) - 1, 0);
@@ -1374,9 +1370,11 @@ bool Terrain::RemoveGrassInSphere(const Vector3& worldCenter, float worldRadius,
 
 	// 草の根元から先端までの線分と球の距離で、削除対象を判定する。
 	Vector3 removedPosition = Vector3::Zero;
+
 	int removedCount = 0;
 	const float grassHeight = grassSettings.height * (1.0f + grassSettings.sizeVariation);
 	const Vector3 blade = Vector3::TransformNormal(Vector3(0.0f, grassHeight, 0.0f), world);
+
 	const float lengthSquared = blade.LengthSquared();
 	const float radiusSquared = worldRadius * worldRadius;
 	for (int z = z0; z <= z1; ++z)
@@ -1390,6 +1388,7 @@ bool Terrain::RemoveGrassInSphere(const Vector3& worldCenter, float worldRadius,
 			const float v = (static_cast<float>(z) + 0.5f) / TerrainTextureHeight;
 			const Vector3 localRoot((u - 0.5f) * terrainSize, GetSurfaceHeightByUV(u, v), (v - 0.5f) * terrainSize);
 			const Vector3 root = Vector3::Transform(localRoot, world);
+
 			const float t = lengthSquared > eps
 				? std::clamp((worldCenter - root).Dot(blade) / lengthSquared, 0.0f, 1.0f) : 0.0f;
 			if ((worldCenter - root - blade * t).LengthSquared() > radiusSquared) continue;
@@ -1401,12 +1400,14 @@ bool Terrain::RemoveGrassInSphere(const Vector3& worldCenter, float worldRadius,
 
 	// 削除した位置の平均にエフェクトを出し、草のマスクを更新する。
 	if (!removedCount) return false;
+
 	terrainTextureDirty = true;
 	terrainEditHashDirty = true;
 	is_terrain_texture_clear_color = false;
 
 	// 既存の草頂点はGPU側のマスクで消すため再生成しない。
 	PlayGrassRemovalEffect(removedPosition / static_cast<float>(removedCount));
+
 	return true;
 }
 
@@ -1419,13 +1420,17 @@ void Terrain::Deform(
 		return;
 	}
 
-	Transform* transform = owner->GetComponent<Transform>();
+	auto* transformActor = dynamic_cast<Actor*>(owner);
+	auto* transformStage = dynamic_cast<Stage*>(owner);
+	Transform* transform = transformActor ? transformActor->Get_transform()
+		: transformStage ? transformStage->Get_transform() : nullptr;
 	if (!transform) return;
 
 	const Matrix inverseWorld = transform->GetMatrix().Invert();
 	const Vector3 localPosition = Vector3::Transform(worldPosition, inverseWorld);
 	Vector3 localDirection = Vector3::TransformNormal(direction, inverseWorld);
 	if (localDirection.LengthSquared() <= eps) return;
+
 	localDirection.Normalize();
 
 	const float heightOffset = localDirection.y * power;
@@ -1472,6 +1477,7 @@ void Terrain::Deform(
 	// 半径内の高さを滑らかに変え、周囲の草も取り除く。
 	const float texelSize = terrainSize / static_cast<float>(TerrainTextureWidth - 1);
 	Vector3 removedGrassPosition = Vector3::Zero;
+
 	int removedGrassCount = 0;
 	for (int y = y0; y <= y1; ++y)
 	{
@@ -1527,6 +1533,7 @@ void Terrain::Deform(
 uint64_t Terrain::GetTerrainDataHash(bool includeMasks) const
 {
 	if (includeMasks && !terrainEditHashDirty) return terrainEditHash;
+
 	uint64_t hash = 14695981039346656037ull;
 
 	for (const Vector4& pixel : terrainPixels)

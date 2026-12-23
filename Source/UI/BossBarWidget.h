@@ -1,6 +1,7 @@
 #pragma once
 
-#include <memory>
+#include "Core/Foundation/Property.h"
+
 
 #include "GaugeWidget.h"
 
@@ -20,10 +21,7 @@ class BossBarWidget final : public GaugeWidget
 	void Show(Entity* value);
 	void Hide(const Entity* value = nullptr);
 
-	Entity* GetBoss() const
-	{
-		return boss;
-	}
+	GETTER(boss)
 
   protected:
 	Entity* boss = nullptr;

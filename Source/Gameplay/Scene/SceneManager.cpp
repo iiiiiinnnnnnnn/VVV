@@ -1,69 +1,60 @@
-#include <ProfileKit/ProfileKit.h>
-// SceneManager.cpp
 #include "SceneManager.h"
+#include "Core/Foundation/Console.h"
+
+#include <ProfileKit/ProfileKit.h>
 
 #include "Application/Time/GameTime.h"
 #include "TimeScaleController.h"
 #include "Audio/SoundSystem.h"
 #include "LoadingScene.h"
-
 #include "Physics/Core/PhysicsManager.h"
 #include "Rendering/Core/Graphics.h"
-#include "imgui.h"
-#if defined(_DEBUG) || defined(VVV_DEVELOPMENT)
+
+#ifdef _DEV
 #include "Resource/ResourceManager.h"
 #endif
 
-#include <stdexcept>
-
 namespace
 {
-	class ThreadSceneContextScope
+class ThreadSceneContextScope
+{
+  public:
+	ThreadSceneContextScope(PhysicsSceneContext* context)
 	{
-	public:
-		ThreadSceneContextScope(
-			PhysicsSceneContext* context)
-		{
-			PhysicsManager::Instance().
-				SetThreadSceneContext(context);
-		}
+		PhysicsManager::Instance().Set_threadSceneContext(context);
+	}
 
-		~ThreadSceneContextScope()
-		{
-			PhysicsManager::Instance().
-				SetThreadSceneContext(nullptr);
-		}
-
-		ThreadSceneContextScope(
-			const ThreadSceneContextScope&) = delete;
-
-		ThreadSceneContextScope& operator=(
-			const ThreadSceneContextScope&) = delete;
-	};
-
-	std::string GetExceptionMessage(
-		const std::exception_ptr& exception)
+	~ThreadSceneContextScope()
 	{
-		if (!exception)
-		{
-			return {};
-		}
+		PhysicsManager::Instance().Set_threadSceneContext(nullptr);
+	}
 
-		try
-		{
-			std::rethrow_exception(exception);
-		}
-		catch (const std::exception& e)
-		{
-			return e.what();
-		}
-		catch (...)
-		{
-			return
-				"Unknown exception occurred while loading scene.";
-		}
+	ThreadSceneContextScope(const ThreadSceneContextScope&) = delete;
+
+	ThreadSceneContextScope& operator=(const ThreadSceneContextScope&) = delete;
+};
+
+std::string GetExceptionMessage(const std::exception_ptr& exception)
+{
+	if (!exception)
+	{
+		return {};
+	}
+
+	try
+	{
+		std::rethrow_exception(exception);
+	}
+	catch (const std::exception& e)
+	{
+		return e.what();
+	}
+	catch (...)
+	{
+		return "Unknown exception occurred while loading scene.";
 	}
 }
+} // namespace
 
 SceneManager::~SceneManager()
 {
@@ -79,9 +70,7 @@ void SceneManager::Initialize(std::unique_ptr<Scene> initialScene)
 
 void SceneManager::Finalize()
 {
-	loadRequested.store(
-		false,
-		std::memory_order_release);
+	loadRequested.store(false, std::memory_order_release);
 
 	{
 		std::lock_guard<std::mutex> lock(loadMutex);
@@ -95,20 +84,15 @@ void SceneManager::Finalize()
 	{
 		std::lock_guard<std::mutex> lock(loadMutex);
 
-		sceneWaitingForDestruction =
-			std::move(loadedScene);
+		sceneWaitingForDestruction = std::move(loadedScene);
 
 		loadException = nullptr;
 		lastLoadError.clear();
 	}
 
-	loadFinished.store(
-		false,
-		std::memory_order_release);
+	loadFinished.store(false, std::memory_order_release);
 
-	loading.store(
-		false,
-		std::memory_order_release);
+	loading.store(false, std::memory_order_release);
 
 	loadProgress = 0.0f;
 
@@ -145,16 +129,14 @@ void SceneManager::Render()
 	}
 }
 
-bool SceneManager::RequestLoadScene(
-	SceneFactory sceneFactory)
+bool SceneManager::RequestLoadScene(SceneFactory sceneFactory)
 {
 	if (!sceneFactory)
 	{
 		return false;
 	}
 
-	if (loading.load(std::memory_order_acquire) ||
-		loadRequested.load(std::memory_order_acquire))
+	if (loading.load(std::memory_order_acquire) || loadRequested.load(std::memory_order_acquire))
 	{
 		return false;
 	}
@@ -166,9 +148,7 @@ bool SceneManager::RequestLoadScene(
 		lastLoadError.clear();
 	}
 
-	loadRequested.store(
-		true,
-		std::memory_order_release);
+	loadRequested.store(true, std::memory_order_release);
 
 	return true;
 }
@@ -176,9 +156,7 @@ bool SceneManager::RequestLoadScene(
 void SceneManager::BeginPendingLoad()
 {
 	PROFILE_FUNCTION();
-	if (!loadRequested.exchange(
-		false,
-		std::memory_order_acq_rel))
+	if (!loadRequested.exchange(false, std::memory_order_acq_rel))
 	{
 		return;
 	}
@@ -206,13 +184,9 @@ void SceneManager::BeginPendingLoad()
 		lastLoadError.clear();
 	}
 
-	loadFinished.store(
-		false,
-		std::memory_order_release);
+	loadFinished.store(false, std::memory_order_release);
 
-	loading.store(
-		true,
-		std::memory_order_release);
+	loading.store(true, std::memory_order_release);
 
 	loadProgress = 0.0f;
 
@@ -223,7 +197,7 @@ void SceneManager::BeginPendingLoad()
 	Game::Time::scale = 1.0f;
 	Game::Time::paused = false;
 	Game::Time::deltaTime = Game::Time::unscaledDeltaTime;
-	// 破棄されたシーンのBGM・SEをローディング画面や次シーンへ持ち越さない。
+	// 削除されたシーンのBGM・SEをローディング画面や次シーンへ持ち越さない
 	SoundSystem::Instance().SetPaused(false);
 	SoundSystem::Instance().StopAll();
 	SoundSystem::Instance().ClearCache();
@@ -233,97 +207,88 @@ void SceneManager::BeginPendingLoad()
 
 	if (!StartLoadThread(std::move(sceneFactory)))
 	{
-		loading.store(
-			false,
-			std::memory_order_release);
+		loading.store(false, std::memory_order_release);
 	}
 }
 
-bool SceneManager::StartLoadThread(
-	SceneFactory sceneFactory)
+bool SceneManager::StartLoadThread(SceneFactory sceneFactory)
 {
 	try
 	{
-		loadThread = std::thread(
-			[this, sceneFactory = std::move(sceneFactory)]() mutable
-		{
+		loadThread = std::thread([this, sceneFactory = std::move(sceneFactory)]() mutable {
 			std::unique_ptr<LoadedScene> result;
 			std::exception_ptr exception;
+			const char* loadPhase = "RefreshResources";
 
 			try
 			{
-#if defined(_DEBUG) || defined(VVV_DEVELOPMENT)
+#if defined(_DEV)
 				auto& resources = ResourceManager::Instance();
 				if (!resources.RefreshResources())
 				{
 					std::string error = "Resource cache refresh failed";
-					if (!resources.GetErrors().empty()) error += ": " + resources.GetErrors().back();
-					throw std::runtime_error(error);
+					if (!resources.Get_errors().empty()) error += ": " + resources.Get_errors().back();
+					Console::LogThrow(error);
 				}
 #endif
+				loadPhase = "LoadSkyMap";
 				Game::Graphics& graphics = Game::Graphics::Instance();
 
-				const std::string skyMapName = graphics.GetSkyMapName();
+				const std::string skyMapName = graphics.Get_skyMapName();
 				graphics.RefreshSkyMapList();
 				if (!graphics.LoadSkyMap(skyMapName)) graphics.LoadSkyMap("Default");
 
-				result =
-					std::make_unique<LoadedScene>();
+				loadPhase = "CreateSceneContext";
+				result = std::make_unique<LoadedScene>();
 
-				result->physicsContext =
-					PhysicsManager::Instance().
-					CreateSceneContext();
+				result->physicsContext = PhysicsManager::Instance().CreateSceneContext();
 
 				{
-					ThreadSceneContextScope contextScope(
-						result->physicsContext.get());
+					ThreadSceneContextScope contextScope(result->physicsContext.get());
 
+					loadPhase = "Scene constructor";
 					result->scene = sceneFactory();
+					loadPhase = "Scene::Init";
 					if (result->scene) result->scene->Init();
 				}
 
 				if (!result->scene)
 				{
-					throw std::runtime_error(
-						"Failed to create scene.");
+					Console::LogThrow("シーンの作成に失敗しました");
 				}
 			}
 			catch (...)
 			{
-				exception = std::make_exception_ptr(std::runtime_error(
-					GetExceptionMessage(std::current_exception())));
+				const std::string errorMessage =
+					std::string("[SceneLoad] ") + loadPhase + ": " + GetExceptionMessage(std::current_exception());
+				OutputDebugStringA((errorMessage + "\n").c_str());
+				Console::Log(errorMessage);
+				exception = std::make_exception_ptr(std::runtime_error(errorMessage));
 
 				result.reset();
 			}
 
 			{
-				std::lock_guard<std::mutex> lock(
-					loadMutex);
+				std::lock_guard<std::mutex> lock(loadMutex);
 
 				loadedScene = std::move(result);
 				loadException = exception;
 			}
 
-			loadFinished.store(
-				true,
-				std::memory_order_release);
+			loadFinished.store(true, std::memory_order_release);
 		});
 	}
 	catch (...)
 	{
-		const std::exception_ptr exception =
-			std::current_exception();
+		const std::exception_ptr exception = std::current_exception();
 
 		{
 			std::lock_guard<std::mutex> lock(loadMutex);
 
-			lastLoadError =
-				GetExceptionMessage(exception);
+			lastLoadError = GetExceptionMessage(exception);
 		}
 
-		loadFinished.store(
-			false,
-			std::memory_order_release);
+		loadFinished.store(false, std::memory_order_release);
 
 		return false;
 	}
@@ -339,12 +304,9 @@ void SceneManager::UpdateLoadProgress()
 	}
 
 	const float target = 0.9f;
-	const float interpolation = std::min(
-		Game::Time::unscaledDeltaTime * 1.5f,
-		1.0f);
+	const float interpolation = std::min(Game::Time::unscaledDeltaTime * 1.5f, 1.0f);
 
-	loadProgress +=
-		(target - loadProgress) * interpolation;
+	loadProgress += (target - loadProgress) * interpolation;
 
 	loadProgress = std::min(loadProgress, target);
 }
@@ -352,6 +314,7 @@ void SceneManager::UpdateLoadProgress()
 std::string SceneManager::GetLastLoadError() const
 {
 	std::lock_guard<std::mutex> lock(loadMutex);
+
 	return lastLoadError;
 }
 
@@ -376,18 +339,13 @@ void SceneManager::ApplyLoadedScene()
 		loadException = nullptr;
 	}
 
-	loadFinished.store(
-		false,
-		std::memory_order_release);
+	loadFinished.store(false, std::memory_order_release);
 
-	loading.store(
-		false,
-		std::memory_order_release);
+	loading.store(false, std::memory_order_release);
 
 	if (exception)
 	{
-		const std::string errorMessage =
-			GetExceptionMessage(exception);
+		const std::string errorMessage = GetExceptionMessage(exception);
 
 		{
 			std::lock_guard<std::mutex> lock(loadMutex);
@@ -397,14 +355,11 @@ void SceneManager::ApplyLoadedScene()
 		return;
 	}
 
-	if (!result ||
-		!result->scene ||
-		!result->physicsContext)
+	if (!result || !result->scene || !result->physicsContext)
 	{
 		std::lock_guard<std::mutex> lock(loadMutex);
 
-		lastLoadError =
-			"Loaded scene data is incomplete.";
+		lastLoadError = "Loaded scene data is incomplete.";
 
 		return;
 	}
@@ -418,18 +373,15 @@ void SceneManager::ApplyLoadedScene()
 	Game::Time::deltaTime = Game::Time::unscaledDeltaTime;
 	SoundSystem::Instance().SetPaused(false);
 
-	PhysicsManager::Instance().
-		SetCurrentSceneContext(
-			std::move(result->physicsContext));
+	PhysicsManager::Instance().SetCurrentSceneContext(std::move(result->physicsContext));
 
-	currentScene =
-		std::move(result->scene);
+	currentScene = std::move(result->scene);
 	Game::Time::deltaTime = 0.0f;
 	Game::Time::unscaledDeltaTime = 0.0f;
 
 	// 読み込み画面や起動メニューに残ったフォーカスを、新しいゲーム画面へ戻す
 	if (ImGui::GetCurrentContext()) ImGui::SetWindowFocus(nullptr);
-	HWND window = Game::Graphics::Instance().GetWindowHandle();
+	HWND window = Game::Graphics::Instance().Get_hWnd();
 	if (window)
 	{
 		ShowWindow(window, SW_SHOW);
@@ -445,4 +397,26 @@ void SceneManager::JoinLoadThread()
 	{
 		loadThread.join();
 	}
+}
+
+SceneManager::ContextScope::ContextScope(Scene* scene, Stage* stage)
+	: previousScene(contextScene), previousStage(contextStage)
+{
+	contextScene = scene;
+	contextStage = stage;
+}
+
+SceneManager::ContextScope::~ContextScope()
+{
+	contextScene = previousScene;
+	contextStage = previousStage;
+}
+
+Stage* SceneManager::GetCurrentStage()
+{
+	if (contextStage) return contextStage;
+
+	auto* scene = GetCurrentScene();
+
+	return scene ? scene->GetCurrentStage() : nullptr;
 }

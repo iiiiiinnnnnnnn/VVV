@@ -1,15 +1,9 @@
 #pragma once
 
-#include "Application/Time/Timer.h"
-
+#include "Application/Time/Clock.h"
 #include "Rendering/Lighting/LightManager.h"
 #include "EditorScene.h"
-
-#include <filesystem>
-#include <memory>
-#include <string>
-#include <unordered_map>
-#include <vector>
+#include "VmdlComponents/VmdlComponentEditor.h"
 
 class Camera;
 class VMDLModel;
@@ -45,16 +39,16 @@ class VmdlEditorScene : public EditorScene
 	bool OnRequestExit() override;
 
   private:
-	friend class VmdlRigidBodyEditor;
-	friend class VmdlColliderEditor;
-	friend class VmdlSpringEditor;
-	friend class VmdlSpringColliderEditor;
-	friend class VmdlTrailEditor;
-	friend class VmdlParticleEditor;
-	friend class VmdlSoundSourceEditor;
-	friend class VmdlPointLightEditor;
-	friend class VmdlCameraShakeEditor;
-	friend class VmdlRadialBlurEditor;
+	friend bool VmdlRigidBodyEditor::DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);
+	friend bool VmdlColliderEditor::DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);
+	friend bool VmdlSpringEditor::DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);
+	friend bool VmdlSpringColliderEditor::DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);
+	friend bool VmdlTrailEditor::DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);
+	friend bool VmdlParticleEditor::DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);
+	friend bool VmdlSoundSourceEditor::DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);
+	friend bool VmdlPointLightEditor::DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);
+	friend bool VmdlCameraShakeEditor::DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);
+	friend bool VmdlRadialBlurEditor::DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);
 
 	void HandleShortcuts();
 
@@ -83,8 +77,8 @@ class VmdlEditorScene : public EditorScene
 	void DrawMenuBar();
 	void DrawHierarchy();
 	void DrawNodeTree(int nodeIndex);
-	void DrawHierarchyComponent(int nodeIndex, AttachedComponentType type, int componentIndex,
-		const char* label, const std::string& name);
+	void DrawHierarchyComponent(
+		int nodeIndex, AttachedComponentType type, int componentIndex, const char* label, const std::string& name);
 	void ReparentAttachedComponents();
 
 	// 階層選択と一括操作
@@ -98,16 +92,20 @@ class VmdlEditorScene : public EditorScene
 	void DuplicateSelectedAttachedComponent();
 	void DeleteAttachedComponent(AttachedComponentType type, int index);
 	void DeleteSelection();
-	std::string MakeUniqueAttachedComponentName(
-		AttachedComponentType type, const std::string& baseName) const;
+	std::string MakeUniqueAttachedComponentName(AttachedComponentType type, const std::string& baseName) const;
 	void DrawPreviewToolbar();
 	void DrawViewport(const ImVec2& inputMin, const ImVec2& inputMax);
 	void DrawProperty();
 	void DrawTimeline();
 	void DrawIkSettings();
-	enum class IkGizmoTarget { None, Pole, RayStart, RaySync };
-	bool DrawIkVector3(const char* label, Vector3& value, float speed, int legIndex,
-		IkGizmoTarget target);
+	enum class IkGizmoTarget
+	{
+		None,
+		Pole,
+		RayStart,
+		RaySync
+	};
+	bool DrawIkVector3(const char* label, Vector3& value, float speed, int legIndex, IkGizmoTarget target);
 	void DrawMorphEditor();
 	void DrawMaterialEditor();
 	void DrawMaterialAnimationKeys();
@@ -168,8 +166,7 @@ class VmdlEditorScene : public EditorScene
 	// 選択メッシュをVMSHへ分離する
 	void SeparateMeshToCache(int meshIndex);
 	void SeparateMorphMeshes(int morphIndex);
-	std::filesystem::path MakeMeshCachePath(
-		int meshIndex, const std::string& morphName = {}) const;
+	std::filesystem::path MakeMeshCachePath(int meshIndex, const std::string& morphName = {}) const;
 	void RestoreExternalMesh(int meshIndex);
 	bool ResolveExternalMeshPath(int meshIndex, std::filesystem::path& resolvedPath);
 	void ResolveMissingExternalMeshes();
@@ -178,8 +175,7 @@ class VmdlEditorScene : public EditorScene
 	void ExportGlb();
 	void ResetLightingEnvironment();
 	void ApplyVstgLighting();
-	void LoadModel(
-		const std::filesystem::path& filepath, const std::filesystem::path& importDestination = {});
+	void LoadModel(const std::filesystem::path& filepath, const std::filesystem::path& importDestination = {});
 
 	// 編集対象
 	std::shared_ptr<VMDLModel> model;
@@ -260,10 +256,10 @@ class VmdlEditorScene : public EditorScene
 	bool animationSoundPreviewStarting = true;
 	bool particlePreviewPlayPending = false;
 	int manualParticlePreviewIndex = -1;
-	Game::Timer cameraShakePreviewTimer{0.0f};
+	Countdown cameraShakePreviewTimer{0.0f};
 	float cameraShakePreviewDuration = 0.0f;
 	float cameraShakePreviewIntensity = 0.0f;
-	Game::Timer radialBlurPreviewTimer{0.0f};
+	Countdown radialBlurPreviewTimer{0.0f};
 	float radialBlurPreviewDuration = 0.0f;
 	float radialBlurPreviewPower = 0.0f;
 	float radialBlurPreviewAttackRate = 0.15f;

@@ -1,24 +1,17 @@
 #pragma once
 
-#include "Application/Time/Timer.h"
+#include "Core/Foundation/Property.h"
 
+#include "Application/Time/Clock.h"
 #include "Component.h"
-#include "Transform.h"
-
-#include <memory>
-#include <optional>
-#include <string>
-#include <utility>
-#include <vector>
 
 struct RenderContext;
-class RectTransform;
 
 class Object
 {
 public:
-	Object(const std::string& name = "", const std::string& tag = "", bool isActive = true)
-		: name(name), tag(tag), isActive(isActive) { }
+	Object(const std::string& name = "", const std::string& tag = "", bool active = true)
+		: name(name), tag(tag), active(active) { }
 	virtual ~Object();
 
 	virtual void Awake();
@@ -27,42 +20,24 @@ public:
 	virtual void LateUpdate();
 	virtual void Render(const RenderContext& rc);
 	virtual void DrawGUI();
+
 	void DrawBasicInspector();
 	void DrawComponentInspector();
 
 	// 自動で流れるUpdate/LateUpdate/Render関数を切断する
-	// 高圧交流負荷開閉器(LBS)のようなもの
 
-	void CutOffAutoUpdateFunction(bool cutOff)
-	{
-		cutOffAutoUpdateFunction = cutOff;
-	}
-	bool IsAutoUpdateFunctionCutOff() const
-	{
-		return cutOffAutoUpdateFunction;
-	}
+	IS(cutOffAutoUpdateFunction)
+	IS(cutOffAutoLateUpdateFunction)
+	IS(cutOffAutoRenderFunction)
 
-	void CutOffAutoLateUpdateFunction(bool cutOff)
-	{
-		cutOffAutoLateUpdateFunction = cutOff;
-	}
-	bool IsAutoLateUpdateFunctionCutOff() const
-	{
-		return cutOffAutoLateUpdateFunction;
-	}
+	IS(active)
+	GETTER(name)
+	GETTER(tag)
 
-	void CutOffAutoRenderFunction(bool cutOff)
-	{
-		cutOffAutoRenderFunction = cutOff;
-	}
-	bool IsAutoRenderFunctionCutOff() const
-	{
-		return cutOffAutoRenderFunction;
-	}
+	bool CompareTag(const std::string& otherTag) const { return tag == otherTag; }
 
 	virtual void Destroy(float delay = 0.0f) { destroyTimer.emplace(delay); }
-	bool IsPendingDestroy() const { return destroyTimer.has_value() && !destroyTimer->IsRunning(); }
-	void SetComponentDebugVisible(bool visible) { componentDebugVisible = visible; }
+	bool IsPendingDestroy() const { return destroyTimer.has_value() && !destroyTimer->Is_running(); }
 
 	template<typename T, typename... Args>
 	T* AddComponent(Args&&... args)
@@ -73,7 +48,6 @@ public:
 		updateOrderDirty = true;
 
 		if (isAwake) result->Awake();
-		if (isStarted && isActive && result->IsActive()) result->Start();
 
 		return result;
 	}
@@ -83,23 +57,6 @@ public:
 
 	template<typename T>
 	std::vector<T*> GetComponents() const;
-
-	// Name
-	const std::string& GetName() const { return name; }
-	void SetName(const std::string& name) { this->name = name; }
-
-	// Tag
-	const std::string& GetTag() const { return tag; }
-	void SetTag(const std::string& tag) { this->tag = tag; }
-	bool CompareTag(const std::string& otherTag) const { return tag == otherTag; }
-
-	// Active
-	bool IsActive() const { return isActive; }
-	void SetActive(bool active) { isActive = active; }
-	virtual Transform* GetTransform() { return nullptr; }
-	virtual const Transform* GetTransform() const { return nullptr; }
-	virtual RectTransform* GetRectTransform() { return nullptr; }
-	virtual const RectTransform* GetRectTransform() const { return nullptr; }
 
 protected:
 	virtual bool IsUpdateSuspended() const { return false; }
@@ -112,12 +69,10 @@ protected:
 
 protected:
 	std::string name, tag;
-	bool isActive;
-	std::optional<Game::Timer> destroyTimer;
+	bool active;
+	std::optional<Countdown> destroyTimer;
 	std::vector<std::unique_ptr<Component>> components;
 	bool isAwake = false;
-	bool isAwaking = false;
-	bool isStarted = false;
 	bool componentDebugVisible = false;
 
 private:
@@ -127,6 +82,15 @@ private:
 	bool cutOffAutoUpdateFunction = false;
 	bool cutOffAutoLateUpdateFunction = false;
 	bool cutOffAutoRenderFunction = false;
+
+public:
+	SETTER(cutOffAutoUpdateFunction)
+	SETTER(cutOffAutoLateUpdateFunction)
+	SETTER(cutOffAutoRenderFunction)
+	SETTER(componentDebugVisible)
+	SETTER(name)
+	SETTER(tag)
+	SETTER(active)
 };
 
 #include "Object.inl"

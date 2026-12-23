@@ -1,5 +1,5 @@
-﻿#include "Physics/Collider/BoneBoxCollider.h"
-#include <ImGuiToolKit/Drag.h>
+﻿#include "BoneBoxCollider.h"
+
 #include "Rendering/Core/RenderContext.h"
 #include "Physics/RigidBody/Rigidbody.h"
 #include "Rendering/Core/Graphics.h"

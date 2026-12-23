@@ -1,8 +1,7 @@
 #pragma once
 
 #include "WidgetGroup.h"
-#include "Application/Time/Timer.h"
-#include <functional>
+#include "Application/Time/Clock.h"
 
 class ButtonBarWidget;
 class LabelButton;
@@ -24,5 +23,5 @@ private:
 	std::function<void()> onBack;
 	std::shared_ptr<ButtonBarWidget> buttonBar;
 	std::shared_ptr<LabelButton> backButton;
-	Game::Timer inputDelay{0.0f};
+	Countdown inputDelay{0.0f};
 };

@@ -1,13 +1,12 @@
-#include <ImGuiToolKit/ImGuiToolKit.h>
-#include <imgui.h>
-#include <imgui_stdlib.h>
-#include <ImGuiToolKit/Drag.h>
-#include <ImGuiToolKit/Color.h>
-#include "Core/Foundation/Random.h"
-#include <ProfileKit/ProfileKit.h>
 #include "VmdlEditorScene.h"
-#include "Gameplay/Scene/VmdlComponents/VmdlComponentEditor.h"
 
+#include <ProfileKit/ProfileKit.h>
+#include <imguizmo/ImGuizmo.h>
+#include <format>
+#include <cfloat>
+#include <iterator>
+
+#include "Gameplay/Scene/VmdlComponents/VmdlComponentEditor.h"
 #include "Application/SettingsAndDebug/PhysicsLayerManager.h"
 #include "Application/Tools/Dialog.h"
 #include "Animation/Animator.h"
@@ -32,19 +31,7 @@
 #include "Resource/VMDLModel.h"
 #include "Resource/VSTG.h"
 #include "Resource/EmbeddedResources.h"
-
 #include "SceneManager.h"
-
-#include <imguizmo/ImGuizmo.h>
-
-#include <algorithm>
-#include <format>
-#include <cfloat>
-#include <cmath>
-#include <fstream>
-#include <iterator>
-#include <string_view>
-#include <type_traits>
 #include "TitleScene.h"
 #include "Application/Time/GameTime.h"
 #include "Resource/ResourceManager.h"
@@ -54,14 +41,12 @@
 constexpr float PreviewMinCameraDistance = 0.1f;
 constexpr float PreviewMaxCameraDistance = 100000.0f;
 
-template<typename T>
-int Count(const T& values)
+template <typename T> int Count(const T& values)
 {
 	return static_cast<int>(values.size());
 }
 
-template<typename T, size_t Size>
-constexpr int Count(const T (&)[Size])
+template <typename T, size_t Size> constexpr int Count(const T (&)[Size])
 {
 	return static_cast<int>(Size);
 }
@@ -70,12 +55,14 @@ std::string MakeVmshFileLabel(const std::string& source)
 {
 	std::string result;
 	result.reserve(std::min<size_t>(source.size(), 48));
+
 	for (unsigned char c : source)
 	{
 		if (result.size() >= 48) break;
 		if (std::isalnum(c) || c == '_' || c == '-') result.push_back(c);
 		else if (std::isspace(c) && !result.empty() && result.back() != '_') result.push_back('_');
 	}
+
 	return result.empty() ? "mesh" : result;
 }
 
@@ -91,22 +78,23 @@ bool IsSameFilePath(const std::filesystem::path& left, const std::filesystem::pa
 	error.clear();
 	const std::wstring normalizedRight =
 		std::filesystem::weakly_canonical(std::filesystem::absolute(right), error).wstring();
-	return CompareStringOrdinal(normalizedLeft.c_str(), -1, normalizedRight.c_str(), -1, TRUE) ==
-		CSTR_EQUAL;
+	return CompareStringOrdinal(normalizedLeft.c_str(), -1, normalizedRight.c_str(), -1, TRUE) == CSTR_EQUAL;
 }
 
-VmdlEditorScene::VmdlEditorScene() : VmdlEditorScene(std::filesystem::path{}) {}
+VmdlEditorScene::VmdlEditorScene() : VmdlEditorScene(std::filesystem::path{})
+{
+}
 
-VmdlEditorScene::VmdlEditorScene(std::filesystem::path filepath)
-	: initialModelPath(std::move(filepath))
-{}
+VmdlEditorScene::VmdlEditorScene(std::filesystem::path filepath) : initialModelPath(std::move(filepath))
+{
+}
 
 void VmdlEditorScene::OnInit()
 {
 	auto filepath = initialModelPath;
 	Game::Graphics& graphics = Game::Graphics::Instance();
 	graphics.SetBorderlessFullscreen(false);
-	graphics.SetWindowMovementLocked(false);
+	graphics.Set_windowMovementLocked(false);
 
 	ResizePreviewTargets();
 	if (previewPostProcess) postProcess.CopySettingsFrom(*previewPostProcess);
@@ -114,7 +102,7 @@ void VmdlEditorScene::OnInit()
 	{
 		usesCustomLighting = true;
 		editorLights.SetDirectionalLight(previewLighting->GetDirectionalLight());
-		editorLights.SetAmbientColor(previewLighting->GetAmbientColor());
+		editorLights.Set_ambientColor(previewLighting->Get_ambientColor());
 		renderSettings = previewRenderSettings;
 	}
 
@@ -124,13 +112,15 @@ void VmdlEditorScene::OnInit()
 
 	editorLightDirection = {0.6f, -0.7f, 0.0f};
 	LoadLayoutSettings();
+
 	const bool restoreRecentModel = filepath.empty();
 	if (restoreRecentModel && !recentModelPath.empty()) filepath = recentModelPath;
 	if (!filepath.empty())
 	{
 		std::error_code error;
-		if (!restoreRecentModel || std::filesystem::is_regular_file(
-			ResourceManager::ResolveSourcePath(filepath), error)) LoadModel(filepath);
+		if (!restoreRecentModel ||
+			std::filesystem::is_regular_file(ResourceManager::ResolveSourcePath(filepath), error))
+			LoadModel(filepath);
 	}
 
 	if (!footIkTestStageModel) LoadFootIkTestStage();
@@ -143,7 +133,7 @@ VmdlEditorScene::~VmdlEditorScene()
 
 void VmdlEditorScene::OnUninit()
 {
-	SoundSystem::Instance().SetListenerOverride(nullptr);
+	SoundSystem::Instance().Set_listenerOverride(nullptr);
 	SaveLayoutSettings();
 	springPreviewOwner.reset();
 	trailPreviewOwner.reset();
@@ -153,21 +143,24 @@ void VmdlEditorScene::OnUninit()
 	cameraOwner.reset();
 	editorPointLights.clear();
 	Game::Graphics& graphics = Game::Graphics::Instance();
-	if (GetCapture() == graphics.GetWindowHandle()) ReleaseCapture();
+	if (GetCapture() == graphics.Get_hWnd()) ReleaseCapture();
 	graphics.SetBorderlessFullscreen(false);
-	graphics.SetWindowMovementLocked(false);
+	graphics.Set_windowMovementLocked(false);
 }
 
 std::string VmdlEditorScene::SoundPathLabel(const std::string& soundPath) const
 {
-	return soundPath.empty() ? "なし" : ResourceManager::ShortResourcePath(soundPath, ResourceManager::ResourceType::Sound);
+	return soundPath.empty() ? "なし"
+							 : ResourceManager::ShortResourcePath(soundPath, ResourceManager::ResourceType::Sound);
 }
 
 bool VmdlEditorScene::DrawSoundPathSelector(const char* label, std::string& soundPath)
 {
 	const std::string display = SoundPathLabel(soundPath);
+
 	const float previewWidth = ImGui::CalcItemWidth() - ImGui::GetFrameHeight() - ImGui::GetStyle().FramePadding.x * 2;
 	const std::string preview = ImGuiToolKit::Path::Tail(display, previewWidth);
+
 	bool changed = false;
 	const bool open = ImGui::BeginCombo(label, preview.c_str());
 	if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", display.c_str());
@@ -178,11 +171,13 @@ bool VmdlEditorScene::DrawSoundPathSelector(const char* label, std::string& soun
 			soundPath.clear();
 			changed = true;
 		}
+
 		for (const auto& candidate : SoundSystem::GetSoundPaths())
 		{
 			ImGui::PushID(candidate.c_str());
 			const std::string item = ImGuiToolKit::Path::Tail(candidate, ImGui::GetContentRegionAvail().x);
-			if (ImGui::Selectable(item.c_str(), ResourceManager::ShortResourcePath(soundPath, ResourceManager::ResourceType::Sound) == candidate))
+			if (ImGui::Selectable(item.c_str(),
+					ResourceManager::ShortResourcePath(soundPath, ResourceManager::ResourceType::Sound) == candidate))
 			{
 				soundPath = candidate;
 				changed = true;
@@ -190,19 +185,23 @@ bool VmdlEditorScene::DrawSoundPathSelector(const char* label, std::string& soun
 			if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", candidate.c_str());
 			ImGui::PopID();
 		}
+
 		ImGui::EndCombo();
 	}
+
 	return changed;
 }
 
 std::string VmdlEditorScene::EffectLabel(const std::string& effectName) const
 {
-	return effectName.empty() ? "なし" : ResourceManager::ShortResourcePath(effectName, ResourceManager::ResourceType::Effect);
+	return effectName.empty() ? "なし"
+							  : ResourceManager::ShortResourcePath(effectName, ResourceManager::ResourceType::Effect);
 }
 
 bool VmdlEditorScene::DrawEffectSelector(const char* label, std::string& effectName)
 {
 	const std::string preview = EffectLabel(effectName);
+
 	bool changed = false;
 	if (ImGui::BeginCombo(label, preview.c_str()))
 	{
@@ -211,24 +210,27 @@ bool VmdlEditorScene::DrawEffectSelector(const char* label, std::string& effectN
 			effectName.clear();
 			changed = true;
 		}
+
 		for (const auto& candidate : EffectManager::GetEffectPaths())
 		{
 			const std::string item = EffectLabel(candidate);
-			if (ImGui::Selectable(item.c_str(), ResourceManager::ShortResourcePath(effectName, ResourceManager::ResourceType::Effect) == candidate))
+			if (ImGui::Selectable(item.c_str(),
+					ResourceManager::ShortResourcePath(effectName, ResourceManager::ResourceType::Effect) == candidate))
 			{
 				effectName = candidate;
 				changed = true;
 			}
 		}
+
 		ImGui::EndCombo();
 	}
+
 	return changed;
 }
 
 void VmdlEditorScene::LoadLayoutSettings()
 {
-	const VmdlEditorLayoutSettings& settings =
-		ImGuiRenderer::GetVmdlEditorLayoutSettings();
+	const VmdlEditorLayoutSettings& settings = ImGuiRenderer::GetVmdlEditorLayoutSettings();
 	if (settings.loaded)
 	{
 		savedWindowX = settings.windowX;
@@ -238,8 +240,8 @@ void VmdlEditorScene::LoadLayoutSettings()
 		savedWindowMaximized = settings.windowMaximized;
 		savedWindowPlacementValid = savedWindowWidth >= 640 && savedWindowHeight >= 480;
 		const std::string& path = settings.recentModelPath;
-		recentModelPath = std::filesystem::path(std::u8string(
-			reinterpret_cast<const char8_t*>(path.data()), path.size()));
+		recentModelPath =
+			std::filesystem::path(std::u8string(reinterpret_cast<const char8_t*>(path.data()), path.size()));
 		return;
 	}
 }
@@ -247,9 +249,10 @@ void VmdlEditorScene::LoadLayoutSettings()
 void VmdlEditorScene::SaveLayoutSettings()
 {
 	auto& settings = ImGuiRenderer::GetVmdlEditorLayoutSettings();
-	HWND window = Game::Graphics::Instance().GetWindowHandle();
+	HWND window = Game::Graphics::Instance().Get_hWnd();
 	WINDOWPLACEMENT placement{sizeof(WINDOWPLACEMENT)};
 	RECT rect{};
+
 	bool maximized = false;
 	if (window && GetWindowPlacement(window, &placement))
 	{
@@ -257,11 +260,11 @@ void VmdlEditorScene::SaveLayoutSettings()
 		if (maximized) rect = placement.rcNormalPosition;
 		else GetWindowRect(window, &rect);
 	}
+
 	const int windowWidth = std::max(1L, rect.right - rect.left);
 	const int windowHeight = std::max(1L, rect.bottom - rect.top);
 	const std::u8string recentUtf8 = recentModelPath.u8string();
-	const std::string recentPath(
-		reinterpret_cast<const char*>(recentUtf8.data()), recentUtf8.size());
+	const std::string recentPath(reinterpret_cast<const char*>(recentUtf8.data()), recentUtf8.size());
 
 	settings.windowX = rect.left;
 	settings.windowY = rect.top;
@@ -284,22 +287,23 @@ void VmdlEditorScene::OnUpdate()
 {
 	PROFILE_FUNCTION();
 	Game::Graphics& graphics = Game::Graphics::Instance();
-	HWND window = graphics.GetWindowHandle();
+
+	HWND window = graphics.Get_hWnd();
 	SetWindowTextW(window, L"VEER");
 
-	// ボーダーレス解除後に、前回の通常ウィンドウ位置・サイズ・最大化状態を復元する。
-	if (restoreWindowPending && !graphics.IsBorderlessFullscreen())
+	// ボーダーレス解除後に、前回の通常ウィンドウ位置・サイズ・最大化状態を復元する
+	if (restoreWindowPending && !graphics.Is_borderlessFullscreen())
 	{
 		SetWindowLongPtr(window, GWL_STYLE, WS_OVERLAPPEDWINDOW | WS_VISIBLE);
 		SetWindowPos(window, HWND_TOP, 0, 0, 0, 0,
 			SWP_NOMOVE | SWP_NOSIZE | SWP_NOOWNERZORDER | SWP_FRAMECHANGED | SWP_SHOWWINDOW);
 		if (savedWindowPlacementValid && !savedWindowMaximized)
 		{
-			RECT desired{savedWindowX, savedWindowY,
-				savedWindowX + savedWindowWidth, savedWindowY + savedWindowHeight};
+			RECT desired{savedWindowX, savedWindowY, savedWindowX + savedWindowWidth, savedWindowY + savedWindowHeight};
 			MONITORINFO monitorInfo{sizeof(MONITORINFO)};
 			GetMonitorInfo(MonitorFromRect(&desired, MONITOR_DEFAULTTONEAREST), &monitorInfo);
 			const RECT work = monitorInfo.rcWork;
+
 			const int workLeft = work.left;
 			const int workTop = work.top;
 			const int workRight = work.right;
@@ -309,13 +313,13 @@ void VmdlEditorScene::OnUpdate()
 			const int x = std::clamp(savedWindowX, workLeft, workRight - width);
 			const int y = std::clamp(savedWindowY, workTop, workBottom - height);
 			ShowWindow(window, SW_RESTORE);
-			SetWindowPos(window, HWND_TOP, x, y, width, height,
-				SWP_NOOWNERZORDER | SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+			SetWindowPos(window, HWND_TOP, x, y, width, height, SWP_NOOWNERZORDER | SWP_FRAMECHANGED | SWP_SHOWWINDOW);
 		}
 		else
 		{
 			ShowWindow(window, SW_MAXIMIZE);
 		}
+
 		restoreWindowPending = false;
 	}
 }
@@ -329,6 +333,7 @@ void VmdlEditorScene::ToggleDebugDisplay()
 void VmdlEditorScene::HandleShortcuts()
 {
 	HandleVisibilityShortcuts();
+
 	auto& io = ImGui::GetIO();
 	// エディタのショートカット
 	if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_O, false))
@@ -341,8 +346,7 @@ void VmdlEditorScene::HandleShortcuts()
 		else SaveVmdl();
 	}
 	else if (!io.WantTextInput && !io.KeyCtrl && !io.KeyShift && !io.KeyAlt && model &&
-			 !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId) &&
-			 ImGui::IsKeyPressed(ImGuiKey_Space, false))
+			 !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId) && ImGui::IsKeyPressed(ImGuiKey_Space, false))
 	{
 		if (animationPlaying) StopUnifiedPreview(false);
 		else StartUnifiedPreview();
@@ -353,16 +357,17 @@ void VmdlEditorScene::OnDrawGUI()
 {
 	PROFILE_FUNCTION();
 	HandleShortcuts();
+
 	auto& io = ImGui::GetIO();
 	bool selectionFocused = false;
 
 	// アニメーションプレビューの再生
-	if (animationPlaying && model && selectedAnimation >= 0 &&
-		selectedAnimation < Count(model->GetAnimations()))
+	if (animationPlaying && model && selectedAnimation >= 0 && selectedAnimation < Count(model->Get_animations()))
 	{
-		const float length = model->GetAnimations()[selectedAnimation].secondsLength;
+		const float length = model->Get_animations()[selectedAnimation].secondsLength;
 		const float previousTime = animationTime;
 		animationTime += io.DeltaTime * playbackSpeed;
+
 		bool looped = false;
 		if (animationTime > length)
 		{
@@ -377,8 +382,8 @@ void VmdlEditorScene::OnDrawGUI()
 				animationPlaying = false;
 			}
 		}
-		const float soundBegin = animationSoundPreviewStarting
-			? previousTime - 0.0001f : previousTime;
+
+		const float soundBegin = animationSoundPreviewStarting ? previousTime - 0.0001f : previousTime;
 		if (looped)
 		{
 			particlePreviewPlayPending = true;
@@ -392,6 +397,7 @@ void VmdlEditorScene::OnDrawGUI()
 			PlayAnimationSoundPreview(selectedAnimation, soundBegin, animationTime);
 			PlayPresentationPreviewEvents(selectedAnimation, soundBegin, animationTime);
 		}
+
 		animationSoundPreviewStarting = false;
 		ApplyAnimationPreview();
 	}
@@ -404,7 +410,7 @@ void VmdlEditorScene::OnDrawGUI()
 		ImGui::GetBackgroundDrawList()->AddImage(previewTarget->GetSRV(), viewport->Pos,
 			ImVec2(viewport->Pos.x + viewport->Size.x, viewport->Pos.y + viewport->Size.y));
 
-	// 全画面の3D描画に、不透明な独立パネルを重ねる。
+	// 全画面の3D描画に、不透明な独立パネルを重ねる
 	ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 1.0f);
 	DrawMenuBar();
 	DrawSerialViewer();
@@ -413,49 +419,61 @@ void VmdlEditorScene::OnDrawGUI()
 
 	constexpr float gap = 3.0f;
 	const ImVec2 workPosition(viewport->Pos.x + gap, viewport->Pos.y + ImGui::GetFrameHeight() + gap);
+
 	const float totalWidth = std::max(1.0f, viewport->Size.x - gap * 2.0f);
 	const float totalHeight = std::max(1.0f, viewport->Pos.y + viewport->Size.y - workPosition.y - gap);
 	auto& panelLayout = ImGuiRenderer::GetVmdlEditorLayoutSettings();
 	float& propertyPanelWidth = panelLayout.inspectorWidth;
 	float& hierarchyWidth = panelLayout.hierarchyWidth;
 	const float upperHeight = std::max(1.0f, totalHeight - totalHeight * 0.36f - gap);
-	const bool panelResizeFinished = UpdatePanelWidths(workPosition, totalWidth, upperHeight,
-		propertyPanelWidth, hierarchyWidth);
+	const bool panelResizeFinished =
+		UpdatePanelWidths(workPosition, totalWidth, upperHeight, propertyPanelWidth, hierarchyWidth);
 
 	if (panelResizeFinished) SaveLayoutSettings();
 	const ImGuiWindowFlags panelFlags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
-		ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings |
-		(panelResizeHovered ? ImGuiWindowFlags_NoMouseInputs : 0);
+										ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings |
+										(panelResizeHovered ? ImGuiWindowFlags_NoMouseInputs : 0);
 	ImGui::SetNextWindowPos(workPosition, ImGuiCond_Always);
 	ImGui::SetNextWindowSize(ImVec2(propertyPanelWidth, upperHeight), ImGuiCond_Always);
-	if (ImGui::Begin(ICON_FA_COG " " "インスペクタ###VMDL Inspector", nullptr, panelFlags))
+	if (ImGui::Begin(ICON_FA_COG " "
+								 "インスペクタ###VMDL Inspector",
+			nullptr, panelFlags))
 	{
 		ImGui::PushItemWidth(VmdlComponentEditor::ItemWidth);
 		DrawProperty();
 		ImGui::PopItemWidth();
 		selectionFocused |= ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows);
 	}
+
 	ImGui::End();
 
 	ImGui::SetNextWindowPos(ImVec2(workPosition.x + totalWidth - hierarchyWidth, workPosition.y), ImGuiCond_Always);
 	ImGui::SetNextWindowSize(ImVec2(hierarchyWidth, upperHeight), ImGuiCond_Always);
-	if (ImGui::Begin(ICON_FA_LIST " " "ヒエラルキー###VMDL Hierarchy", nullptr, panelFlags))
+	if (ImGui::Begin(ICON_FA_LIST " "
+								  "ヒエラルキー###VMDL Hierarchy",
+			nullptr, panelFlags))
 	{
 		DrawHierarchy();
 		selectionFocused |= ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows);
 	}
+
 	ImGui::End();
 
 	const ImVec2 toolbarPosition(workPosition.x + propertyPanelWidth + gap, workPosition.y);
+
 	const float toolbarHeight = ImGui::GetFrameHeight() + ImGui::GetStyle().WindowPadding.y * 2.0f;
 	ImGui::SetNextWindowPos(toolbarPosition, ImGuiCond_Always);
-	ImGui::SetNextWindowSize(ImVec2(std::max(1.0f, totalWidth - propertyPanelWidth - hierarchyWidth - gap * 2.0f), toolbarHeight), ImGuiCond_Always);
-	if (ImGui::Begin("###VMDL Preview Toolbar", nullptr, panelFlags | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoScrollbar))
+	ImGui::SetNextWindowSize(
+		ImVec2(std::max(1.0f, totalWidth - propertyPanelWidth - hierarchyWidth - gap * 2.0f), toolbarHeight),
+		ImGuiCond_Always);
+	if (ImGui::Begin("###VMDL Preview Toolbar", nullptr,
+			panelFlags | ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoScrollbar))
 		DrawPreviewToolbar();
 	ImGui::End();
 
 	ImGui::SetNextWindowPos(ImVec2(workPosition.x, workPosition.y + upperHeight + gap), ImGuiCond_Always);
 	ImGui::SetNextWindowSize(ImVec2(totalWidth, totalHeight * 0.362f), ImGuiCond_Always);
+
 	const bool bottomVisible = ImGui::Begin("アニメーション・編集###VMDL Bottom", nullptr, panelFlags);
 	const bool bottomFocused = ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows);
 	if (bottomVisible)
@@ -509,8 +527,10 @@ void VmdlEditorScene::OnDrawGUI()
 
 			ImGui::EndTabBar();
 		}
+
 		ImGui::PopStyleColor(10);
 	}
+
 	ImGui::End();
 
 	const ImVec2 inputMin(toolbarPosition.x, toolbarPosition.y + toolbarHeight);
@@ -519,9 +539,8 @@ void VmdlEditorScene::OnDrawGUI()
 	if (!bottomFocused && (selectionFocused || !ImGui::IsWindowFocused(ImGuiFocusedFlags_AnyWindow)) &&
 		InputKit::InputSystem::IsFocusedWindow(true) && !io.WantTextInput && !ImGui::IsAnyItemActive() &&
 		!ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId) && !ImGuizmo::IsUsing() &&
-		ImGui::IsKeyPressed(ImGuiKey_Delete, false)) DeleteSelection();
-
-
+		ImGui::IsKeyPressed(ImGuiKey_Delete, false))
+		DeleteSelection();
 
 	if (showSetScaleWindow) ImGui::OpenPopup("スケール設定");
 	showSetScaleWindow = false;
@@ -529,20 +548,21 @@ void VmdlEditorScene::OnDrawGUI()
 	{
 		ImGui::SetNextItemWidth(220.0f);
 		ImGui::InputFloat("スケール", &setScaleValue, 0.01f, 0.1f, "%.4f");
+
 		const bool validScale = model && std::isfinite(setScaleValue) && setScaleValue > 0.0f;
 		ImGui::BeginDisabled(!validScale);
 		if (ImGui::Button("適用", ImVec2(100.0f, 0.0f)))
 		{
-			model->SetModelScale(setScaleValue);
-			setScaleValue = model->GetModelScale();
+			model->Set_modelScale(setScaleValue);
+			setScaleValue = model->Get_modelScale();
 			UpdateModelFraming();
 			MarkDirty();
 			ImGui::CloseCurrentPopup();
 		}
+
 		ImGui::EndDisabled();
 		ImGui::SameLine();
-		if (ImGui::Button("キャンセル", ImVec2(100.0f, 0.0f)))
-			ImGui::CloseCurrentPopup();
+		if (ImGui::Button("キャンセル", ImVec2(100.0f, 0.0f))) ImGui::CloseCurrentPopup();
 		ImGui::EndPopup();
 	}
 
@@ -552,18 +572,21 @@ void VmdlEditorScene::OnDrawGUI()
 void VmdlEditorScene::StartUnifiedPreview()
 {
 	if (!model) return;
+
 	if (unifiedPreviewActive)
 	{
 		animationPlaying = true;
 		animationSoundPreviewStarting = true;
+
 		return;
 	}
-	if (selectedAnimation >= 0 && selectedAnimation < Count(model->GetAnimations()) &&
-		animationTime >= model->GetAnimations()[selectedAnimation].secondsLength - 0.0001f)
+	if (selectedAnimation >= 0 && selectedAnimation < Count(model->Get_animations()) &&
+		animationTime >= model->Get_animations()[selectedAnimation].secondsLength - 0.0001f)
 	{
 		animationTime = 0.0f;
 		ApplyAnimationPreview();
 	}
+
 	unifiedPreviewActive = true;
 	animationPlaying = true;
 	animationSoundPreviewStarting = true;
@@ -608,41 +631,51 @@ void VmdlEditorScene::StartPresentationPreview()
 	radialBlurPreviewTimer.Stop();
 	radialBlurPreviewDuration = radialBlurPreviewPower = 0.0f;
 	if (!model || !editorCamera) return;
-	if (selectedAnimation >= 0 && selectedAnimation < Count(model->GetAnimations()))
+
+	if (selectedAnimation >= 0 && selectedAnimation < Count(model->Get_animations()))
 	{
-		const std::string& animationName = model->GetAnimations()[selectedAnimation].name;
-		const auto& presentation = model->GetVmdlPresentationData();
+		const std::string& animationName = model->Get_animations()[selectedAnimation].name;
+
+		const auto& presentation = model->Get_vmdlPresentationData();
 		const auto hasTrack = [&animationName](const auto& tracks) {
 			return std::any_of(tracks.begin(), tracks.end(), [&animationName](const auto& track) {
 				return track.animationName == animationName && !track.keys.empty();
 			});
 		};
-		if (hasTrack(presentation.cameraShakeTracks) || hasTrack(presentation.radialBlurTracks))
-			return;
+		if (hasTrack(presentation.cameraShakeTracks) || hasTrack(presentation.radialBlurTracks)) return;
 	}
+
 	model->UpdateTransform(Matrix::Identity);
 	const Vector3 listener = editorCamera->GetEye();
+
 	const auto strengthAt = [this, &listener](int node, float range, bool attenuate) {
-		const Vector3 origin = node >= 0 && node < Count(model->GetNodes())
-			? (model->GetNodes()[node].worldTransform * model->GetRenderScaleTransform()).Translation()
-			: Vector3::Zero;
+		const Vector3 origin =
+			node >= 0 && node < Count(model->Get_nodes())
+				? (model->Get_nodes()[node].worldTransform * model->GetRenderScaleTransform()).Translation()
+				: Vector3::Zero;
 		const float distance = Vector3::Distance(origin, listener);
 		if (distance > range) return 0.0f;
+
 		if (!attenuate) return 1.0f;
+
 		const float t = std::clamp(1.0f - distance / std::max(range, 0.01f), 0.0f, 1.0f);
+
 		return t * t * (3.0f - 2.0f * t);
 	};
-	for (const auto& value : model->GetVmdlPresentationData().cameraShakes)
+
+	for (const auto& value : model->Get_vmdlPresentationData().cameraShakes)
 	{
 		const float strength = strengthAt(value.nodeIndex, value.range, value.distanceAttenuation);
 		cameraShakePreviewDuration = std::max(cameraShakePreviewDuration, value.duration);
 		cameraShakePreviewTimer.Extend(value.duration);
 		cameraShakePreviewIntensity = std::max(cameraShakePreviewIntensity, value.intensity * strength);
 	}
-	for (const auto& value : model->GetVmdlPresentationData().radialBlurs)
+
+	for (const auto& value : model->Get_vmdlPresentationData().radialBlurs)
 	{
 		const float strength = strengthAt(value.nodeIndex, value.range, value.distanceAttenuation);
 		if (value.power * strength <= radialBlurPreviewPower) continue;
+
 		radialBlurPreviewDuration = value.duration;
 		radialBlurPreviewTimer.Reset(value.duration);
 		radialBlurPreviewPower = value.power * strength;
@@ -650,33 +683,40 @@ void VmdlEditorScene::StartPresentationPreview()
 	}
 }
 
-void VmdlEditorScene::PlayPresentationPreviewEvents(
-	int animationIndex, float beginTime, float endTime)
+void VmdlEditorScene::PlayPresentationPreviewEvents(int animationIndex, float beginTime, float endTime)
 {
-	if (!model || !editorCamera || animationIndex < 0 ||
-		animationIndex >= Count(model->GetAnimations()) || endTime < beginTime)
+	if (!model || !editorCamera || animationIndex < 0 || animationIndex >= Count(model->Get_animations()) ||
+		endTime < beginTime)
 		return;
-	const std::string& animationName = model->GetAnimations()[animationIndex].name;
-	const auto& presentation = model->GetVmdlPresentationData();
+	const std::string& animationName = model->Get_animations()[animationIndex].name;
+
+	const auto& presentation = model->Get_vmdlPresentationData();
 	const Vector3 listener = editorCamera->GetEye();
+
 	const auto strengthAt = [this, &listener](int node, float range, bool attenuate) {
-		const Vector3 origin = node >= 0 && node < Count(model->GetNodes())
-			? (model->GetNodes()[node].worldTransform * model->GetRenderScaleTransform()).Translation()
-			: Vector3::Zero;
+		const Vector3 origin =
+			node >= 0 && node < Count(model->Get_nodes())
+				? (model->Get_nodes()[node].worldTransform * model->GetRenderScaleTransform()).Translation()
+				: Vector3::Zero;
 		const float distance = Vector3::Distance(origin, listener);
 		if (distance > range) return 0.0f;
+
 		if (!attenuate) return 1.0f;
+
 		const float t = std::clamp(1.0f - distance / std::max(range, 0.01f), 0.0f, 1.0f);
+
 		return t * t * (3.0f - 2.0f * t);
 	};
+
 	for (const auto& track : presentation.cameraShakeTracks)
 	{
 		if (track.animationName != animationName) continue;
+
 		for (const auto& key : track.keys)
 		{
-			if (key.seconds <= beginTime || key.seconds > endTime + 0.0001f ||
-				key.componentIndex < 0 ||
-				key.componentIndex >= Count(presentation.cameraShakes)) continue;
+			if (key.seconds <= beginTime || key.seconds > endTime + 0.0001f || key.componentIndex < 0 ||
+				key.componentIndex >= Count(presentation.cameraShakes))
+				continue;
 			const auto& value = presentation.cameraShakes[key.componentIndex];
 			const float strength = strengthAt(value.nodeIndex, value.range, value.distanceAttenuation);
 			cameraShakePreviewDuration = value.duration;
@@ -684,14 +724,16 @@ void VmdlEditorScene::PlayPresentationPreviewEvents(
 			cameraShakePreviewIntensity = value.intensity * strength;
 		}
 	}
+
 	for (const auto& track : presentation.radialBlurTracks)
 	{
 		if (track.animationName != animationName) continue;
+
 		for (const auto& key : track.keys)
 		{
-			if (key.seconds <= beginTime || key.seconds > endTime + 0.0001f ||
-				key.componentIndex < 0 ||
-				key.componentIndex >= Count(presentation.radialBlurs)) continue;
+			if (key.seconds <= beginTime || key.seconds > endTime + 0.0001f || key.componentIndex < 0 ||
+				key.componentIndex >= Count(presentation.radialBlurs))
+				continue;
 			const auto& value = presentation.radialBlurs[key.componentIndex];
 			const float strength = strengthAt(value.nodeIndex, value.range, value.distanceAttenuation);
 			radialBlurPreviewDuration = value.duration;
@@ -708,14 +750,16 @@ void VmdlEditorScene::UpdatePointLightPreview()
 	{
 		editorPointLights.clear();
 		editorLights.ClearAttachedPointLights();
+
 		return;
 	}
 
-	const auto& values = model->GetVmdlLightData().pointLights;
+	const auto& values = model->Get_vmdlLightData().pointLights;
 	if (editorPointLights.size() != values.size())
 	{
 		editorPointLights.clear();
 		editorLights.ClearAttachedPointLights();
+
 		for (const auto& value : values)
 		{
 			auto light = std::make_shared<PointLight>(value.name);
@@ -725,31 +769,35 @@ void VmdlEditorScene::UpdatePointLightPreview()
 	}
 
 	for (const auto& light : editorPointLights) editorLights.RegisterAttachedPointLight(light);
-	const auto& nodes = model->GetNodes();
+	const auto& nodes = model->Get_nodes();
+
 	for (size_t i = 0; i < values.size(); ++i)
 	{
 		const auto& value = values[i];
 		PointLight& light = *editorPointLights[i];
-		light.SetName(value.name);
-		light.SetActive(value.active);
-		light.SetColor(value.color);
-		light.SetIntensity(value.intensity);
-		light.SetRange(value.range);
+		light.Set_name(value.name);
+		light.Set_active(value.active);
+		light.Set_color(value.color);
+		light.Set_intensity(value.intensity);
+		light.Set_range(value.range);
 		if (value.nodeIndex < 0 || value.nodeIndex >= Count(nodes))
 		{
 			light.transform.position = Vector3::Zero;
 			continue;
 		}
-		light.transform.position = model->GetScaledAttachmentTransform(
-			value.transform.ToMatrix() * nodes[value.nodeIndex].worldTransform).Translation();
+
+		light.transform.position =
+			model->GetScaledAttachmentTransform(value.transform.ToMatrix() * nodes[value.nodeIndex].worldTransform)
+				.Translation();
 	}
 }
 
 Vector3 VmdlEditorScene::GetPreviewCameraOffset() const
 {
 	const float horizontalDistance = cameraDistance * std::cos(cameraPitch);
-	return Vector3(std::sin(cameraYaw) * horizontalDistance,
-		std::sin(cameraPitch) * cameraDistance, -std::cos(cameraYaw) * horizontalDistance);
+
+	return Vector3(std::sin(cameraYaw) * horizontalDistance, std::sin(cameraPitch) * cameraDistance,
+		-std::cos(cameraYaw) * horizontalDistance);
 }
 
 void VmdlEditorScene::RotatePreviewCamera(float yawDelta, float pitchDelta, bool orbitModel)
@@ -758,20 +806,20 @@ void VmdlEditorScene::RotatePreviewCamera(float yawDelta, float pitchDelta, bool
 	const Vector3 oldOffset = GetPreviewCameraOffset();
 	const Matrix oldRotation = Matrix::CreateFromYawPitchRoll(-cameraYaw, cameraPitch, 0.0f);
 	cameraYaw = std::remainder(cameraYaw + yawDelta, DirectX::XM_2PI);
+
 	const float pitchLimit = DirectX::XM_PIDIV2 - 0.01f;
 	cameraPitch = std::clamp(cameraPitch + pitchDelta, -pitchLimit, pitchLimit);
 	if (orbitModel)
 	{
-		// 視点と注視点を同じだけモデル中心の周囲へ回す。見渡し後も位置が飛ばない。
-		const Matrix rotation = oldRotation.Invert() *
-			Matrix::CreateFromYawPitchRoll(-cameraYaw, cameraPitch, 0.0f);
+		// 視点と注視点を同じだけモデル中心の周囲へ回す見渡し後も位置が飛ばない
+		const Matrix rotation = oldRotation.Invert() * Matrix::CreateFromYawPitchRoll(-cameraYaw, cameraPitch, 0.0f);
 		const Vector3 focus = Vector3(0.0f, 1.0f, 0.0f) + cameraFocusOffset;
-		cameraFocusOffset = cameraOrbitPivot +
-			Vector3::TransformNormal(focus - cameraOrbitPivot, rotation) - Vector3(0.0f, 1.0f, 0.0f);
+		cameraFocusOffset =
+			cameraOrbitPivot + Vector3::TransformNormal(focus - cameraOrbitPivot, rotation) - Vector3(0.0f, 1.0f, 0.0f);
 	}
 	else
 	{
-		// 注視点を補正してカメラ位置を固定し、視線だけを回す。
+		// 注視点を補正してカメラ位置を固定し、視線だけを回す
 		cameraFocusOffset += oldOffset - GetPreviewCameraOffset();
 	}
 }
@@ -781,9 +829,10 @@ void VmdlEditorScene::ResizePreviewTargets()
 	const UINT width = static_cast<UINT>(std::max(1.0f, Game::Graphics::ScreenWidth));
 	const UINT height = static_cast<UINT>(std::max(1.0f, Game::Graphics::ScreenHeight));
 	if (previewTarget && previewTarget->GetWidth() == width && previewTarget->GetHeight() == height) return;
+
 	ID3D11Device* device = Game::Graphics::Instance().GetDevice();
-	previewDepthTarget = std::make_unique<DepthTarget>(device, width, height,
-		DXGI_FORMAT_R24G8_TYPELESS, DXGI_FORMAT_D24_UNORM_S8_UINT, DXGI_FORMAT_R24_UNORM_X8_TYPELESS);
+	previewDepthTarget = std::make_unique<DepthTarget>(device, width, height, DXGI_FORMAT_R24G8_TYPELESS,
+		DXGI_FORMAT_D24_UNORM_S8_UINT, DXGI_FORMAT_R24_UNORM_X8_TYPELESS);
 	previewSceneTarget = std::make_unique<RenderTarget>(device, width, height, DXGI_FORMAT_R16G16B16A16_FLOAT);
 	previewTarget = std::make_unique<RenderTarget>(device, width, height, DXGI_FORMAT_R8G8B8A8_UNORM);
 	previewLuminance = std::make_unique<RenderTarget>(device, width, height, DXGI_FORMAT_R16G16B16A16_FLOAT);
@@ -826,32 +875,34 @@ void VmdlEditorScene::RenderPreview()
 	}
 	else
 	{
-		const float follow = std::clamp(Game::Time::unscaledDeltaTime *
-											FreeCameraController::CameraFollowSpeed,
-			0.0f, 1.0f);
+		const float follow =
+			std::clamp(Game::Time::unscaledDeltaTime * FreeCameraController::CameraFollowSpeed, 0.0f, 1.0f);
 		previewCameraEye = Vector3::Lerp(previewCameraEye, eye, follow);
 		previewCameraFocus = Vector3::Lerp(previewCameraFocus, focus, follow);
 	}
+
 	editorCamera->SetLookAt(previewCameraEye, previewCameraFocus, Vector3::Up);
-	if (cameraShakePreviewTimer.GetRemaining() > 0.0f)
+	if (cameraShakePreviewTimer.Get_remaining() > 0.0f)
 	{
 		cameraShakePreviewTimer.Update(Game::Time::unscaledDeltaTime);
+
 		const float fade = cameraShakePreviewDuration > 0.0f
-							   ? cameraShakePreviewTimer.GetRemaining() / cameraShakePreviewDuration
+							   ? cameraShakePreviewTimer.Get_remaining() / cameraShakePreviewDuration
 							   : 0.0f;
-		// VMDLプレビューはモデル全体を収めるためゲームカメラより遠くなることがある。
+		// VMDLプレビューはモデル全体を収めるためゲームカメラより遠くなることがある
 		// ワールド単位の強度をそのまま使うと画面上でサブピクセルになるので、
-		// 基準距離5mに対する表示距離で補正し、見た目の揺れ幅を維持する。
+		// 基準距離5mに対する表示距離で補正し、見た目の揺れ幅を維持する
 		const float previewDistanceScale = std::max(cameraDistance / 5.0f, 1.0f);
-		const float elapsed = std::max(cameraShakePreviewDuration - cameraShakePreviewTimer.GetRemaining(), 0.0f);
+		const float elapsed = std::max(cameraShakePreviewDuration - cameraShakePreviewTimer.Get_remaining(), 0.0f);
 		const float horizontal = std::sin(elapsed * 71.0f) * cameraShakePreviewIntensity;
 		const float vertical = std::sin(elapsed * 97.0f + 1.3f) * cameraShakePreviewIntensity;
-		const Vector3 offset = (editorCamera->GetRight() * horizontal +
-								   editorCamera->GetUp() * vertical) *
-							   previewDistanceScale * fade;
+		const Vector3 offset =
+			(editorCamera->GetRight() * horizontal + editorCamera->GetUp() * vertical) * previewDistanceScale * fade;
 		editorCamera->SetLookAt(previewCameraEye + offset, previewCameraFocus + offset, Vector3::Up);
 	}
-	SoundSystem::Instance().SetListenerOverride(editorCamera);
+
+	SoundSystem::Instance().Set_listenerOverride(editorCamera);
+
 	const float nearClip = std::max(0.01f, cameraDistance * 0.0001f);
 	const float farClip = std::max(1000.0f, cameraDistance * 2.0f);
 	editorCamera->SetPerspectiveFov(DirectX::XMConvertToRadians(editorCamera->GetVerticalFovDegrees()),
@@ -864,8 +915,7 @@ void VmdlEditorScene::RenderPreview()
 	rc.deviceContext = dc;
 	rc.graphics = &graphics;
 	rc.camera = editorCamera;
-	if (!usesCustomLighting)
-		editorLights.GetDirectionalLight().transform.SetAngle(editorLightDirection);
+	if (!usesCustomLighting) editorLights.GetDirectionalLight().transform.Set_angle(editorLightDirection);
 	rc.renderSettings = renderSettings;
 	rc.renderSettings.distanceFogEnabled = false;
 	rc.lightManager = &editorLights;
@@ -878,30 +928,33 @@ void VmdlEditorScene::RenderPreview()
 		model->UpdateTransform(Matrix::Identity);
 		graphics.GetShadowMapRenderer()->Draw(model.get());
 	}
-	graphics.GetShadowMapRenderer()->Render(rc,
-		editorLights.GetDirectionalLight().GetDirection(), 500.0f);
+
+	graphics.GetShadowMapRenderer()->Render(rc, editorLights.GetDirectionalLight().GetDirection(), 500.0f);
+
 	for (int i = 0; i < ShadowMapData::CascadeCount; ++i)
 	{
 		rc.shadowMapData.shadowMaps[i] = graphics.GetShadowMapRenderer()->GetDepthSRV(i);
-		rc.shadowMapData.lightViewProjections[i] =
-			graphics.GetShadowMapRenderer()->GetLightViewProjection(i);
+		rc.shadowMapData.lightViewProjections[i] = graphics.GetShadowMapRenderer()->GetLightViewProjection(i);
 	}
-	rc.shadowMapData.cascadeSplits = graphics.GetShadowMapRenderer()->GetCascadeSplits();
-	rc.shadowMapData.shadowBias = graphics.GetShadowMapRenderer()->GetShadowBias();
+
+	rc.shadowMapData.cascadeSplits = graphics.GetShadowMapRenderer()->Get_cascadeSplits();
+	rc.shadowMapData.shadowBias = graphics.GetShadowMapRenderer()->Get_comparisonBias();
+	graphics.UpdateShadowData(rc);
 	rc.depthTarget = previewDepthTarget.get();
 	previewSceneTarget->Clear(dc, 0, 0, 0, 1.0f);
 	previewDepthTarget->Clear(dc, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
+
 	const auto previewSceneOutput = RenderOutput::CaptureOutput(dc);
 	RenderOutput::Bind(dc, previewSceneTarget.get(), previewDepthTarget.get(), false);
-	graphics.GetSkyBoxRenderer()->Render(dc, rc.graphics, *editorCamera,
-		graphics.GetIBLSpecularPMREM(), rc.renderSettings);
+	graphics.GetSkyBoxRenderer()->Render(
+		dc, rc.graphics, *editorCamera, graphics.GetIBLSpecularPMREM(), rc.renderSettings);
 	if (showFootIkTestStage && footIkTestStageModel)
 	{
 		const Matrix stageTransform =
-			Matrix::CreateTranslation(footIkTestStageModel->GetVmdlExtensionData().rootOffset) *
+			Matrix::CreateTranslation(footIkTestStageModel->Get_vmdlExtensionData().rootOffset) *
 			Matrix::CreateScale(footIkTestStageSize) *
-			Matrix::CreateFromYawPitchRoll(RAD(footIkTestStageRotation.y),
-				RAD(footIkTestStageRotation.x), RAD(footIkTestStageRotation.z)) *
+			Matrix::CreateFromYawPitchRoll(
+				RAD(footIkTestStageRotation.y), RAD(footIkTestStageRotation.x), RAD(footIkTestStageRotation.z)) *
 			Matrix::CreateTranslation(footIkTestStagePosition);
 		footIkTestStageModel->UpdateTransform(stageTransform);
 		graphics.GetModelRenderer()->Draw(footIkTestStageModel);
@@ -910,25 +963,28 @@ void VmdlEditorScene::RenderPreview()
 		graphics.GetModelRenderer()->Render(stageContext);
 	}
 
-	// デバッグ表示を含めずにポストエフェクトを完了し、最終画像へ重ね描きする。
+	// デバッグ表示を含めずにポストエフェクトを完了し、最終画像へ重ね描きする
 	auto finishSceneColor = [&]() {
 		RenderOutput::RestoreOutput(dc, previewSceneOutput);
 
-		postProcess.PrepareSceneColor(rc, previewSceneTarget.get(), previewLuminance.get(),
-			previewBloomWork.get(), previewSsao.get(), previewPostA.get(), previewPostB.get());
+		postProcess.PrepareSceneColor(rc, previewSceneTarget.get(), previewLuminance.get(), previewBloomWork.get(),
+			previewSsao.get(), previewPostA.get(), previewPostB.get());
 		postProcess.ClearRuntimeEffects();
-		if (radialBlurPreviewTimer.GetRemaining() > 0.0f)
+		if (radialBlurPreviewTimer.Get_remaining() > 0.0f)
 		{
 			radialBlurPreviewTimer.Update(Game::Time::unscaledDeltaTime);
-			const float elapsed = radialBlurPreviewDuration - radialBlurPreviewTimer.GetRemaining();
+
+			const float elapsed = radialBlurPreviewDuration - radialBlurPreviewTimer.Get_remaining();
 			const float attackDuration = radialBlurPreviewDuration * radialBlurPreviewAttackRate;
 			const float intensity = elapsed < attackDuration
 										? elapsed / std::max(attackDuration, 0.001f)
-										: radialBlurPreviewTimer.GetRemaining() / std::max(radialBlurPreviewDuration - attackDuration, 0.001f);
+										: radialBlurPreviewTimer.Get_remaining() /
+											  std::max(radialBlurPreviewDuration - attackDuration, 0.001f);
 			postProcess.AddRuntimeRadialBlur(radialBlurPreviewPower * std::clamp(intensity, 0.0f, 1.0f));
 		}
-		postProcess.RenderFinal(rc, previewPostA->GetSRV(),
-			previewPostB.get(), previewPostA.get(), previewTarget.get());
+
+		postProcess.RenderFinal(
+			rc, previewPostA->GetSRV(), previewPostB.get(), previewPostA.get(), previewTarget.get());
 		previewDepthTarget->Clear(dc, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
 		RenderOutput::Bind(dc, previewTarget.get(), previewDepthTarget.get(), false);
 	};
@@ -937,6 +993,7 @@ void VmdlEditorScene::RenderPreview()
 	{
 		model->UpdateTransform(Matrix::Identity);
 		std::vector<VMDLModel::NodePose> animationPose;
+
 		const bool useFootIk = animationPlaying && showFootIkTestStage && footIkTestStageModel;
 		if (useFootIk || animationPlaying) model->GetNodePoses(animationPose);
 		const bool footIkApplied = useFootIk && ApplyFootIkPreview();
@@ -953,7 +1010,7 @@ void VmdlEditorScene::RenderPreview()
 			if (renderSettings.shadingMode == ShadingMode::Solid ||
 				renderSettings.shadingMode == ShadingMode::SolidAndWire)
 			{
-				for (const VMDLModel::Material& material : model->GetMaterials())
+				for (const VMDLModel::Material& material : model->Get_materials())
 				{
 					params.materials[material.name] = {
 						.baseColor = solidColor,
@@ -962,69 +1019,73 @@ void VmdlEditorScene::RenderPreview()
 				}
 			}
 			if (renderSettings.shadingMode != ShadingMode::Shading)
-				for (const auto& material : model->GetMaterials()) params.materials[material.name].transmission = 0.0f;
+				for (const auto& material : model->Get_materials()) params.materials[material.name].transmission = 0.0f;
 			graphics.GetModelRenderer()->Draw(model, &params);
+
 			for (const auto& [groupIndex, cache] : externalMeshPreviewCaches)
-				graphics.GetModelRenderer()->DrawMeshCache(
-					cache, model, &params);
+				graphics.GetModelRenderer()->DrawMeshCache(cache, model, &params);
 			graphics.GetModelRenderer()->Render(rc);
 		}
+
 		UpdateTrailPreview(rc);
 		UpdateParticlePreview(rc);
 		if (unifiedPreviewActive && showParticle)
 		{
 			EffectManager::Instance().Render(rc);
 		}
+
 		finishSceneColor();
 		rc.graphics->DepthDisabledState->Bind(dc);
 
 		if (showDebugOverlays && showBones)
 		{
-			const auto& nodes = model->GetNodes();
+			const auto& nodes = model->Get_nodes();
 			const Matrix renderScaleTransform = model->GetRenderScaleTransform();
+
 			for (int nodeIndex = 0; nodeIndex < Count(nodes); ++nodeIndex)
 			{
 				const VMDLModel::Node& node = nodes[nodeIndex];
 				if (!node.parent) continue;
-				const Vector3 start =
-					(node.parent->worldTransform * renderScaleTransform).Translation();
+
+				const Vector3 start = (node.parent->worldTransform * renderScaleTransform).Translation();
 				const Vector3 end = (node.worldTransform * renderScaleTransform).Translation();
+
 				const float baseWidth = std::max(0.006f, (end - start).Length() * 0.12f);
 				const bool selected = selectedMesh < 0 && IsNodeSelected(nodeIndex);
 				const bool primary = selected && selectedNode == nodeIndex;
 				const float width = selected ? baseWidth * (primary ? 1.25f : 1.15f) : baseWidth;
-				const Color color = primary
-										? Color(0.95f, 0.05f, 0.07f, 1.0f)
+				const Color color = primary	   ? Color(0.95f, 0.05f, 0.07f, 1.0f)
 									: selected ? Color(0.68f, 0.03f, 0.05f, 0.92f)
 											   : Color(0.42f, 0.45f, 0.50f, 0.58f);
 				graphics.GetDebugSolidRenderer()->DrawBone(start, end, width, color);
 			}
-			graphics.GetDebugSolidRenderer()->Render(
-				dc, editorCamera->GetView(), editorCamera->GetProjection());
+
+			graphics.GetDebugSolidRenderer()->Render(dc, editorCamera->GetView(), editorCamera->Get_projection());
 		}
 
 		const auto nodeOffsetTransform = [&](int nodeIndex, const Vector3& offset,
 											 const Vector3& rotation = Vector3::Zero) {
-			const Matrix local =
-				Matrix::CreateFromYawPitchRoll(RAD(rotation.y), RAD(rotation.x), RAD(rotation.z)) *
-				Matrix::CreateTranslation(offset);
-			if (nodeIndex < 0 || nodeIndex >= Count(model->GetNodes()))
-				return local;
-			return local * model->GetNodes()[nodeIndex].worldTransform;
+			const Matrix local = Matrix::CreateFromYawPitchRoll(RAD(rotation.y), RAD(rotation.x), RAD(rotation.z)) *
+								 Matrix::CreateTranslation(offset);
+			if (nodeIndex < 0 || nodeIndex >= Count(model->Get_nodes())) return local;
+
+			return local * model->Get_nodes()[nodeIndex].worldTransform;
 		};
+
 		const auto matrixPosition = [](const Matrix& transform) {
 			return Vector3(transform._41, transform._42, transform._43);
 		};
-		auto& data = model->GetVmdlExtensionData();
+
+		auto& data = model->Get_vmdlExtensionData();
 		if (showDebugOverlays && showIkPole && !(footIkApplied && showFootIkDebug))
 		{
-			const auto& nodes = model->GetNodes();
-			const auto& ikSettings = model->GetVmdlIKSettings();
-			const auto& poles = model->GetVmdlIKPoles();
+			const auto& nodes = model->Get_nodes();
+			const auto& ikSettings = model->Get_vmdlIKSettings();
+			const auto& poles = model->Get_vmdlIKPoles();
 			const Matrix renderScaleTransform = model->GetRenderScaleTransform();
-			const auto previewFeet = footIkApplied
-										 ? footIkPreviewOwner->GetComponents<FootIK>()
-										 : std::vector<FootIK*>{};
+
+			const auto previewFeet =
+				footIkApplied ? footIkPreviewOwner->GetComponents<FootIK>() : std::vector<FootIK*>{};
 			for (int i = 0; i < Count(ikSettings.legs); ++i)
 			{
 				const auto& leg = ikSettings.legs[i];
@@ -1032,10 +1093,10 @@ void VmdlEditorScene::RenderPreview()
 				const int midIndex = model->GetNodeIndex(leg.mid.c_str());
 				const int tipIndex = model->GetNodeIndex(leg.tip.c_str());
 				if (rootIndex < 0 || midIndex < 0 || tipIndex < 0) continue;
-				if (i < Count(previewFeet) && previewFeet[i]->IsPoleInitialized())
+				if (i < Count(previewFeet) && previewFeet[i]->Is_poleInitialized())
 				{
-					graphics.GetShapeRenderer()->DrawSphere(previewFeet[i]->GetPoleWorldPosition(),
-						0.05f, Color(0.0f, 1.0f, 1.0f, 1.0f));
+					graphics.GetShapeRenderer()->DrawSphere(
+						previewFeet[i]->Get_poleWorldPosition(), 0.05f, Color(0.0f, 1.0f, 1.0f, 1.0f));
 					continue;
 				}
 
@@ -1046,12 +1107,9 @@ void VmdlEditorScene::RenderPreview()
 				}
 				else
 				{
-					const Vector3 rootPosition =
-						(nodes[rootIndex].worldTransform * renderScaleTransform).Translation();
-					const Vector3 midPosition =
-						(nodes[midIndex].worldTransform * renderScaleTransform).Translation();
-					const Vector3 tipPosition =
-						(nodes[tipIndex].worldTransform * renderScaleTransform).Translation();
+					const Vector3 rootPosition = (nodes[rootIndex].worldTransform * renderScaleTransform).Translation();
+					const Vector3 midPosition = (nodes[midIndex].worldTransform * renderScaleTransform).Translation();
+					const Vector3 tipPosition = (nodes[tipIndex].worldTransform * renderScaleTransform).Translation();
 					Vector3 rootToTip = tipPosition - rootPosition;
 					Vector3 poleDirection = Vector3::UnitZ;
 					if (rootToTip.LengthSquared() > eps)
@@ -1063,15 +1121,13 @@ void VmdlEditorScene::RenderPreview()
 						if (poleDirection.LengthSquared() <= eps) poleDirection = Vector3::UnitZ;
 						else poleDirection.Normalize();
 					}
+
 					const float poleLift = ikSettings.type == 1 ? 0.35f : 0.0f;
-					const Vector3 scaledPoleOffset =
-						model->GetScaledAttachmentVector(Vector3(0.5f, poleLift, 0.0f));
-					polePosition = midPosition + poleDirection * scaledPoleOffset.x +
-								   Vector3::Up * scaledPoleOffset.y;
+					const Vector3 scaledPoleOffset = model->GetScaledAttachmentVector(Vector3(0.5f, poleLift, 0.0f));
+					polePosition = midPosition + poleDirection * scaledPoleOffset.x + Vector3::Up * scaledPoleOffset.y;
 				}
 
-				graphics.GetShapeRenderer()->DrawSphere(
-					polePosition, 0.05f, Color(0.0f, 1.0f, 1.0f, 1.0f));
+				graphics.GetShapeRenderer()->DrawSphere(polePosition, 0.05f, Color(0.0f, 1.0f, 1.0f, 1.0f));
 			}
 		}
 		if (showDebugOverlays && showCollider)
@@ -1079,37 +1135,34 @@ void VmdlEditorScene::RenderPreview()
 
 			for (int i = 0; i < Count(data.colliders); ++i)
 			{
-				if (i < Count(previewColliderActive) &&
-					previewColliderActive[i] == 0)
-					continue;
+				if (i < Count(previewColliderActive) && previewColliderActive[i] == 0) continue;
+
 				const auto& value = data.colliders[i];
-				if (value.nodeIndex < 0 || value.nodeIndex >= Count(model->GetNodes()))
-					continue;
+				if (value.nodeIndex < 0 || value.nodeIndex >= Count(model->Get_nodes())) continue;
+
 				Matrix transform = model->GetScaledAttachmentTransform(
-					value.transform.ToMatrix() * model->GetNodes()[value.nodeIndex].worldTransform);
+					value.transform.ToMatrix() * model->Get_nodes()[value.nodeIndex].worldTransform);
 				const Vector3 scaledSize = model->GetScaledAttachmentVector(Vector3(
-					value.size.x * std::abs(value.transform.scale.x),
-					value.size.y * std::abs(value.transform.scale.y),
+					value.size.x * std::abs(value.transform.scale.x), value.size.y * std::abs(value.transform.scale.y),
 					value.size.z * std::abs(value.transform.scale.z)));
 				Vector3 transformScale;
 				Vector3 position;
 				Quaternion rotation;
 				transform.Decompose(transformScale, rotation, position);
-				const Matrix pose =
-					Matrix::CreateFromQuaternion(rotation) * Matrix::CreateTranslation(position);
+				const Matrix pose = Matrix::CreateFromQuaternion(rotation) * Matrix::CreateTranslation(position);
 				if (value.shape >= 3)
 				{
 					const int meshIndex = value.shape - 3;
-					if (meshIndex >= 0 && meshIndex < Count(model->GetMeshes()))
+					if (meshIndex >= 0 && meshIndex < Count(model->Get_meshes()))
 					{
-						const auto& mesh = model->GetMeshes()[meshIndex];
-						const Matrix meshNodeTransform = mesh.node
-															 ? mesh.node->globalTransform
-															 : Matrix::Identity;
+						const auto& mesh = model->Get_meshes()[meshIndex];
+						const Matrix meshNodeTransform = mesh.node ? mesh.node->globalTransform : Matrix::Identity;
 						const Matrix meshWorld = meshNodeTransform *
-												 model->GetNodes()[value.nodeIndex].globalTransform.Invert() * transform;
+												 model->Get_nodes()[value.nodeIndex].globalTransform.Invert() *
+												 transform;
 						Vector3 minimum(FLT_MAX, FLT_MAX, FLT_MAX);
 						Vector3 maximum(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+
 						for (const auto& vertex : mesh.vertices)
 						{
 							const Vector3 position = Vector3::Transform(vertex.position, meshWorld);
@@ -1117,9 +1170,8 @@ void VmdlEditorScene::RenderPreview()
 							maximum = Vector3::Max(maximum, position);
 						}
 						if (!mesh.vertices.empty())
-							graphics.GetShapeRenderer()->DrawBox((minimum + maximum) * 0.5f,
-								Vector3::Zero, (maximum - minimum) * 0.5f,
-								Color(0.1f, 0.9f, 1.0f, 0.7f));
+							graphics.GetShapeRenderer()->DrawBox((minimum + maximum) * 0.5f, Vector3::Zero,
+								(maximum - minimum) * 0.5f, Color(0.1f, 0.9f, 1.0f, 0.7f));
 					}
 				}
 				else if (value.shape == 1)
@@ -1135,59 +1187,62 @@ void VmdlEditorScene::RenderPreview()
 				}
 			}
 		}
-		// Inspectorで選択している3Dサウンドだけ範囲を表示する。
-		if (showDebugOverlays && showSoundRange &&
-			selectedComponentType == AttachedComponentType::SoundSource)
+		// Inspectorで選択している3Dサウンドだけ範囲を表示する
+		if (showDebugOverlays && showSoundRange && selectedComponentType == AttachedComponentType::SoundSource)
 		{
-			const auto& soundSources = model->GetVmdlSoundData().sources;
-			const auto& nodes = model->GetNodes();
+			const auto& soundSources = model->Get_vmdlSoundData().sources;
+			const auto& nodes = model->Get_nodes();
+
 			for (int i = 0; i < Count(soundSources); ++i)
 			{
 				const auto& source = soundSources[i];
-				if (i != selectedComponentIndex || source.nodeIndex != selectedNode ||
-					!source.spatial || source.nodeIndex < 0 ||
-					source.nodeIndex >= Count(nodes))
+				if (i != selectedComponentIndex || source.nodeIndex != selectedNode || !source.spatial ||
+					source.nodeIndex < 0 || source.nodeIndex >= Count(nodes))
 					continue;
 
 				const Vector3 position = matrixPosition(model->GetScaledAttachmentTransform(
 					source.transform.ToMatrix() * nodes[source.nodeIndex].worldTransform));
 				graphics.GetShapeRenderer()->DrawSphere(position,
-					std::max(source.maxDistance, source.minDistance + 0.01f),
-					Color(0.95f, 0.20f, 0.75f, 0.7f));
-				graphics.GetShapeRenderer()->DrawSphere(position,
-					std::max(0.01f, source.minDistance),
-					Color(0.25f, 0.85f, 1.0f, 0.9f));
+					std::max(source.maxDistance, source.minDistance + 0.01f), Color(0.95f, 0.20f, 0.75f, 0.7f));
+				graphics.GetShapeRenderer()->DrawSphere(
+					position, std::max(0.01f, source.minDistance), Color(0.25f, 0.85f, 1.0f, 0.9f));
 			}
 		}
 		if (showDebugOverlays && showPointLight)
 		{
 			for (const auto& light : editorPointLights)
 			{
-				if (!light || !light->IsActive()) continue;
-				Color color = light->GetColor();
+				if (!light || !light->Is_active()) continue;
+
+				Color color = light->Get_color();
 				color.w = 0.75f;
-				graphics.GetShapeRenderer()->DrawSphere(
-					light->transform.position, light->GetRange(), color);
+				graphics.GetShapeRenderer()->DrawSphere(light->transform.position, light->Get_range(), color);
 				graphics.GetShapeRenderer()->DrawSphere(
 					light->transform.position, 0.08f, Color(color.x, color.y, color.z, 1.0f));
 			}
 		}
 		if (showDebugOverlays && showSoundRange)
 		{
-			const auto& nodes = model->GetNodes();
-			const auto& presentation = model->GetVmdlPresentationData();
+			const auto& nodes = model->Get_nodes();
+			const auto& presentation = model->Get_vmdlPresentationData();
+
 			for (const auto& value : presentation.cameraShakes)
 			{
 				if (value.nodeIndex < 0 || value.nodeIndex >= Count(nodes)) continue;
-				graphics.GetShapeRenderer()->DrawSphere(matrixPosition(model->GetScaledAttachmentTransform(
-															value.transform.ToMatrix() * nodes[value.nodeIndex].worldTransform)),
+
+				graphics.GetShapeRenderer()->DrawSphere(
+					matrixPosition(model->GetScaledAttachmentTransform(
+						value.transform.ToMatrix() * nodes[value.nodeIndex].worldTransform)),
 					value.range, Color(1.0f, 0.65f, 0.1f, 0.7f));
 			}
+
 			for (const auto& value : presentation.radialBlurs)
 			{
 				if (value.nodeIndex < 0 || value.nodeIndex >= Count(nodes)) continue;
-				graphics.GetShapeRenderer()->DrawSphere(matrixPosition(model->GetScaledAttachmentTransform(
-															value.transform.ToMatrix() * nodes[value.nodeIndex].worldTransform)),
+
+				graphics.GetShapeRenderer()->DrawSphere(
+					matrixPosition(model->GetScaledAttachmentTransform(
+						value.transform.ToMatrix() * nodes[value.nodeIndex].worldTransform)),
 					value.range, Color(0.7f, 0.25f, 1.0f, 0.7f));
 			}
 		}
@@ -1206,49 +1261,53 @@ void VmdlEditorScene::RenderPreview()
 			}
 			if (!springPreviewComponents.empty())
 			{
-				graphics.GetPrimitiveRenderer()->Render(dc, editorCamera->GetView(),
-					editorCamera->GetProjection(), D3D11_PRIMITIVE_TOPOLOGY_LINELIST);
-				graphics.GetShapeRenderer()->Render(dc, editorCamera->GetView(), editorCamera->GetProjection());
+				graphics.GetPrimitiveRenderer()->Render(
+					dc, editorCamera->GetView(), editorCamera->Get_projection(), D3D11_PRIMITIVE_TOPOLOGY_LINELIST);
+				graphics.GetShapeRenderer()->Render(dc, editorCamera->GetView(), editorCamera->Get_projection());
 			}
 		}
 		if (showDebugOverlays && showTrail)
 		{
-			const auto& trails = model->GetVmdlTrailData().trails;
+			const auto& trails = model->Get_vmdlTrailData().trails;
+
 			for (int i = 0; i < Count(trails); ++i)
 			{
-				if (i < Count(previewTrailActive) && previewTrailActive[i] == 0)
-					continue;
+				if (i < Count(previewTrailActive) && previewTrailActive[i] == 0) continue;
+
 				const auto& value = trails[i];
-				if (value.nodeIndex < 0 || value.nodeIndex >= Count(model->GetNodes()))
-					continue;
+				if (value.nodeIndex < 0 || value.nodeIndex >= Count(model->Get_nodes())) continue;
+
 				const Vector3 root = matrixPosition(model->GetScaledAttachmentTransform(
-					Matrix::CreateFromYawPitchRoll(RAD(value.offsetAngle.y), RAD(value.offsetAngle.x),
-						RAD(value.offsetAngle.z)) *
-					Matrix::CreateTranslation(value.rootOffset) *
-					value.transform.ToMatrix() * model->GetNodes()[value.nodeIndex].worldTransform));
+					Matrix::CreateFromYawPitchRoll(
+						RAD(value.offsetAngle.y), RAD(value.offsetAngle.x), RAD(value.offsetAngle.z)) *
+					Matrix::CreateTranslation(value.rootOffset) * value.transform.ToMatrix() *
+					model->Get_nodes()[value.nodeIndex].worldTransform));
 				const Vector3 tip = matrixPosition(model->GetScaledAttachmentTransform(
-					Matrix::CreateFromYawPitchRoll(RAD(value.offsetAngle.y), RAD(value.offsetAngle.x),
-						RAD(value.offsetAngle.z)) *
-					Matrix::CreateTranslation(value.tipOffset) *
-					value.transform.ToMatrix() * model->GetNodes()[value.nodeIndex].worldTransform));
+					Matrix::CreateFromYawPitchRoll(
+						RAD(value.offsetAngle.y), RAD(value.offsetAngle.x), RAD(value.offsetAngle.z)) *
+					Matrix::CreateTranslation(value.tipOffset) * value.transform.ToMatrix() *
+					model->Get_nodes()[value.nodeIndex].worldTransform));
 				graphics.GetPrimitiveRenderer()->DrawLine(root, tip, value.color, value.color);
 			}
-			graphics.GetPrimitiveRenderer()->Render(dc, editorCamera->GetView(),
-				editorCamera->GetProjection(), D3D11_PRIMITIVE_TOPOLOGY_LINELIST);
+
+			graphics.GetPrimitiveRenderer()->Render(
+				dc, editorCamera->GetView(), editorCamera->Get_projection(), D3D11_PRIMITIVE_TOPOLOGY_LINELIST);
 		}
-		// 停止中も接地レイの編集結果を表示する。
+		// 停止中も接地レイの編集結果を表示する
 		if (!footIkApplied && showDebugOverlays && showFootIkDebug)
 		{
-			const auto& settings = model->GetVmdlIKSettings();
-			const auto& rays = model->GetVmdlIKRaySettings();
+			const auto& settings = model->Get_vmdlIKSettings();
+			const auto& rays = model->Get_vmdlIKRaySettings();
 			const Matrix scaleTransform = model->GetRenderScaleTransform();
+
 			for (int i = 0; i < Count(settings.legs); ++i)
 			{
 				const auto& leg = settings.legs[i];
-				const int contactIndex = model->GetNodeIndex(
-					(leg.contact.empty() ? leg.tip : leg.contact).c_str());
+				const int contactIndex = model->GetNodeIndex((leg.contact.empty() ? leg.tip : leg.contact).c_str());
 				if (contactIndex < 0) continue;
+
 				Vector3 startOffset(0.0f, settings.type == 1 ? 0.2f : 1.0f, 0.0f);
+
 				float length = settings.type == 1 ? 0.7f : 6.0f;
 				Vector3 syncOffset = Vector3::Zero;
 				if (i < Count(rays) && rays[i].custom)
@@ -1257,24 +1316,24 @@ void VmdlEditorScene::RenderPreview()
 					length = rays[i].length;
 					syncOffset = rays[i].syncOffset;
 				}
-				const Vector3 start =
-					(model->GetNodes()[contactIndex].worldTransform * scaleTransform).Translation() +
-					startOffset + Vector3::TransformNormal(syncOffset, scaleTransform);
-				graphics.GetPrimitiveRenderer()->DrawLine(start,
-					start - Vector3::Up * std::max(0.01f, length), Color(1, 0, 0, 1), Color(1, 0, 0, 1));
+
+				const Vector3 start = (model->Get_nodes()[contactIndex].worldTransform * scaleTransform).Translation() +
+									  startOffset + Vector3::TransformNormal(syncOffset, scaleTransform);
+				graphics.GetPrimitiveRenderer()->DrawLine(
+					start, start - Vector3::Up * std::max(0.01f, length), Color(1, 0, 0, 1), Color(1, 0, 0, 1));
 			}
-			graphics.GetPrimitiveRenderer()->Render(dc, editorCamera->GetView(),
-				editorCamera->GetProjection(), D3D11_PRIMITIVE_TOPOLOGY_LINELIST);
+
+			graphics.GetPrimitiveRenderer()->Render(
+				dc, editorCamera->GetView(), editorCamera->Get_projection(), D3D11_PRIMITIVE_TOPOLOGY_LINELIST);
 		}
 		if (footIkApplied && showFootIkDebug && footIkPreviewOwner)
 		{
 			rc.renderSettings.showDebug = true;
 			rc.renderSettings.showColliderDebug = true;
 			footIkPreviewOwner->Render(rc);
-			graphics.GetShapeRenderer()->Render(
-				dc, editorCamera->GetView(), editorCamera->GetProjection());
-			graphics.GetPrimitiveRenderer()->Render(dc, editorCamera->GetView(),
-				editorCamera->GetProjection(), D3D11_PRIMITIVE_TOPOLOGY_LINELIST);
+			graphics.GetShapeRenderer()->Render(dc, editorCamera->GetView(), editorCamera->Get_projection());
+			graphics.GetPrimitiveRenderer()->Render(
+				dc, editorCamera->GetView(), editorCamera->Get_projection(), D3D11_PRIMITIVE_TOPOLOGY_LINELIST);
 		}
 
 		rc.graphics->DepthWriteState->Bind(dc);
@@ -1284,12 +1343,13 @@ void VmdlEditorScene::RenderPreview()
 			model->UpdateTransform(Matrix::Identity);
 		}
 
-		graphics.GetShapeRenderer()->Render(dc, editorCamera->GetView(), editorCamera->GetProjection());
+		graphics.GetShapeRenderer()->Render(dc, editorCamera->GetView(), editorCamera->Get_projection());
 	}
 	else
 	{
 		finishSceneColor();
 	}
+
 	RenderOutput::RestoreOutput(dc, previewSceneOutput);
 }
 
@@ -1298,43 +1358,84 @@ void VmdlEditorScene::DrawMenuBar()
 	if (!ImGui::BeginMainMenuBar()) return;
 
 	// ファイル操作
-	if (ImGui::BeginMenu(ICON_FA_FILE " " "ファイル"))
+	if (ImGui::BeginMenu(ICON_FA_FILE " "
+									  "ファイル"))
 	{
-		if (ImGui::MenuItem(ICON_FA_FOLDER_OPEN " " "開く", "Ctrl+O")) OpenVmdl();
-		if (ImGui::MenuItem(ICON_FA_SAVE " " "保存", "Ctrl+S", false, model != nullptr)) SaveVmdl();
-		if (ImGui::MenuItem(ICON_FA_COPY " " "名前を付けて保存", "Ctrl+Shift+S", false, model != nullptr)) SaveVmdlAs();
+		if (ImGui::MenuItem(ICON_FA_FOLDER_OPEN " "
+												"開く",
+				"Ctrl+O"))
+			OpenVmdl();
+		if (ImGui::MenuItem(ICON_FA_SAVE " "
+										 "保存",
+				"Ctrl+S", false, model != nullptr))
+			SaveVmdl();
+		if (ImGui::MenuItem(ICON_FA_COPY " "
+										 "名前を付けて保存",
+				"Ctrl+Shift+S", false, model != nullptr))
+			SaveVmdlAs();
 		ImGui::Separator();
-		if (ImGui::MenuItem(ICON_FA_FILE_IMPORT " " "GLBをインポート")) ImportGlb();
+		if (ImGui::MenuItem(ICON_FA_FILE_IMPORT " "
+												"GLBをインポート"))
+			ImportGlb();
 		//if (ImGui::MenuItem(ICON_FA_FILE_EXPORT " " "GLBをエクスポート", nullptr, false, model != nullptr)) ExportGlb();
-		if (ImGui::MenuItem(ICON_FA_EXCHANGE_ALT " " "GLBキャッシュを置換", nullptr, false, model != nullptr)) ReplaceGlbCache();
-		if (ImGui::MenuItem(ICON_FA_PLUS " " "アニメーションGLBを追加", nullptr, false, model != nullptr)) AppendAnimationGlb();
+		if (ImGui::MenuItem(ICON_FA_EXCHANGE_ALT " "
+												 "GLBキャッシュを置換",
+				nullptr, false, model != nullptr))
+			ReplaceGlbCache();
+		if (ImGui::MenuItem(ICON_FA_PLUS " "
+										 "アニメーションGLBを追加",
+				nullptr, false, model != nullptr))
+			AppendAnimationGlb();
 		ImGui::Separator();
-		if (ImGui::MenuItem(ICON_FA_SIGN_OUT_ALT " " "終了") && OnRequestExit()) exiting = true;
+		if (ImGui::MenuItem(ICON_FA_SIGN_OUT_ALT " "
+												 "終了") &&
+			OnRequestExit())
+			exiting = true;
 		ImGui::EndMenu();
 	}
 
 	// プレビュー表示
-	if (ImGui::BeginMenu(ICON_FA_EYE " " "表示"))
+	if (ImGui::BeginMenu(ICON_FA_EYE " "
+									 "表示"))
 	{
 		DrawCommonVisibilityGUI(&showMesh);
 		ImGui::Separator();
-		ImGui::MenuItem(ICON_FA_BUG " " "デバッグ表示", "F3", &showDebugOverlays);
+		ImGui::MenuItem(ICON_FA_BUG " "
+									"デバッグ表示",
+			"F3", &showDebugOverlays);
 		ImGui::Separator();
-		ImGui::MenuItem(ICON_FA_BONE " " "ボーン", "B", &showBones);
-		ImGui::MenuItem(ICON_FA_BULLSEYE " " "IKポール", "I", &showIkPole);
-		ImGui::MenuItem(ICON_FA_SHAPES " " "コライダー", "C", &showCollider);
-		ImGui::MenuItem(ICON_FA_VOLUME_UP " " "サウンド・演出範囲", nullptr, &showSoundRange);
-		ImGui::MenuItem(ICON_FA_LIGHTBULB " " "ポイントライト", nullptr, &showPointLight);
-		ImGui::MenuItem(ICON_FA_LINK " " "スプリング", "S", &showSpring);
-		ImGui::MenuItem(ICON_FA_BULLSEYE " " "スプリングコライダー", "Shift+C", &showSpringCollider);
-		ImGui::MenuItem(ICON_FA_WIND " " "トレイル", "T", &showTrail);
-		ImGui::MenuItem(ICON_FA_MAGIC " " "パーティクル", "P", &showParticle);
+		ImGui::MenuItem(ICON_FA_BONE " "
+									 "ボーン",
+			"B", &showBones);
+		ImGui::MenuItem(ICON_FA_BULLSEYE " "
+										 "IKポール",
+			"I", &showIkPole);
+		ImGui::MenuItem(ICON_FA_SHAPES " "
+									   "コライダー",
+			"C", &showCollider);
+		ImGui::MenuItem(ICON_FA_VOLUME_UP " "
+										  "サウンド・演出範囲",
+			nullptr, &showSoundRange);
+		ImGui::MenuItem(ICON_FA_LIGHTBULB " "
+										  "ポイントライト",
+			nullptr, &showPointLight);
+		ImGui::MenuItem(ICON_FA_LINK " "
+									 "スプリング",
+			"S", &showSpring);
+		ImGui::MenuItem(ICON_FA_BULLSEYE " "
+										 "スプリングコライダー",
+			"Shift+C", &showSpringCollider);
+		ImGui::MenuItem(ICON_FA_WIND " "
+									 "トレイル",
+			"T", &showTrail);
+		ImGui::MenuItem(ICON_FA_MAGIC " "
+									  "パーティクル",
+			"P", &showParticle);
 		ImGui::EndMenu();
 	}
 
 	// 補助ウィンドウ
 	DrawWindowMenu();
-
 
 	DrawDocumentTitle(documentPath, dirty);
 	ImGui::EndMainMenuBar();
@@ -1347,17 +1448,24 @@ void VmdlEditorScene::UpdateExternalMeshPreview()
 	if (!model)
 	{
 		externalMeshPreviewCaches.clear();
+
 		return;
 	}
-	const auto& groups = model->GetExternalMeshGroups();
-	const auto& meshes = model->GetMeshes();
+
+	const auto& groups = model->Get_externalMeshGroups();
+	const auto& meshes = model->Get_meshes();
+
 	for (int groupIndex = 0; groupIndex < Count(groups); ++groupIndex)
 	{
 		const auto& group = groups[groupIndex];
 		bool active = false;
+
 		for (int meshIndex : group.meshIndices)
-			if (meshIndex >= 0 && meshIndex < Count(meshes) &&
-				meshes[meshIndex].isDraw) { active = true; break; }
+			if (meshIndex >= 0 && meshIndex < Count(meshes) && meshes[meshIndex].isDraw)
+			{
+				active = true;
+				break;
+			}
 		auto loaded = externalMeshPreviewCaches.find(groupIndex);
 		if (!active)
 		{
@@ -1378,17 +1486,18 @@ void VmdlEditorScene::UpdateExternalMeshPreview()
 				continue;
 			}
 		}
-		auto& cacheMeshes = loaded->second->GetMeshes();
+
+		auto& cacheMeshes = loaded->second->Get_meshes();
+
 		for (auto& cacheMesh : cacheMeshes) cacheMesh.isDraw = false;
 		for (int bindingSlot = 0; bindingSlot < Count(group.meshIndices); ++bindingSlot)
 		{
-			const int cacheSlot = bindingSlot < group.cacheMeshIndices.size()
-				? group.cacheMeshIndices[bindingSlot]
-				: bindingSlot;
+			const int cacheSlot =
+				bindingSlot < group.cacheMeshIndices.size() ? group.cacheMeshIndices[bindingSlot] : bindingSlot;
 			const int meshIndex = group.meshIndices[bindingSlot];
 			if (cacheSlot < 0 || cacheSlot >= Count(cacheMeshes)) continue;
-			cacheMeshes[cacheSlot].isDraw = meshIndex >= 0 &&
-				meshIndex < Count(meshes) && meshes[meshIndex].isDraw;
+
+			cacheMeshes[cacheSlot].isDraw = meshIndex >= 0 && meshIndex < Count(meshes) && meshes[meshIndex].isDraw;
 		}
 	}
 }
@@ -1400,20 +1509,22 @@ void VmdlEditorScene::LoadFootIkTestStage()
 	try
 	{
 		const auto data = ResourceManager::LoadEmbeddedResource(IDR_PREVIEW_STAGE);
-		footIkTestStageModel = std::make_shared<VMDLModel>("PreviewStage.vmdl", 60.0f, nullptr, data.data(), data.size());
+		footIkTestStageModel =
+			std::make_shared<VMDLModel>("PreviewStage.vmdl", 60.0f, nullptr, data.data(), data.size());
 	}
 	catch (const std::exception& exception)
 	{
 		ImGuiToolKit::Alert(exception.what());
+
 		return;
 	}
 
 	footIkTestStageActor = std::make_unique<Actor>("Foot IK Test Stage");
 	footIkTestStageActor->transform.SetPosition(footIkTestStagePosition);
-	footIkTestStageActor->transform.SetAngle(footIkTestStageRotation);
+	footIkTestStageActor->transform.Set_angle(footIkTestStageRotation);
 	footIkTestStageRigidbody = footIkTestStageActor->AddComponent<RigidbodyStatic>();
-	footIkTestStageCollider = footIkTestStageActor->AddComponent<MeshCollider>(Layers::Get("Stage"),
-		footIkTestStageRigidbody, footIkTestStageModel, Vector3(footIkTestStageSize));
+	footIkTestStageCollider = footIkTestStageActor->AddComponent<MeshCollider>(
+		Layers::Get("Stage"), footIkTestStageRigidbody, footIkTestStageModel, Vector3(footIkTestStageSize));
 	footIkTestStageActor->Awake();
 	UpdateFootIkTestStage();
 }
@@ -1424,14 +1535,13 @@ void VmdlEditorScene::UpdateFootIkTestStage()
 	if (footIkTestStageActor)
 	{
 		footIkTestStageActor->transform.SetPosition(footIkTestStagePosition);
-		footIkTestStageActor->transform.SetAngle(footIkTestStageRotation);
+		footIkTestStageActor->transform.Set_angle(footIkTestStageRotation);
 	}
 	if (footIkTestStageRigidbody)
 	{
 		footIkTestStageRigidbody->SetPosition(footIkTestStagePosition);
-		footIkTestStageRigidbody->SetRotation(
-			Quaternion::CreateFromYawPitchRoll(RAD(footIkTestStageRotation.y),
-				RAD(footIkTestStageRotation.x), RAD(footIkTestStageRotation.z)));
+		footIkTestStageRigidbody->SetRotation(Quaternion::CreateFromYawPitchRoll(
+			RAD(footIkTestStageRotation.y), RAD(footIkTestStageRotation.x), RAD(footIkTestStageRotation.z)));
 	}
 	if (footIkTestStageCollider)
 	{
@@ -1444,28 +1554,28 @@ void VmdlEditorScene::RebuildFootIkPreview()
 {
 	footIkPreviewOwner.reset();
 	footIkPreviewAnimator = nullptr;
-	if (!model || model->GetAnimations().empty()) return;
+	if (!model || model->Get_animations().empty()) return;
 
-	const auto& settings = model->GetVmdlIKSettings();
+	const auto& settings = model->Get_vmdlIKSettings();
 	if (settings.type == 0) return;
 
 	auto owner = std::make_unique<Actor>("VMDL Foot IK Preview");
 	Animator* animator = owner->AddComponent<Animator>(model, true);
 	animator->AddLayer("Preview");
-	for (int animationIndex = 0; animationIndex < Count(model->GetAnimations());
-		++animationIndex)
+
+	for (int animationIndex = 0; animationIndex < Count(model->Get_animations()); ++animationIndex)
 	{
-		animator->AddState(0, model->GetAnimations()[animationIndex].name, animationIndex, true);
+		animator->AddState(0, model->Get_animations()[animationIndex].name, animationIndex, true);
 	}
 
 	if (settings.type == 1)
 	{
 		if (settings.legs.size() < 2) return;
+
 		for (int legIndex = 0; legIndex < 2; ++legIndex)
 		{
 			const auto& leg = settings.legs[legIndex];
-			if (model->GetNodeIndex(leg.root.c_str()) < 0 ||
-				model->GetNodeIndex(leg.mid.c_str()) < 0 ||
+			if (model->GetNodeIndex(leg.root.c_str()) < 0 || model->GetNodeIndex(leg.mid.c_str()) < 0 ||
 				model->GetNodeIndex(leg.tip.c_str()) < 0 ||
 				(!leg.contact.empty() && model->GetNodeIndex(leg.contact.c_str()) < 0))
 				return;
@@ -1475,14 +1585,12 @@ void VmdlEditorScene::RebuildFootIkPreview()
 		const auto& right = settings.legs[1];
 		owner->AddComponent<HumanoidFootIK>(Layers::Get("Foot"), model.get(), animator, nullptr,
 			settings.centerNode.c_str(), left.root.c_str(), left.mid.c_str(), left.tip.c_str(),
-			left.contact.empty() ? nullptr : left.contact.c_str(), right.root.c_str(),
-			right.mid.c_str(), right.tip.c_str(),
-			right.contact.empty() ? nullptr : right.contact.c_str());
+			left.contact.empty() ? nullptr : left.contact.c_str(), right.root.c_str(), right.mid.c_str(),
+			right.tip.c_str(), right.contact.empty() ? nullptr : right.contact.c_str());
 	}
 	else
 	{
-		auto* multiLeg =
-			owner->AddComponent<MultiLegFootIK>(Layers::Get("Foot"), model.get(), animator);
+		auto* multiLeg = owner->AddComponent<MultiLegFootIK>(Layers::Get("Foot"), model.get(), animator);
 		if (multiLeg->AddLegsFromVmdlSettings() == 0) return;
 	}
 
@@ -1494,24 +1602,23 @@ void VmdlEditorScene::RebuildFootIkPreview()
 bool VmdlEditorScene::ApplyFootIkPreview()
 {
 	PROFILE_FUNCTION();
-	if (!model || selectedAnimation < 0 ||
-		selectedAnimation >= Count(model->GetAnimations()))
-		return false;
+	if (!model || selectedAnimation < 0 || selectedAnimation >= Count(model->Get_animations())) return false;
 
-	const auto& settings = model->GetVmdlIKSettings();
+	const auto& settings = model->Get_vmdlIKSettings();
 	std::string signature = std::to_string(settings.type) + "|" + settings.centerNode + "|";
-	const auto& solverSettings = model->GetVmdlMultiLegIKSettings();
+
+	const auto& solverSettings = model->Get_vmdlMultiLegIKSettings();
 	signature += std::to_string(solverSettings.bodyHeightOffset) + "|" +
-		std::to_string(solverSettings.interpolationEasing) + "|" +
-		std::to_string(solverSettings.contactOffset) + "|" +
-		std::to_string(solverSettings.maxUpCorrection) + "|" +
-		std::to_string(solverSettings.maxDownCorrection) + "|";
-	for (const auto& animation : model->GetAnimations()) signature += animation.name + "|";
+				 std::to_string(solverSettings.interpolationEasing) + "|" +
+				 std::to_string(solverSettings.contactOffset) + "|" + std::to_string(solverSettings.maxUpCorrection) +
+				 "|" + std::to_string(solverSettings.maxDownCorrection) + "|";
+	for (const auto& animation : model->Get_animations()) signature += animation.name + "|";
 	for (const auto& leg : settings.legs)
 	{
 		signature += leg.root + "|" + leg.mid + "|" + leg.tip + "|" + leg.contact + "|";
 	}
-	for (const auto& pole : model->GetVmdlIKPoles())
+
+	for (const auto& pole : model->Get_vmdlIKPoles())
 	{
 		signature += std::to_string(pole.custom) + "|" + std::to_string(pole.position.x) + "|" +
 					 std::to_string(pole.position.y) + "|" + std::to_string(pole.position.z) + "|";
@@ -1525,10 +1632,12 @@ bool VmdlEditorScene::ApplyFootIkPreview()
 
 	auto& layer = footIkPreviewAnimator->GetLayer(0);
 	if (selectedAnimation >= Count(layer.states)) return false;
+
 	layer.currentStateIndex = selectedAnimation;
 	layer.currentTime = animationTime;
 	model->UpdateTransform(Matrix::Identity);
 	footIkPreviewOwner->LateUpdate();
+
 	return true;
 }
 
@@ -1540,10 +1649,9 @@ void VmdlEditorScene::DrawHierarchy()
 
 	// ノードとコンポーネントの検索
 	ImGui::SetNextItemWidth(-1.0f);
-	if (ImGui::InputTextWithHint("##HierarchySearch",
-			ICON_FA_SEARCH " ノード・メッシュ・コンポーネントを検索",
-			&hierarchySearch))
-		hierarchySearchUpper = ToUpperString(hierarchySearch);
+	if (ImGui::InputTextWithHint(
+			"##HierarchySearch", ICON_FA_SEARCH " ノード・メッシュ・コンポーネントを検索", &hierarchySearch))
+		hierarchySearchUpper = StringUtil::ToUpper(hierarchySearch);
 	ImGui::Separator();
 	ImGui::BeginChild("HierarchyTree", ImVec2(0.0f, 0.0f), false,
 		ImGuiWindowFlags_HorizontalScrollbar | ImGuiWindowFlags_AlwaysHorizontalScrollbar);
@@ -1570,32 +1678,35 @@ void VmdlEditorScene::DrawHierarchy()
 	{
 		ImGui::TextDisabled("モデルが読み込まれていません");
 		ImGui::EndChild();
+
 		return;
 	}
 
 	// 検索条件に一致したノードツリー
-	const auto& nodes = model->GetNodes();
+	const auto& nodes = model->Get_nodes();
 	bool found = MatchesHierarchySearch("プレビューステージ");
+
 	for (int index = 0; index < Count(nodes); ++index)
 	{
 		if (nodes[index].parentIndex >= 0 || !NodeMatchesHierarchySearch(index)) continue;
+
 		DrawNodeTree(index);
 		found = true;
 	}
 	if (!found) ImGui::TextDisabled("一致する項目がありません");
 	ImGui::EndChild();
-	// ツリーを描画し終えてから移動し、同じフレームでの二重表示を防ぐ。
+	// ツリーを描画し終えてから移動し、同じフレームでの二重表示を防ぐ
 	ReparentAttachedComponents();
 }
 
 bool VmdlEditorScene::MatchesHierarchySearch(const std::string& text) const
 {
 	if (hierarchySearchUpper.empty()) return true;
-	return ToUpperString(text).find(hierarchySearchUpper) != std::string::npos;
+
+	return StringUtil::ToUpper(text).find(hierarchySearchUpper) != std::string::npos;
 }
 
-bool VmdlEditorScene::ComponentMatchesHierarchySearch(
-	const char* typeNames, const std::string& name) const
+bool VmdlEditorScene::ComponentMatchesHierarchySearch(const char* typeNames, const std::string& name) const
 {
 	return MatchesHierarchySearch(typeNames) || MatchesHierarchySearch(name);
 }
@@ -1604,85 +1715,77 @@ bool VmdlEditorScene::NodeMatchesHierarchySearch(int nodeIndex) const
 {
 	if (hierarchySearchUpper.empty()) return true;
 
-	const auto& nodes = model->GetNodes();
+	const auto& nodes = model->Get_nodes();
 	const VMDLModel::Node& node = nodes[nodeIndex];
 	if (MatchesHierarchySearch(MakeNodeLabel(nodeIndex, node.name))) return true;
 
-	for (const VMDLModel::Mesh& mesh : model->GetMeshes())
+	for (const VMDLModel::Mesh& mesh : model->Get_meshes())
 	{
 		if (mesh.nodeIndex != nodeIndex) continue;
-		if (MatchesHierarchySearch("メッシュ") ||
-			MatchesHierarchySearch(mesh.material->name))
+		if (MatchesHierarchySearch("メッシュ") || MatchesHierarchySearch(mesh.material->name)) return true;
+	}
+
+	const auto& data = model->Get_vmdlExtensionData();
+
+	for (const auto& value : data.rigidBodies)
+	{
+		if (value.nodeIndex == nodeIndex && ComponentMatchesHierarchySearch("リジッドボディ", value.name)) return true;
+	}
+
+	for (const auto& value : data.colliders)
+	{
+		if (value.nodeIndex == nodeIndex && ComponentMatchesHierarchySearch("コライダー", value.name)) return true;
+	}
+
+	for (const auto& value : data.springs)
+	{
+		if (value.nodeIndex == nodeIndex && ComponentMatchesHierarchySearch("スプリング", value.name)) return true;
+	}
+
+	for (const auto& value : data.springColliders)
+	{
+		if (value.nodeIndex == nodeIndex && ComponentMatchesHierarchySearch("スプリングコライダー", value.name))
 			return true;
 	}
 
-	const auto& data = model->GetVmdlExtensionData();
-	for (const auto& value : data.rigidBodies)
+	for (const auto& value : model->Get_vmdlTrailData().trails)
 	{
-		if (value.nodeIndex == nodeIndex && ComponentMatchesHierarchySearch(
-				"リジッドボディ", value.name))
-			return true;
+		if (value.nodeIndex == nodeIndex && ComponentMatchesHierarchySearch("トレイル", value.name)) return true;
 	}
-	for (const auto& value : data.colliders)
+
+	for (const auto& value : model->Get_vmdlParticleData().emitters)
 	{
-		if (value.nodeIndex == nodeIndex && ComponentMatchesHierarchySearch(
-				"コライダー", value.name))
-			return true;
+		if (value.nodeIndex == nodeIndex && ComponentMatchesHierarchySearch("パーティクル", value.name)) return true;
 	}
-	for (const auto& value : data.springs)
+
+	for (const auto& value : model->Get_vmdlSoundData().sources)
 	{
-		if (value.nodeIndex == nodeIndex && ComponentMatchesHierarchySearch(
-				"スプリング", value.name))
-			return true;
+		if (value.nodeIndex == nodeIndex && ComponentMatchesHierarchySearch("サウンドソース", value.name)) return true;
 	}
-	for (const auto& value : data.springColliders)
+
+	for (const auto& value : model->Get_vmdlLightData().pointLights)
 	{
-		if (value.nodeIndex == nodeIndex && ComponentMatchesHierarchySearch(
-				"スプリングコライダー", value.name))
-			return true;
+		if (value.nodeIndex == nodeIndex && ComponentMatchesHierarchySearch("ポイントライト", value.name)) return true;
 	}
-	for (const auto& value : model->GetVmdlTrailData().trails)
-	{
-		if (value.nodeIndex == nodeIndex && ComponentMatchesHierarchySearch(
-				"トレイル", value.name))
-			return true;
-	}
-	for (const auto& value : model->GetVmdlParticleData().emitters)
-	{
-		if (value.nodeIndex == nodeIndex && ComponentMatchesHierarchySearch(
-				"パーティクル", value.name))
-			return true;
-	}
-	for (const auto& value : model->GetVmdlSoundData().sources)
-	{
-		if (value.nodeIndex == nodeIndex && ComponentMatchesHierarchySearch(
-				"サウンドソース", value.name))
-			return true;
-	}
-	for (const auto& value : model->GetVmdlLightData().pointLights)
-	{
-		if (value.nodeIndex == nodeIndex && ComponentMatchesHierarchySearch(
-				"ポイントライト", value.name))
-			return true;
-	}
-	for (const auto& value : model->GetVmdlPresentationData().cameraShakes)
-		if (value.nodeIndex == nodeIndex && ComponentMatchesHierarchySearch(
-				"カメラシェイク", value.name)) return true;
-	for (const auto& value : model->GetVmdlPresentationData().radialBlurs)
-		if (value.nodeIndex == nodeIndex && ComponentMatchesHierarchySearch(
-				"ラジアルブラー", value.name)) return true;
+
+	for (const auto& value : model->Get_vmdlPresentationData().cameraShakes)
+		if (value.nodeIndex == nodeIndex && ComponentMatchesHierarchySearch("カメラシェイク", value.name)) return true;
+	for (const auto& value : model->Get_vmdlPresentationData().radialBlurs)
+		if (value.nodeIndex == nodeIndex && ComponentMatchesHierarchySearch("ラジアルブラー", value.name)) return true;
 
 	for (const VMDLModel::Node* child : node.children)
 	{
 		if (NodeMatchesHierarchySearch(static_cast<int>(child - nodes.data()))) return true;
 	}
+
 	return false;
 }
 
 void VmdlEditorScene::SelectNode(int nodeIndex, bool toggleSelection)
 {
 	previewStageSelected = false;
-	if (!model || nodeIndex < 0 || nodeIndex >= Count(model->GetNodes())) return;
+	if (!model || nodeIndex < 0 || nodeIndex >= Count(model->Get_nodes())) return;
+
 	showSelectionGizmo = true;
 	ikGizmoTarget = IkGizmoTarget::None;
 
@@ -1695,8 +1798,7 @@ void VmdlEditorScene::SelectNode(int nodeIndex, bool toggleSelection)
 	else if (selected != selectedNodes.end())
 	{
 		selectedNodes.erase(selected);
-		if (selectedNode == nodeIndex)
-			selectedNode = selectedNodes.empty() ? -1 : selectedNodes.back();
+		if (selectedNode == nodeIndex) selectedNode = selectedNodes.empty() ? -1 : selectedNodes.back();
 	}
 	else
 	{
@@ -1723,7 +1825,8 @@ bool VmdlEditorScene::IsNodeSelected(int nodeIndex) const
 void VmdlEditorScene::SelectMesh(int meshIndex, bool toggleSelection)
 {
 	previewStageSelected = false;
-	if (!model || meshIndex < 0 || meshIndex >= Count(model->GetMeshes())) return;
+	if (!model || meshIndex < 0 || meshIndex >= Count(model->Get_meshes())) return;
+
 	showSelectionGizmo = true;
 	ikGizmoTarget = IkGizmoTarget::None;
 
@@ -1746,10 +1849,11 @@ void VmdlEditorScene::SelectMesh(int meshIndex, bool toggleSelection)
 
 	if (selectedMesh >= 0)
 	{
-		selectedNode = model->GetMeshes()[selectedMesh].nodeIndex;
+		selectedNode = model->Get_meshes()[selectedMesh].nodeIndex;
 		selectedNodes.assign(1, selectedNode);
-		selectedMaterial = model->GetMeshes()[selectedMesh].materialIndex;
+		selectedMaterial = model->Get_meshes()[selectedMesh].materialIndex;
 	}
+
 	selectedComponentType = AttachedComponentType::None;
 	selectedComponentIndex = -1;
 	selectedComponentIndices.clear();
@@ -1761,15 +1865,16 @@ void VmdlEditorScene::SelectMesh(int meshIndex, bool toggleSelection)
 // 指定メッシュが複数選択に含まれているかを返す
 bool VmdlEditorScene::IsMeshSelected(int meshIndex) const
 {
-	return std::find(selectedMeshes.begin(), selectedMeshes.end(), meshIndex) !=
-		selectedMeshes.end();
+	return std::find(selectedMeshes.begin(), selectedMeshes.end(), meshIndex) != selectedMeshes.end();
 }
 
 std::string VmdlEditorScene::MakeUniqueAttachedComponentName(
 	AttachedComponentType type, const std::string& baseName) const
 {
 	std::vector<std::string> names;
-	const auto& data = model->GetVmdlExtensionData();
+
+	const auto& data = model->Get_vmdlExtensionData();
+
 	switch (type)
 	{
 	case AttachedComponentType::RigidBody:
@@ -1785,29 +1890,30 @@ std::string VmdlEditorScene::MakeUniqueAttachedComponentName(
 		for (const auto& value : data.springColliders) names.push_back(value.name);
 		break;
 	case AttachedComponentType::Trail:
-		for (const auto& value : model->GetVmdlTrailData().trails) names.push_back(value.name);
+		for (const auto& value : model->Get_vmdlTrailData().trails) names.push_back(value.name);
 		break;
 	case AttachedComponentType::Particle:
-		for (const auto& value : model->GetVmdlParticleData().emitters) names.push_back(value.name);
+		for (const auto& value : model->Get_vmdlParticleData().emitters) names.push_back(value.name);
 		break;
 	case AttachedComponentType::SoundSource:
-		for (const auto& value : model->GetVmdlSoundData().sources) names.push_back(value.name);
+		for (const auto& value : model->Get_vmdlSoundData().sources) names.push_back(value.name);
 		break;
 	case AttachedComponentType::PointLight:
-		for (const auto& value : model->GetVmdlLightData().pointLights) names.push_back(value.name);
+		for (const auto& value : model->Get_vmdlLightData().pointLights) names.push_back(value.name);
 		break;
 	case AttachedComponentType::CameraShake:
-		for (const auto& value : model->GetVmdlPresentationData().cameraShakes) names.push_back(value.name);
+		for (const auto& value : model->Get_vmdlPresentationData().cameraShakes) names.push_back(value.name);
 		break;
 	case AttachedComponentType::RadialBlur:
-		for (const auto& value : model->GetVmdlPresentationData().radialBlurs) names.push_back(value.name);
+		for (const auto& value : model->Get_vmdlPresentationData().radialBlurs) names.push_back(value.name);
 		break;
 	default:
 		break;
 	}
 
-	const std::string base = ToUpperString(baseName);
+	const std::string base = StringUtil::ToUpper(baseName);
 	if (std::find(names.begin(), names.end(), base) == names.end()) return base;
+
 	for (int suffix = 2;; ++suffix)
 	{
 		const std::string candidate = base + " " + std::to_string(suffix);
@@ -1819,112 +1925,135 @@ void VmdlEditorScene::AddAttachedComponentToSelectedNodes(AttachedComponentType 
 {
 	if (!model || selectedNodes.empty()) return;
 
-	auto& data = model->GetVmdlExtensionData();
+	auto& data = model->Get_vmdlExtensionData();
 	int primaryComponentIndex = -1;
 	selectedComponentIndices.clear();
+
 	for (int nodeIndex : selectedNodes)
 	{
-		if (nodeIndex < 0 || nodeIndex >= Count(model->GetNodes())) continue;
+		if (nodeIndex < 0 || nodeIndex >= Count(model->Get_nodes())) continue;
 
 		int componentIndex = -1;
+
 		switch (type)
 		{
 		case AttachedComponentType::RigidBody:
 		{
-			const std::string name =
-				MakeUniqueAttachedComponentName(type, "RIGIDBODY");
+			const std::string name = MakeUniqueAttachedComponentName(type, "RIGIDBODY");
 			componentIndex = Count(data.rigidBodies);
+
 			auto& value = data.rigidBodies.emplace_back();
 			value.name = name;
 			value.nodeIndex = nodeIndex;
 			break;
 		}
+
 		case AttachedComponentType::Collider:
 		{
 			const std::string name = MakeUniqueAttachedComponentName(type, "COLLIDER");
 			componentIndex = Count(data.colliders);
+
 			auto& value = data.colliders.emplace_back();
 			value.name = name;
 			value.nodeIndex = nodeIndex;
 			break;
 		}
+
 		case AttachedComponentType::Spring:
 		{
 			const std::string name = MakeUniqueAttachedComponentName(type, "SPRING");
 			componentIndex = Count(data.springs);
+
 			auto& value = data.springs.emplace_back();
 			value.name = name;
 			value.nodeIndex = nodeIndex;
 			break;
 		}
+
 		case AttachedComponentType::SpringCollider:
 		{
-			const std::string name =
-				MakeUniqueAttachedComponentName(type, "SPRING COLLIDER");
+			const std::string name = MakeUniqueAttachedComponentName(type, "SPRING COLLIDER");
 			componentIndex = Count(data.springColliders);
+
 			auto& value = data.springColliders.emplace_back();
 			value.name = name;
 			value.nodeIndex = nodeIndex;
 			break;
 		}
+
 		case AttachedComponentType::Trail:
 		{
 			const std::string name = MakeUniqueAttachedComponentName(type, "TRAIL");
-			auto& trails = model->GetVmdlTrailData().trails;
+
+			auto& trails = model->Get_vmdlTrailData().trails;
 			componentIndex = Count(trails);
+
 			auto& value = trails.emplace_back();
 			value.name = name;
 			value.nodeIndex = nodeIndex;
 			break;
 		}
+
 		case AttachedComponentType::Particle:
 		{
 			const std::string name = MakeUniqueAttachedComponentName(type, "PARTICLE");
-			auto& emitters = model->GetVmdlParticleData().emitters;
+
+			auto& emitters = model->Get_vmdlParticleData().emitters;
 			componentIndex = Count(emitters);
+
 			auto& value = emitters.emplace_back();
 			value.name = name;
 			value.nodeIndex = nodeIndex;
 			model->SetParticleInitialActive(componentIndex, false);
 			break;
 		}
+
 		case AttachedComponentType::SoundSource:
 		{
 			const std::string name = MakeUniqueAttachedComponentName(type, "SOUND SOURCE");
-			auto& sources = model->GetVmdlSoundData().sources;
+
+			auto& sources = model->Get_vmdlSoundData().sources;
 			componentIndex = Count(sources);
+
 			auto& value = sources.emplace_back();
 			value.name = name;
 			value.nodeIndex = nodeIndex;
 			break;
 		}
+
 		case AttachedComponentType::PointLight:
 		{
-			auto& values = model->GetVmdlLightData().pointLights;
+			auto& values = model->Get_vmdlLightData().pointLights;
 			componentIndex = Count(values);
+
 			auto& value = values.emplace_back();
 			value.name = MakeUniqueAttachedComponentName(type, "POINT LIGHT");
 			value.nodeIndex = nodeIndex;
 			break;
 		}
+
 		case AttachedComponentType::CameraShake:
 		{
-			auto& values = model->GetVmdlPresentationData().cameraShakes;
+			auto& values = model->Get_vmdlPresentationData().cameraShakes;
 			componentIndex = Count(values);
+
 			auto& value = values.emplace_back();
 			value.name = MakeUniqueAttachedComponentName(type, "CAMERA SHAKE");
 			value.nodeIndex = nodeIndex;
 			break;
 		}
+
 		case AttachedComponentType::RadialBlur:
 		{
-			auto& values = model->GetVmdlPresentationData().radialBlurs;
+			auto& values = model->Get_vmdlPresentationData().radialBlurs;
 			componentIndex = Count(values);
+
 			auto& value = values.emplace_back();
 			value.name = MakeUniqueAttachedComponentName(type, "RADIAL BLUR");
 			value.nodeIndex = nodeIndex;
 			break;
 		}
+
 		default:
 			break;
 		}
@@ -1943,6 +2072,7 @@ void VmdlEditorScene::AddAttachedComponentToSelectedNodes(AttachedComponentType 
 void VmdlEditorScene::DeleteSelection()
 {
 	if (!model || previewStageSelected) return;
+
 	if (selectedComponentType != AttachedComponentType::None)
 	{
 		const auto type = selectedComponentType;
@@ -1951,6 +2081,7 @@ void VmdlEditorScene::DeleteSelection()
 		std::sort(indices.begin(), indices.end());
 		indices.erase(std::unique(indices.begin(), indices.end()), indices.end());
 		StopUnifiedPreview(true);
+
 		for (auto it = indices.rbegin(); it != indices.rend(); ++it) DeleteAttachedComponent(type, *it);
 		selectedComponentType = AttachedComponentType::None;
 		selectedComponentIndex = -1;
@@ -1958,6 +2089,7 @@ void VmdlEditorScene::DeleteSelection()
 		timelineSelectedKeys.clear();
 		selectedKeyTrack = selectedKeyIndex = -1;
 		StopUnifiedPreview(true);
+
 		return;
 	}
 
@@ -1965,53 +2097,62 @@ void VmdlEditorScene::DeleteSelection()
 	std::vector<int> nodes;
 	if (meshes.empty())
 	{
-		const auto& values = model->GetNodes();
+		const auto& values = model->Get_nodes();
+
 		for (int index = 0; index < Count(values); ++index)
 		{
 			for (int parent = index; parent >= 0; parent = values[parent].parentIndex)
 			{
 				if (!IsNodeSelected(parent)) continue;
+
 				nodes.push_back(index);
 				break;
 			}
 		}
 	}
 	if (meshes.empty() && nodes.empty()) return;
-	const auto deletingNode = [&](int index) {
-		return std::find(nodes.begin(), nodes.end(), index) != nodes.end();
-	};
-	// ほかのメッシュが使用中のボーンは、スキニングを壊すため削除しない。
-	for (const auto& mesh : model->GetMeshes())
+
+	const auto deletingNode = [&](int index) { return std::find(nodes.begin(), nodes.end(), index) != nodes.end(); };
+	// ほかのメッシュが使用中のボーンは、スキニングを壊すため削除しない
+	for (const auto& mesh : model->Get_meshes())
 	{
 		if (deletingNode(mesh.nodeIndex)) continue;
+
 		for (const auto& bone : mesh.bones)
 		{
 			if (!deletingNode(bone.nodeIndex)) continue;
+
 			ImGuiToolKit::Alert("This node is used by another mesh as a bone.");
+
 			return;
 		}
 	}
+
 	StopUnifiedPreview(true);
 	footIkPreviewOwner.reset();
 	footIkPreviewAnimator = nullptr;
 	footIkPreviewSignature.clear();
+
 	const auto deleteOnNodes = [&](AttachedComponentType type, const auto& values) {
 		for (int index = Count(values) - 1; index >= 0; --index)
 			if (deletingNode(values[index].nodeIndex)) DeleteAttachedComponent(type, index);
 	};
-	auto& data = model->GetVmdlExtensionData();
+
+	auto& data = model->Get_vmdlExtensionData();
 	deleteOnNodes(AttachedComponentType::RigidBody, data.rigidBodies);
 	deleteOnNodes(AttachedComponentType::Collider, data.colliders);
 	deleteOnNodes(AttachedComponentType::Spring, data.springs);
 	deleteOnNodes(AttachedComponentType::SpringCollider, data.springColliders);
-	deleteOnNodes(AttachedComponentType::Trail, model->GetVmdlTrailData().trails);
-	deleteOnNodes(AttachedComponentType::Particle, model->GetVmdlParticleData().emitters);
-	deleteOnNodes(AttachedComponentType::SoundSource, model->GetVmdlSoundData().sources);
-	deleteOnNodes(AttachedComponentType::PointLight, model->GetVmdlLightData().pointLights);
-	deleteOnNodes(AttachedComponentType::CameraShake, model->GetVmdlPresentationData().cameraShakes);
-	deleteOnNodes(AttachedComponentType::RadialBlur, model->GetVmdlPresentationData().radialBlurs);
+	deleteOnNodes(AttachedComponentType::Trail, model->Get_vmdlTrailData().trails);
+	deleteOnNodes(AttachedComponentType::Particle, model->Get_vmdlParticleData().emitters);
+	deleteOnNodes(AttachedComponentType::SoundSource, model->Get_vmdlSoundData().sources);
+	deleteOnNodes(AttachedComponentType::PointLight, model->Get_vmdlLightData().pointLights);
+	deleteOnNodes(AttachedComponentType::CameraShake, model->Get_vmdlPresentationData().cameraShakes);
+	deleteOnNodes(AttachedComponentType::RadialBlur, model->Get_vmdlPresentationData().radialBlurs);
+
 	const bool changed = nodes.empty() ? model->RemoveMeshes(meshes) : model->RemoveNodes(nodes);
 	if (!changed) return;
+
 	selectedNode = selectedMesh = selectedMaterial = -1;
 	selectedNodes.clear();
 	selectedMeshes.clear();
@@ -2031,7 +2172,7 @@ void VmdlEditorScene::DuplicateSelectedAttachedComponent()
 {
 	if (!model || selectedComponentIndex < 0) return;
 
-	auto& extension = model->GetVmdlExtensionData();
+	auto& extension = model->Get_vmdlExtensionData();
 	const int sourceIndex = selectedComponentIndex;
 	int duplicateIndex = -1;
 
@@ -2039,145 +2180,173 @@ void VmdlEditorScene::DuplicateSelectedAttachedComponent()
 	{
 	case AttachedComponentType::RigidBody:
 		if (sourceIndex >= Count(extension.rigidBodies)) return;
+
 		duplicateIndex = Count(extension.rigidBodies);
 		extension.rigidBodies.push_back(extension.rigidBodies[sourceIndex]);
-		extension.rigidBodies.back().name = MakeUniqueAttachedComponentName(
-			selectedComponentType, extension.rigidBodies[sourceIndex].name);
+		extension.rigidBodies.back().name =
+			MakeUniqueAttachedComponentName(selectedComponentType, extension.rigidBodies[sourceIndex].name);
 		break;
 	case AttachedComponentType::Collider:
 	{
 		if (sourceIndex >= Count(extension.colliders)) return;
+
 		const bool initialActive = model->GetColliderInitialActive(sourceIndex);
 		duplicateIndex = Count(extension.colliders);
 		extension.colliders.push_back(extension.colliders[sourceIndex]);
-		extension.colliders.back().name = MakeUniqueAttachedComponentName(
-			selectedComponentType, extension.colliders[sourceIndex].name);
+		extension.colliders.back().name =
+			MakeUniqueAttachedComponentName(selectedComponentType, extension.colliders[sourceIndex].name);
 		model->SetColliderInitialActive(duplicateIndex, initialActive);
-		auto& tracks = model->GetVmdlAnimationControlData().colliderTracks;
+
+		auto& tracks = model->Get_vmdlAnimationControlData().colliderTracks;
 		std::vector<VMDLModel::VmdlColliderAnimationTrack> duplicates;
+
 		for (const auto& track : tracks)
 		{
 			if (track.colliderIndex != sourceIndex) continue;
+
 			duplicates.push_back(track);
 			duplicates.back().colliderIndex = duplicateIndex;
 		}
+
 		tracks.insert(tracks.end(), duplicates.begin(), duplicates.end());
 		previewColliderActive.push_back(initialActive ? 1 : 0);
 		break;
 	}
+
 	case AttachedComponentType::Spring:
 		if (sourceIndex >= Count(extension.springs)) return;
+
 		duplicateIndex = Count(extension.springs);
 		extension.springs.push_back(extension.springs[sourceIndex]);
-		extension.springs.back().name = MakeUniqueAttachedComponentName(
-			selectedComponentType, extension.springs[sourceIndex].name);
+		extension.springs.back().name =
+			MakeUniqueAttachedComponentName(selectedComponentType, extension.springs[sourceIndex].name);
 		RebuildSpringPreview();
 		break;
 	case AttachedComponentType::SpringCollider:
 		if (sourceIndex >= Count(extension.springColliders)) return;
+
 		duplicateIndex = Count(extension.springColliders);
 		extension.springColliders.push_back(extension.springColliders[sourceIndex]);
-		extension.springColliders.back().name = MakeUniqueAttachedComponentName(
-			selectedComponentType, extension.springColliders[sourceIndex].name);
+		extension.springColliders.back().name =
+			MakeUniqueAttachedComponentName(selectedComponentType, extension.springColliders[sourceIndex].name);
 		RebuildSpringPreview();
 		break;
 	case AttachedComponentType::Trail:
 	{
-		auto& data = model->GetVmdlTrailData();
+		auto& data = model->Get_vmdlTrailData();
 		if (sourceIndex >= Count(data.trails)) return;
+
 		const bool initialActive = model->GetTrailInitialActive(sourceIndex);
 		duplicateIndex = Count(data.trails);
 		data.trails.push_back(data.trails[sourceIndex]);
-		data.trails.back().name = MakeUniqueAttachedComponentName(
-			selectedComponentType, data.trails[sourceIndex].name);
+		data.trails.back().name = MakeUniqueAttachedComponentName(selectedComponentType, data.trails[sourceIndex].name);
 		model->SetTrailInitialActive(duplicateIndex, initialActive);
 		std::vector<VMDLModel::VmdlTrailAnimationTrack> duplicates;
+
 		for (const auto& track : data.tracks)
 		{
 			if (track.trailIndex != sourceIndex) continue;
+
 			duplicates.push_back(track);
 			duplicates.back().trailIndex = duplicateIndex;
 		}
+
 		data.tracks.insert(data.tracks.end(), duplicates.begin(), duplicates.end());
 		previewTrailActive.push_back(initialActive ? 1 : 0);
 		RebuildTrailPreview();
 		break;
 	}
+
 	case AttachedComponentType::Particle:
 	{
-		auto& data = model->GetVmdlParticleData();
+		auto& data = model->Get_vmdlParticleData();
 		if (sourceIndex >= Count(data.emitters)) return;
+
 		const bool initialActive = model->GetParticleInitialActive(sourceIndex);
 		duplicateIndex = Count(data.emitters);
 		data.emitters.push_back(data.emitters[sourceIndex]);
-		data.emitters.back().name = MakeUniqueAttachedComponentName(
-			selectedComponentType, data.emitters[sourceIndex].name);
+		data.emitters.back().name =
+			MakeUniqueAttachedComponentName(selectedComponentType, data.emitters[sourceIndex].name);
 		model->SetParticleInitialActive(duplicateIndex, initialActive);
 		std::vector<VMDLModel::VmdlParticleAnimationTrack> duplicates;
+
 		for (const auto& track : data.tracks)
 		{
 			if (track.emitterIndex != sourceIndex) continue;
+
 			duplicates.push_back(track);
 			duplicates.back().emitterIndex = duplicateIndex;
 		}
+
 		data.tracks.insert(data.tracks.end(), duplicates.begin(), duplicates.end());
 		previewParticleActive.push_back(initialActive ? 1 : 0);
 		RebuildParticlePreview();
 		break;
 	}
+
 	case AttachedComponentType::SoundSource:
 	{
-		auto& data = model->GetVmdlSoundData();
+		auto& data = model->Get_vmdlSoundData();
 		if (sourceIndex >= Count(data.sources)) return;
+
 		duplicateIndex = Count(data.sources);
 		data.sources.push_back(data.sources[sourceIndex]);
-		data.sources.back().name = MakeUniqueAttachedComponentName(
-			selectedComponentType, data.sources[sourceIndex].name);
+		data.sources.back().name =
+			MakeUniqueAttachedComponentName(selectedComponentType, data.sources[sourceIndex].name);
 		for (auto& track : data.tracks)
 		{
 			std::vector<VMDLModel::VmdlSoundKeyframe> duplicates;
+
 			for (const auto& key : track.keys)
 			{
 				if (key.sourceIndex != sourceIndex) continue;
+
 				duplicates.push_back(key);
 				duplicates.back().sourceIndex = duplicateIndex;
 			}
+
 			track.keys.insert(track.keys.end(), duplicates.begin(), duplicates.end());
 		}
 		break;
 	}
+
 	case AttachedComponentType::PointLight:
 	{
-		auto& values = model->GetVmdlLightData().pointLights;
+		auto& values = model->Get_vmdlLightData().pointLights;
 		if (sourceIndex >= Count(values)) return;
+
 		duplicateIndex = Count(values);
 		values.push_back(values[sourceIndex]);
-		values.back().name = MakeUniqueAttachedComponentName(
-			selectedComponentType, values[sourceIndex].name);
+		values.back().name = MakeUniqueAttachedComponentName(selectedComponentType, values[sourceIndex].name);
 		break;
 	}
+
 	case AttachedComponentType::CameraShake:
 	case AttachedComponentType::RadialBlur:
 	{
-		auto& data = model->GetVmdlPresentationData();
-		auto duplicatePresentation = [this, sourceIndex, &duplicateIndex](auto& values, auto& tracks)
-		{
+		auto& data = model->Get_vmdlPresentationData();
+		auto duplicatePresentation = [this, sourceIndex, &duplicateIndex](auto& values, auto& tracks) {
 			if (sourceIndex >= Count(values)) return false;
+
 			duplicateIndex = Count(values);
 			values.push_back(values[sourceIndex]);
-			values.back().name = MakeUniqueAttachedComponentName(
-				selectedComponentType, values[sourceIndex].name);
+			values.back().name = MakeUniqueAttachedComponentName(selectedComponentType, values[sourceIndex].name);
+
 			for (auto& track : tracks)
 			{
 				std::vector<VMDLModel::VmdlPresentationKeyframe> duplicates;
+
 				for (const auto& key : track.keys)
 				{
 					if (key.componentIndex != sourceIndex) continue;
+
 					duplicates.push_back(key);
 					duplicates.back().componentIndex = duplicateIndex;
 				}
+
 				track.keys.insert(track.keys.end(), duplicates.begin(), duplicates.end());
 			}
+
 			return true;
 		};
 		if (selectedComponentType == AttachedComponentType::CameraShake)
@@ -2187,6 +2356,7 @@ void VmdlEditorScene::DuplicateSelectedAttachedComponent()
 		else if (!duplicatePresentation(data.radialBlurs, data.radialBlurTracks)) return;
 		break;
 	}
+
 	default:
 		return;
 	}
@@ -2197,16 +2367,18 @@ void VmdlEditorScene::DuplicateSelectedAttachedComponent()
 	MarkDirty();
 }
 
-void VmdlEditorScene::DrawHierarchyComponent(int nodeIndex, AttachedComponentType type,
-	int componentIndex, const char* label, const std::string& name)
+void VmdlEditorScene::DrawHierarchyComponent(
+	int nodeIndex, AttachedComponentType type, int componentIndex, const char* label, const std::string& name)
 {
 	ImGui::PushID(static_cast<int>(type));
 	ImGui::PushID(componentIndex);
 	const std::string componentName = name.empty() ? label : std::string(label) + " : " + name;
 	const std::string displayName = std::string("│  ") + componentName;
-	const bool selected = selectedComponentType == type &&
-		(selectedComponentIndex == componentIndex ||
-			std::find(selectedComponentIndices.begin(), selectedComponentIndices.end(), componentIndex) != selectedComponentIndices.end());
+
+	const bool selected =
+		selectedComponentType == type && (selectedComponentIndex == componentIndex ||
+											 std::find(selectedComponentIndices.begin(), selectedComponentIndices.end(),
+												 componentIndex) != selectedComponentIndices.end());
 	if (ImGui::Selectable(displayName.c_str(), selected))
 	{
 		const bool extendSelection = ImGui::GetIO().KeyCtrl && selectedComponentType == type;
@@ -2219,10 +2391,12 @@ void VmdlEditorScene::DrawHierarchyComponent(int nodeIndex, AttachedComponentTyp
 		{
 			if (selectedComponentIndices.empty() && selectedComponentIndex >= 0)
 				selectedComponentIndices.push_back(selectedComponentIndex);
-			const auto found = std::find(selectedComponentIndices.begin(), selectedComponentIndices.end(), componentIndex);
+			const auto found =
+				std::find(selectedComponentIndices.begin(), selectedComponentIndices.end(), componentIndex);
 			if (found == selectedComponentIndices.end()) selectedComponentIndices.push_back(componentIndex);
 			else selectedComponentIndices.erase(found);
 		}
+
 		selectedComponentType = selectedComponentIndices.empty() ? AttachedComponentType::None : type;
 		selectedComponentIndex = selectedComponentIndices.empty() ? -1 : selectedComponentIndices.back();
 		selectedNode = GetComponentNodeIndex(selectedComponentIndex);
@@ -2240,17 +2414,16 @@ void VmdlEditorScene::DrawHierarchyComponent(int nodeIndex, AttachedComponentTyp
 	if (ImGui::BeginDragDropSource())
 	{
 		std::vector<int> payload{static_cast<int>(type)};
-		if (selectedComponentType == type &&
-			std::find(selectedComponentIndices.begin(), selectedComponentIndices.end(), componentIndex) !=
-				selectedComponentIndices.end())
+		if (selectedComponentType == type && std::find(selectedComponentIndices.begin(), selectedComponentIndices.end(),
+												 componentIndex) != selectedComponentIndices.end())
 			payload.insert(payload.end(), selectedComponentIndices.begin(), selectedComponentIndices.end());
 		else payload.push_back(componentIndex);
 		ImGui::SetDragDropPayload("VMDL_COMPONENT_PARENT", payload.data(), payload.size() * sizeof(int));
 		ImGui::TextUnformatted(componentName.c_str());
-		if (payload.size() > 2)
-			ImGui::Text("%dコンポーネント", static_cast<int>(payload.size()) - 1);
+		if (payload.size() > 2) ImGui::Text("%dコンポーネント", static_cast<int>(payload.size()) - 1);
 		ImGui::EndDragDropSource();
 	}
+
 	ImGui::PopID();
 	ImGui::PopID();
 }
@@ -2258,38 +2431,64 @@ void VmdlEditorScene::DrawHierarchyComponent(int nodeIndex, AttachedComponentTyp
 void VmdlEditorScene::ReparentAttachedComponents()
 {
 	if (pendingComponentParentNode < 0) return;
+
 	const int nodeIndex = pendingComponentParentNode;
 	const auto type = pendingComponentParentType;
 	auto indices = std::move(pendingComponentParentIndices);
 	pendingComponentParentNode = -1;
 	pendingComponentParentType = AttachedComponentType::None;
 	pendingComponentParentIndices.clear();
-	if (!model || nodeIndex >= Count(model->GetNodes())) return;
+	if (!model || nodeIndex >= Count(model->Get_nodes())) return;
 
 	bool changed = false;
 	const auto reparent = [&](auto& values) {
 		std::erase_if(indices, [&](int index) { return index < 0 || index >= Count(values); });
+
 		for (int index : indices)
 		{
 			if (values[index].nodeIndex == nodeIndex) continue;
+
 			values[index].nodeIndex = nodeIndex;
 			changed = true;
 		}
 	};
-	auto& extension = model->GetVmdlExtensionData();
+
+	auto& extension = model->Get_vmdlExtensionData();
+
 	switch (type)
 	{
-	case AttachedComponentType::RigidBody: reparent(extension.rigidBodies); break;
-	case AttachedComponentType::Collider: reparent(extension.colliders); break;
-	case AttachedComponentType::Spring: reparent(extension.springs); break;
-	case AttachedComponentType::SpringCollider: reparent(extension.springColliders); break;
-	case AttachedComponentType::Trail: reparent(model->GetVmdlTrailData().trails); break;
-	case AttachedComponentType::Particle: reparent(model->GetVmdlParticleData().emitters); break;
-	case AttachedComponentType::SoundSource: reparent(model->GetVmdlSoundData().sources); break;
-	case AttachedComponentType::PointLight: reparent(model->GetVmdlLightData().pointLights); break;
-	case AttachedComponentType::CameraShake: reparent(model->GetVmdlPresentationData().cameraShakes); break;
-	case AttachedComponentType::RadialBlur: reparent(model->GetVmdlPresentationData().radialBlurs); break;
-	default: return;
+	case AttachedComponentType::RigidBody:
+		reparent(extension.rigidBodies);
+		break;
+	case AttachedComponentType::Collider:
+		reparent(extension.colliders);
+		break;
+	case AttachedComponentType::Spring:
+		reparent(extension.springs);
+		break;
+	case AttachedComponentType::SpringCollider:
+		reparent(extension.springColliders);
+		break;
+	case AttachedComponentType::Trail:
+		reparent(model->Get_vmdlTrailData().trails);
+		break;
+	case AttachedComponentType::Particle:
+		reparent(model->Get_vmdlParticleData().emitters);
+		break;
+	case AttachedComponentType::SoundSource:
+		reparent(model->Get_vmdlSoundData().sources);
+		break;
+	case AttachedComponentType::PointLight:
+		reparent(model->Get_vmdlLightData().pointLights);
+		break;
+	case AttachedComponentType::CameraShake:
+		reparent(model->Get_vmdlPresentationData().cameraShakes);
+		break;
+	case AttachedComponentType::RadialBlur:
+		reparent(model->Get_vmdlPresentationData().radialBlurs);
+		break;
+	default:
+		return;
 	}
 	if (!changed) return;
 
@@ -2312,14 +2511,17 @@ void VmdlEditorScene::ReparentAttachedComponents()
 void VmdlEditorScene::DrawNodeTree(int nodeIndex)
 {
 	auto& io = ImGui::GetIO();
-	const auto& nodes = model->GetNodes();
+	const auto& nodes = model->Get_nodes();
 	const VMDLModel::Node& node = nodes[nodeIndex];
-	const auto& extension = model->GetVmdlExtensionData();
+
+	const auto& extension = model->Get_vmdlExtensionData();
 	bool hasMesh = false;
-	for (const VMDLModel::Mesh& mesh : model->GetMeshes())
+
+	for (const VMDLModel::Mesh& mesh : model->Get_meshes())
 	{
 		if (mesh.nodeIndex == nodeIndex) hasMesh = true;
 	}
+
 	const bool hasComponent =
 		std::any_of(extension.rigidBodies.begin(), extension.rigidBodies.end(),
 			[nodeIndex](const auto& value) { return value.nodeIndex == nodeIndex; }) ||
@@ -2329,34 +2531,30 @@ void VmdlEditorScene::DrawNodeTree(int nodeIndex)
 			[nodeIndex](const auto& value) { return value.nodeIndex == nodeIndex; }) ||
 		std::any_of(extension.springColliders.begin(), extension.springColliders.end(),
 			[nodeIndex](const auto& value) { return value.nodeIndex == nodeIndex; }) ||
-	std::any_of(model->GetVmdlTrailData().trails.begin(),
-			model->GetVmdlTrailData().trails.end(),
+		std::any_of(model->Get_vmdlTrailData().trails.begin(), model->Get_vmdlTrailData().trails.end(),
 			[nodeIndex](const auto& value) { return value.nodeIndex == nodeIndex; }) ||
-		std::any_of(model->GetVmdlParticleData().emitters.begin(),
-			model->GetVmdlParticleData().emitters.end(),
+		std::any_of(model->Get_vmdlParticleData().emitters.begin(), model->Get_vmdlParticleData().emitters.end(),
 			[nodeIndex](const auto& value) { return value.nodeIndex == nodeIndex; }) ||
-		std::any_of(model->GetVmdlSoundData().sources.begin(),
-			model->GetVmdlSoundData().sources.end(),
+		std::any_of(model->Get_vmdlSoundData().sources.begin(), model->Get_vmdlSoundData().sources.end(),
 			[nodeIndex](const auto& value) { return value.nodeIndex == nodeIndex; }) ||
-		std::any_of(model->GetVmdlLightData().pointLights.begin(),
-			model->GetVmdlLightData().pointLights.end(),
+		std::any_of(model->Get_vmdlLightData().pointLights.begin(), model->Get_vmdlLightData().pointLights.end(),
 			[nodeIndex](const auto& value) { return value.nodeIndex == nodeIndex; }) ||
-		std::any_of(model->GetVmdlPresentationData().cameraShakes.begin(),
-			model->GetVmdlPresentationData().cameraShakes.end(),
+		std::any_of(model->Get_vmdlPresentationData().cameraShakes.begin(),
+			model->Get_vmdlPresentationData().cameraShakes.end(),
 			[nodeIndex](const auto& value) { return value.nodeIndex == nodeIndex; }) ||
-		std::any_of(model->GetVmdlPresentationData().radialBlurs.begin(),
-			model->GetVmdlPresentationData().radialBlurs.end(),
+		std::any_of(model->Get_vmdlPresentationData().radialBlurs.begin(),
+			model->Get_vmdlPresentationData().radialBlurs.end(),
 			[nodeIndex](const auto& value) { return value.nodeIndex == nodeIndex; });
 
-	const bool selected = IsNodeSelected(nodeIndex) && selectedMesh < 0 &&
-		selectedComponentType == AttachedComponentType::None;
-	ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_DefaultOpen |
-							   ImGuiTreeNodeFlags_SpanAvailWidth;
+	const bool selected =
+		IsNodeSelected(nodeIndex) && selectedMesh < 0 && selectedComponentType == AttachedComponentType::None;
+	ImGuiTreeNodeFlags flags =
+		ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_SpanAvailWidth;
 	if (node.children.empty() && !hasMesh && !hasComponent) flags |= ImGuiTreeNodeFlags_Leaf;
 	if (selected) flags |= ImGuiTreeNodeFlags_Selected;
 	const std::string nodeLabel = MakeNodeLabel(nodeIndex, node.name);
-	const bool showAllContents =
-		hierarchySearchUpper.empty() || MatchesHierarchySearch(nodeLabel);
+
+	const bool showAllContents = hierarchySearchUpper.empty() || MatchesHierarchySearch(nodeLabel);
 	if (!hierarchySearchUpper.empty()) ImGui::SetNextItemOpen(true, ImGuiCond_Always);
 	if (selected)
 	{
@@ -2365,9 +2563,9 @@ void VmdlEditorScene::DrawNodeTree(int nodeIndex)
 		ImGui::PushStyleColor(ImGuiCol_HeaderActive, ImGuiToolKit::Theme::Selected);
 		ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.00f, 1.00f, 1.00f, 1.00f));
 	}
-	const bool open =
-		ImGui::TreeNodeEx(reinterpret_cast<void*>(static_cast<intptr_t>(nodeIndex + 1)), flags,
-			"%s", nodeLabel.c_str());
+
+	const bool open = ImGui::TreeNodeEx(
+		reinterpret_cast<void*>(static_cast<intptr_t>(nodeIndex + 1)), flags, "%s", nodeLabel.c_str());
 	const ImVec2 itemMin = ImGui::GetItemRectMin();
 	const ImVec2 itemMax = ImGui::GetItemRectMax();
 	if (selected)
@@ -2375,16 +2573,15 @@ void VmdlEditorScene::DrawNodeTree(int nodeIndex)
 		ImGui::PopStyleColor(4);
 		ImDrawList* drawList = ImGui::GetWindowDrawList();
 		drawList->AddRect(itemMin, itemMax, ImGuiToolKit::Theme::SelectedOutline, 2.0f, 0, 2.0f);
-		drawList->AddRectFilled(
-			itemMin, ImVec2(itemMin.x + 4.0f, itemMax.y), ImGuiToolKit::Theme::SelectedAccent);
+		drawList->AddRectFilled(itemMin, ImVec2(itemMin.x + 4.0f, itemMax.y), ImGuiToolKit::Theme::SelectedAccent);
 	}
+
 	const bool nodeClicked = ImGui::IsItemClicked();
 	if (ImGui::BeginDragDropTarget())
 	{
 		if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("VMDL_COMPONENT_PARENT"))
 		{
-			if (payload->DataSize >= static_cast<int>(2 * sizeof(int)) &&
-				payload->DataSize % sizeof(int) == 0)
+			if (payload->DataSize >= static_cast<int>(2 * sizeof(int)) && payload->DataSize % sizeof(int) == 0)
 			{
 				const int* values = static_cast<const int*>(payload->Data);
 				pendingComponentParentType = static_cast<AttachedComponentType>(values[0]);
@@ -2392,9 +2589,12 @@ void VmdlEditorScene::DrawNodeTree(int nodeIndex)
 				pendingComponentParentNode = nodeIndex;
 			}
 		}
+
 		ImGui::EndDragDropTarget();
 	}
+
 	DrawNodeContextMenu(nodeIndex);
+
 	const auto drawBadge = [](const char* text) {
 		ImGui::SameLine(0.0f, 4.0f);
 		ImGui::TextUnformatted(text);
@@ -2411,52 +2611,53 @@ void VmdlEditorScene::DrawNodeTree(int nodeIndex)
 	if (std::any_of(extension.springColliders.begin(), extension.springColliders.end(),
 			[nodeIndex](const auto& value) { return value.nodeIndex == nodeIndex; }))
 		drawBadge("[SC]");
-	const auto& trails = model->GetVmdlTrailData().trails;
-	if (std::any_of(trails.begin(), trails.end(),
-			[nodeIndex](const auto& value) { return value.nodeIndex == nodeIndex; }))
+	const auto& trails = model->Get_vmdlTrailData().trails;
+	if (std::any_of(
+			trails.begin(), trails.end(), [nodeIndex](const auto& value) { return value.nodeIndex == nodeIndex; }))
 		drawBadge("[T]");
-	const auto& particleEmitters = model->GetVmdlParticleData().emitters;
+	const auto& particleEmitters = model->Get_vmdlParticleData().emitters;
 	if (std::any_of(particleEmitters.begin(), particleEmitters.end(),
 			[nodeIndex](const auto& value) { return value.nodeIndex == nodeIndex; }))
 		drawBadge("[P]");
-	const auto& soundSources = model->GetVmdlSoundData().sources;
+	const auto& soundSources = model->Get_vmdlSoundData().sources;
 	if (std::any_of(soundSources.begin(), soundSources.end(),
 			[nodeIndex](const auto& value) { return value.nodeIndex == nodeIndex; }))
 		drawBadge("[SS]");
-	const auto& pointLights = model->GetVmdlLightData().pointLights;
+	const auto& pointLights = model->Get_vmdlLightData().pointLights;
 	if (std::any_of(pointLights.begin(), pointLights.end(),
 			[nodeIndex](const auto& value) { return value.nodeIndex == nodeIndex; }))
 		drawBadge("[PL]");
-	const auto& cameraShakes = model->GetVmdlPresentationData().cameraShakes;
+	const auto& cameraShakes = model->Get_vmdlPresentationData().cameraShakes;
 	if (std::any_of(cameraShakes.begin(), cameraShakes.end(),
-			[nodeIndex](const auto& value) { return value.nodeIndex == nodeIndex; })) drawBadge("[CS]");
-	const auto& radialBlurs = model->GetVmdlPresentationData().radialBlurs;
+			[nodeIndex](const auto& value) { return value.nodeIndex == nodeIndex; }))
+		drawBadge("[CS]");
+	const auto& radialBlurs = model->Get_vmdlPresentationData().radialBlurs;
 	if (std::any_of(radialBlurs.begin(), radialBlurs.end(),
-			[nodeIndex](const auto& value) { return value.nodeIndex == nodeIndex; })) drawBadge("[RB]");
+			[nodeIndex](const auto& value) { return value.nodeIndex == nodeIndex; }))
+		drawBadge("[RB]");
 	if (nodeClicked)
 	{
 		SelectNode(nodeIndex, io.KeyCtrl);
 	}
 	if (!open) return;
 
-	auto& meshes = model->GetMeshes();
+	auto& meshes = model->Get_meshes();
+
 	for (int meshIndex = 0; meshIndex < Count(meshes); ++meshIndex)
 	{
 		VMDLModel::Mesh& mesh = meshes[meshIndex];
 		if (mesh.nodeIndex != nodeIndex) continue;
+
 		const bool external = model->IsExternalMesh(meshIndex);
-		const std::string label = (external ? "[VMSH] " : "") +
-			std::string("メッシュ ") + std::to_string(meshIndex) + " : " +
-			mesh.material->name;
-		if (!showAllContents && !MatchesHierarchySearch(label) &&
-			!MatchesHierarchySearch("メッシュ MESH"))
-			continue;
+		const std::string label = (external ? "[VMSH] " : "") + std::string("メッシュ ") + std::to_string(meshIndex) +
+								  " : " + mesh.material->name;
+		if (!showAllContents && !MatchesHierarchySearch(label) && !MatchesHierarchySearch("メッシュ MESH")) continue;
+
 		ImGui::PushID(meshIndex);
 		if (external)
-			ImGui::PushStyleColor(ImGuiCol_Text, mesh.isDraw
-				? ImVec4(0.20f, 0.85f, 1.0f, 1.0f) : ImVec4(0.20f, 0.60f, 0.70f, 0.65f));
-		else if (!mesh.isDraw)
-			ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+			ImGui::PushStyleColor(
+				ImGuiCol_Text, mesh.isDraw ? ImVec4(0.20f, 0.85f, 1.0f, 1.0f) : ImVec4(0.20f, 0.60f, 0.70f, 0.65f));
+		else if (!mesh.isDraw) ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
 		if (ImGui::Selectable(label.c_str(), IsMeshSelected(meshIndex)))
 		{
 			SelectMesh(meshIndex, io.KeyCtrl);
@@ -2470,125 +2671,149 @@ void VmdlEditorScene::DrawNodeTree(int nodeIndex)
 		if (ImGui::BeginPopupContextItem("Mesh Actions"))
 		{
 			// コンテキストメニューの操作対象は右クリックした1メッシュだけに限定する
-			if (selectedMeshes.size() != 1 || !IsMeshSelected(meshIndex))
-				SelectMesh(meshIndex, false);
+			if (selectedMeshes.size() != 1 || !IsMeshSelected(meshIndex)) SelectMesh(meshIndex, false);
 			if (external)
 			{
-				if (ImGui::MenuItem("VMDLへ結合"))
-					RestoreExternalMesh(meshIndex);
+				if (ImGui::MenuItem("VMDLへ結合")) RestoreExternalMesh(meshIndex);
 			}
 			else
 			{
-				if (ImGui::MenuItem("VMSHへ分離", nullptr, false,
-						selectedMorph >= 0))
-					SeparateMeshToCache(meshIndex);
-				if (selectedMorph < 0)
-					ImGui::TextDisabled("分離には適用先モーフの選択が必要です");
+				if (ImGui::MenuItem("VMSHへ分離", nullptr, false, selectedMorph >= 0)) SeparateMeshToCache(meshIndex);
+				if (selectedMorph < 0) ImGui::TextDisabled("分離には適用先モーフの選択が必要です");
 			}
+
 			ImGui::EndPopup();
 		}
+
 		ImGui::PopID();
 	}
+
 	for (int i = 0; i < Count(extension.rigidBodies); ++i)
 	{
 		const auto& value = extension.rigidBodies[i];
 		if (value.nodeIndex != nodeIndex ||
-			(!showAllContents && !ComponentMatchesHierarchySearch(
-				"リジッドボディ RIGID BODY", value.name)))
+			(!showAllContents && !ComponentMatchesHierarchySearch("リジッドボディ RIGID BODY", value.name)))
 			continue;
-		DrawHierarchyComponent(
-			nodeIndex, AttachedComponentType::RigidBody, i, ICON_FA_CUBE " " "リジッドボディ", value.name);
+		DrawHierarchyComponent(nodeIndex, AttachedComponentType::RigidBody, i,
+			ICON_FA_CUBE " "
+						 "リジッドボディ",
+			value.name);
 	}
+
 	for (int i = 0; i < Count(extension.colliders); ++i)
 	{
 		const auto& value = extension.colliders[i];
 		if (value.nodeIndex != nodeIndex ||
-			(!showAllContents && !ComponentMatchesHierarchySearch(
-				"コライダー COLLIDER", value.name)))
+			(!showAllContents && !ComponentMatchesHierarchySearch("コライダー COLLIDER", value.name)))
 			continue;
-		DrawHierarchyComponent(
-			nodeIndex, AttachedComponentType::Collider, i, ICON_FA_SHAPES " " "コライダー", value.name);
+		DrawHierarchyComponent(nodeIndex, AttachedComponentType::Collider, i,
+			ICON_FA_SHAPES " "
+						   "コライダー",
+			value.name);
 	}
+
 	for (int i = 0; i < Count(extension.springs); ++i)
 	{
 		const auto& value = extension.springs[i];
 		if (value.nodeIndex != nodeIndex ||
-			(!showAllContents && !ComponentMatchesHierarchySearch(
-				"スプリング SPRING", value.name)))
+			(!showAllContents && !ComponentMatchesHierarchySearch("スプリング SPRING", value.name)))
 			continue;
-		DrawHierarchyComponent(
-			nodeIndex, AttachedComponentType::Spring, i, ICON_FA_LINK " " "スプリング", value.name);
+		DrawHierarchyComponent(nodeIndex, AttachedComponentType::Spring, i,
+			ICON_FA_LINK " "
+						 "スプリング",
+			value.name);
 	}
+
 	for (int i = 0; i < Count(extension.springColliders); ++i)
 	{
 		const auto& value = extension.springColliders[i];
 		if (value.nodeIndex != nodeIndex ||
-			(!showAllContents && !ComponentMatchesHierarchySearch(
-				"スプリングコライダー SPRING COLLIDER", value.name)))
+			(!showAllContents && !ComponentMatchesHierarchySearch("スプリングコライダー SPRING COLLIDER", value.name)))
 			continue;
 		DrawHierarchyComponent(nodeIndex, AttachedComponentType::SpringCollider, i,
-			ICON_FA_BULLSEYE " " "スプリングコライダー", value.name);
+			ICON_FA_BULLSEYE " "
+							 "スプリングコライダー",
+			value.name);
 	}
-	const auto& trailComponents = model->GetVmdlTrailData().trails;
+
+	const auto& trailComponents = model->Get_vmdlTrailData().trails;
+
 	for (int i = 0; i < Count(trailComponents); ++i)
 	{
 		const auto& value = trailComponents[i];
 		if (value.nodeIndex != nodeIndex ||
-			(!showAllContents && !ComponentMatchesHierarchySearch(
-				"トレイル TRAIL", value.name)))
+			(!showAllContents && !ComponentMatchesHierarchySearch("トレイル TRAIL", value.name)))
 			continue;
-		DrawHierarchyComponent(
-			nodeIndex, AttachedComponentType::Trail, i, ICON_FA_WIND " " "トレイル", value.name);
+		DrawHierarchyComponent(nodeIndex, AttachedComponentType::Trail, i,
+			ICON_FA_WIND " "
+						 "トレイル",
+			value.name);
 	}
+
 	for (int i = 0; i < Count(particleEmitters); ++i)
 	{
 		const auto& value = particleEmitters[i];
 		if (value.nodeIndex != nodeIndex ||
-			(!showAllContents && !ComponentMatchesHierarchySearch(
-				"パーティクル PARTICLE", value.name)))
+			(!showAllContents && !ComponentMatchesHierarchySearch("パーティクル PARTICLE", value.name)))
 			continue;
 		DrawHierarchyComponent(nodeIndex, AttachedComponentType::Particle, i,
-			ICON_FA_MAGIC " " "パーティクル", value.name);
+			ICON_FA_MAGIC " "
+						  "パーティクル",
+			value.name);
 	}
+
 	for (int i = 0; i < Count(soundSources); ++i)
 	{
 		const auto& value = soundSources[i];
 		if (value.nodeIndex != nodeIndex ||
-			(!showAllContents && !ComponentMatchesHierarchySearch(
-				"サウンドソース SOUND SOURCE", value.name)))
+			(!showAllContents && !ComponentMatchesHierarchySearch("サウンドソース SOUND SOURCE", value.name)))
 			continue;
 		DrawHierarchyComponent(nodeIndex, AttachedComponentType::SoundSource, i,
-			ICON_FA_VOLUME_UP " " "サウンドソース", value.name);
+			ICON_FA_VOLUME_UP " "
+							  "サウンドソース",
+			value.name);
 	}
+
 	for (int i = 0; i < Count(pointLights); ++i)
 	{
 		const auto& value = pointLights[i];
 		if (value.nodeIndex != nodeIndex ||
-			(!showAllContents && !ComponentMatchesHierarchySearch(
-				"ポイントライト POINT LIGHT", value.name)))
+			(!showAllContents && !ComponentMatchesHierarchySearch("ポイントライト POINT LIGHT", value.name)))
 			continue;
 		DrawHierarchyComponent(nodeIndex, AttachedComponentType::PointLight, i,
-			ICON_FA_LIGHTBULB " " "ポイントライト", value.name);
+			ICON_FA_LIGHTBULB " "
+							  "ポイントライト",
+			value.name);
 	}
+
 	for (int i = 0; i < Count(cameraShakes); ++i)
 	{
 		const auto& value = cameraShakes[i];
 		if (value.nodeIndex != nodeIndex) continue;
+
 		DrawHierarchyComponent(nodeIndex, AttachedComponentType::CameraShake, i,
-			ICON_FA_CAMERA " " "カメラシェイク", value.name);
+			ICON_FA_CAMERA " "
+						   "カメラシェイク",
+			value.name);
 	}
+
 	for (int i = 0; i < Count(radialBlurs); ++i)
 	{
 		const auto& value = radialBlurs[i];
 		if (value.nodeIndex != nodeIndex) continue;
+
 		DrawHierarchyComponent(nodeIndex, AttachedComponentType::RadialBlur, i,
-			ICON_FA_SUN " " "ラジアルブラー", value.name);
+			ICON_FA_SUN " "
+						"ラジアルブラー",
+			value.name);
 	}
+
 	for (const VMDLModel::Node* child : node.children)
 	{
 		const int childIndex = static_cast<int>(child - nodes.data());
 		if (showAllContents || NodeMatchesHierarchySearch(childIndex)) DrawNodeTree(childIndex);
 	}
+
 	ImGui::TreePop();
 }
 
@@ -2598,52 +2823,66 @@ void VmdlEditorScene::DrawNodeContextMenu(int nodeIndex)
 	if (ImGui::BeginPopupContextItem("Node Actions"))
 	{
 		if (!IsNodeSelected(nodeIndex)) SelectNode(nodeIndex, false);
-		const auto& node = model->GetNodes()[nodeIndex];
+		const auto& node = model->Get_nodes()[nodeIndex];
 		if (selectedComponentIndices.size() > 1)
 			ImGui::TextDisabled("選択中: %zuコンポーネント", selectedComponentIndices.size());
-		else if (selectedNodes.size() > 1)
-			ImGui::TextDisabled("選択中: %zuノード", selectedNodes.size());
-		else
-			ImGui::TextDisabled("ノード: %s", MakeNodeLabel(nodeIndex, node.name).c_str());
+		else if (selectedNodes.size() > 1) ImGui::TextDisabled("選択中: %zuノード", selectedNodes.size());
+		else ImGui::TextDisabled("ノード: %s", MakeNodeLabel(nodeIndex, node.name).c_str());
 		ImGui::Separator();
-		if (ImGui::BeginMenu(ICON_FA_PLUS " " "追加"))
+		if (ImGui::BeginMenu(ICON_FA_PLUS " "
+										  "追加"))
 		{
-			if (ImGui::BeginMenu(ICON_FA_CAMERA " " "カメラ"))
+			if (ImGui::BeginMenu(ICON_FA_CAMERA " "
+												"カメラ"))
 			{
-				if (ImGui::MenuItem(ICON_FA_CAMERA " " "カメラシェイク"))
+				if (ImGui::MenuItem(ICON_FA_CAMERA " "
+												   "カメラシェイク"))
 					AddAttachedComponentToSelectedNodes(AttachedComponentType::CameraShake);
 				ImGui::EndMenu();
 			}
-			if (ImGui::BeginMenu(ICON_FA_MAGIC " " "ポストエフェクト"))
+			if (ImGui::BeginMenu(ICON_FA_MAGIC " "
+											   "ポストエフェクト"))
 			{
-				if (ImGui::MenuItem(ICON_FA_SUN " " "ラジアルブラー"))
+				if (ImGui::MenuItem(ICON_FA_SUN " "
+												"ラジアルブラー"))
 					AddAttachedComponentToSelectedNodes(AttachedComponentType::RadialBlur);
 				ImGui::EndMenu();
 			}
-			if (ImGui::BeginMenu(ICON_FA_LIGHTBULB " " "ライト"))
+			if (ImGui::BeginMenu(ICON_FA_LIGHTBULB " "
+												   "ライト"))
 			{
-				if (ImGui::MenuItem(ICON_FA_LIGHTBULB " " "ポイントライト"))
+				if (ImGui::MenuItem(ICON_FA_LIGHTBULB " "
+													  "ポイントライト"))
 					AddAttachedComponentToSelectedNodes(AttachedComponentType::PointLight);
 				ImGui::EndMenu();
 			}
-			if (ImGui::MenuItem(ICON_FA_CUBE " " "リジッドボディ"))
+			if (ImGui::MenuItem(ICON_FA_CUBE " "
+											 "リジッドボディ"))
 				AddAttachedComponentToSelectedNodes(AttachedComponentType::RigidBody);
-			if (ImGui::MenuItem(ICON_FA_SHAPES " " "コライダー"))
+			if (ImGui::MenuItem(ICON_FA_SHAPES " "
+											   "コライダー"))
 				AddAttachedComponentToSelectedNodes(AttachedComponentType::Collider);
-			if (ImGui::MenuItem(ICON_FA_LINK " " "スプリング"))
+			if (ImGui::MenuItem(ICON_FA_LINK " "
+											 "スプリング"))
 				AddAttachedComponentToSelectedNodes(AttachedComponentType::Spring);
-			if (ImGui::MenuItem(ICON_FA_BULLSEYE " " "スプリングコライダー"))
+			if (ImGui::MenuItem(ICON_FA_BULLSEYE " "
+												 "スプリングコライダー"))
 				AddAttachedComponentToSelectedNodes(AttachedComponentType::SpringCollider);
-			if (ImGui::MenuItem(ICON_FA_WIND " " "トレイル"))
+			if (ImGui::MenuItem(ICON_FA_WIND " "
+											 "トレイル"))
 				AddAttachedComponentToSelectedNodes(AttachedComponentType::Trail);
-			if (ImGui::MenuItem(ICON_FA_MAGIC " " "パーティクル"))
+			if (ImGui::MenuItem(ICON_FA_MAGIC " "
+											  "パーティクル"))
 				AddAttachedComponentToSelectedNodes(AttachedComponentType::Particle);
-			if (ImGui::MenuItem(ICON_FA_VOLUME_UP " " "サウンドソース"))
+			if (ImGui::MenuItem(ICON_FA_VOLUME_UP " "
+												  "サウンドソース"))
 				AddAttachedComponentToSelectedNodes(AttachedComponentType::SoundSource);
 			ImGui::EndMenu();
 		}
+
 		ImGui::EndPopup();
 	}
+
 	ImGui::PopID();
 }
 
@@ -2652,8 +2891,7 @@ void VmdlEditorScene::DrawPreviewToolbar()
 	const float toolbarButtonWidth = 42.0f;
 	const float loopWidth = 58.0f;
 	const float speedWidth = 74.0f;
-	const auto toolbarButton = [&](const char* id, const char* icon, ImWchar character)
-	{
+	const auto toolbarButton = [&](const char* id, const char* icon, ImWchar character) {
 		const bool pressed = ImGui::Button(id, {toolbarButtonWidth, 0.0f});
 		const ImVec2 buttonMin = ImGui::GetItemRectMin();
 		const ImVec2 buttonMax = ImGui::GetItemRectMax();
@@ -2662,21 +2900,22 @@ void VmdlEditorScene::DrawPreviewToolbar()
 		{
 			// 送り幅ではなく、図形の中心をボタンの中心へ合わせる
 			const ImVec2 buttonCenter((buttonMin.x + buttonMax.x) * 0.5f, (buttonMin.y + buttonMax.y) * 0.5f);
-			const ImVec2 iconPosition(buttonCenter.x - (glyph->X0 + glyph->X1) * 0.5f,
-				buttonCenter.y - (glyph->Y0 + glyph->Y1) * 0.5f);
+			const ImVec2 iconPosition(
+				buttonCenter.x - (glyph->X0 + glyph->X1) * 0.5f, buttonCenter.y - (glyph->Y0 + glyph->Y1) * 0.5f);
 			ImGui::GetWindowDrawList()->AddText(iconPosition, ImGui::GetColorU32(ImGuiCol_Text), icon);
 		}
+
 		return pressed;
 	};
-	if (toolbarButton("##UnifiedPlay", animationPlaying ? ICON_FA_PAUSE : ICON_FA_PLAY,
-			animationPlaying ? 0xf04c : 0xf04b))
+	if (toolbarButton(
+			"##UnifiedPlay", animationPlaying ? ICON_FA_PAUSE : ICON_FA_PLAY, animationPlaying ? 0xf04c : 0xf04b))
 	{
-		if (animationPlaying) StopUnifiedPreview(false); else StartUnifiedPreview();
+		if (animationPlaying) StopUnifiedPreview(false);
+		else StartUnifiedPreview();
 	}
 	if (ImGui::IsItemHovered()) ImGui::SetTooltip("再生/停止 (SPACE)");
 	ImGui::SameLine();
-	if (toolbarButton("##UnifiedStop", ICON_FA_STOP, 0xf04d))
-		StopUnifiedPreview(true);
+	if (toolbarButton("##UnifiedStop", ICON_FA_STOP, 0xf04d)) StopUnifiedPreview(true);
 	ImGui::SameLine();
 	ImGui::SetNextItemWidth(loopWidth);
 	ImGui::Checkbox("ループ", &animationLoop);
@@ -2710,7 +2949,7 @@ void VmdlEditorScene::DrawPreviewToolbar()
 	ImGui::BeginDisabled(!model);
 	if (toolbarButton("##SetModelScale", ICON_FA_EXPAND_ARROWS_ALT, 0xf31e))
 	{
-		setScaleValue = model->GetModelScale();
+		setScaleValue = model->Get_modelScale();
 		showSetScaleWindow = true;
 	}
 	if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("スケール設定");
@@ -2721,30 +2960,28 @@ void VmdlEditorScene::DrawViewport(const ImVec2& inputMin, const ImVec2& inputMa
 {
 	auto& io = ImGui::GetIO();
 	const InputKit::Mouse& mouseInput = InputKit::InputSystem::Instance().GetMouse();
+
 	const float yawDelta = -mouseInput.GetAxisX() * FreeCameraController::MouseRotationSensitivity;
 	const float pitchDelta = mouseInput.GetAxisY() * FreeCameraController::MouseRotationSensitivity;
 	const ImGuiViewport* viewport = ImGui::GetMainViewport();
 	const ImVec2 imageMin = viewport->Pos;
 	const ImVec2 imageMax(viewport->Pos.x + viewport->Size.x, viewport->Pos.y + viewport->Size.y);
-	// ImGuizmo自身のマウスキャプチャでギズモを無効にしない。
+	// ImGuizmo自身のマウスキャプチャでギズモを無効にしない
 	const bool imageHovered = !panelResizeHovered && io.MousePos.x >= inputMin.x && io.MousePos.x <= inputMax.x &&
-		io.MousePos.y >= inputMin.y && io.MousePos.y <= inputMax.y &&
-		!ImGui::IsAnyItemActive() &&
-		!ImGui::IsWindowHovered(ImGuiHoveredFlags_AnyWindow) &&
-		!ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId);
+							  io.MousePos.y >= inputMin.y && io.MousePos.y <= inputMax.y && !ImGui::IsAnyItemActive() &&
+							  !ImGui::IsWindowHovered(ImGuiHoveredFlags_AnyWindow) &&
+							  !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId);
 	UpdateCamFov(*editorCamera, imageHovered || viewportRotationDragging);
 	// カメラ操作中は移動キーと表示切り替えのショートカットを競合させない
-	if (imageHovered && !io.WantTextInput && !io.KeyCtrl &&
-		!viewportRotationDragging && !viewportOrbitDragging &&
+	if (imageHovered && !io.WantTextInput && !io.KeyCtrl && !viewportRotationDragging && !viewportOrbitDragging &&
 		!ImGui::IsMouseDown(ImGuiMouseButton_Right) && !ImGui::IsMouseDown(ImGuiMouseButton_Middle))
 	{
-		if (io.KeyShift && io.KeyAlt && ImGui::IsKeyPressed(ImGuiKey_Z, false))
-			showDebugOverlays = !showDebugOverlays;
+		if (io.KeyShift && io.KeyAlt && ImGui::IsKeyPressed(ImGuiKey_Z, false)) showDebugOverlays = !showDebugOverlays;
 		else if (!io.KeyAlt && io.KeyShift && ImGui::IsKeyPressed(ImGuiKey_C, false))
 			showSpringCollider = !showSpringCollider;
 		else if (!io.KeyAlt && !io.KeyShift)
 		{
-			// カメラ移動・ギズモのドラッグ中は操作モードを切り替えない。
+			// カメラ移動・ギズモのドラッグ中は操作モードを切り替えない
 			if (!viewportRotationDragging && !viewportOrbitDragging) HandleGizmoShortcuts(gizmoOperation);
 			if (ImGui::IsKeyPressed(ImGuiKey_M, false)) showMesh = !showMesh;
 			else if (ImGui::IsKeyPressed(ImGuiKey_B, false)) showBones = !showBones;
@@ -2759,102 +2996,101 @@ void VmdlEditorScene::DrawViewport(const ImVec2& inputMin, const ImVec2& inputMa
 		ImGui::IsMouseClicked(ImGuiMouseButton_Left))
 	{
 		viewportOrbitDragging = true;
-		SetCapture(Game::Graphics::Instance().GetWindowHandle());
+		SetCapture(Game::Graphics::Instance().Get_hWnd());
 	}
 	if (viewportOrbitDragging)
 	{
-		if (ImGui::IsMouseDown(ImGuiMouseButton_Left) && io.KeyAlt)
-			RotatePreviewCamera(yawDelta, pitchDelta, true);
+		if (ImGui::IsMouseDown(ImGuiMouseButton_Left) && io.KeyAlt) RotatePreviewCamera(yawDelta, pitchDelta, true);
 		else
 		{
 			viewportOrbitDragging = false;
-			if (GetCapture() == Game::Graphics::Instance().GetWindowHandle()) ReleaseCapture();
+			if (GetCapture() == Game::Graphics::Instance().Get_hWnd()) ReleaseCapture();
 		}
 	}
+
 	const bool navigatingCamera = viewportRotationDragging || viewportOrbitDragging ||
-		(imageHovered && (io.KeyAlt || ImGui::IsMouseDown(ImGuiMouseButton_Right)));
+								  (imageHovered && (io.KeyAlt || ImGui::IsMouseDown(ImGuiMouseButton_Right)));
 	bool gizmoHovered = false;
 	ImGuizmo::Enable(imageHovered || ImGuizmo::IsUsingAny());
 	ImGui::GetForegroundDrawList()->PushClipRect(inputMin, inputMax, true);
 	if (!navigatingCamera && model && ikGizmoTarget != IkGizmoTarget::None)
 	{
-		const auto& legs = model->GetVmdlIKSettings().legs;
-		auto& poles = model->GetVmdlIKPoles();
-		auto& rays = model->GetVmdlIKRaySettings();
-		if (ikGizmoLeg < 0 || ikGizmoLeg >= Count(legs) ||
-			ikGizmoLeg >= Count(poles) || ikGizmoLeg >= Count(rays))
+		const auto& legs = model->Get_vmdlIKSettings().legs;
+		auto& poles = model->Get_vmdlIKPoles();
+		auto& rays = model->Get_vmdlIKRaySettings();
+		if (ikGizmoLeg < 0 || ikGizmoLeg >= Count(legs) || ikGizmoLeg >= Count(poles) || ikGizmoLeg >= Count(rays))
 			ikGizmoTarget = IkGizmoTarget::None;
 		else
 		{
 			auto& pole = poles[ikGizmoLeg];
 			auto& ray = rays[ikGizmoLeg];
 			const auto& leg = legs[ikGizmoLeg];
-			const int contactIndex = model->GetNodeIndex(
-				(leg.contact.empty() ? leg.tip : leg.contact).c_str());
+			const int contactIndex = model->GetNodeIndex((leg.contact.empty() ? leg.tip : leg.contact).c_str());
 			if ((ikGizmoTarget == IkGizmoTarget::Pole && !pole.custom) ||
 				(ikGizmoTarget != IkGizmoTarget::Pole && (!ray.custom || contactIndex < 0)))
 				ikGizmoTarget = IkGizmoTarget::None;
 			else
 			{
 				const Matrix scaleTransform = model->GetRenderScaleTransform();
-				const Vector3 contactPosition = contactIndex >= 0
-					? (model->GetNodes()[contactIndex].worldTransform * scaleTransform).Translation()
-					: Vector3::Zero;
-				const Vector3 position = ikGizmoTarget == IkGizmoTarget::Pole
-					? Vector3::Transform(pole.position, scaleTransform)
-					: contactPosition + ray.startOffset +
-						Vector3::TransformNormal(ray.syncOffset, scaleTransform);
+				const Vector3 contactPosition =
+					contactIndex >= 0 ? (model->Get_nodes()[contactIndex].worldTransform * scaleTransform).Translation()
+									  : Vector3::Zero;
+				const Vector3 position =
+					ikGizmoTarget == IkGizmoTarget::Pole
+						? Vector3::Transform(pole.position, scaleTransform)
+						: contactPosition + ray.startOffset + Vector3::TransformNormal(ray.syncOffset, scaleTransform);
 				Matrix world = Matrix::CreateTranslation(position);
 				Matrix view = editorCamera->GetView();
-				Matrix projection = editorCamera->GetProjection();
+				Matrix projection = editorCamera->Get_projection();
 				ImGuizmo::SetDrawlist(ImGui::GetForegroundDrawList());
-				ImGuizmo::SetRect(imageMin.x, imageMin.y,
-					imageMax.x - imageMin.x, imageMax.y - imageMin.y);
-				if (ImGuizmo::Manipulate(&view._11, &projection._11,
-						ImGuizmo::TRANSLATE, ImGuizmo::WORLD, &world._11))
+				ImGuizmo::SetRect(imageMin.x, imageMin.y, imageMax.x - imageMin.x, imageMax.y - imageMin.y);
+				if (ImGuizmo::Manipulate(&view._11, &projection._11, ImGuizmo::TRANSLATE, ImGuizmo::WORLD, &world._11))
 				{
 					if (ikGizmoTarget == IkGizmoTarget::Pole)
 						pole.position = Vector3::Transform(world.Translation(), scaleTransform.Invert());
 					else if (ikGizmoTarget == IkGizmoTarget::RayStart)
 						ray.startOffset = world.Translation() - contactPosition -
-							Vector3::TransformNormal(ray.syncOffset, scaleTransform);
+										  Vector3::TransformNormal(ray.syncOffset, scaleTransform);
 					else
 						ray.syncOffset = Vector3::TransformNormal(
 							world.Translation() - contactPosition - ray.startOffset, scaleTransform.Invert());
 					MarkDirty();
 				}
-				gizmoHovered = ImGuizmo::IsOver(ImGuizmo::UNIVERSAL) ||
-					ImGuizmo::IsOver(&world._41, 24.0f);
+
+				gizmoHovered = ImGuizmo::IsOver(ImGuizmo::UNIVERSAL) || ImGuizmo::IsOver(&world._41, 24.0f);
 			}
 		}
 	}
-	else if (!navigatingCamera && model && showSelectionGizmo && selectedNode >= 0 && selectedNode < Count(model->GetNodes()))
+	else if (!navigatingCamera && model && showSelectionGizmo && selectedNode >= 0 &&
+			 selectedNode < Count(model->Get_nodes()))
 	{
 		Matrix view = editorCamera->GetView();
-		Matrix projection = editorCamera->GetProjection();
+		Matrix projection = editorCamera->Get_projection();
 		const Matrix renderScaleTransform = model->GetRenderScaleTransform();
-		Matrix world = model->GetNodes()[selectedNode].worldTransform * renderScaleTransform;
+		Matrix world = model->Get_nodes()[selectedNode].worldTransform * renderScaleTransform;
 		ImGuizmo::SetDrawlist(ImGui::GetForegroundDrawList());
 		ImGuizmo::SetRect(imageMin.x, imageMin.y, imageMax.x - imageMin.x, imageMax.y - imageMin.y);
-		if (ImGuizmo::Manipulate(&view._11, &projection._11,
-				static_cast<ImGuizmo::OPERATION>(gizmoOperation), ImGuizmo::LOCAL, &world._11))
+		if (ImGuizmo::Manipulate(&view._11, &projection._11, static_cast<ImGuizmo::OPERATION>(gizmoOperation),
+				ImGuizmo::LOCAL, &world._11))
 		{
-			VMDLModel::Node& node = model->GetNodes()[selectedNode];
+			VMDLModel::Node& node = model->Get_nodes()[selectedNode];
 			Matrix global = world * renderScaleTransform.Invert();
 			Matrix local = node.parent ? global * node.parent->globalTransform.Invert() : global;
 			local.Decompose(node.scale, node.rotation, node.position);
 			MarkDirty();
 		}
-		gizmoHovered = ImGuizmo::IsOver(ImGuizmo::UNIVERSAL) ||
-			ImGuizmo::IsOver(&world._41, 24.0f);
+
+		gizmoHovered = ImGuizmo::IsOver(ImGuizmo::UNIVERSAL) || ImGuizmo::IsOver(&world._41, 24.0f);
 	}
+
 	ImGui::GetForegroundDrawList()->PopClipRect();
 	ImGuizmo::Enable(true);
 	if (imageHovered && !viewportOrbitDragging && !ImGuizmo::IsUsing() && ImGui::IsMouseClicked(ImGuiMouseButton_Right))
 	{
 		viewportRotationDragging = true;
-		SetCapture(Game::Graphics::Instance().GetWindowHandle());
+		SetCapture(Game::Graphics::Instance().Get_hWnd());
 	}
+
 	UpdateCamSpeed(previewCameraMoveSpeed, viewportRotationDragging);
 	if (viewportRotationDragging)
 	{
@@ -2871,48 +3107,52 @@ void VmdlEditorScene::DrawViewport(const ImVec2& inputMin, const ImVec2& inputMa
 			if (move.LengthSquared() > 0.0f)
 			{
 				move.Normalize();
-				cameraFocusOffset += move * previewCameraMoveSpeed *
-					(io.KeyShift ? 3.0f : 1.0f) * Game::Time::unscaledDeltaTime;
+				cameraFocusOffset +=
+					move * previewCameraMoveSpeed * (io.KeyShift ? 3.0f : 1.0f) * Game::Time::unscaledDeltaTime;
 			}
 		}
 		else
 		{
 			viewportRotationDragging = false;
-			if (GetCapture() == Game::Graphics::Instance().GetWindowHandle()) ReleaseCapture();
+			if (GetCapture() == Game::Graphics::Instance().Get_hWnd()) ReleaseCapture();
 		}
 	}
-	if (!imageHovered || viewportOrbitDragging || viewportRotationDragging ||
-		io.KeyAlt || gizmoHovered || ImGuizmo::IsUsingAny() || ImGuizmo::IsOver()) return;
+	if (!imageHovered || viewportOrbitDragging || viewportRotationDragging || io.KeyAlt || gizmoHovered ||
+		ImGuizmo::IsUsingAny() || ImGuizmo::IsOver())
+		return;
 
 	if (model && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
 	{
 		ImGui::SetWindowFocus(nullptr);
-		const auto& nodes = model->GetNodes();
+
+		const auto& nodes = model->Get_nodes();
 		const Matrix renderScaleTransform = model->GetRenderScaleTransform();
-		const Matrix viewProjection = editorCamera->GetView() * editorCamera->GetProjection();
+		const Matrix viewProjection = editorCamera->GetView() * editorCamera->Get_projection();
 		const ImVec2 mouse = io.MousePos;
+
 		const float imageWidth = imageMax.x - imageMin.x;
 		const float imageHeight = imageMax.y - imageMin.y;
 		float shortestBoneLengthSquared = FLT_MAX;
 		float nearestDistanceSquared = 14.0f * 14.0f;
 		float nearestDepth = FLT_MAX;
 		int nearestNode = -1;
+
 		for (int nodeIndex = 0; nodeIndex < Count(nodes); ++nodeIndex)
 		{
 			if (!showDebugOverlays || !showBones) break;
+
 			const VMDLModel::Node& node = nodes[nodeIndex];
 			if (!node.parent) continue;
-			const Vector3 start =
-				(node.parent->worldTransform * renderScaleTransform).Translation();
+
+			const Vector3 start = (node.parent->worldTransform * renderScaleTransform).Translation();
 			const Vector3 end = (node.worldTransform * renderScaleTransform).Translation();
+
 			const float boneLengthSquared = (end - start).LengthSquared();
 
 			Vector3 projectedStart;
 			Vector3 projectedEnd;
-			DirectX::XMStoreFloat3(
-				&projectedStart, DirectX::XMVector3TransformCoord(start, viewProjection));
-			DirectX::XMStoreFloat3(
-				&projectedEnd, DirectX::XMVector3TransformCoord(end, viewProjection));
+			DirectX::XMStoreFloat3(&projectedStart, DirectX::XMVector3TransformCoord(start, viewProjection));
+			DirectX::XMStoreFloat3(&projectedEnd, DirectX::XMVector3TransformCoord(end, viewProjection));
 			if ((projectedStart.z < 0.0f && projectedEnd.z < 0.0f) ||
 				(projectedStart.z > 1.0f && projectedEnd.z > 1.0f))
 				continue;
@@ -2925,9 +3165,9 @@ void VmdlEditorScene::DrawViewport(const ImVec2& inputMin, const ImVec2& inputMa
 			const float segmentY = screenEnd.y - screenStart.y;
 			const float segmentLengthSquared = segmentX * segmentX + segmentY * segmentY;
 			if (segmentLengthSquared < 0.0001f) continue;
+
 			const float rate = std::clamp(
-				((mouse.x - screenStart.x) * segmentX + (mouse.y - screenStart.y) * segmentY) /
-					segmentLengthSquared,
+				((mouse.x - screenStart.x) * segmentX + (mouse.y - screenStart.y) * segmentY) / segmentLengthSquared,
 				0.0f, 1.0f);
 			const float closestX = screenStart.x + segmentX * rate;
 			const float closestY = screenStart.y + segmentY * rate;
@@ -2964,8 +3204,7 @@ void VmdlEditorScene::DrawViewport(const ImVec2& inputMin, const ImVec2& inputMa
 	if (io.MouseWheel != 0.0f && !io.KeyCtrl && !viewportRotationDragging)
 	{
 		targetCameraDistance -= static_cast<float>(mouseInput.GetWheel()) * targetCameraDistance * 0.1f;
-		targetCameraDistance =
-			std::clamp(targetCameraDistance, PreviewMinCameraDistance, PreviewMaxCameraDistance);
+		targetCameraDistance = std::clamp(targetCameraDistance, PreviewMinCameraDistance, PreviewMaxCameraDistance);
 	}
 }
 
@@ -2981,7 +3220,9 @@ void VmdlEditorScene::DrawProperty()
 			if (showFootIkTestStage) LoadFootIkTestStage();
 			UpdateFootIkTestStage();
 		}
+
 		ImGui::SeparatorText("トランスフォーム");
+
 		bool changed = ImGuiToolKit::DragPosFloat3("位置", &footIkTestStagePosition.x, 0.1f);
 		changed |= ImGuiToolKit::DragRotFloat3("回転", &footIkTestStageRotation.x, 0.1f);
 		changed |= ImGuiToolKit::DragSizeFloat("スケール", &footIkTestStageSize, 0.1f, 0.01f, 100000.0f);
@@ -3008,7 +3249,7 @@ void VmdlEditorScene::DrawProperty()
 		return;
 	}
 
-	if (!model || selectedNode < 0 || selectedNode >= Count(model->GetNodes()))
+	if (!model || selectedNode < 0 || selectedNode >= Count(model->Get_nodes()))
 	{
 		return;
 	}
@@ -3016,27 +3257,27 @@ void VmdlEditorScene::DrawProperty()
 	if (selectedComponentType != AttachedComponentType::None && selectedComponentIndex >= 0)
 	{
 		DrawSelectedComponents();
+
 		return;
 	}
 
 	// 選択ノードのローカルトランスフォーム
-	VMDLModel::Node& node = model->GetNodes()[selectedNode];
+	VMDLModel::Node& node = model->Get_nodes()[selectedNode];
 	ImGui::TextUnformatted(MakeNodeLabel(selectedNode, node.name).c_str());
 	ImGui::Separator();
 
-	bool transformChanged =
-		ImGuiToolKit::DragPosFloat3("位置", &node.position.x, 0.01f);
+	bool transformChanged = ImGuiToolKit::DragPosFloat3("位置", &node.position.x, 0.01f);
 	Vector3 euler = node.rotation.ToEuler();
 	euler.x = DEG(euler.x);
 	euler.y = DEG(euler.y);
 	euler.z = DEG(euler.z);
 	if (ImGuiToolKit::DragRotFloat3("回転", &euler.x, 0.1f))
 	{
-		node.rotation =
-			Quaternion::CreateFromYawPitchRoll(RAD(euler.y), RAD(euler.x), RAD(euler.z));
+		node.rotation = Quaternion::CreateFromYawPitchRoll(RAD(euler.y), RAD(euler.x), RAD(euler.z));
 		node.rotation.Normalize();
 		transformChanged = true;
 	}
+
 	transformChanged |= ImGuiToolKit::DragSizeFloat3("スケール", &node.scale.x, 0.01f);
 	if (transformChanged)
 	{
@@ -3044,9 +3285,9 @@ void VmdlEditorScene::DrawProperty()
 	}
 
 	// 選択メッシュの情報
-	if (selectedMesh >= 0 && selectedMesh < Count(model->GetMeshes()))
+	if (selectedMesh >= 0 && selectedMesh < Count(model->Get_meshes()))
 	{
-		VMDLModel::Mesh& mesh = model->GetMeshes()[selectedMesh];
+		VMDLModel::Mesh& mesh = model->Get_meshes()[selectedMesh];
 		if (const auto* external = model->GetExternalMeshGroupForMesh(selectedMesh))
 		{
 			ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.20f, 0.85f, 1.0f, 1.0f));
@@ -3063,31 +3304,43 @@ void VmdlEditorScene::DrawProperty()
 		selectedMaterial = mesh.materialIndex;
 		DrawMaterialEditor();
 	}
-	if (renderSettings.shadingMode == ShadingMode::Solid ||
-			renderSettings.shadingMode == ShadingMode::SolidAndWire)
+	if (renderSettings.shadingMode == ShadingMode::Solid || renderSettings.shadingMode == ShadingMode::SolidAndWire)
 		ImGuiToolKit::ColorEdit4("ソリッド色", &solidColor.x);
 }
 
-// 同種のコンポーネントだけを選択集合として保持する。ノードは主選択の表示に使う。
+// 同種のコンポーネントだけを選択集合として保持するノードは主選択の表示に使う
 int VmdlEditorScene::GetComponentNodeIndex(int componentIndex) const
 {
 	if (!model || componentIndex < 0) return -1;
+
 	const auto nodeIndex = [componentIndex](const auto& values) {
 		return componentIndex < Count(values) ? values[componentIndex].nodeIndex : -1;
 	};
+
 	switch (selectedComponentType)
 	{
-	case AttachedComponentType::RigidBody: return nodeIndex(model->GetVmdlExtensionData().rigidBodies);
-	case AttachedComponentType::Collider: return nodeIndex(model->GetVmdlExtensionData().colliders);
-	case AttachedComponentType::Spring: return nodeIndex(model->GetVmdlExtensionData().springs);
-	case AttachedComponentType::SpringCollider: return nodeIndex(model->GetVmdlExtensionData().springColliders);
-	case AttachedComponentType::Trail: return nodeIndex(model->GetVmdlTrailData().trails);
-	case AttachedComponentType::Particle: return nodeIndex(model->GetVmdlParticleData().emitters);
-	case AttachedComponentType::SoundSource: return nodeIndex(model->GetVmdlSoundData().sources);
-	case AttachedComponentType::PointLight: return nodeIndex(model->GetVmdlLightData().pointLights);
-	case AttachedComponentType::CameraShake: return nodeIndex(model->GetVmdlPresentationData().cameraShakes);
-	case AttachedComponentType::RadialBlur: return nodeIndex(model->GetVmdlPresentationData().radialBlurs);
-	default: return -1;
+	case AttachedComponentType::RigidBody:
+		return nodeIndex(model->Get_vmdlExtensionData().rigidBodies);
+	case AttachedComponentType::Collider:
+		return nodeIndex(model->Get_vmdlExtensionData().colliders);
+	case AttachedComponentType::Spring:
+		return nodeIndex(model->Get_vmdlExtensionData().springs);
+	case AttachedComponentType::SpringCollider:
+		return nodeIndex(model->Get_vmdlExtensionData().springColliders);
+	case AttachedComponentType::Trail:
+		return nodeIndex(model->Get_vmdlTrailData().trails);
+	case AttachedComponentType::Particle:
+		return nodeIndex(model->Get_vmdlParticleData().emitters);
+	case AttachedComponentType::SoundSource:
+		return nodeIndex(model->Get_vmdlSoundData().sources);
+	case AttachedComponentType::PointLight:
+		return nodeIndex(model->Get_vmdlLightData().pointLights);
+	case AttachedComponentType::CameraShake:
+		return nodeIndex(model->Get_vmdlPresentationData().cameraShakes);
+	case AttachedComponentType::RadialBlur:
+		return nodeIndex(model->Get_vmdlPresentationData().radialBlurs);
+	default:
+		return -1;
 	}
 }
 
@@ -3097,6 +3350,7 @@ void VmdlEditorScene::DrawSelectedComponents()
 		selectedComponentIndices.push_back(selectedComponentIndex);
 	std::erase_if(selectedComponentIndices, [this](int index) { return GetComponentNodeIndex(index) < 0; });
 	if (selectedComponentIndices.empty()) return;
+
 	selectedComponentIndex = selectedComponentIndices.back();
 	selectedNode = GetComponentNodeIndex(selectedComponentIndex);
 	if (selectedComponentIndices.size() > 1) DrawBatchComponentProperties();
@@ -3106,29 +3360,35 @@ void VmdlEditorScene::DrawSelectedComponents()
 void VmdlEditorScene::DrawBatchComponentProperties()
 {
 	ImGui::Text("同種コンポーネントの一括編集: %zu個", selectedComponentIndices.size());
-	ImGui::TextWrapped("* は値が異なる項目です。最後に選んだ値を表示しています。操作した項目・軸だけを全選択へ反映します。「=」で表示中の値へ揃えられます。");
+	ImGui::TextWrapped(
+		"* は値が異なる項目です。最後に選んだ値を表示しています。操作した項目・軸だけを全選択へ反映します。「=」で表示中の値へ揃えられます。");
 	ImGui::Separator();
 
-	// 一括編集専用の入力。名前・所属ノード・再生トラックには触れない。
+	// 一括編集専用の入力名前・所属ノード・再生トラックには触れない
 	const auto drawBatch = [this](auto& values, auto drawFields) {
 		using Component = typename std::remove_reference_t<decltype(values)>::value_type;
 		std::vector<Component*> targets;
+
 		for (int index : selectedComponentIndices)
 			if (index >= 0 && index < Count(values)) targets.push_back(&values[index]);
 		if (targets.size() < 2) return;
+
 		bool changed = false;
-		const auto edit = [&](const char* label, auto field, float minimum = -100000.0f, float maximum = 100000.0f, float displayScale = 1.0f) {
+		const auto edit = [&](const char* label, auto field, float minimum = -100000.0f, float maximum = 100000.0f,
+							  float displayScale = 1.0f) {
 			auto value = field(*targets.back());
 			using Value = std::remove_cvref_t<decltype(value)>;
-			const bool mixed = std::any_of(targets.begin(), targets.end(), [&](const auto* target) {
-				return field(*target) != value;
-			});
+
+			const bool mixed = std::any_of(
+				targets.begin(), targets.end(), [&](const auto* target) { return field(*target) != value; });
 			const std::string display = std::string(label) + (mixed ? " *" : "") + "###" + label;
+
 			bool edited = false;
 			if constexpr (std::is_same_v<Value, bool>) edited = ImGui::Checkbox(display.c_str(), &value);
 			else if constexpr (std::is_same_v<Value, int>)
 			{
-				edited = ImGui::DragInt(display.c_str(), &value, 1.0f, static_cast<int>(minimum), static_cast<int>(maximum));
+				edited =
+					ImGui::DragInt(display.c_str(), &value, 1.0f, static_cast<int>(minimum), static_cast<int>(maximum));
 				value = std::clamp(value, static_cast<int>(minimum), static_cast<int>(maximum));
 			}
 			else if constexpr (std::is_same_v<Value, float>)
@@ -3142,7 +3402,7 @@ void VmdlEditorScene::DrawBatchComponentProperties()
 				if (std::string_view(label) == "エフェクト") edited = DrawEffectSelector(display.c_str(), value);
 				else edited = DrawSoundPathSelector(display.c_str(), value);
 			}
-			// 代表値と同じ数値を全員へ揃える操作も用意する。
+			// 代表値と同じ数値を全員へ揃える操作も用意する
 			ImGui::SameLine();
 			ImGui::PushID(label);
 			ImGui::BeginDisabled(!mixed);
@@ -3152,33 +3412,41 @@ void VmdlEditorScene::DrawBatchComponentProperties()
 			ImGui::EndDisabled();
 			ImGui::PopID();
 			if (!edited) return;
+
 			for (auto* target : targets)
 			{
 				if constexpr (std::is_same_v<Value, float>) field(*target) = value / displayScale;
 				else field(*target) = value;
 			}
+
 			changed = true;
 		};
-		const auto choice = [&](const char* label, auto field, const std::vector<std::pair<int, std::string>>& options) {
+
+		const auto choice = [&](const char* label, auto field,
+								const std::vector<std::pair<int, std::string>>& options) {
 			const int current = field(*targets.back());
-			const bool mixed = std::any_of(targets.begin(), targets.end(), [&](const auto* target) {
-				return field(*target) != current;
-			});
-			const auto selected = std::find_if(options.begin(), options.end(), [current](const auto& option) {
-				return option.first == current;
-			});
-			const std::string preview = mixed ? "複数の値" :
-				(selected != options.end() ? selected->second : std::to_string(current));
+			const bool mixed = std::any_of(
+				targets.begin(), targets.end(), [&](const auto* target) { return field(*target) != current; });
+
+			const auto selected = std::find_if(
+				options.begin(), options.end(), [current](const auto& option) { return option.first == current; });
+			const std::string preview =
+				mixed ? "複数の値" : (selected != options.end() ? selected->second : std::to_string(current));
 			if (!ImGui::BeginCombo(label, preview.c_str())) return;
+
 			for (const auto& [index, name] : options)
 			{
 				if (!ImGui::Selectable(name.c_str(), !mixed && current == index)) continue;
+
 				for (auto* target : targets) field(*target) = index;
 				changed = true;
 			}
+
 			ImGui::EndCombo();
 		};
-		const auto vector = [&](const char* label, auto field, float minimum = -100000.0f, float maximum = 100000.0f, float displayScale = 1.0f) {
+
+		const auto vector = [&](const char* label, auto field, float minimum = -100000.0f, float maximum = 100000.0f,
+								float displayScale = 1.0f) {
 			ImGui::PushID(label);
 			ImGui::TextUnformatted(label);
 			edit("X", [&](auto& target) -> auto& { return field(target).x; }, minimum, maximum, displayScale);
@@ -3186,7 +3454,9 @@ void VmdlEditorScene::DrawBatchComponentProperties()
 			edit("Z", [&](auto& target) -> auto& { return field(target).z; }, minimum, maximum, displayScale);
 			ImGui::PopID();
 		};
-		vector("位置", [](auto& target) -> auto& { return target.transform.position; }, -100000.0f, 100000.0f, model->GetModelScale());
+		vector(
+			"位置", [](auto& target) -> auto& { return target.transform.position; }, -100000.0f, 100000.0f,
+			model->Get_modelScale());
 		vector("回転 (度)", [](auto& target) -> auto& { return target.transform.rotation; });
 		vector("スケール", [](auto& target) -> auto& { return target.transform.scale; });
 		drawFields(edit, vector, choice);
@@ -3210,6 +3480,7 @@ void VmdlEditorScene::DrawBatchComponentProperties()
 					if (target->shape == 1) target->size.y = target->size.z = target->size.x;
 				}
 			}
+
 			MarkDirty();
 			if (selectedComponentType == AttachedComponentType::Particle) RebuildParticlePreview();
 		}
@@ -3218,28 +3489,32 @@ void VmdlEditorScene::DrawBatchComponentProperties()
 	switch (selectedComponentType)
 	{
 	case AttachedComponentType::RigidBody:
-		drawBatch(model->GetVmdlExtensionData().rigidBodies, [&](auto edit, auto vector, auto choice) {
+		drawBatch(model->Get_vmdlExtensionData().rigidBodies, [&](auto edit, auto vector, auto choice) {
 			edit("静的", [](auto& target) -> auto& { return target.kinematic; });
 			edit("質量", [](auto& target) -> auto& { return target.mass; }, 0.001f, 100000.0f);
 		});
 		break;
 	case AttachedComponentType::Collider:
-		drawBatch(model->GetVmdlExtensionData().colliders, [&](auto edit, auto vector, auto choice) {
+		drawBatch(model->Get_vmdlExtensionData().colliders, [&](auto edit, auto vector, auto choice) {
 			std::vector<std::pair<int, std::string>> layers = {{-1, "継承"}};
+
 			for (int layer = 0; layer < EditableLayerCount; ++layer)
-				layers.emplace_back(layer, PhysicsLayerManager::Instance().GetLayerDisplayName(static_cast<LayerId>(layer)));
+				layers.emplace_back(
+					layer, PhysicsLayerManager::Instance().GetLayerDisplayName(static_cast<LayerId>(layer)));
 			choice("レイヤー", [](auto& target) -> auto& { return target.layer; }, layers);
-			std::vector<std::pair<int, std::string>> shapes = {
-				{0, "ボックス"}, {1, "球"}, {2, "カプセル"}};
-			for (int mesh = 0; mesh < Count(model->GetMeshes()); ++mesh)
+			std::vector<std::pair<int, std::string>> shapes = {{0, "ボックス"}, {1, "球"}, {2, "カプセル"}};
+
+			for (int mesh = 0; mesh < Count(model->Get_meshes()); ++mesh)
 				shapes.emplace_back(mesh + 3, VmdlComponentEditor::MakeMeshLabel(*model, mesh));
 			choice("形状", [](auto& target) -> auto& { return target.shape; }, shapes);
-			vector("大きさ", [](auto& target) -> auto& { return target.size; }, 0.001f, 100000.0f, model->GetModelScale());
+			vector(
+				"大きさ", [](auto& target) -> auto& { return target.size; }, 0.001f, 100000.0f,
+				model->Get_modelScale());
 			edit("トリガー", [](auto& target) -> auto& { return target.trigger; });
 		});
 		break;
 	case AttachedComponentType::Spring:
-		drawBatch(model->GetVmdlExtensionData().springs, [&](auto edit, auto vector, auto choice) {
+		drawBatch(model->Get_vmdlExtensionData().springs, [&](auto edit, auto vector, auto choice) {
 			edit("硬さ", [](auto& target) -> auto& { return target.stiffness; }, 0.0f, 1.0f);
 			edit("抵抗", [](auto& target) -> auto& { return target.drag; }, 0.0f, 1.0f);
 			edit("全方向の最大角度 (度)", [](auto& target) -> auto& { return target.maxAngleDegrees; }, 0.0f, 180.0f);
@@ -3248,12 +3523,12 @@ void VmdlEditorScene::DrawBatchComponentProperties()
 		});
 		break;
 	case AttachedComponentType::SpringCollider:
-		drawBatch(model->GetVmdlExtensionData().springColliders, [&](auto edit, auto vector, auto choice) {
+		drawBatch(model->Get_vmdlExtensionData().springColliders, [&](auto edit, auto vector, auto choice) {
 			edit("半径", [](auto& target) -> auto& { return target.radius; }, 0.001f, 100000.0f);
 		});
 		break;
 	case AttachedComponentType::Trail:
-		drawBatch(model->GetVmdlTrailData().trails, [&](auto edit, auto vector, auto choice) {
+		drawBatch(model->Get_vmdlTrailData().trails, [&](auto edit, auto vector, auto choice) {
 			vector("根元オフセット", [](auto& target) -> auto& { return target.rootOffset; });
 			vector("先端オフセット", [](auto& target) -> auto& { return target.tipOffset; });
 			edit("R", [](auto& target) -> auto& { return target.color.x; }, 0.0f, 100000.0f);
@@ -3267,16 +3542,18 @@ void VmdlEditorScene::DrawBatchComponentProperties()
 		});
 		break;
 	case AttachedComponentType::Particle:
-		drawBatch(model->GetVmdlParticleData().emitters, [&](auto edit, auto vector, auto choice) {
+		drawBatch(model->Get_vmdlParticleData().emitters, [&](auto edit, auto vector, auto choice) {
 			edit("ノードに追従", [](auto& target) -> auto& { return target.modelDerived; });
 			edit("ビルボード", [](auto& target) -> auto& { return target.billboard; });
 			edit("エフェクト", [](auto& target) -> auto& { return target.effectName; });
 		});
 		break;
 	case AttachedComponentType::SoundSource:
-		drawBatch(model->GetVmdlSoundData().sources, [&](auto edit, auto vector, auto choice) {
+		drawBatch(model->Get_vmdlSoundData().sources, [&](auto edit, auto vector, auto choice) {
 			edit("サウンド", [](auto& target) -> auto& { return target.soundPath; });
-			edit("バリエーション番号 (-1: ランダム)", [](auto& target) -> auto& { return target.variant; }, -1.0f, 10000.0f);
+			edit(
+				"バリエーション番号 (-1: ランダム)", [](auto& target) -> auto& { return target.variant; }, -1.0f,
+				10000.0f);
 			edit("音量", [](auto& target) -> auto& { return target.volume; }, 0.0f, 4.0f);
 			edit("最小ピッチ", [](auto& target) -> auto& { return target.pitchMin; }, 0.125f, 8.0f);
 			edit("最大ピッチ", [](auto& target) -> auto& { return target.pitchMax; }, 0.125f, 8.0f);
@@ -3289,7 +3566,7 @@ void VmdlEditorScene::DrawBatchComponentProperties()
 		});
 		break;
 	case AttachedComponentType::PointLight:
-		drawBatch(model->GetVmdlLightData().pointLights, [&](auto edit, auto vector, auto choice) {
+		drawBatch(model->Get_vmdlLightData().pointLights, [&](auto edit, auto vector, auto choice) {
 			edit("有効", [](auto& target) -> auto& { return target.active; });
 			edit("R", [](auto& target) -> auto& { return target.color.x; }, 0.0f, 100000.0f);
 			edit("G", [](auto& target) -> auto& { return target.color.y; }, 0.0f, 100000.0f);
@@ -3299,7 +3576,7 @@ void VmdlEditorScene::DrawBatchComponentProperties()
 		});
 		break;
 	case AttachedComponentType::CameraShake:
-		drawBatch(model->GetVmdlPresentationData().cameraShakes, [&](auto edit, auto vector, auto choice) {
+		drawBatch(model->Get_vmdlPresentationData().cameraShakes, [&](auto edit, auto vector, auto choice) {
 			edit("効果範囲", [](auto& target) -> auto& { return target.range; }, 0.01f, 10000.0f);
 			edit("距離に応じて減衰", [](auto& target) -> auto& { return target.distanceAttenuation; });
 			edit("継続時間", [](auto& target) -> auto& { return target.duration; }, 0.01f, 30.0f);
@@ -3307,7 +3584,7 @@ void VmdlEditorScene::DrawBatchComponentProperties()
 		});
 		break;
 	case AttachedComponentType::RadialBlur:
-		drawBatch(model->GetVmdlPresentationData().radialBlurs, [&](auto edit, auto vector, auto choice) {
+		drawBatch(model->Get_vmdlPresentationData().radialBlurs, [&](auto edit, auto vector, auto choice) {
 			edit("効果範囲", [](auto& target) -> auto& { return target.range; }, 0.01f, 10000.0f);
 			edit("距離に応じて減衰", [](auto& target) -> auto& { return target.distanceAttenuation; });
 			edit("継続時間", [](auto& target) -> auto& { return target.duration; }, 0.01f, 30.0f);
@@ -3315,21 +3592,24 @@ void VmdlEditorScene::DrawBatchComponentProperties()
 			edit("立ち上がり割合", [](auto& target) -> auto& { return target.attackRate; }, 0.01f, 0.95f);
 		});
 		break;
-	default: break;
+	default:
+		break;
 	}
 
-	// 初期有効状態はコンポーネント本体ではなく別の配列に保持されている。
+	// 初期有効状態はコンポーネント本体ではなく別の配列に保持されている
 	const auto initialActive = [this](auto get, auto set) {
 		bool value = get(selectedComponentIndex);
 		const bool mixed = std::any_of(selectedComponentIndices.begin(), selectedComponentIndices.end(),
 			[&](int index) { return get(index) != value; });
 		const char* label = mixed ? "初期状態で有効 *" : "初期状態で有効";
+
 		bool changed = ImGui::Checkbox(label, &value);
 		ImGui::SameLine();
 		ImGui::BeginDisabled(!mixed);
 		changed |= ImGui::Button("=##InitialActive");
 		ImGui::EndDisabled();
 		if (!changed) return;
+
 		for (int index : selectedComponentIndices) set(index, value);
 		MarkDirty();
 	};
@@ -3352,17 +3632,20 @@ void VmdlEditorScene::DrawBatchComponentProperties()
 void VmdlEditorScene::DeleteAttachedComponent(AttachedComponentType type, int index)
 {
 	if (!model || index < 0) return;
-	auto& data = model->GetVmdlExtensionData();
-	auto& trailData = model->GetVmdlTrailData();
-	auto& particleData = model->GetVmdlParticleData();
-	auto& soundData = model->GetVmdlSoundData();
-	auto& pointLights = model->GetVmdlLightData().pointLights;
-	auto& presentation = model->GetVmdlPresentationData();
+
+	auto& data = model->Get_vmdlExtensionData();
+	auto& trailData = model->Get_vmdlTrailData();
+	auto& particleData = model->Get_vmdlParticleData();
+	auto& soundData = model->Get_vmdlSoundData();
+	auto& pointLights = model->Get_vmdlLightData().pointLights;
+	auto& presentation = model->Get_vmdlPresentationData();
+
 	switch (type)
 	{
 	case AttachedComponentType::RigidBody:
 	{
 		if (index >= Count(data.rigidBodies)) return;
+
 		data.rigidBodies.erase(data.rigidBodies.begin() + index);
 		if (selectedComponentType == AttachedComponentType::RigidBody)
 		{
@@ -3372,15 +3655,17 @@ void VmdlEditorScene::DeleteAttachedComponent(AttachedComponentType type, int in
 				selectedComponentIndex = -1;
 				selectedComponentIndices.clear();
 			}
-			else if (selectedComponentIndex > index)
-				--selectedComponentIndex;
+			else if (selectedComponentIndex > index) --selectedComponentIndex;
 		}
+
 		MarkDirty();
 		break;
 	}
+
 	case AttachedComponentType::Collider:
 	{
 		if (index >= Count(data.colliders)) return;
+
 		data.colliders.erase(data.colliders.begin() + index);
 		if (selectedComponentType == AttachedComponentType::Collider)
 		{
@@ -3390,32 +3675,30 @@ void VmdlEditorScene::DeleteAttachedComponent(AttachedComponentType type, int in
 				selectedComponentIndex = -1;
 				selectedComponentIndices.clear();
 			}
-			else if (selectedComponentIndex > index)
-				--selectedComponentIndex;
+			else if (selectedComponentIndex > index) --selectedComponentIndex;
 		}
-		auto& control = model->GetVmdlAnimationControlData();
+
+		auto& control = model->Get_vmdlAnimationControlData();
 		if (index < Count(control.colliderInitialActive))
-			control.colliderInitialActive.erase(
-				control.colliderInitialActive.begin() + index);
-		std::erase_if(control.colliderTracks,
-			[index](const auto& track) { return track.colliderIndex == index; });
+			control.colliderInitialActive.erase(control.colliderInitialActive.begin() + index);
+		std::erase_if(control.colliderTracks, [index](const auto& track) { return track.colliderIndex == index; });
+
 		for (auto& track : control.colliderTracks)
 		{
 			if (track.colliderIndex > index) --track.colliderIndex;
 		}
-		if (index < Count(previewColliderActive))
-			previewColliderActive.erase(previewColliderActive.begin() + index);
-		selectedColliderEventTarget = data.colliders.empty()
-										  ? 0
-										  : std::min(selectedColliderEventTarget,
-												Count(data.colliders) - 1);
+		if (index < Count(previewColliderActive)) previewColliderActive.erase(previewColliderActive.begin() + index);
+		selectedColliderEventTarget =
+			data.colliders.empty() ? 0 : std::min(selectedColliderEventTarget, Count(data.colliders) - 1);
 		if (timelineEventContextKind == 0) timelineEventContextKind = -1;
 		MarkDirty();
 		break;
 	}
+
 	case AttachedComponentType::Spring:
 	{
 		if (index >= Count(data.springs)) return;
+
 		data.springs.erase(data.springs.begin() + index);
 		if (selectedComponentType == AttachedComponentType::Spring)
 		{
@@ -3425,15 +3708,17 @@ void VmdlEditorScene::DeleteAttachedComponent(AttachedComponentType type, int in
 				selectedComponentIndex = -1;
 				selectedComponentIndices.clear();
 			}
-			else if (selectedComponentIndex > index)
-				--selectedComponentIndex;
+			else if (selectedComponentIndex > index) --selectedComponentIndex;
 		}
+
 		MarkDirty();
 		break;
 	}
+
 	case AttachedComponentType::SpringCollider:
 	{
 		if (index >= Count(data.springColliders)) return;
+
 		data.springColliders.erase(data.springColliders.begin() + index);
 		if (selectedComponentType == AttachedComponentType::SpringCollider)
 		{
@@ -3443,15 +3728,17 @@ void VmdlEditorScene::DeleteAttachedComponent(AttachedComponentType type, int in
 				selectedComponentIndex = -1;
 				selectedComponentIndices.clear();
 			}
-			else if (selectedComponentIndex > index)
-				--selectedComponentIndex;
+			else if (selectedComponentIndex > index) --selectedComponentIndex;
 		}
+
 		MarkDirty();
 		break;
 	}
+
 	case AttachedComponentType::Trail:
 	{
 		if (index >= Count(trailData.trails)) return;
+
 		trailData.trails.erase(trailData.trails.begin() + index);
 		if (selectedComponentType == AttachedComponentType::Trail)
 		{
@@ -3461,60 +3748,68 @@ void VmdlEditorScene::DeleteAttachedComponent(AttachedComponentType type, int in
 				selectedComponentIndex = -1;
 				selectedComponentIndices.clear();
 			}
-			else if (selectedComponentIndex > index)
-				--selectedComponentIndex;
+			else if (selectedComponentIndex > index) --selectedComponentIndex;
 		}
 		if (index < Count(trailData.initialActive))
 			trailData.initialActive.erase(trailData.initialActive.begin() + index);
-		std::erase_if(trailData.tracks,
-			[index](const auto& track) { return track.trailIndex == index; });
+		std::erase_if(trailData.tracks, [index](const auto& track) { return track.trailIndex == index; });
+
 		for (auto& track : trailData.tracks)
 		{
 			if (track.trailIndex > index) --track.trailIndex;
 		}
-		if (index < Count(previewTrailActive))
-			previewTrailActive.erase(previewTrailActive.begin() + index);
+		if (index < Count(previewTrailActive)) previewTrailActive.erase(previewTrailActive.begin() + index);
 		selectedTrailEventTarget =
-			trailData.trails.empty()
-				? 0
-				: std::min(selectedTrailEventTarget, Count(trailData.trails) - 1);
+			trailData.trails.empty() ? 0 : std::min(selectedTrailEventTarget, Count(trailData.trails) - 1);
 		if (timelineEventContextKind == 2) timelineEventContextKind = -1;
 		MarkDirty();
 		break;
 	}
+
 	case AttachedComponentType::Particle:
 	{
 		if (index >= Count(particleData.emitters)) return;
+
 		particleData.emitters.erase(particleData.emitters.begin() + index);
 		if (index < Count(particleData.initialActive))
 			particleData.initialActive.erase(particleData.initialActive.begin() + index);
-		std::erase_if(particleData.tracks,
-			[index](const auto& track) { return track.emitterIndex == index; });
+		std::erase_if(particleData.tracks, [index](const auto& track) { return track.emitterIndex == index; });
+
 		for (auto& track : particleData.tracks)
 			if (track.emitterIndex > index) --track.emitterIndex;
 		if (selectedComponentType == AttachedComponentType::Particle)
 		{
-			if (selectedComponentIndex == index) { selectedComponentType = AttachedComponentType::None; selectedComponentIndex = -1; selectedComponentIndices.clear(); }
+			if (selectedComponentIndex == index)
+			{
+				selectedComponentType = AttachedComponentType::None;
+				selectedComponentIndex = -1;
+				selectedComponentIndices.clear();
+			}
 			else if (selectedComponentIndex > index) --selectedComponentIndex;
 		}
-		selectedParticleEventTarget = particleData.emitters.empty() ? 0 :
-			std::min(selectedParticleEventTarget, Count(particleData.emitters) - 1);
-		MarkDirty(); RebuildParticlePreview();
+
+		selectedParticleEventTarget =
+			particleData.emitters.empty() ? 0 : std::min(selectedParticleEventTarget, Count(particleData.emitters) - 1);
+		MarkDirty();
+		RebuildParticlePreview();
 		break;
 	}
+
 	case AttachedComponentType::SoundSource:
 	{
 		if (index >= Count(soundData.sources)) return;
+
 		soundData.sources.erase(soundData.sources.begin() + index);
+
 		for (auto& track : soundData.tracks)
 		{
-			std::erase_if(track.keys, [index](const auto& key)
-				{ return key.sourceIndex == index; });
+			std::erase_if(track.keys, [index](const auto& key) { return key.sourceIndex == index; });
+
 			for (auto& key : track.keys)
 				if (key.sourceIndex > index) --key.sourceIndex;
 		}
-		std::erase_if(soundData.tracks,
-			[](const auto& track) { return track.keys.empty(); });
+
+		std::erase_if(soundData.tracks, [](const auto& track) { return track.keys.empty(); });
 		if (selectedComponentType == AttachedComponentType::SoundSource)
 		{
 			if (selectedComponentIndex == index)
@@ -3523,15 +3818,17 @@ void VmdlEditorScene::DeleteAttachedComponent(AttachedComponentType type, int in
 				selectedComponentIndex = -1;
 				selectedComponentIndices.clear();
 			}
-			else if (selectedComponentIndex > index)
-				--selectedComponentIndex;
+			else if (selectedComponentIndex > index) --selectedComponentIndex;
 		}
+
 		MarkDirty();
 		break;
 	}
+
 	case AttachedComponentType::PointLight:
 	{
 		if (index >= Count(pointLights)) return;
+
 		pointLights.erase(pointLights.begin() + index);
 		if (selectedComponentType == AttachedComponentType::PointLight)
 		{
@@ -3541,47 +3838,67 @@ void VmdlEditorScene::DeleteAttachedComponent(AttachedComponentType type, int in
 				selectedComponentIndex = -1;
 				selectedComponentIndices.clear();
 			}
-			else if (selectedComponentIndex > index)
-				--selectedComponentIndex;
+			else if (selectedComponentIndex > index) --selectedComponentIndex;
 		}
+
 		MarkDirty();
 		break;
 	}
+
 	case AttachedComponentType::CameraShake:
 	{
 		if (index >= Count(presentation.cameraShakes)) return;
+
 		presentation.cameraShakes.erase(presentation.cameraShakes.begin() + index);
+
 		for (auto& track : presentation.cameraShakeTracks)
 		{
-			std::erase_if(track.keys, [index](const auto& key) {
-				return key.componentIndex == index;
-			});
-			for (auto& key : track.keys) if (key.componentIndex > index) --key.componentIndex;
+			std::erase_if(track.keys, [index](const auto& key) { return key.componentIndex == index; });
+
+			for (auto& key : track.keys)
+				if (key.componentIndex > index) --key.componentIndex;
 		}
-		std::erase_if(presentation.cameraShakeTracks,
-			[](const auto& track) { return track.keys.empty(); });
-		if (selectedComponentType == AttachedComponentType::CameraShake) { selectedComponentType = AttachedComponentType::None; selectedComponentIndex = -1; selectedComponentIndices.clear(); }
+
+		std::erase_if(presentation.cameraShakeTracks, [](const auto& track) { return track.keys.empty(); });
+		if (selectedComponentType == AttachedComponentType::CameraShake)
+		{
+			selectedComponentType = AttachedComponentType::None;
+			selectedComponentIndex = -1;
+			selectedComponentIndices.clear();
+		}
+
 		MarkDirty();
 		break;
 	}
+
 	case AttachedComponentType::RadialBlur:
 	{
 		if (index >= Count(presentation.radialBlurs)) return;
+
 		presentation.radialBlurs.erase(presentation.radialBlurs.begin() + index);
+
 		for (auto& track : presentation.radialBlurTracks)
 		{
-			std::erase_if(track.keys, [index](const auto& key) {
-				return key.componentIndex == index;
-			});
-			for (auto& key : track.keys) if (key.componentIndex > index) --key.componentIndex;
+			std::erase_if(track.keys, [index](const auto& key) { return key.componentIndex == index; });
+
+			for (auto& key : track.keys)
+				if (key.componentIndex > index) --key.componentIndex;
 		}
-		std::erase_if(presentation.radialBlurTracks,
-			[](const auto& track) { return track.keys.empty(); });
-		if (selectedComponentType == AttachedComponentType::RadialBlur) { selectedComponentType = AttachedComponentType::None; selectedComponentIndex = -1; selectedComponentIndices.clear(); }
+
+		std::erase_if(presentation.radialBlurTracks, [](const auto& track) { return track.keys.empty(); });
+		if (selectedComponentType == AttachedComponentType::RadialBlur)
+		{
+			selectedComponentType = AttachedComponentType::None;
+			selectedComponentIndex = -1;
+			selectedComponentIndices.clear();
+		}
+
 		MarkDirty();
 		break;
 	}
-	default: break;
+
+	default:
+		break;
 	}
 }
 
@@ -3589,7 +3906,9 @@ void VmdlEditorScene::DrawAttachedData(int nodeIndex)
 {
 	const bool openSelectedComponent = focusSelectedComponent;
 	focusSelectedComponent = false;
+
 	bool duplicatePending = false;
+
 	switch (selectedComponentType)
 	{
 	case AttachedComponentType::RigidBody:
@@ -3622,7 +3941,8 @@ void VmdlEditorScene::DrawAttachedData(int nodeIndex)
 	case AttachedComponentType::RadialBlur:
 		duplicatePending = VmdlRadialBlurEditor::DrawGUI(*this, nodeIndex, openSelectedComponent);
 		break;
-	default: break;
+	default:
+		break;
 	}
 	if (duplicatePending) DuplicateSelectedAttachedComponent();
 }
@@ -3630,33 +3950,38 @@ void VmdlEditorScene::DrawAttachedData(int nodeIndex)
 const char* VmdlEditorScene::GetAnimationNameError(const std::string& name) const
 {
 	if (name.find_first_not_of(" \t\r\n") == std::string::npos) return "名前を入力してください";
-	for (const auto& animation : model->GetAnimations())
+
+	for (const auto& animation : model->Get_animations())
 		if (animation.name == name) return "同じ名前のアニメーションが存在します";
 	return nullptr;
 }
 
 void VmdlEditorScene::RenameSelectedAnimation(const std::string& name)
 {
-	auto& animation = model->GetAnimations()[selectedAnimation];
+	auto& animation = model->Get_animations()[selectedAnimation];
 	const std::string oldName = animation.name;
+
 	const auto renameTracks = [&oldName, &name](auto& tracks) {
 		for (auto& track : tracks)
 			if (track.animationName == oldName) track.animationName = name;
 	};
-	auto& editorData = model->GetVmdlAnimationEditorData();
+
+	auto& editorData = model->Get_vmdlAnimationEditorData();
 	renameTracks(editorData.ikContactOffsetTracks);
 	const std::string footWeightPrefix = oldName + "::FootWeight:";
+
 	for (auto& track : editorData.footWeightTracks)
 		if (track.animationName.starts_with(footWeightPrefix))
 			track.animationName = name + "::FootWeight:" + track.animationName.substr(footWeightPrefix.size());
-	auto& controlData = model->GetVmdlAnimationControlData();
+	auto& controlData = model->Get_vmdlAnimationControlData();
 	renameTracks(controlData.colliderTracks);
 	renameTracks(controlData.morphTracks);
-	renameTracks(model->GetMaterialAnimationTracks());
-	renameTracks(model->GetVmdlTrailData().tracks);
-	renameTracks(model->GetVmdlParticleData().tracks);
-	renameTracks(model->GetVmdlSoundData().tracks);
-	auto& presentation = model->GetVmdlPresentationData();
+	renameTracks(model->Get_materialAnimationTracks());
+	renameTracks(model->Get_vmdlTrailData().tracks);
+	renameTracks(model->Get_vmdlParticleData().tracks);
+	renameTracks(model->Get_vmdlSoundData().tracks);
+
+	auto& presentation = model->Get_vmdlPresentationData();
 	renameTracks(presentation.cameraShakeTracks);
 	renameTracks(presentation.radialBlurTracks);
 	animation.name = name;
@@ -3668,15 +3993,15 @@ void VmdlEditorScene::DrawTimeline()
 	if (!model)
 	{
 		ImGui::TextDisabled("モデルが読み込まれていません");
+
 		return;
 	}
 
 	// アニメーションの選択と削除
-	auto& animations = model->GetAnimations();
-	const char* preview =
-		selectedAnimation >= 0 && selectedAnimation < Count(animations)
-			? animations[selectedAnimation].name.c_str()
-			: "（なし）";
+	auto& animations = model->Get_animations();
+	const char* preview = selectedAnimation >= 0 && selectedAnimation < Count(animations)
+							  ? animations[selectedAnimation].name.c_str()
+							  : "（なし）";
 	ImGui::AlignTextToFramePadding();
 	ImGui::TextUnformatted("アニメーション");
 	ImGui::SameLine();
@@ -3685,8 +4010,7 @@ void VmdlEditorScene::DrawTimeline()
 	{
 		for (int i = 0; i < Count(animations); ++i)
 		{
-			const bool selected =
-				ImGui::Selectable(animations[i].name.c_str(), selectedAnimation == i);
+			const bool selected = ImGui::Selectable(animations[i].name.c_str(), selectedAnimation == i);
 			const ImVec2 itemMin = ImGui::GetItemRectMin();
 			const ImVec2 itemMax = ImGui::GetItemRectMax();
 			if (selected)
@@ -3704,6 +4028,7 @@ void VmdlEditorScene::DrawTimeline()
 					itemMin, ImVec2(itemMin.x + 4.0f, itemMax.y), ImGuiToolKit::Theme::SelectedAccent);
 			}
 		}
+
 		ImGui::EndCombo();
 	}
 
@@ -3735,8 +4060,7 @@ void VmdlEditorScene::DrawTimeline()
 	}
 	if (ImGui::IsItemHovered()) ImGui::SetTooltip("アニメーションを複製");
 
-	const bool canDeleteAnimation =
-		selectedAnimation >= 0 && selectedAnimation < Count(animations);
+	const bool canDeleteAnimation = selectedAnimation >= 0 && selectedAnimation < Count(animations);
 
 	ImGui::SameLine();
 	ImGui::BeginDisabled(!canDeleteAnimation);
@@ -3769,7 +4093,7 @@ void VmdlEditorScene::DrawTimeline()
 			VMDLModel::Animation animation{};
 			animation.name = newAnimationName;
 			animation.secondsLength = 1.0f;
-			animation.nodeAnims.resize(model->GetNodes().size());
+			animation.nodeAnims.resize(model->Get_nodes().size());
 			animations.push_back(std::move(animation));
 			selectedAnimation = Count(animations) - 1;
 			animationTime = 0.0f;
@@ -3784,10 +4108,10 @@ void VmdlEditorScene::DrawTimeline()
 			MarkDirty();
 			ImGui::CloseCurrentPopup();
 		}
+
 		ImGui::EndDisabled();
 		ImGui::SameLine();
-		if (ImGui::Button("キャンセル", ImVec2(120.0f, 0.0f)))
-			ImGui::CloseCurrentPopup();
+		if (ImGui::Button("キャンセル", ImVec2(120.0f, 0.0f))) ImGui::CloseCurrentPopup();
 		ImGui::EndPopup();
 	}
 
@@ -3801,51 +4125,43 @@ void VmdlEditorScene::DrawTimeline()
 			{
 				const std::string deletedName = animations[selectedAnimation].name;
 				animations.erase(animations.begin() + selectedAnimation);
-				const bool sameNameRemains = std::any_of(
-					animations.begin(), animations.end(), [&deletedName](const auto& animation) {
-						return animation.name == deletedName;
-					});
+
+				const bool sameNameRemains = std::any_of(animations.begin(), animations.end(),
+					[&deletedName](const auto& animation) { return animation.name == deletedName; });
 				if (!sameNameRemains)
 				{
 					const std::string footWeightPrefix = deletedName + "::FootWeight:";
-					auto& editorData = model->GetVmdlAnimationEditorData();
-					std::erase_if(editorData.ikContactOffsetTracks, [&deletedName](const auto& track) {
-						return track.animationName == deletedName;
+
+					auto& editorData = model->Get_vmdlAnimationEditorData();
+					std::erase_if(editorData.ikContactOffsetTracks,
+						[&deletedName](const auto& track) { return track.animationName == deletedName; });
+					std::erase_if(editorData.footWeightTracks, [&footWeightPrefix](const auto& track) {
+						return track.animationName.starts_with(footWeightPrefix);
 					});
-					std::erase_if(
-						editorData.footWeightTracks, [&footWeightPrefix](const auto& track) {
-							return track.animationName.starts_with(footWeightPrefix);
-						});
-					auto& controlData = model->GetVmdlAnimationControlData();
-					std::erase_if(controlData.colliderTracks, [&deletedName](const auto& track) {
-						return track.animationName == deletedName;
-					});
-					std::erase_if(model->GetMaterialAnimationTracks(), [&deletedName](const auto& track) {
-						return track.animationName == deletedName;
-					});
-					std::erase_if(controlData.morphTracks, [&deletedName](const auto& track) {
-						return track.animationName == deletedName;
-					});
-					auto& trailData = model->GetVmdlTrailData();
-					std::erase_if(trailData.tracks, [&deletedName](const auto& track) {
-						return track.animationName == deletedName;
-					});
-					auto& particleData = model->GetVmdlParticleData();
-					std::erase_if(particleData.tracks, [&deletedName](const auto& track) {
-						return track.animationName == deletedName;
-					});
-					auto& presentation = model->GetVmdlPresentationData();
-					std::erase_if(presentation.cameraShakeTracks, [&deletedName](const auto& track) {
-						return track.animationName == deletedName;
-					});
-					std::erase_if(presentation.radialBlurTracks, [&deletedName](const auto& track) {
-						return track.animationName == deletedName;
-					});
+					auto& controlData = model->Get_vmdlAnimationControlData();
+					std::erase_if(controlData.colliderTracks,
+						[&deletedName](const auto& track) { return track.animationName == deletedName; });
+					std::erase_if(model->Get_materialAnimationTracks(),
+						[&deletedName](const auto& track) { return track.animationName == deletedName; });
+					std::erase_if(controlData.morphTracks,
+						[&deletedName](const auto& track) { return track.animationName == deletedName; });
+
+					auto& trailData = model->Get_vmdlTrailData();
+					std::erase_if(trailData.tracks,
+						[&deletedName](const auto& track) { return track.animationName == deletedName; });
+
+					auto& particleData = model->Get_vmdlParticleData();
+					std::erase_if(particleData.tracks,
+						[&deletedName](const auto& track) { return track.animationName == deletedName; });
+
+					auto& presentation = model->Get_vmdlPresentationData();
+					std::erase_if(presentation.cameraShakeTracks,
+						[&deletedName](const auto& track) { return track.animationName == deletedName; });
+					std::erase_if(presentation.radialBlurTracks,
+						[&deletedName](const auto& track) { return track.animationName == deletedName; });
 				}
-				selectedAnimation =
-					animations.empty()
-						? -1
-						: std::min(selectedAnimation, Count(animations) - 1);
+
+				selectedAnimation = animations.empty() ? -1 : std::min(selectedAnimation, Count(animations) - 1);
 				animationTime = 0.0f;
 				animationPlaying = false;
 				draggingAnimationKey = false;
@@ -3861,10 +4177,10 @@ void VmdlEditorScene::DrawTimeline()
 				MarkDirty();
 				ImGui::CloseCurrentPopup();
 			}
+
 			ImGui::SameLine();
 		}
-		if (ImGui::Button("キャンセル", ImVec2(120.0f, 0.0f)))
-			ImGui::CloseCurrentPopup();
+		if (ImGui::Button("キャンセル", ImVec2(120.0f, 0.0f))) ImGui::CloseCurrentPopup();
 		ImGui::EndPopup();
 	}
 
@@ -3890,10 +4206,10 @@ void VmdlEditorScene::DrawTimeline()
 			MarkDirty();
 			ImGui::CloseCurrentPopup();
 		}
+
 		ImGui::EndDisabled();
 		ImGui::SameLine();
-		if (ImGui::Button("キャンセル", ImVec2(120.0f, 0.0f)))
-			ImGui::CloseCurrentPopup();
+		if (ImGui::Button("キャンセル", ImVec2(120.0f, 0.0f))) ImGui::CloseCurrentPopup();
 		ImGui::EndPopup();
 	}
 
@@ -3901,23 +4217,24 @@ void VmdlEditorScene::DrawTimeline()
 
 	VMDLModel::Animation& animation = animations[selectedAnimation];
 
-	const float progress = animation.secondsLength > 0.0f
-		? std::clamp(animationTime / animation.secondsLength, 0.0f, 1.0f) : 0.0f;
-	ImGui::Text("%.3f / %.3f sec  (%.3f / 1.000)",
-		animationTime, animation.secondsLength, progress);
+	const float progress =
+		animation.secondsLength > 0.0f ? std::clamp(animationTime / animation.secondsLength, 0.0f, 1.0f) : 0.0f;
+	ImGui::Text("%.3f / %.3f sec  (%.3f / 1.000)", animationTime, animation.secondsLength, progress);
 
-	// IK・イベントのトラックはノード未選択でも表示する。
+	// IK・イベントのトラックはノード未選択でも表示する
 	DrawAnimationCurves();
 }
 
 void VmdlEditorScene::DrawAnimationCurves()
 {
 	auto& io = ImGui::GetIO();
-	if (!model || selectedAnimation < 0 || selectedAnimation >= Count(model->GetAnimations())) return;
-	auto& animation = model->GetAnimations()[selectedAnimation];
-	const bool hasNode = selectedNode >= 0 && selectedNode < Count(animation.nodeAnims) &&
-		selectedNode < Count(model->GetNodes());
+	if (!model || selectedAnimation < 0 || selectedAnimation >= Count(model->Get_animations())) return;
+
+	auto& animation = model->Get_animations()[selectedAnimation];
+	const bool hasNode =
+		selectedNode >= 0 && selectedNode < Count(animation.nodeAnims) && selectedNode < Count(model->Get_nodes());
 	VMDLModel::NodeAnim emptyKeys;
+
 	auto& keys = hasNode ? animation.nodeAnims[selectedNode] : emptyKeys;
 	if (!hasNode)
 	{
@@ -3926,28 +4243,32 @@ void VmdlEditorScene::DrawAnimationCurves()
 		selectedKeyTrack = -1;
 		selectedKeyIndex = -1;
 	}
+
 	const float length = std::max(0.001f, animation.secondsLength);
-	const auto& ikSettings = model->GetVmdlIKSettings();
-	const int footWeightCount = ikSettings.type == 0
-		? 0
-		: std::min(Count(ikSettings.legs), VMDLModel::VmdlIKSettings::MaxLegCount);
+	const auto& ikSettings = model->Get_vmdlIKSettings();
+	const int footWeightCount =
+		ikSettings.type == 0 ? 0 : std::min(Count(ikSettings.legs), VMDLModel::VmdlIKSettings::MaxLegCount);
 	const auto footWeightLabel = [&](int index) { return ikSettings.legs[index].name.c_str(); };
 	std::vector<VMDLModel::VmdlFootWeightTrack*> footWeightTracks(footWeightCount, nullptr);
-	for (int i = 0; i < footWeightCount; ++i)
-		footWeightTracks[i] = model->FindFootWeightTrack(animation.name, i);
+
+	for (int i = 0; i < footWeightCount; ++i) footWeightTracks[i] = model->FindFootWeightTrack(animation.name, i);
 
 	struct DopeRow
 	{
 		const char* label;
+
 		int track;
 		bool child;
 		int component;
 	};
 	std::vector<DopeRow> rows;
+
 	const auto addRows = [&rows](const char* label, int track, bool expanded, int componentCount) {
 		rows.push_back({label, track, false, -1});
 		if (!expanded) return;
+
 		constexpr const char* components[] = {"X", "Y", "Z", "W"};
+
 		for (int i = 0; i < componentCount; ++i) rows.push_back({components[i], track, true, i});
 	};
 	if (hasNode)
@@ -3956,9 +4277,11 @@ void VmdlEditorScene::DrawAnimationCurves()
 		addRows("  回転", 1, rotationTrackExpanded, 4);
 		addRows("  スケール", 2, scaleTrackExpanded, 3);
 	}
+
 	struct KeyHit
 	{
 		ImVec2 position;
+
 		int track;
 		int index;
 	};
@@ -3984,8 +4307,10 @@ void VmdlEditorScene::DrawAnimationCurves()
 	}
 	else selectedKeyTrack = selectedKeyIndex = -1;
 	ImGui::BeginDisabled(timelineSelectedKeys.empty());
+
 	const bool deleteTimelineKeys = ImGui::Button("選択キーを削除");
 	ImGui::EndDisabled();
+
 	const float rulerHeight = 26.0f;
 	const float footWeightHeight = 20.0f;
 	const float rowHeight = 20.0f;
@@ -3993,127 +4318,119 @@ void VmdlEditorScene::DrawAnimationCurves()
 	const float footWeightsHeight = footWeightHeight * footWeightCount;
 	const float ikContactOffsetRowHeight = rowHeight;
 	const float rowsTopOffset = rulerHeight + ikContactOffsetRowHeight + footWeightsHeight;
-	const int colliderRowCount = Count(model->GetVmdlExtensionData().colliders);
-	const int trailRowCount = Count(model->GetVmdlTrailData().trails);
-	const int particleRowCount = Count(model->GetVmdlParticleData().emitters);
-	const int morphRowCount = Count(model->GetVmdlExtensionData().morphs);
-	const int soundRowCount = Count(model->GetVmdlSoundData().sources);
-	const int cameraShakeRowCount =
-		Count(model->GetVmdlPresentationData().cameraShakes);
-	const int radialBlurRowCount =
-		Count(model->GetVmdlPresentationData().radialBlurs);
-	const int materialRowCount = selectedMesh >= 0 && selectedMaterial >= 0 &&
-		selectedMaterial < Count(model->GetMaterials()) ? 1 : 0;
-	const int eventRowCount = colliderRowCount + trailRowCount + particleRowCount + morphRowCount +
-		soundRowCount + cameraShakeRowCount + radialBlurRowCount + materialRowCount;
+	const int colliderRowCount = Count(model->Get_vmdlExtensionData().colliders);
+	const int trailRowCount = Count(model->Get_vmdlTrailData().trails);
+	const int particleRowCount = Count(model->Get_vmdlParticleData().emitters);
+	const int morphRowCount = Count(model->Get_vmdlExtensionData().morphs);
+	const int soundRowCount = Count(model->Get_vmdlSoundData().sources);
+	const int cameraShakeRowCount = Count(model->Get_vmdlPresentationData().cameraShakes);
+	const int radialBlurRowCount = Count(model->Get_vmdlPresentationData().radialBlurs);
+	const int materialRowCount =
+		selectedMesh >= 0 && selectedMaterial >= 0 && selectedMaterial < Count(model->Get_materials()) ? 1 : 0;
+	const int eventRowCount = colliderRowCount + trailRowCount + particleRowCount + morphRowCount + soundRowCount +
+							  cameraShakeRowCount + radialBlurRowCount + materialRowCount;
 	const float eventRowsTopOffset = rowsTopOffset + rowHeight * rows.size();
 	const float sheetHeight = eventRowsTopOffset + rowHeight * eventRowCount;
-	ImGui::InvisibleButton(
-		"Animation Dope Sheet", ImVec2(-1.0f, sheetHeight), ImGuiButtonFlags_MouseButtonLeft);
+	ImGui::InvisibleButton("Animation Dope Sheet", ImVec2(-1.0f, sheetHeight), ImGuiButtonFlags_MouseButtonLeft);
 	const ImVec2 sheetMin = ImGui::GetItemRectMin();
 	const ImVec2 sheetMax = ImGui::GetItemRectMax();
+
 	const bool hovered = ImGui::IsItemHovered();
 	ImDrawList* drawList = ImGui::GetWindowDrawList();
+
 	const float timeLeft = sheetMin.x + labelWidth + 8.0f;
 	const float timeRight = sheetMax.x - 8.0f;
 	const float timeWidth = std::max(1.0f, timeRight - timeLeft);
-	const auto timeToX = [&](float seconds) {
-		return timeLeft + std::clamp(seconds / length, 0.0f, 1.0f) * timeWidth;
-	};
-	const auto xToTime = [&](float x) {
-		return std::clamp((x - timeLeft) / timeWidth, 0.0f, 1.0f) * length;
-	};
+	const auto timeToX = [&](float seconds) { return timeLeft + std::clamp(seconds / length, 0.0f, 1.0f) * timeWidth; };
+
+	const auto xToTime = [&](float x) { return std::clamp((x - timeLeft) / timeWidth, 0.0f, 1.0f) * length; };
 
 	drawList->AddRectFilled(sheetMin, sheetMax, IM_COL32(42, 42, 45, 255));
-	drawList->AddRectFilled(
-		sheetMin, ImVec2(sheetMin.x + labelWidth, sheetMax.y), IM_COL32(52, 52, 56, 255));
-	drawList->AddLine(ImVec2(sheetMin.x + labelWidth, sheetMin.y),
-		ImVec2(sheetMin.x + labelWidth, sheetMax.y), IM_COL32(90, 90, 94, 255));
+	drawList->AddRectFilled(sheetMin, ImVec2(sheetMin.x + labelWidth, sheetMax.y), IM_COL32(52, 52, 56, 255));
+	drawList->AddLine(ImVec2(sheetMin.x + labelWidth, sheetMin.y), ImVec2(sheetMin.x + labelWidth, sheetMax.y),
+		IM_COL32(90, 90, 94, 255));
 	for (int tick = 0; tick <= 10; ++tick)
 	{
 		const float ratio = tick / 10.0f;
 		const float x = timeLeft + ratio * timeWidth;
-		const ImU32 color =
-			tick % 5 == 0 ? IM_COL32(105, 105, 110, 255) : IM_COL32(70, 70, 74, 255);
+		const ImU32 color = tick % 5 == 0 ? IM_COL32(105, 105, 110, 255) : IM_COL32(70, 70, 74, 255);
 		drawList->AddLine(ImVec2(x, sheetMin.y + rulerHeight), ImVec2(x, sheetMax.y), color);
 		const std::string timeLabel = std::format("{:.2f}", length * ratio);
-		drawList->AddText(
-			ImVec2(x + 2.0f, sheetMin.y + 4.0f), IM_COL32(185, 185, 190, 255),
-			timeLabel.c_str());
+		drawList->AddText(ImVec2(x + 2.0f, sheetMin.y + 4.0f), IM_COL32(185, 185, 190, 255), timeLabel.c_str());
 	}
-	drawList->AddLine(ImVec2(sheetMin.x, sheetMin.y + rulerHeight),
-		ImVec2(sheetMax.x, sheetMin.y + rulerHeight), IM_COL32(95, 95, 100, 255));
+
+	drawList->AddLine(ImVec2(sheetMin.x, sheetMin.y + rulerHeight), ImVec2(sheetMax.x, sheetMin.y + rulerHeight),
+		IM_COL32(95, 95, 100, 255));
 	const auto weightColor = [](float weight) {
 		const float value = std::clamp(weight, 0.0f, 1.0f);
 		const ImVec4 stops[] = {ImVec4(0.0f, 0.0f, 0.0f, 1.0f), ImVec4(0.0f, 0.18f, 0.85f, 1.0f),
-			ImVec4(1.0f, 0.9f, 0.0f, 1.0f), ImVec4(1.0f, 0.42f, 0.0f, 1.0f),
-			ImVec4(0.95f, 0.02f, 0.0f, 1.0f)};
+			ImVec4(1.0f, 0.9f, 0.0f, 1.0f), ImVec4(1.0f, 0.42f, 0.0f, 1.0f), ImVec4(0.95f, 0.02f, 0.0f, 1.0f)};
 		const float scaled = value * 4.0f;
 		const int index = std::min(static_cast<int>(scaled), 3);
 		const float t = scaled - index;
-		ImVec4 color(std::lerp(stops[index].x, stops[index + 1].x, t),
-			std::lerp(stops[index].y, stops[index + 1].y, t),
+		ImVec4 color(std::lerp(stops[index].x, stops[index + 1].x, t), std::lerp(stops[index].y, stops[index + 1].y, t),
 			std::lerp(stops[index].z, stops[index + 1].z, t), 1.0f);
 		return ImGui::ColorConvertFloat4ToU32(color);
 	};
+
 	const float ikRowTop = sheetMin.y + rulerHeight;
 	const float ikRowCenter = ikRowTop + ikContactOffsetRowHeight * 0.5f;
-	drawList->AddText(ImVec2(sheetMin.x + 8.0f, ikRowTop + 2.0f), IM_COL32(100, 220, 185, 255),
-		"IK接地オフセット");
+	drawList->AddText(ImVec2(sheetMin.x + 8.0f, ikRowTop + 2.0f), IM_COL32(100, 220, 185, 255), "IK接地オフセット");
 	drawList->AddText(ImVec2(sheetMin.x + labelWidth - 20.0f, ikRowTop + 2.0f), IM_COL32(100, 220, 185, 255), "+");
 	if (auto* heightTrack = model->FindIkContactOffsetTrack(animation.name))
 	{
 		for (const auto& key : heightTrack->keys)
 		{
 			const ImVec2 p(timeToX(key.seconds), ikRowCenter);
-			const ImVec2 diamond[] = {ImVec2(p.x, p.y - 5.0f), ImVec2(p.x + 5.0f, p.y),
-				ImVec2(p.x, p.y + 5.0f), ImVec2(p.x - 5.0f, p.y)};
+			const ImVec2 diamond[] = {
+				ImVec2(p.x, p.y - 5.0f), ImVec2(p.x + 5.0f, p.y), ImVec2(p.x, p.y + 5.0f), ImVec2(p.x - 5.0f, p.y)};
 			drawList->AddConvexPolyFilled(diamond, 4, IM_COL32(100, 220, 185, 255));
 		}
 	}
+
 	const float weightTop = sheetMin.y + rulerHeight + ikContactOffsetRowHeight;
 	const float weightBottom = weightTop + footWeightsHeight;
+
 	for (int footIndex = 0; footIndex < footWeightCount; ++footIndex)
 	{
 		const float rowTop = weightTop + footIndex * footWeightHeight;
 		const float rowBottom = rowTop + footWeightHeight;
-		drawList->AddRectFilled(ImVec2(sheetMin.x, rowTop),
-			ImVec2(sheetMin.x + labelWidth, rowBottom), IM_COL32(45, 45, 48, 255));
+		drawList->AddRectFilled(
+			ImVec2(sheetMin.x, rowTop), ImVec2(sheetMin.x + labelWidth, rowBottom), IM_COL32(45, 45, 48, 255));
 		std::string label = std::string("足ウェイト／") + footWeightLabel(footIndex);
-		drawList->AddText(
-			ImVec2(sheetMin.x + 8.0f, rowTop + 2.0f), IM_COL32(210, 210, 215, 255), label.c_str());
+		drawList->AddText(ImVec2(sheetMin.x + 8.0f, rowTop + 2.0f), IM_COL32(210, 210, 215, 255), label.c_str());
 		const ImVec2 noneButtonMin(sheetMin.x + labelWidth - 42.0f, rowTop + 2.0f);
 		const ImVec2 noneButtonMax(sheetMin.x + labelWidth - 24.0f, rowBottom - 2.0f);
 		const ImVec2 applyButtonMin(sheetMin.x + labelWidth - 22.0f, rowTop + 2.0f);
 		const ImVec2 applyButtonMax(sheetMin.x + labelWidth - 4.0f, rowBottom - 2.0f);
+
 		const bool noneButtonHovered = ImGui::IsMouseHoveringRect(noneButtonMin, noneButtonMax);
 		const bool applyButtonHovered = ImGui::IsMouseHoveringRect(applyButtonMin, applyButtonMax);
 		drawList->AddRectFilled(noneButtonMin, noneButtonMax,
 			noneButtonHovered ? IM_COL32(185, 105, 125, 255) : IM_COL32(75, 78, 85, 255), 3.0f);
 		drawList->AddRect(noneButtonMin, noneButtonMax, IM_COL32(130, 135, 145, 255), 3.0f);
-		drawList->AddText(
-			ImVec2(noneButtonMin.x + 5.0f, noneButtonMin.y), IM_COL32(240, 240, 245, 255), "N");
+		drawList->AddText(ImVec2(noneButtonMin.x + 5.0f, noneButtonMin.y), IM_COL32(240, 240, 245, 255), "N");
 		drawList->AddRectFilled(applyButtonMin, applyButtonMax,
 			applyButtonHovered ? IM_COL32(100, 150, 215, 255) : IM_COL32(75, 78, 85, 255), 3.0f);
 		drawList->AddRect(applyButtonMin, applyButtonMax, IM_COL32(130, 135, 145, 255), 3.0f);
-		drawList->AddText(
-			ImVec2(applyButtonMin.x + 5.0f, applyButtonMin.y), IM_COL32(240, 240, 245, 255), "A");
-		drawList->AddRectFilled(ImVec2(timeLeft, rowTop + 1.0f),
-			ImVec2(timeRight, rowBottom - 1.0f), IM_COL32(0, 0, 0, 255));
+		drawList->AddText(ImVec2(applyButtonMin.x + 5.0f, applyButtonMin.y), IM_COL32(240, 240, 245, 255), "A");
+		drawList->AddRectFilled(
+			ImVec2(timeLeft, rowTop + 1.0f), ImVec2(timeRight, rowBottom - 1.0f), IM_COL32(0, 0, 0, 255));
 		auto* track = footWeightTracks[footIndex];
 		if (track && !track->weights.empty())
 		{
 			const float sampleWidth = timeWidth / track->weights.size();
+
 			for (int i = 0; i < Count(track->weights); ++i)
 			{
 				const float x0 = timeLeft + i * sampleWidth;
 				const float x1 = timeLeft + (i + 1) * sampleWidth + 1.0f;
-				drawList->AddRectFilled(ImVec2(x0, rowTop + 1.0f), ImVec2(x1, rowBottom - 1.0f),
-					weightColor(track->weights[i]));
+				drawList->AddRectFilled(
+					ImVec2(x0, rowTop + 1.0f), ImVec2(x1, rowBottom - 1.0f), weightColor(track->weights[i]));
 			}
 		}
-		drawList->AddLine(ImVec2(sheetMin.x, rowBottom), ImVec2(sheetMax.x, rowBottom),
-			IM_COL32(95, 95, 100, 255));
+
+		drawList->AddLine(ImVec2(sheetMin.x, rowBottom), ImVec2(sheetMax.x, rowBottom), IM_COL32(95, 95, 100, 255));
 	}
 
 	const ImU32 trackColors[] = {
@@ -4121,70 +4438,60 @@ void VmdlEditorScene::DrawAnimationCurves()
 	const auto numericValue = [&](int track, int component) {
 		if (track == 0)
 		{
-			if (selectedKeyTrack == track && selectedKeyIndex >= 0 &&
-				selectedKeyIndex < Count(keys.positionKeyframes))
+			if (selectedKeyTrack == track && selectedKeyIndex >= 0 && selectedKeyIndex < Count(keys.positionKeyframes))
 				return (&keys.positionKeyframes[selectedKeyIndex].value.x)[component];
-			return (&model->GetNodes()[selectedNode].position.x)[component];
+			return (&model->Get_nodes()[selectedNode].position.x)[component];
 		}
 		if (track == 1)
 		{
-			if (selectedKeyTrack == track && selectedKeyIndex >= 0 &&
-				selectedKeyIndex < Count(keys.rotationKeyframes))
+			if (selectedKeyTrack == track && selectedKeyIndex >= 0 && selectedKeyIndex < Count(keys.rotationKeyframes))
 				return (&keys.rotationKeyframes[selectedKeyIndex].value.x)[component];
-			return (&model->GetNodes()[selectedNode].rotation.x)[component];
+			return (&model->Get_nodes()[selectedNode].rotation.x)[component];
 		}
-		if (selectedKeyTrack == track && selectedKeyIndex >= 0 &&
-			selectedKeyIndex < Count(keys.scaleKeyframes))
+		if (selectedKeyTrack == track && selectedKeyIndex >= 0 && selectedKeyIndex < Count(keys.scaleKeyframes))
 			return (&keys.scaleKeyframes[selectedKeyIndex].value.x)[component];
-		return (&model->GetNodes()[selectedNode].scale.x)[component];
+		return (&model->Get_nodes()[selectedNode].scale.x)[component];
 	};
+
 	for (int row = 0; row < Count(rows); ++row)
 	{
 		const float y0 = sheetMin.y + rowsTopOffset + row * rowHeight;
 		const float centerY = y0 + rowHeight * 0.5f;
 		if ((row & 1) != 0)
-			drawList->AddRectFilled(ImVec2(sheetMin.x, y0), ImVec2(sheetMax.x, y0 + rowHeight),
-				IM_COL32(48, 48, 51, 255));
-		drawList->AddLine(ImVec2(sheetMin.x, y0 + rowHeight), ImVec2(sheetMax.x, y0 + rowHeight),
-			IM_COL32(61, 61, 65, 255));
+			drawList->AddRectFilled(
+				ImVec2(sheetMin.x, y0), ImVec2(sheetMax.x, y0 + rowHeight), IM_COL32(48, 48, 51, 255));
+		drawList->AddLine(
+			ImVec2(sheetMin.x, y0 + rowHeight), ImVec2(sheetMax.x, y0 + rowHeight), IM_COL32(61, 61, 65, 255));
 		const float indent = rows[row].child ? 28.0f : 8.0f;
 		if (!rows[row].child)
 		{
 			const bool expanded = rows[row].track == 0	 ? positionTrackExpanded
 								  : rows[row].track == 1 ? rotationTrackExpanded
 														 : scaleTrackExpanded;
-			drawList->AddText(ImVec2(sheetMin.x + 7.0f, y0 + 2.0f), trackColors[rows[row].track],
-				expanded ? "v" : ">");
+			drawList->AddText(ImVec2(sheetMin.x + 7.0f, y0 + 2.0f), trackColors[rows[row].track], expanded ? "v" : ">");
 		}
+
 		drawList->AddText(ImVec2(sheetMin.x + indent, y0 + 2.0f),
-			rows[row].child ? IM_COL32(205, 205, 210, 255) : IM_COL32(240, 240, 242, 255),
-			rows[row].label);
+			rows[row].child ? IM_COL32(205, 205, 210, 255) : IM_COL32(240, 240, 242, 255), rows[row].label);
 		if (rows[row].child)
 		{
-			const std::string valueText = std::format(
-				"{:.3f}", numericValue(rows[row].track, rows[row].component));
+			const std::string valueText = std::format("{:.3f}", numericValue(rows[row].track, rows[row].component));
 			drawList->AddRectFilled(ImVec2(sheetMin.x + 92.0f, y0 + 1.0f),
-				ImVec2(sheetMin.x + labelWidth - 7.0f, y0 + rowHeight - 1.0f),
-				IM_COL32(63, 63, 67, 255), 3.0f);
-			drawList->AddText(
-				ImVec2(sheetMin.x + 104.0f, y0 + 2.0f), IM_COL32(220, 220, 225, 255),
-				valueText.c_str());
+				ImVec2(sheetMin.x + labelWidth - 7.0f, y0 + rowHeight - 1.0f), IM_COL32(63, 63, 67, 255), 3.0f);
+			drawList->AddText(ImVec2(sheetMin.x + 104.0f, y0 + 2.0f), IM_COL32(220, 220, 225, 255), valueText.c_str());
 		}
 
 		const auto drawTrackKeys = [&](const auto& trackKeys) {
 			for (int keyIndex = 0; keyIndex < Count(trackKeys); ++keyIndex)
 			{
 				const ImVec2 position(timeToX(trackKeys[keyIndex].seconds), centerY);
-				const bool selected =
-					selectedKeyTrack == rows[row].track && selectedKeyIndex == keyIndex;
-				const ImU32 color =
-					selected ? IM_COL32(255, 235, 90, 255) : trackColors[rows[row].track];
-				const ImVec2 diamond[] = {ImVec2(position.x, position.y - 5.0f),
-					ImVec2(position.x + 5.0f, position.y), ImVec2(position.x, position.y + 5.0f),
-					ImVec2(position.x - 5.0f, position.y)};
+
+				const bool selected = selectedKeyTrack == rows[row].track && selectedKeyIndex == keyIndex;
+				const ImU32 color = selected ? IM_COL32(255, 235, 90, 255) : trackColors[rows[row].track];
+				const ImVec2 diamond[] = {ImVec2(position.x, position.y - 5.0f), ImVec2(position.x + 5.0f, position.y),
+					ImVec2(position.x, position.y + 5.0f), ImVec2(position.x - 5.0f, position.y)};
 				drawList->AddConvexPolyFilled(diamond, 4, color);
-				drawList->AddPolyline(
-					diamond, 4, IM_COL32(25, 25, 25, 255), ImDrawFlags_Closed, 1.0f);
+				drawList->AddPolyline(diamond, 4, IM_COL32(25, 25, 25, 255), ImDrawFlags_Closed, 1.0f);
 				hitKeys.push_back({position, rows[row].track, keyIndex});
 			}
 		};
@@ -4193,45 +4500,45 @@ void VmdlEditorScene::DrawAnimationCurves()
 		else drawTrackKeys(keys.scaleKeyframes);
 	}
 
-	const auto& colliders = model->GetVmdlExtensionData().colliders;
-	const auto& trails = model->GetVmdlTrailData().trails;
-	const auto& particles = model->GetVmdlParticleData().emitters;
-	const auto& morphs = model->GetVmdlExtensionData().morphs;
-	auto& controlData = model->GetVmdlAnimationControlData();
-	auto& particleData = model->GetVmdlParticleData();
-	auto& soundData = model->GetVmdlSoundData();
-	auto& presentation = model->GetVmdlPresentationData();
+	const auto& colliders = model->Get_vmdlExtensionData().colliders;
+	const auto& trails = model->Get_vmdlTrailData().trails;
+	const auto& particles = model->Get_vmdlParticleData().emitters;
+	const auto& morphs = model->Get_vmdlExtensionData().morphs;
+	auto& controlData = model->Get_vmdlAnimationControlData();
+	auto& particleData = model->Get_vmdlParticleData();
+	auto& soundData = model->Get_vmdlSoundData();
+	auto& presentation = model->Get_vmdlPresentationData();
 	const auto drawEventDiamond = [&](float seconds, float centerY, ImU32 color) {
 		const ImVec2 position(timeToX(seconds), centerY);
-		const ImVec2 diamond[] = {ImVec2(position.x, position.y - 5.0f),
-			ImVec2(position.x + 5.0f, position.y), ImVec2(position.x, position.y + 5.0f),
-			ImVec2(position.x - 5.0f, position.y)};
+		const ImVec2 diamond[] = {ImVec2(position.x, position.y - 5.0f), ImVec2(position.x + 5.0f, position.y),
+			ImVec2(position.x, position.y + 5.0f), ImVec2(position.x - 5.0f, position.y)};
 		drawList->AddConvexPolyFilled(diamond, 4, color);
 		drawList->AddPolyline(diamond, 4, IM_COL32(25, 25, 25, 255), ImDrawFlags_Closed, 1.0f);
 	};
+
 	for (int eventRow = 0; eventRow < eventRowCount; ++eventRow)
 	{
 		const float y0 = sheetMin.y + eventRowsTopOffset + eventRow * rowHeight;
 		const float centerY = y0 + rowHeight * 0.5f;
 		if ((eventRow & 1) == 0)
-			drawList->AddRectFilled(ImVec2(sheetMin.x, y0), ImVec2(sheetMax.x, y0 + rowHeight),
-				IM_COL32(48, 48, 51, 255));
-		drawList->AddLine(ImVec2(sheetMin.x, y0 + rowHeight), ImVec2(sheetMax.x, y0 + rowHeight),
-			IM_COL32(61, 61, 65, 255));
+			drawList->AddRectFilled(
+				ImVec2(sheetMin.x, y0), ImVec2(sheetMax.x, y0 + rowHeight), IM_COL32(48, 48, 51, 255));
+		drawList->AddLine(
+			ImVec2(sheetMin.x, y0 + rowHeight), ImVec2(sheetMax.x, y0 + rowHeight), IM_COL32(61, 61, 65, 255));
 
 		if (eventRow < colliderRowCount)
 		{
 			const int colliderIndex = eventRow;
 			const std::string label = "コライダー／" + colliders[colliderIndex].name;
-			drawList->AddText(
-				ImVec2(sheetMin.x + 8.0f, y0 + 2.0f), IM_COL32(100, 220, 235, 255), label.c_str());
+			drawList->AddText(ImVec2(sheetMin.x + 8.0f, y0 + 2.0f), IM_COL32(100, 220, 235, 255), label.c_str());
+
 			for (const auto& track : controlData.colliderTracks)
 			{
-				if (track.animationName != animation.name || track.colliderIndex != colliderIndex)
-					continue;
+				if (track.animationName != animation.name || track.colliderIndex != colliderIndex) continue;
+
 				for (const auto& key : track.keys)
-					drawEventDiamond(key.seconds, centerY,
-						key.value ? IM_COL32(80, 235, 115, 255) : IM_COL32(235, 75, 75, 255));
+					drawEventDiamond(
+						key.seconds, centerY, key.value ? IM_COL32(80, 235, 115, 255) : IM_COL32(235, 75, 75, 255));
 				break;
 			}
 		}
@@ -4239,15 +4546,15 @@ void VmdlEditorScene::DrawAnimationCurves()
 		{
 			const int trailIndex = eventRow - colliderRowCount;
 			const std::string label = "トレイル／" + trails[trailIndex].name;
-			drawList->AddText(
-				ImVec2(sheetMin.x + 8.0f, y0 + 2.0f), IM_COL32(255, 155, 55, 255), label.c_str());
-			for (const auto& track : model->GetVmdlTrailData().tracks)
+			drawList->AddText(ImVec2(sheetMin.x + 8.0f, y0 + 2.0f), IM_COL32(255, 155, 55, 255), label.c_str());
+
+			for (const auto& track : model->Get_vmdlTrailData().tracks)
 			{
-				if (track.animationName != animation.name || track.trailIndex != trailIndex)
-					continue;
+				if (track.animationName != animation.name || track.trailIndex != trailIndex) continue;
+
 				for (const auto& key : track.keys)
-					drawEventDiamond(key.seconds, centerY,
-						key.value ? IM_COL32(80, 235, 115, 255) : IM_COL32(235, 75, 75, 255));
+					drawEventDiamond(
+						key.seconds, centerY, key.value ? IM_COL32(80, 235, 115, 255) : IM_COL32(235, 75, 75, 255));
 				break;
 			}
 		}
@@ -4255,14 +4562,15 @@ void VmdlEditorScene::DrawAnimationCurves()
 		{
 			const int particleIndex = eventRow - colliderRowCount - trailRowCount;
 			const std::string label = "パーティクル／" + particles[particleIndex].name;
-			drawList->AddText(
-				ImVec2(sheetMin.x + 8.0f, y0 + 2.0f), IM_COL32(95, 210, 255, 255), label.c_str());
+			drawList->AddText(ImVec2(sheetMin.x + 8.0f, y0 + 2.0f), IM_COL32(95, 210, 255, 255), label.c_str());
+
 			for (const auto& track : particleData.tracks)
 			{
 				if (track.animationName != animation.name || track.emitterIndex != particleIndex) continue;
+
 				for (const auto& key : track.keys)
-					drawEventDiamond(key.seconds, centerY,
-						key.value ? IM_COL32(80, 235, 115, 255) : IM_COL32(235, 75, 75, 255));
+					drawEventDiamond(
+						key.seconds, centerY, key.value ? IM_COL32(80, 235, 115, 255) : IM_COL32(235, 75, 75, 255));
 				break;
 			}
 		}
@@ -4270,11 +4578,12 @@ void VmdlEditorScene::DrawAnimationCurves()
 		{
 			const int morphIndex = eventRow - colliderRowCount - trailRowCount - particleRowCount;
 			const std::string label = "モーフ／" + morphs[morphIndex].name;
-			drawList->AddText(
-				ImVec2(sheetMin.x + 8.0f, y0 + 2.0f), IM_COL32(210, 125, 255, 255), label.c_str());
+			drawList->AddText(ImVec2(sheetMin.x + 8.0f, y0 + 2.0f), IM_COL32(210, 125, 255, 255), label.c_str());
+
 			for (const auto& track : controlData.morphTracks)
 			{
 				if (track.animationName != animation.name) continue;
+
 				for (const auto& key : track.keys)
 				{
 					if (key.morphIndex == morphIndex)
@@ -4285,15 +4594,14 @@ void VmdlEditorScene::DrawAnimationCurves()
 		}
 		else if (eventRow < colliderRowCount + trailRowCount + particleRowCount + morphRowCount + soundRowCount)
 		{
-			const int soundIndex =
-				eventRow - colliderRowCount - trailRowCount - particleRowCount - morphRowCount;
-			const std::string label =
-				"サウンド／" + soundData.sources[soundIndex].name;
-			drawList->AddText(
-				ImVec2(sheetMin.x + 8.0f, y0 + 2.0f), IM_COL32(245, 110, 190, 255), label.c_str());
+			const int soundIndex = eventRow - colliderRowCount - trailRowCount - particleRowCount - morphRowCount;
+			const std::string label = "サウンド／" + soundData.sources[soundIndex].name;
+			drawList->AddText(ImVec2(sheetMin.x + 8.0f, y0 + 2.0f), IM_COL32(245, 110, 190, 255), label.c_str());
+
 			for (const auto& track : soundData.tracks)
 			{
 				if (track.animationName != animation.name) continue;
+
 				for (const auto& key : track.keys)
 				{
 					if (key.sourceIndex == soundIndex)
@@ -4302,14 +4610,14 @@ void VmdlEditorScene::DrawAnimationCurves()
 				break;
 			}
 		}
-		else if (eventRow < colliderRowCount + trailRowCount + particleRowCount + morphRowCount +
-			soundRowCount + cameraShakeRowCount)
+		else if (eventRow < colliderRowCount + trailRowCount + particleRowCount + morphRowCount + soundRowCount +
+								cameraShakeRowCount)
 		{
-			const int index = eventRow - colliderRowCount - trailRowCount - particleRowCount -
-				morphRowCount - soundRowCount;
+			const int index =
+				eventRow - colliderRowCount - trailRowCount - particleRowCount - morphRowCount - soundRowCount;
 			const std::string label = "カメラシェイク／" + presentation.cameraShakes[index].name;
-			drawList->AddText(ImVec2(sheetMin.x + 8.0f, y0 + 2.0f),
-				IM_COL32(255, 180, 65, 255), label.c_str());
+			drawList->AddText(ImVec2(sheetMin.x + 8.0f, y0 + 2.0f), IM_COL32(255, 180, 65, 255), label.c_str());
+
 			for (const auto& track : presentation.cameraShakeTracks)
 				if (track.animationName == animation.name)
 					for (const auto& key : track.keys)
@@ -4318,11 +4626,11 @@ void VmdlEditorScene::DrawAnimationCurves()
 		}
 		else if (eventRow < eventRowCount - materialRowCount)
 		{
-			const int index = eventRow - colliderRowCount - trailRowCount - particleRowCount -
-				morphRowCount - soundRowCount - cameraShakeRowCount;
+			const int index = eventRow - colliderRowCount - trailRowCount - particleRowCount - morphRowCount -
+							  soundRowCount - cameraShakeRowCount;
 			const std::string label = "ラジアルブラー／" + presentation.radialBlurs[index].name;
-			drawList->AddText(ImVec2(sheetMin.x + 8.0f, y0 + 2.0f),
-				IM_COL32(190, 105, 255, 255), label.c_str());
+			drawList->AddText(ImVec2(sheetMin.x + 8.0f, y0 + 2.0f), IM_COL32(190, 105, 255, 255), label.c_str());
+
 			for (const auto& track : presentation.radialBlurTracks)
 				if (track.animationName == animation.name)
 					for (const auto& key : track.keys)
@@ -4331,68 +4639,104 @@ void VmdlEditorScene::DrawAnimationCurves()
 		}
 		else
 		{
-			const std::string label = "マテリアル／" + model->GetMaterials()[selectedMaterial].name;
+			const std::string label = "マテリアル／" + model->Get_materials()[selectedMaterial].name;
 			drawList->AddText(ImVec2(sheetMin.x + 8.0f, y0 + 2.0f), IM_COL32(255, 205, 95, 255), label.c_str());
-			for (const auto& track : model->GetMaterialAnimationTracks())
+
+			for (const auto& track : model->Get_materialAnimationTracks())
 				if (track.animationName == animation.name && track.materialIndex == selectedMaterial)
 					for (const auto& key : track.keys)
 						drawEventDiamond(key.seconds, centerY, IM_COL32(255, 205, 95, 255));
 		}
-
 	}
 
 	const float playheadX = timeToX(animationTime);
-	drawList->AddLine(ImVec2(playheadX, sheetMin.y), ImVec2(playheadX, sheetMax.y),
-		IM_COL32(90, 190, 255, 255), 2.0f);
-	const ImVec2 playheadTriangle[] = {ImVec2(playheadX - 5.0f, sheetMin.y),
-		ImVec2(playheadX + 5.0f, sheetMin.y), ImVec2(playheadX, sheetMin.y + 7.0f)};
+	drawList->AddLine(ImVec2(playheadX, sheetMin.y), ImVec2(playheadX, sheetMax.y), IM_COL32(90, 190, 255, 255), 2.0f);
+	const ImVec2 playheadTriangle[] = {ImVec2(playheadX - 5.0f, sheetMin.y), ImVec2(playheadX + 5.0f, sheetMin.y),
+		ImVec2(playheadX, sheetMin.y + 7.0f)};
 	drawList->AddConvexPolyFilled(playheadTriangle, 3, IM_COL32(90, 190, 255, 255));
 
-	// すべてのキーを同じ識別子・選択・ドラッグ処理で扱う。
+	// すべてのキーを同じ識別子・選択・ドラッグ処理で扱う
 	const auto visitTrack = [&](const TimelineKeyId& id, auto&& action) {
 		const auto visitGroup = [&](auto& tracks) {
 			if (id.track >= 0 && id.track < Count(tracks)) action(tracks[id.track].keys);
 		};
+
 		switch (id.kind)
 		{
-		case 0: if (hasNode && id.track == selectedNode) action(keys.positionKeyframes); break;
-		case 1: if (hasNode && id.track == selectedNode) action(keys.rotationKeyframes); break;
-		case 2: if (hasNode && id.track == selectedNode) action(keys.scaleKeyframes); break;
-		case 3: visitGroup(model->GetVmdlAnimationEditorData().ikContactOffsetTracks); break;
-		case 4: visitGroup(controlData.colliderTracks); break;
-		case 5: visitGroup(model->GetVmdlTrailData().tracks); break;
-		case 6: visitGroup(particleData.tracks); break;
-		case 7: visitGroup(controlData.morphTracks); break;
-		case 8: visitGroup(soundData.tracks); break;
-		case 9: visitGroup(presentation.cameraShakeTracks); break;
-		case 10: visitGroup(presentation.radialBlurTracks); break;
-		case 11: visitGroup(model->GetMaterialAnimationTracks()); break;
+		case 0:
+			if (hasNode && id.track == selectedNode) action(keys.positionKeyframes);
+			break;
+		case 1:
+			if (hasNode && id.track == selectedNode) action(keys.rotationKeyframes);
+			break;
+		case 2:
+			if (hasNode && id.track == selectedNode) action(keys.scaleKeyframes);
+			break;
+		case 3:
+			visitGroup(model->Get_vmdlAnimationEditorData().ikContactOffsetTracks);
+			break;
+		case 4:
+			visitGroup(controlData.colliderTracks);
+			break;
+		case 5:
+			visitGroup(model->Get_vmdlTrailData().tracks);
+			break;
+		case 6:
+			visitGroup(particleData.tracks);
+			break;
+		case 7:
+			visitGroup(controlData.morphTracks);
+			break;
+		case 8:
+			visitGroup(soundData.tracks);
+			break;
+		case 9:
+			visitGroup(presentation.cameraShakeTracks);
+			break;
+		case 10:
+			visitGroup(presentation.radialBlurTracks);
+			break;
+		case 11:
+			visitGroup(model->Get_materialAnimationTracks());
+			break;
 		}
 	};
+
 	const auto isSelected = [&](const TimelineKeyId& id) {
 		return std::find(timelineSelectedKeys.begin(), timelineSelectedKeys.end(), id) != timelineSelectedKeys.end();
 	};
+
 	const auto sortTrack = [&](TimelineKeyId id) {
 		visitTrack(id, [&](auto& trackKeys) {
 			std::vector<int> order(trackKeys.size());
+
 			for (int i = 0; i < Count(order); ++i) order[i] = i;
-			std::stable_sort(order.begin(), order.end(), [&](int left, int right) {
-				return trackKeys[left].seconds < trackKeys[right].seconds;
-			});
+			std::stable_sort(order.begin(), order.end(),
+				[&](int left, int right) { return trackKeys[left].seconds < trackKeys[right].seconds; });
+
 			auto sorted = trackKeys;
+
 			for (int i = 0; i < Count(order); ++i) sorted[i] = trackKeys[order[i]];
 			const auto remap = [&](TimelineKeyId& keyId) {
 				if (keyId.kind != id.kind || keyId.track != id.track) return;
+
 				const auto found = std::find(order.begin(), order.end(), keyId.index);
 				keyId.index = found == order.end() ? -1 : static_cast<int>(found - order.begin());
 			};
+
 			for (auto& selected : timelineSelectedKeys) remap(selected);
 			remap(timelineDetailKey);
 			trackKeys = std::move(sorted);
 		});
 	};
-	struct VisibleKey { TimelineKeyId id; ImVec2 position; float seconds; };
+	struct VisibleKey
+	{
+		TimelineKeyId id;
+		ImVec2 position;
+		float seconds;
+	};
 	std::vector<VisibleKey> visibleKeys;
+
 	for (const auto& hit : hitKeys)
 	{
 		const TimelineKeyId id{hit.track, selectedNode, hit.index};
@@ -4401,35 +4745,45 @@ void VmdlEditorScene::DrawAnimationCurves()
 				visibleKeys.push_back({id, hit.position, trackKeys[id.index].seconds});
 		});
 	}
+
 	const auto gatherTracks = [&](int kind, const auto& tracks, auto&& rowForKey) {
 		for (int trackIndex = 0; trackIndex < Count(tracks); ++trackIndex)
 		{
 			const auto& track = tracks[trackIndex];
 			if (track.animationName != animation.name) continue;
+
 			for (int i = 0; i < Count(track.keys); ++i)
 			{
 				const auto& key = track.keys[i];
 				const int row = rowForKey(track, key);
 				if (row < 0 || row >= eventRowCount) continue;
+
 				visibleKeys.push_back({{kind, trackIndex, i},
-					ImVec2(timeToX(key.seconds), sheetMin.y + eventRowsTopOffset + (row + 0.5f) * rowHeight), key.seconds});
+					ImVec2(timeToX(key.seconds), sheetMin.y + eventRowsTopOffset + (row + 0.5f) * rowHeight),
+					key.seconds});
 			}
 		}
 	};
-	const auto& heightTracks = model->GetVmdlAnimationEditorData().ikContactOffsetTracks;
+
+	const auto& heightTracks = model->Get_vmdlAnimationEditorData().ikContactOffsetTracks;
+
 	for (int t = 0; t < Count(heightTracks); ++t)
 		if (heightTracks[t].animationName == animation.name)
 			for (int i = 0; i < Count(heightTracks[t].keys); ++i)
-				visibleKeys.push_back({{3, t, i}, ImVec2(timeToX(heightTracks[t].keys[i].seconds), ikRowCenter), heightTracks[t].keys[i].seconds});
+				visibleKeys.push_back({{3, t, i}, ImVec2(timeToX(heightTracks[t].keys[i].seconds), ikRowCenter),
+					heightTracks[t].keys[i].seconds});
 	gatherTracks(4, controlData.colliderTracks, [&](const auto& track, const auto&) {
 		return track.colliderIndex >= 0 && track.colliderIndex < colliderRowCount ? track.colliderIndex : -1;
 	});
-	gatherTracks(5, model->GetVmdlTrailData().tracks, [&](const auto& track, const auto&) {
+	gatherTracks(5, model->Get_vmdlTrailData().tracks, [&](const auto& track, const auto&) {
 		return track.trailIndex >= 0 && track.trailIndex < trailRowCount ? colliderRowCount + track.trailIndex : -1;
 	});
 	gatherTracks(6, particleData.tracks, [&](const auto& track, const auto&) {
-		return track.emitterIndex >= 0 && track.emitterIndex < particleRowCount ? colliderRowCount + trailRowCount + track.emitterIndex : -1;
+		return track.emitterIndex >= 0 && track.emitterIndex < particleRowCount
+				   ? colliderRowCount + trailRowCount + track.emitterIndex
+				   : -1;
 	});
+
 	const int morphStart = colliderRowCount + trailRowCount + particleRowCount;
 	const int soundStart = morphStart + morphRowCount;
 	const int shakeStart = soundStart + soundRowCount;
@@ -4441,32 +4795,41 @@ void VmdlEditorScene::DrawAnimationCurves()
 		return key.sourceIndex >= 0 && key.sourceIndex < soundRowCount ? soundStart + key.sourceIndex : -1;
 	});
 	gatherTracks(9, presentation.cameraShakeTracks, [&](const auto&, const auto& key) {
-		return key.componentIndex >= 0 && key.componentIndex < cameraShakeRowCount ? shakeStart + key.componentIndex : -1;
+		return key.componentIndex >= 0 && key.componentIndex < cameraShakeRowCount ? shakeStart + key.componentIndex
+																				   : -1;
 	});
 	gatherTracks(10, presentation.radialBlurTracks, [&](const auto&, const auto& key) {
 		return key.componentIndex >= 0 && key.componentIndex < radialBlurRowCount ? blurStart + key.componentIndex : -1;
 	});
-	gatherTracks(11, model->GetMaterialAnimationTracks(), [&](const auto& track, const auto&) {
+	gatherTracks(11, model->Get_materialAnimationTracks(), [&](const auto& track, const auto&) {
 		return materialRowCount && track.materialIndex == selectedMaterial ? eventRowCount - 1 : -1;
 	});
+
 	int hitKey = -1;
 	float hitDistance = 10.0f;
+
 	for (int i = 0; i < Count(visibleKeys); ++i)
 	{
 		const auto& key = visibleKeys[i];
 		const float distance = std::abs(io.MousePos.x - key.position.x) + std::abs(io.MousePos.y - key.position.y);
-		if (hovered && distance < hitDistance) { hitDistance = distance; hitKey = i; }
-		if (isSelected(key.id))
-			drawList->AddCircle(key.position, 7.0f, IM_COL32(255, 230, 80, 255), 4, 2.0f);
+		if (hovered && distance < hitDistance)
+		{
+			hitDistance = distance;
+			hitKey = i;
+		}
+		if (isSelected(key.id)) drawList->AddCircle(key.position, 7.0f, IM_COL32(255, 230, 80, 255), 4, 2.0f);
 	}
 	if (hitKey >= 0) ImGui::SetTooltip("%.3f sec", visibleKeys[hitKey].seconds);
 	const auto eraseSelected = [&]() {
 		auto deleting = timelineSelectedKeys;
 		std::sort(deleting.begin(), deleting.end(), [](const auto& left, const auto& right) {
 			if (left.kind != right.kind) return left.kind < right.kind;
+
 			if (left.track != right.track) return left.track < right.track;
+
 			return left.index > right.index;
 		});
+
 		for (const auto& id : deleting)
 			visitTrack(id, [&](auto& trackKeys) {
 				if (id.index >= 0 && id.index < Count(trackKeys)) trackKeys.erase(trackKeys.begin() + id.index);
@@ -4477,25 +4840,31 @@ void VmdlEditorScene::DrawAnimationCurves()
 		MarkDirty();
 		ApplyAnimationPreview();
 	};
+
 	const auto sortSelectedTracks = [&]() {
 		std::vector<TimelineKeyId> tracks;
+
 		for (const auto& id : timelineSelectedKeys)
-			if (std::none_of(tracks.begin(), tracks.end(), [&](const auto& other) {
-				return other.kind == id.kind && other.track == id.track;
-			})) tracks.push_back(id);
+			if (std::none_of(tracks.begin(), tracks.end(),
+					[&](const auto& other) { return other.kind == id.kind && other.track == id.track; }))
+				tracks.push_back(id);
 		for (const auto& id : tracks) sortTrack(id);
 	};
-	if (deleteTimelineKeys || (!timelineSelectedKeys.empty() && ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows) &&
-		!io.WantTextInput && ImGui::IsKeyPressed(ImGuiKey_Delete, false))) eraseSelected();
+	if (deleteTimelineKeys ||
+		(!timelineSelectedKeys.empty() && ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows) && !io.WantTextInput &&
+			ImGui::IsKeyPressed(ImGuiKey_Delete, false)))
+		eraseSelected();
 	if (hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
 	{
-		if (io.MousePos.x >= timeLeft && io.MousePos.y >= weightTop && io.MousePos.y < weightBottom && footWeightCount > 0)
+		if (io.MousePos.x >= timeLeft && io.MousePos.y >= weightTop && io.MousePos.y < weightBottom &&
+			footWeightCount > 0)
 		{
 			timelineBoxSelecting = false;
 			timelineKeysDragging = false;
 			scrubbingAnimationTime = false;
 			paintingFootWeight = true;
-			paintingFootWeightIndex = std::clamp(static_cast<int>((io.MousePos.y - weightTop) / footWeightHeight), 0, footWeightCount - 1);
+			paintingFootWeightIndex =
+				std::clamp(static_cast<int>((io.MousePos.y - weightTop) / footWeightHeight), 0, footWeightCount - 1);
 			paintingFootWeightLastSample = -1;
 		}
 		else if ((io.KeyShift || io.KeyCtrl) && io.MousePos.x >= timeLeft)
@@ -4508,17 +4877,24 @@ void VmdlEditorScene::DrawAnimationCurves()
 		else if (hitKey >= 0)
 		{
 			const auto id = visibleKeys[hitKey].id;
-			if (!isSelected(id)) { timelineSelectedKeys.clear(); timelineSelectedKeys.push_back(id); }
+			if (!isSelected(id))
+			{
+				timelineSelectedKeys.clear();
+				timelineSelectedKeys.push_back(id);
+			}
+
 			selectedKeyTrack = id.kind < 3 ? id.kind : -1;
 			selectedKeyIndex = id.kind < 3 ? id.index : -1;
 			timelineKeysDragging = true;
 			timelineDragStart = {io.MousePos.x, io.MousePos.y};
 			timelineDragStartTimes.clear();
+
 			for (const auto& selected : timelineSelectedKeys)
 			{
 				float seconds = 0.0f;
 				visitTrack(selected, [&](const auto& trackKeys) {
-					if (selected.index >= 0 && selected.index < Count(trackKeys)) seconds = trackKeys[selected.index].seconds;
+					if (selected.index >= 0 && selected.index < Count(trackKeys))
+						seconds = trackKeys[selected.index].seconds;
 				});
 				timelineDragStartTimes.push_back(seconds);
 			}
@@ -4531,21 +4907,27 @@ void VmdlEditorScene::DrawAnimationCurves()
 		}
 		else if (io.MousePos.y >= ikRowTop && io.MousePos.y < weightTop)
 		{
-			timelineAddKind = 3; timelineAddTarget = -1; timelineAddTime = animationTime;
+			timelineAddKind = 3;
+			timelineAddTarget = -1;
+			timelineAddTime = animationTime;
 			ImGui::OpenPopup("Timeline Add Key");
 		}
 		else if (io.MousePos.y >= weightTop && io.MousePos.y < weightBottom && footWeightCount > 0)
 		{
-			const int footIndex = std::clamp(static_cast<int>((io.MousePos.y - weightTop) / footWeightHeight), 0, footWeightCount - 1);
+			const int footIndex =
+				std::clamp(static_cast<int>((io.MousePos.y - weightTop) / footWeightHeight), 0, footWeightCount - 1);
 			auto& track = model->GetOrCreateFootWeightTrack(animation.name, footIndex);
 			const int samples = std::max(2, static_cast<int>(std::ceil(length * track.sampleRate)) + 1);
 			const bool clear = io.MousePos.x < sheetMin.x + labelWidth - 24.0f;
 			track.weights.assign(samples, clear ? 0.0f : 1.0f);
-			MarkDirty(); ApplyAnimationPreview();
+			MarkDirty();
+			ApplyAnimationPreview();
 		}
-		else if (io.MousePos.y >= sheetMin.y + rowsTopOffset && io.MousePos.y < sheetMin.y + eventRowsTopOffset && !rows.empty())
+		else if (io.MousePos.y >= sheetMin.y + rowsTopOffset && io.MousePos.y < sheetMin.y + eventRowsTopOffset &&
+				 !rows.empty())
 		{
-			const int row = std::clamp(static_cast<int>((io.MousePos.y - sheetMin.y - rowsTopOffset) / rowHeight), 0, Count(rows) - 1);
+			const int row = std::clamp(
+				static_cast<int>((io.MousePos.y - sheetMin.y - rowsTopOffset) / rowHeight), 0, Count(rows) - 1);
 			if (!rows[row].child)
 			{
 				if (rows[row].track == 0) positionTrackExpanded = !positionTrackExpanded;
@@ -4562,31 +4944,25 @@ void VmdlEditorScene::DrawAnimationCurves()
 	if (paintingFootWeight && ImGui::IsMouseDown(ImGuiMouseButton_Left))
 	{
 		if (paintingFootWeightIndex < 0 || paintingFootWeightIndex >= footWeightCount) return;
-		auto* footWeightTrack =
-			&model->GetOrCreateFootWeightTrack(animation.name, paintingFootWeightIndex);
-		const int sampleCount =
-			std::max(2, static_cast<int>(std::ceil(length * footWeightTrack->sampleRate)) + 1);
-		if (footWeightTrack->weights.size() != sampleCount)
-			footWeightTrack->weights.resize(sampleCount, 0.0f);
+
+		auto* footWeightTrack = &model->GetOrCreateFootWeightTrack(animation.name, paintingFootWeightIndex);
+		const int sampleCount = std::max(2, static_cast<int>(std::ceil(length * footWeightTrack->sampleRate)) + 1);
+		if (footWeightTrack->weights.size() != sampleCount) footWeightTrack->weights.resize(sampleCount, 0.0f);
 		const float ratio = std::clamp((io.MousePos.x - timeLeft) / timeWidth, 0.0f, 1.0f);
-		const int center =
-			std::clamp(static_cast<int>(ratio * (sampleCount - 1)), 0, sampleCount - 1);
-		const int previousCenter =
-			paintingFootWeightLastSample < 0 ? center : paintingFootWeightLastSample;
+		const int center = std::clamp(static_cast<int>(ratio * (sampleCount - 1)), 0, sampleCount - 1);
+		const int previousCenter = paintingFootWeightLastSample < 0 ? center : paintingFootWeightLastSample;
 		const int strokeStart = std::min(previousCenter, center);
 		const int strokeEnd = std::max(previousCenter, center);
-		const int radius =
-			std::max(1, static_cast<int>(std::round(footWeightTrack->sampleRate * 0.0125f)));
+		const int radius = std::max(1, static_cast<int>(std::round(footWeightTrack->sampleRate * 0.0125f)));
 		const bool erase = io.KeyShift;
 		const float amount = io.DeltaTime * 1.8f;
+
 		for (int index = strokeStart - radius; index <= strokeEnd + radius; ++index)
 		{
 			if (index < 0 || index >= sampleCount) continue;
-			const int distance = index < strokeStart ? strokeStart - index
-								 : index > strokeEnd ? index - strokeEnd
-													 : 0;
-			const float falloff =
-				1.0f - static_cast<float>(distance) / static_cast<float>(radius + 1);
+
+			const int distance = index < strokeStart ? strokeStart - index : index > strokeEnd ? index - strokeEnd : 0;
+			const float falloff = 1.0f - static_cast<float>(distance) / static_cast<float>(radius + 1);
 			float& weight = footWeightTrack->weights[index];
 			if (erase)
 			{
@@ -4596,6 +4972,7 @@ void VmdlEditorScene::DrawAnimationCurves()
 			}
 			else weight = std::clamp(weight + amount * falloff, 0.0f, 1.0f);
 		}
+
 		paintingFootWeightLastSample = center;
 		MarkDirty();
 	}
@@ -4609,22 +4986,18 @@ void VmdlEditorScene::DrawAnimationCurves()
 	if (draggingNumericTrack >= 0 && ImGui::IsMouseDown(ImGuiMouseButton_Left))
 	{
 		const float delta = io.MouseDelta.x * 0.01f;
-		VMDLModel::Node& node = model->GetNodes()[selectedNode];
+		VMDLModel::Node& node = model->Get_nodes()[selectedNode];
 		if (draggingNumericTrack == 0)
 		{
-			if (selectedKeyTrack == 0 && selectedKeyIndex >= 0 &&
-				selectedKeyIndex < Count(keys.positionKeyframes))
-				(&keys.positionKeyframes[selectedKeyIndex].value.x)[draggingNumericComponent] +=
-					delta;
+			if (selectedKeyTrack == 0 && selectedKeyIndex >= 0 && selectedKeyIndex < Count(keys.positionKeyframes))
+				(&keys.positionKeyframes[selectedKeyIndex].value.x)[draggingNumericComponent] += delta;
 			else (&node.position.x)[draggingNumericComponent] += delta;
 		}
 		else if (draggingNumericTrack == 1)
 		{
-			if (selectedKeyTrack == 1 && selectedKeyIndex >= 0 &&
-				selectedKeyIndex < Count(keys.rotationKeyframes))
+			if (selectedKeyTrack == 1 && selectedKeyIndex >= 0 && selectedKeyIndex < Count(keys.rotationKeyframes))
 			{
-				(&keys.rotationKeyframes[selectedKeyIndex].value.x)[draggingNumericComponent] +=
-					delta;
+				(&keys.rotationKeyframes[selectedKeyIndex].value.x)[draggingNumericComponent] += delta;
 				keys.rotationKeyframes[selectedKeyIndex].value.Normalize();
 			}
 			else
@@ -4635,11 +5008,11 @@ void VmdlEditorScene::DrawAnimationCurves()
 		}
 		else
 		{
-			if (selectedKeyTrack == 2 && selectedKeyIndex >= 0 &&
-				selectedKeyIndex < Count(keys.scaleKeyframes))
+			if (selectedKeyTrack == 2 && selectedKeyIndex >= 0 && selectedKeyIndex < Count(keys.scaleKeyframes))
 				(&keys.scaleKeyframes[selectedKeyIndex].value.x)[draggingNumericComponent] += delta;
 			else (&node.scale.x)[draggingNumericComponent] += delta;
 		}
+
 		MarkDirty();
 		if (selectedKeyTrack == draggingNumericTrack) ApplyAnimationPreview();
 	}
@@ -4653,12 +5026,14 @@ void VmdlEditorScene::DrawAnimationCurves()
 	{
 		const ImVec2 boxMin(std::min(timelineDragStart.x, io.MousePos.x), std::min(timelineDragStart.y, io.MousePos.y));
 		const ImVec2 boxMax(std::max(timelineDragStart.x, io.MousePos.x), std::max(timelineDragStart.y, io.MousePos.y));
-		drawList->AddRectFilled(boxMin, boxMax, timelineBoxRemoving ? IM_COL32(230, 80, 80, 40) : IM_COL32(80, 160, 255, 40));
+		drawList->AddRectFilled(
+			boxMin, boxMax, timelineBoxRemoving ? IM_COL32(230, 80, 80, 40) : IM_COL32(80, 160, 255, 40));
 		drawList->AddRect(boxMin, boxMax, IM_COL32(150, 190, 255, 255));
 		if (ImGui::IsMouseReleased(ImGuiMouseButton_Left))
 		{
 			for (const auto& key : visibleKeys)
-				if (key.position.x >= boxMin.x && key.position.x <= boxMax.x && key.position.y >= boxMin.y && key.position.y <= boxMax.y)
+				if (key.position.x >= boxMin.x && key.position.x <= boxMax.x && key.position.y >= boxMin.y &&
+					key.position.y <= boxMax.y)
 				{
 					if (timelineBoxRemoving) std::erase(timelineSelectedKeys, key.id);
 					else if (!isSelected(key.id)) timelineSelectedKeys.push_back(key.id);
@@ -4670,15 +5045,24 @@ void VmdlEditorScene::DrawAnimationCurves()
 	{
 		float delta = (io.MousePos.x - timelineDragStart.x) / timeWidth * length;
 		float minimum = -length, maximum = length;
-		for (float time : timelineDragStartTimes) { minimum = std::max(minimum, -time); maximum = std::min(maximum, length - time); }
+
+		for (float time : timelineDragStartTimes)
+		{
+			minimum = std::max(minimum, -time);
+			maximum = std::min(maximum, length - time);
+		}
+
 		delta = std::clamp(delta, minimum, maximum);
+
 		for (int i = 0; i < Count(timelineSelectedKeys); ++i)
 		{
 			const auto& id = timelineSelectedKeys[i];
 			visitTrack(id, [&](auto& trackKeys) {
-				if (id.index >= 0 && id.index < Count(trackKeys)) trackKeys[id.index].seconds = timelineDragStartTimes[i] + delta;
+				if (id.index >= 0 && id.index < Count(trackKeys))
+					trackKeys[id.index].seconds = timelineDragStartTimes[i] + delta;
 			});
 		}
+
 		animationPlaying = false;
 		sortSelectedTracks();
 		MarkDirty();
@@ -4691,7 +5075,8 @@ void VmdlEditorScene::DrawAnimationCurves()
 	}
 	if (scrubbingAnimationTime && ImGui::IsMouseDown(ImGuiMouseButton_Left))
 	{
-		animationTime = xToTime(io.MousePos.x); ApplyAnimationPreview();
+		animationTime = xToTime(io.MousePos.x);
+		ApplyAnimationPreview();
 	}
 	if (ImGui::IsMouseReleased(ImGuiMouseButton_Left)) scrubbingAnimationTime = false;
 	if (hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Right))
@@ -4709,19 +5094,53 @@ void VmdlEditorScene::DrawAnimationCurves()
 			else if (io.MousePos.y >= sheetMin.y + eventRowsTopOffset)
 			{
 				const int row = static_cast<int>((io.MousePos.y - sheetMin.y - eventRowsTopOffset) / rowHeight);
-				if (row < colliderRowCount) { timelineAddKind = 4; timelineAddTarget = row; }
-				else if (row < colliderRowCount + trailRowCount) { timelineAddKind = 5; timelineAddTarget = row - colliderRowCount; }
-				else if (row < morphStart) { timelineAddKind = 6; timelineAddTarget = row - colliderRowCount - trailRowCount; }
-				else if (row < soundStart) { timelineAddKind = 7; timelineAddTarget = row - morphStart; }
-				else if (row < shakeStart) { timelineAddKind = 8; timelineAddTarget = row - soundStart; }
-				else if (row < blurStart) { timelineAddKind = 9; timelineAddTarget = row - shakeStart; }
-				else if (row < blurStart + radialBlurRowCount) { timelineAddKind = 10; timelineAddTarget = row - blurStart; }
-				else if (materialRowCount) { timelineAddKind = 11; timelineAddTarget = selectedMaterial; }
+				if (row < colliderRowCount)
+				{
+					timelineAddKind = 4;
+					timelineAddTarget = row;
+				}
+				else if (row < colliderRowCount + trailRowCount)
+				{
+					timelineAddKind = 5;
+					timelineAddTarget = row - colliderRowCount;
+				}
+				else if (row < morphStart)
+				{
+					timelineAddKind = 6;
+					timelineAddTarget = row - colliderRowCount - trailRowCount;
+				}
+				else if (row < soundStart)
+				{
+					timelineAddKind = 7;
+					timelineAddTarget = row - morphStart;
+				}
+				else if (row < shakeStart)
+				{
+					timelineAddKind = 8;
+					timelineAddTarget = row - soundStart;
+				}
+				else if (row < blurStart)
+				{
+					timelineAddKind = 9;
+					timelineAddTarget = row - shakeStart;
+				}
+				else if (row < blurStart + radialBlurRowCount)
+				{
+					timelineAddKind = 10;
+					timelineAddTarget = row - blurStart;
+				}
+				else if (materialRowCount)
+				{
+					timelineAddKind = 11;
+					timelineAddTarget = selectedMaterial;
+				}
 			}
 			else if (io.MousePos.y >= sheetMin.y + rowsTopOffset && !rows.empty())
 			{
-				const int row = std::clamp(static_cast<int>((io.MousePos.y - sheetMin.y - rowsTopOffset) / rowHeight), 0, Count(rows) - 1);
-				timelineAddKind = rows[row].track; timelineAddTarget = selectedNode;
+				const int row = std::clamp(
+					static_cast<int>((io.MousePos.y - sheetMin.y - rowsTopOffset) / rowHeight), 0, Count(rows) - 1);
+				timelineAddKind = rows[row].track;
+				timelineAddTarget = selectedNode;
 			}
 			if (timelineAddKind >= 0) ImGui::OpenPopup("Timeline Add Key");
 		}
@@ -4736,8 +5155,10 @@ void VmdlEditorScene::DrawAnimationCurves()
 			ImGui::TextUnformatted("キー詳細");
 			visitTrack(timelineDetailKey, [&](auto& trackKeys) {
 				if (timelineDetailKey.index < 0 || timelineDetailKey.index >= Count(trackKeys)) return;
+
 				auto& key = trackKeys[timelineDetailKey.index];
-				changed |= ImGuiToolKit::DragDelayFloat("時間", &key.seconds, 0.01f, 0.0f, length, "%.3f sec", ImGuiSliderFlags_AlwaysClamp);
+				changed |= ImGuiToolKit::DragDelayFloat(
+					"時間", &key.seconds, 0.01f, 0.0f, length, "%.3f sec", ImGuiSliderFlags_AlwaysClamp);
 				if constexpr (requires { key.contactOffset; })
 					changed |= ImGuiToolKit::DragPosFloat("接地オフセット", &key.contactOffset, 0.005f);
 				if constexpr (requires { key.value; })
@@ -4748,7 +5169,8 @@ void VmdlEditorScene::DrawAnimationCurves()
 					{
 						if (ImGui::DragFloat4("回転", &key.value.x, 0.01f))
 						{
-							key.value.Normalize(); changed = true;
+							key.value.Normalize();
+							changed = true;
 						}
 					}
 					else changed |= ImGui::DragFloat3("値", &key.value.x, 0.01f);
@@ -4758,99 +5180,166 @@ void VmdlEditorScene::DrawAnimationCurves()
 					if (key.sourceIndex >= 0 && key.sourceIndex < Count(soundData.sources))
 						ImGui::TextUnformatted(soundData.sources[key.sourceIndex].name.c_str());
 					changed |= ImGui::DragInt("バリエーション", &key.variant, 1.0f, -1, 100);
-					changed |= ImGui::DragFloat("音量", &key.volume, 0.01f, 0.0f, 4.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
-					changed |= ImGui::DragFloat("ピッチ最小", &key.pitchMin, 0.01f, 0.125f, 8.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
-					changed |= ImGui::DragFloat("ピッチ最大", &key.pitchMax, 0.01f, key.pitchMin, 8.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+					changed |=
+						ImGui::DragFloat("音量", &key.volume, 0.01f, 0.0f, 4.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+					changed |= ImGui::DragFloat(
+						"ピッチ最小", &key.pitchMin, 0.01f, 0.125f, 8.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+					changed |= ImGui::DragFloat(
+						"ピッチ最大", &key.pitchMax, 0.01f, key.pitchMin, 8.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
 					if (ImGui::Button("試聴")) PlaySoundSourcePreview(key.sourceIndex);
 				}
 				if constexpr (requires { key.morphIndex; })
-					if (key.morphIndex >= 0 && key.morphIndex < Count(morphs)) ImGui::TextUnformatted(morphs[key.morphIndex].name.c_str());
+					if (key.morphIndex >= 0 && key.morphIndex < Count(morphs))
+						ImGui::TextUnformatted(morphs[key.morphIndex].name.c_str());
 				if constexpr (requires { key.baseColor; })
 				{
 					changed |= ImGuiToolKit::ColorEdit4("基本色", &key.baseColor.x);
-					changed |= ImGuiToolKit::ColorEdit4("発光色", &key.emissiveColor.x, ImGuiColorEditFlags_HDR | ImGuiColorEditFlags_Float);
+					changed |= ImGuiToolKit::ColorEdit4(
+						"発光色", &key.emissiveColor.x, ImGuiColorEditFlags_HDR | ImGuiColorEditFlags_Float);
 					changed |= ImGui::SliderFloat("メタリック", &key.metalness, 0.0f, 1.0f);
 					changed |= ImGui::SliderFloat("ラフネス", &key.roughness, 0.0001f, 1.0f);
 				}
+
 				remove = ImGui::Button("キーを削除");
 			});
 			if (changed)
 			{
-				sortTrack(timelineDetailKey); MarkDirty(); ApplyAnimationPreview();
+				sortTrack(timelineDetailKey);
+				MarkDirty();
+				ApplyAnimationPreview();
 			}
-			if (remove) { eraseSelected(); ImGui::CloseCurrentPopup(); }
+			if (remove)
+			{
+				eraseSelected();
+				ImGui::CloseCurrentPopup();
+			}
 		}
+
 		ImGui::EndPopup();
 	}
 	if (ImGui::BeginPopup("Timeline Add Key"))
 	{
 		ImGui::Text("%.3f sec", timelineAddTime);
+
 		const bool booleanKey = timelineAddKind == 4 || timelineAddKind == 5 || timelineAddKind == 6;
 		const bool addOn = ImGui::MenuItem(booleanKey ? "ONキーを追加" : "キーを追加");
 		const bool addOff = booleanKey && ImGui::MenuItem("OFFキーを追加");
 		if (addOn || addOff)
 		{
 			TimelineKeyId added{timelineAddKind, -1, -1};
+
 			const auto addKey = [&](auto& trackKeys, const auto& key) {
-				added.index = Count(trackKeys); trackKeys.push_back(key);
+				added.index = Count(trackKeys);
+				trackKeys.push_back(key);
 			};
+
 			const auto animationTrack = [&](auto& tracks) -> auto& {
 				for (int i = 0; i < Count(tracks); ++i)
-					if (tracks[i].animationName == animation.name) { added.track = i; return tracks[i]; }
+					if (tracks[i].animationName == animation.name)
+					{
+						added.track = i;
+
+						return tracks[i];
+					}
 				added.track = Count(tracks);
-				auto& track = tracks.emplace_back(); track.animationName = animation.name; return track;
+
+				auto& track = tracks.emplace_back();
+				track.animationName = animation.name;
+
+				return track;
 			};
+
 			switch (timelineAddKind)
 			{
-			case 0: if (hasNode) { added.track = selectedNode; addKey(keys.positionKeyframes, VMDLModel::VectorKeyframe{timelineAddTime, model->GetNodes()[selectedNode].position}); } break;
-			case 1: if (hasNode) { added.track = selectedNode; addKey(keys.rotationKeyframes, VMDLModel::QuaternionKeyframe{timelineAddTime, model->GetNodes()[selectedNode].rotation}); } break;
-			case 2: if (hasNode) { added.track = selectedNode; addKey(keys.scaleKeyframes, VMDLModel::VectorKeyframe{timelineAddTime, model->GetNodes()[selectedNode].scale}); } break;
+			case 0:
+				if (hasNode)
+				{
+					added.track = selectedNode;
+					addKey(keys.positionKeyframes,
+						VMDLModel::VectorKeyframe{timelineAddTime, model->Get_nodes()[selectedNode].position});
+				}
+				break;
+			case 1:
+				if (hasNode)
+				{
+					added.track = selectedNode;
+					addKey(keys.rotationKeyframes,
+						VMDLModel::QuaternionKeyframe{timelineAddTime, model->Get_nodes()[selectedNode].rotation});
+				}
+				break;
+			case 2:
+				if (hasNode)
+				{
+					added.track = selectedNode;
+					addKey(keys.scaleKeyframes,
+						VMDLModel::VectorKeyframe{timelineAddTime, model->Get_nodes()[selectedNode].scale});
+				}
+				break;
 			case 3:
 			{
 				const float offset = model->EvaluateIkContactOffset(selectedAnimation, timelineAddTime);
-				auto& track = animationTrack(model->GetVmdlAnimationEditorData().ikContactOffsetTracks);
-				addKey(track.keys, VMDLModel::VmdlIkContactOffsetKeyframe{timelineAddTime, offset}); break;
+				auto& track = animationTrack(model->Get_vmdlAnimationEditorData().ikContactOffsetTracks);
+				addKey(track.keys, VMDLModel::VmdlIkContactOffsetKeyframe{timelineAddTime, offset});
+				break;
 			}
+
 			case 4:
 			{
 				auto& track = model->GetOrCreateColliderAnimationTrack(animation.name, timelineAddTarget);
 				added.track = static_cast<int>(&track - controlData.colliderTracks.data());
-				addKey(track.keys, VMDLModel::VmdlBoolKeyframe{timelineAddTime, addOn}); break;
+				addKey(track.keys, VMDLModel::VmdlBoolKeyframe{timelineAddTime, addOn});
+				break;
 			}
+
 			case 5:
 			{
-				auto& tracks = model->GetVmdlTrailData().tracks;
+				auto& tracks = model->Get_vmdlTrailData().tracks;
 				auto& track = model->GetOrCreateTrailAnimationTrack(animation.name, timelineAddTarget);
 				added.track = static_cast<int>(&track - tracks.data());
-				addKey(track.keys, VMDLModel::VmdlBoolKeyframe{timelineAddTime, addOn}); break;
+				addKey(track.keys, VMDLModel::VmdlBoolKeyframe{timelineAddTime, addOn});
+				break;
 			}
+
 			case 6:
 			{
 				auto& track = model->GetOrCreateParticleAnimationTrack(animation.name, timelineAddTarget);
 				added.track = static_cast<int>(&track - particleData.tracks.data());
-				addKey(track.keys, VMDLModel::VmdlBoolKeyframe{timelineAddTime, addOn}); break;
+				addKey(track.keys, VMDLModel::VmdlBoolKeyframe{timelineAddTime, addOn});
+				break;
 			}
+
 			case 7:
 			{
 				auto& track = animationTrack(controlData.morphTracks);
-				addKey(track.keys, VMDLModel::VmdlMorphKeyframe{timelineAddTime, timelineAddTarget}); break;
+				addKey(track.keys, VMDLModel::VmdlMorphKeyframe{timelineAddTime, timelineAddTarget});
+				break;
 			}
+
 			case 8:
 			{
 				auto& track = animationTrack(soundData.tracks);
-				VMDLModel::VmdlSoundKeyframe key; key.seconds = timelineAddTime; key.sourceIndex = timelineAddTarget;
-				addKey(track.keys, key); break;
+				VMDLModel::VmdlSoundKeyframe key;
+				key.seconds = timelineAddTime;
+				key.sourceIndex = timelineAddTarget;
+				addKey(track.keys, key);
+				break;
 			}
-			case 9: case 10:
+
+			case 9:
+			case 10:
 			{
 				auto& tracks = timelineAddKind == 9 ? presentation.cameraShakeTracks : presentation.radialBlurTracks;
 				auto& track = animationTrack(tracks);
-				addKey(track.keys, VMDLModel::VmdlPresentationKeyframe{timelineAddTime, timelineAddTarget}); break;
+				addKey(track.keys, VMDLModel::VmdlPresentationKeyframe{timelineAddTime, timelineAddTarget});
+				break;
 			}
+
 			case 11:
 			{
 				model->RecordMaterialKey(selectedAnimation, selectedMaterial, timelineAddTime);
-				auto& tracks = model->GetMaterialAnimationTracks();
+
+				auto& tracks = model->Get_materialAnimationTracks();
+
 				for (int t = 0; t < Count(tracks); ++t)
 					if (tracks[t].animationName == animation.name && tracks[t].materialIndex == selectedMaterial)
 						for (int i = 0; i < Count(tracks[t].keys); ++i)
@@ -4858,22 +5347,31 @@ void VmdlEditorScene::DrawAnimationCurves()
 				break;
 			}
 			}
+
 			timelineSelectedKeys.clear();
-			if (added.index >= 0) { timelineSelectedKeys.push_back(added); sortTrack(added); }
-			MarkDirty(); ApplyAnimationPreview(); ImGui::CloseCurrentPopup();
+			if (added.index >= 0)
+			{
+				timelineSelectedKeys.push_back(added);
+				sortTrack(added);
+			}
+
+			MarkDirty();
+			ApplyAnimationPreview();
+			ImGui::CloseCurrentPopup();
 		}
+
 		ImGui::EndPopup();
 	}
 }
 
 void VmdlEditorScene::ApplyAnimationPreview()
 {
-	if (!model || selectedAnimation < 0 ||
-		selectedAnimation >= Count(model->GetAnimations()))
-		return;
-	const auto& animation = model->GetAnimations()[selectedAnimation];
-	auto& nodes = model->GetNodes();
+	if (!model || selectedAnimation < 0 || selectedAnimation >= Count(model->Get_animations())) return;
+
+	const auto& animation = model->Get_animations()[selectedAnimation];
+	auto& nodes = model->Get_nodes();
 	const int count = std::min(Count(nodes), Count(animation.nodeAnims));
+
 	for (int i = 0; i < count; ++i)
 	{
 		VMDLModel::NodePose pose{nodes[i].position, nodes[i].rotation, nodes[i].scale};
@@ -4882,27 +5380,27 @@ void VmdlEditorScene::ApplyAnimationPreview()
 		nodes[i].rotation = pose.rotation;
 		nodes[i].scale = pose.scale;
 	}
-	if (previewColliderActive.size() != model->GetVmdlExtensionData().colliders.size())
-		previewColliderActive.resize(model->GetVmdlExtensionData().colliders.size(), 1);
+	if (previewColliderActive.size() != model->Get_vmdlExtensionData().colliders.size())
+		previewColliderActive.resize(model->Get_vmdlExtensionData().colliders.size(), 1);
 	for (int i = 0; i < Count(previewColliderActive); ++i)
-		previewColliderActive[i] =
-			model->EvaluateColliderActive(selectedAnimation, animationTime, i) ? 1 : 0;
-	previewTrailActive.resize(model->GetVmdlTrailData().trails.size(), 1);
+		previewColliderActive[i] = model->EvaluateColliderActive(selectedAnimation, animationTime, i) ? 1 : 0;
+	previewTrailActive.resize(model->Get_vmdlTrailData().trails.size(), 1);
+
 	for (int i = 0; i < Count(previewTrailActive); ++i)
-		previewTrailActive[i] =
-			model->EvaluateTrailActive(selectedAnimation, animationTime, i) ? 1 : 0;
+		previewTrailActive[i] = model->EvaluateTrailActive(selectedAnimation, animationTime, i) ? 1 : 0;
 	model->ApplyMorphAnimation(selectedAnimation, animationTime);
 }
 
 void VmdlEditorScene::PlaySoundSourcePreview(int sourceIndex)
 {
-	if (!model || sourceIndex < 0 || sourceIndex >= Count(model->GetVmdlSoundData().sources)) return;
-	const auto& source = model->GetVmdlSoundData().sources[sourceIndex];
+	if (!model || sourceIndex < 0 || sourceIndex >= Count(model->Get_vmdlSoundData().sources)) return;
+
+	const auto& source = model->Get_vmdlSoundData().sources[sourceIndex];
 	SoundSystem::PlayOptions options;
 	options.volume = source.volume;
-	options.pitch = source.pitchMax > source.pitchMin
-		? Random::Range(source.pitchMin, source.pitchMax) : source.pitchMin;
-	if (source.spatial && source.nodeIndex >= 0 && source.nodeIndex < Count(model->GetNodes()))
+	options.pitch =
+		source.pitchMax > source.pitchMin ? Random::Range(source.pitchMin, source.pitchMax) : source.pitchMin;
+	if (source.spatial && source.nodeIndex >= 0 && source.nodeIndex < Count(model->Get_nodes()))
 	{
 		SoundSystem::SpatialOptions spatial;
 		static_cast<SoundSystem::PlayOptions&>(spatial) = options;
@@ -4911,29 +5409,30 @@ void VmdlEditorScene::PlaySoundSourcePreview(int sourceIndex)
 		spatial.lowPassHz = source.lowPassHz;
 		spatial.farLowPassHz = source.farLowPassHz;
 		spatial.reverbMix = source.reverbMix;
-		const Vector3 position = model->GetScaledAttachmentTransform(
-			source.transform.ToMatrix() * model->GetNodes()[source.nodeIndex].worldTransform).Translation();
+		const Vector3 position = model
+									 ->GetScaledAttachmentTransform(source.transform.ToMatrix() *
+																	model->Get_nodes()[source.nodeIndex].worldTransform)
+									 .Translation();
 		SoundSystem::Instance().Play3DAt(source.soundPath, position, spatial, source.variant);
 	}
 	else SoundSystem::Instance().Play(source.soundPath, options, source.variant);
 }
 
-void VmdlEditorScene::PlayAnimationSoundPreview(
-	int animationIndex, float beginTime, float endTime)
+void VmdlEditorScene::PlayAnimationSoundPreview(int animationIndex, float beginTime, float endTime)
 {
-	if (!model || animationIndex < 0 ||
-		animationIndex >= Count(model->GetAnimations()) || endTime < beginTime)
-		return;
+	if (!model || animationIndex < 0 || animationIndex >= Count(model->Get_animations()) || endTime < beginTime) return;
 
-	const auto& animation = model->GetAnimations()[animationIndex];
-	const auto& soundData = model->GetVmdlSoundData();
+	const auto& animation = model->Get_animations()[animationIndex];
+	const auto& soundData = model->Get_vmdlSoundData();
+
 	for (const auto& track : soundData.tracks)
 	{
 		if (track.animationName != animation.name) continue;
+
 		for (const auto& key : track.keys)
 		{
-			if (key.seconds <= beginTime || key.seconds > endTime + 0.0001f ||
-				key.sourceIndex < 0 || key.sourceIndex >= Count(soundData.sources))
+			if (key.seconds <= beginTime || key.seconds > endTime + 0.0001f || key.sourceIndex < 0 ||
+				key.sourceIndex >= Count(soundData.sources))
 				continue;
 
 			PlaySoundSourcePreview(key.sourceIndex);
@@ -4944,13 +5443,16 @@ void VmdlEditorScene::PlayAnimationSoundPreview(
 void VmdlEditorScene::ResetAnimationControlPreview()
 {
 	if (!model) return;
-	previewColliderActive.resize(model->GetVmdlExtensionData().colliders.size(), 1);
+
+	previewColliderActive.resize(model->Get_vmdlExtensionData().colliders.size(), 1);
+
 	for (int i = 0; i < Count(previewColliderActive); ++i)
 		previewColliderActive[i] = model->GetColliderInitialActive(i) ? 1 : 0;
-	previewTrailActive.resize(model->GetVmdlTrailData().trails.size(), 1);
-	for (int i = 0; i < Count(previewTrailActive); ++i)
-		previewTrailActive[i] = model->GetTrailInitialActive(i) ? 1 : 0;
-	previewParticleActive.resize(model->GetVmdlParticleData().emitters.size(), 0);
+	previewTrailActive.resize(model->Get_vmdlTrailData().trails.size(), 1);
+
+	for (int i = 0; i < Count(previewTrailActive); ++i) previewTrailActive[i] = model->GetTrailInitialActive(i) ? 1 : 0;
+	previewParticleActive.resize(model->Get_vmdlParticleData().emitters.size(), 0);
+
 	for (int i = 0; i < Count(previewParticleActive); ++i)
 		previewParticleActive[i] = model->GetParticleInitialActive(i) ? 1 : 0;
 	model->RestoreRuntimeMorphVisibility();
@@ -4965,62 +5467,67 @@ void VmdlEditorScene::RebuildSpringPreview()
 	springPreviewAnimationTime = 0.0f;
 	if (!model) return;
 
-	const auto& data = model->GetVmdlExtensionData();
+	const auto& data = model->Get_vmdlExtensionData();
 	springPreviewOwner = std::make_unique<Object>("VMDL Spring Preview");
+
 	for (const auto& value : data.springColliders)
 	{
 		auto* collider = springPreviewOwner->AddComponent<SpringBoneCollider>(model.get(), value);
-		collider->SetShowDebug(true);
+		collider->Set_showDebug(true);
 		springColliderPreviewComponents.push_back(collider);
 	}
+
 	for (const auto& value : data.springs)
 	{
-		if (value.nodeIndex < 0 || value.nodeIndex >= Count(model->GetNodes()))
-			continue;
-		SpringBone* spring = springPreviewOwner->AddComponent<SpringBone>(
-			0, model.get(), value.nodeIndex, value.stiffness, value.drag);
-		spring->SetColliders(springColliderPreviewComponents);
-		spring->SetName(value.name);
-		spring->SetUseUnscaledTime(true);
-		spring->SetShowDebug(true);
-		spring->SetMaxAngle(value.maxAngleDegrees);
+		if (value.nodeIndex < 0 || value.nodeIndex >= Count(model->Get_nodes())) continue;
+
+		SpringBone* spring =
+			springPreviewOwner->AddComponent<SpringBone>(0, model.get(), value.nodeIndex, value.stiffness, value.drag);
+		spring->Set_colliders(springColliderPreviewComponents);
+		spring->Set_name(value.name);
+		spring->Set_useUnscaledTime(true);
+		spring->Set_showDebug(true);
+		spring->Set_maxAngleDegrees(value.maxAngleDegrees);
 		spring->SetAngleLimits(value.minAnglesDegrees, value.maxAnglesDegrees);
 		springPreviewComponents.push_back(spring);
 	}
+
 	springPreviewOwner->Awake();
 }
 
 bool VmdlEditorScene::UpdateSpringPreview()
 {
 	PROFILE_FUNCTION();
-	if (!model || (model->GetVmdlExtensionData().springs.empty() &&
-		model->GetVmdlExtensionData().springColliders.empty()))
+	if (!model ||
+		(model->Get_vmdlExtensionData().springs.empty() && model->Get_vmdlExtensionData().springColliders.empty()))
 	{
 		springPreviewOwner.reset();
 		springPreviewComponents.clear();
 		springColliderPreviewComponents.clear();
 		springPreviewSignature.clear();
+
 		return false;
 	}
 
-	const auto& data = model->GetVmdlExtensionData();
+	const auto& data = model->Get_vmdlExtensionData();
 	std::string signature;
+
 	for (const auto& value : data.springs)
 	{
-		signature += std::format("{}|{},{},{}|{},{},{}|{},{},{}|{}|{}|", value.nodeIndex,
-			value.transform.position.x, value.transform.position.y, value.transform.position.z,
-			value.transform.rotation.x, value.transform.rotation.y, value.transform.rotation.z,
-			value.transform.scale.x, value.transform.scale.y, value.transform.scale.z,
-			value.stiffness, value.drag);
-		signature += std::format("{}|{},{},{}|{},{},{}|", value.maxAngleDegrees,
-			value.minAnglesDegrees.x, value.minAnglesDegrees.y, value.minAnglesDegrees.z,
-			value.maxAnglesDegrees.x, value.maxAnglesDegrees.y, value.maxAnglesDegrees.z);
+		signature += std::format("{}|{},{},{}|{},{},{}|{},{},{}|{}|{}|", value.nodeIndex, value.transform.position.x,
+			value.transform.position.y, value.transform.position.z, value.transform.rotation.x,
+			value.transform.rotation.y, value.transform.rotation.z, value.transform.scale.x, value.transform.scale.y,
+			value.transform.scale.z, value.stiffness, value.drag);
+		signature += std::format("{}|{},{},{}|{},{},{}|", value.maxAngleDegrees, value.minAnglesDegrees.x,
+			value.minAnglesDegrees.y, value.minAnglesDegrees.z, value.maxAnglesDegrees.x, value.maxAnglesDegrees.y,
+			value.maxAnglesDegrees.z);
 	}
+
 	for (const auto& value : data.springColliders)
 	{
-		signature += std::format("{}|{},{},{}|{},{},{}|{}|", value.nodeIndex,
-			value.transform.position.x, value.transform.position.y, value.transform.position.z,
-			value.transform.scale.x, value.transform.scale.y, value.transform.scale.z, value.radius);
+		signature += std::format("{}|{},{},{}|{},{},{}|{}|", value.nodeIndex, value.transform.position.x,
+			value.transform.position.y, value.transform.position.z, value.transform.scale.x, value.transform.scale.y,
+			value.transform.scale.z, value.radius);
 	}
 	if (!springPreviewOwner || signature != springPreviewSignature)
 	{
@@ -5035,21 +5542,23 @@ bool VmdlEditorScene::UpdateSpringPreview()
 		for (SpringBone* spring : springPreviewComponents) spring->Reset();
 		springPreviewAnimation = selectedAnimation;
 		springPreviewAnimationTime = animationTime;
+
 		return false;
 	}
 
 	const float timeDelta = animationTime - springPreviewAnimationTime;
-	const float expectedAdvance =
-		Game::Time::unscaledDeltaTime * std::max(std::abs(playbackSpeed), 1.0f);
-	const bool timelineJumped = selectedAnimation != springPreviewAnimation ||
-		timeDelta < -0.0001f || timeDelta > expectedAdvance * 2.0f + 0.01f;
+	const float expectedAdvance = Game::Time::unscaledDeltaTime * std::max(std::abs(playbackSpeed), 1.0f);
+	const bool timelineJumped = selectedAnimation != springPreviewAnimation || timeDelta < -0.0001f ||
+								timeDelta > expectedAdvance * 2.0f + 0.01f;
 	if (timelineJumped)
 	{
 		for (SpringBone* spring : springPreviewComponents) spring->Reset();
 	}
+
 	springPreviewAnimation = selectedAnimation;
 	springPreviewAnimationTime = animationTime;
 	springPreviewOwner->LateUpdate();
+
 	return true;
 }
 
@@ -5061,46 +5570,48 @@ void VmdlEditorScene::RebuildTrailPreview()
 	trailPreviewAnimationTime = 0.0f;
 	if (!model) return;
 
-	const auto& trails = model->GetVmdlTrailData().trails;
+	const auto& trails = model->Get_vmdlTrailData().trails;
 	trailPreviewOwner = std::make_unique<Object>("VMDL Trail Preview");
 	trailPreviewComponents.resize(trails.size(), nullptr);
+
 	for (int i = 0; i < Count(trails); ++i)
 	{
 		const auto& value = trails[i];
-		if (value.nodeIndex < 0 || value.nodeIndex >= Count(model->GetNodes()))
-			continue;
-		TrailRenderComponent* trail = trailPreviewOwner->AddComponent<TrailRenderComponent>(
-			model.get(), value.nodeIndex, value.rootOffset, value.tipOffset, value.color,
-			value.tipRatio, std::max(0.01f, value.lifeTime), std::max(2, value.maxPoints),
-			value.offsetAngle, value.transform.ToMatrix());
-		trail->SetUseUnscaledTime(true);
+		if (value.nodeIndex < 0 || value.nodeIndex >= Count(model->Get_nodes())) continue;
+
+		TrailRenderComponent* trail =
+			trailPreviewOwner->AddComponent<TrailRenderComponent>(model.get(), value.nodeIndex, value.rootOffset,
+				value.tipOffset, value.color, value.tipRatio, std::max(0.01f, value.lifeTime),
+				std::max(2, value.maxPoints), value.offsetAngle, value.transform.ToMatrix());
+		trail->Set_useUnscaledTime(true);
 		trailPreviewComponents[i] = trail;
 	}
+
 	trailPreviewOwner->Awake();
 }
 
 void VmdlEditorScene::UpdateTrailPreview(const RenderContext& rc)
 {
-	if (!unifiedPreviewActive || !model || model->GetVmdlTrailData().trails.empty())
+	if (!unifiedPreviewActive || !model || model->Get_vmdlTrailData().trails.empty())
 	{
 		trailPreviewOwner.reset();
 		trailPreviewComponents.clear();
 		trailPreviewSignature.clear();
+
 		return;
 	}
 
-	const auto& trails = model->GetVmdlTrailData().trails;
+	const auto& trails = model->Get_vmdlTrailData().trails;
 	std::string signature;
+
 	for (const auto& value : trails)
 	{
-			signature += std::format(
-			"{}|{},{},{}|{},{},{}|{},{},{},{}|{}|{}|{}|{},{},{}|{},{},{}|{},{},{}|{},{},{}|", value.nodeIndex,
-			value.rootOffset.x, value.rootOffset.y, value.rootOffset.z, value.tipOffset.x,
-			value.tipOffset.y, value.tipOffset.z, value.color.x, value.color.y, value.color.z,
-			value.color.w, value.tipRatio, value.lifeTime, value.maxPoints, value.offsetAngle.x,
-			value.offsetAngle.y, value.offsetAngle.z, value.transform.position.x,
-			value.transform.position.y, value.transform.position.z, value.transform.rotation.x,
-			value.transform.rotation.y, value.transform.rotation.z, value.transform.scale.x,
+		signature += std::format("{}|{},{},{}|{},{},{}|{},{},{},{}|{}|{}|{}|{},{},{}|{},{},{}|{},{},{}|{},{},{}|",
+			value.nodeIndex, value.rootOffset.x, value.rootOffset.y, value.rootOffset.z, value.tipOffset.x,
+			value.tipOffset.y, value.tipOffset.z, value.color.x, value.color.y, value.color.z, value.color.w,
+			value.tipRatio, value.lifeTime, value.maxPoints, value.offsetAngle.x, value.offsetAngle.y,
+			value.offsetAngle.z, value.transform.position.x, value.transform.position.y, value.transform.position.z,
+			value.transform.rotation.x, value.transform.rotation.y, value.transform.rotation.z, value.transform.scale.x,
 			value.transform.scale.y, value.transform.scale.z);
 	}
 	if (signature != trailPreviewSignature)
@@ -5110,10 +5621,10 @@ void VmdlEditorScene::UpdateTrailPreview(const RenderContext& rc)
 	}
 	if (!trailPreviewOwner) return;
 
-	const bool timelineAdvanced = selectedAnimation == trailPreviewAnimation &&
-		animationTime > trailPreviewAnimationTime + 0.0001f;
-	const bool resetTrail = selectedAnimation != trailPreviewAnimation ||
-		animationTime + 0.0001f < trailPreviewAnimationTime;
+	const bool timelineAdvanced =
+		selectedAnimation == trailPreviewAnimation && animationTime > trailPreviewAnimationTime + 0.0001f;
+	const bool resetTrail =
+		selectedAnimation != trailPreviewAnimation || animationTime + 0.0001f < trailPreviewAnimationTime;
 	if (resetTrail)
 	{
 		for (TrailRenderComponent* trail : trailPreviewComponents)
@@ -5121,6 +5632,7 @@ void VmdlEditorScene::UpdateTrailPreview(const RenderContext& rc)
 			if (trail) trail->ResetTrail();
 		}
 	}
+
 	trailPreviewAnimation = selectedAnimation;
 	trailPreviewAnimationTime = animationTime;
 
@@ -5128,15 +5640,16 @@ void VmdlEditorScene::UpdateTrailPreview(const RenderContext& rc)
 	{
 		TrailRenderComponent* trail = trailPreviewComponents[i];
 		if (!trail) continue;
+
 		const bool eventActive =
-			i < Count(previewTrailActive)
-				? previewTrailActive[i] != 0
-				: model->GetTrailInitialActive(i);
+			i < Count(previewTrailActive) ? previewTrailActive[i] != 0 : model->GetTrailInitialActive(i);
 		if (showTrail && eventActive && (animationPlaying || timelineAdvanced)) trail->StartTrail();
 		else trail->StopTrail();
 	}
+
 	trailPreviewOwner->LateUpdate();
 	if (!showTrail) return;
+
 	for (TrailRenderComponent* trail : trailPreviewComponents)
 	{
 		if (trail) trail->RenderTrail(rc);
@@ -5151,17 +5664,21 @@ void VmdlEditorScene::RebuildParticlePreview()
 	particlePreviewAnimation = -1;
 	particlePreviewAnimationTime = 0.0f;
 	if (!model) return;
+
 	particlePreviewOwner = std::make_unique<Object>("VMDL Particle Preview");
-	const auto& data = model->GetVmdlParticleData();
+
+	const auto& data = model->Get_vmdlParticleData();
 	particlePreviewComponents.assign(data.emitters.size(), nullptr);
+
 	for (int i = 0; i < Count(data.emitters); ++i)
 	{
 		const auto& value = data.emitters[i];
-		if (value.nodeIndex < 0 || value.nodeIndex >= Count(model->GetNodes()))
-			continue;
+		if (value.nodeIndex < 0 || value.nodeIndex >= Count(model->Get_nodes())) continue;
+
 		particlePreviewComponents[i] = particlePreviewOwner->AddComponent<VMDLParticleEmitterComponent>(
 			model.get(), value, model->GetParticleInitialActive(i));
 	}
+
 	particlePreviewOwner->Awake();
 	particlePreviewOwner->Start();
 }
@@ -5172,30 +5689,60 @@ void VmdlEditorScene::UpdateParticlePreview(const RenderContext& rc)
 	{
 		particlePreviewOwner.reset();
 		particlePreviewComponents.clear();
+
 		return;
 	}
-	if (!particlePreviewOwner || particlePreviewComponents.size() !=
-		model->GetVmdlParticleData().emitters.size())
+	if (!particlePreviewOwner || particlePreviewComponents.size() != model->Get_vmdlParticleData().emitters.size())
 		RebuildParticlePreview();
 	if (!particlePreviewOwner) return;
+
 	previewParticleActive.resize(particlePreviewComponents.size(), 0);
+
+	const auto& nodes = model->Get_nodes();
+	const int rootMotionNodeIndex = selectedAnimation >= 0 ? model->GetNodeIndex("root") : -1;
+	Vector3 rootMotionOffset = Vector3::Zero;
+	if (rootMotionNodeIndex >= 0)
+	{
+		const auto& root = nodes[rootMotionNodeIndex];
+		const Matrix& parentTransform = root.parent ? root.parent->worldTransform : model->Get_worldTransform();
+		rootMotionOffset = model->GetScaledAttachmentVector(
+			Vector3::TransformNormal(Vector3(root.position.x, 0.0f, root.position.z), parentTransform));
+	}
+
 	for (int i = 0; i < Count(particlePreviewComponents); ++i)
 	{
 		if (!particlePreviewComponents[i]) continue;
-		const bool manualPreview = manualParticlePreviewIndex == i &&
-			particlePreviewComponents[i]->IsPlaying();
-		if (manualParticlePreviewIndex == i && !manualPreview)
-			manualParticlePreviewIndex = -1;
+
+		Vector3 positionOffset = Vector3::Zero;
+		if (rootMotionNodeIndex >= 0)
+		{
+			const int nodeIndex = model->Get_vmdlParticleData().emitters[i].nodeIndex;
+			// root自身と子孫は既に移動済み移動しない祖先に付くエフェクトだけ補う
+			for (const auto* ancestor = nodes[rootMotionNodeIndex].parent; ancestor; ancestor = ancestor->parent)
+			{
+				if (nodeIndex < 0 || nodeIndex >= Count(nodes) || ancestor != &nodes[nodeIndex]) continue;
+
+				positionOffset = rootMotionOffset;
+				break;
+			}
+		}
+
+		particlePreviewComponents[i]->Set_worldPositionOffset(positionOffset);
+
+		const bool manualPreview = manualParticlePreviewIndex == i && particlePreviewComponents[i]->IsPlaying();
+		if (manualParticlePreviewIndex == i && !manualPreview) manualParticlePreviewIndex = -1;
 		const bool eventActive = selectedAnimation >= 0
-			? model->EvaluateParticleActive(selectedAnimation, animationTime, i)
-			: model->GetParticleInitialActive(i);
+									 ? model->EvaluateParticleActive(selectedAnimation, animationTime, i)
+									 : model->GetParticleInitialActive(i);
 		const bool active = animationPlaying && eventActive;
 		previewParticleActive[i] = active ? 1 : 0;
 		if (!manualPreview) particlePreviewComponents[i]->SetEmitting(active);
 		if (particlePreviewPlayPending && active) particlePreviewComponents[i]->Play();
 	}
+
 	particlePreviewPlayPending = false;
 	particlePreviewOwner->LateUpdate();
+
 	for (VMDLParticleEmitterComponent* emitter : particlePreviewComponents)
 		if (emitter) emitter->RenderParticles(rc);
 	particlePreviewAnimation = selectedAnimation;
@@ -5204,39 +5751,34 @@ void VmdlEditorScene::UpdateParticlePreview(const RenderContext& rc)
 
 void VmdlEditorScene::DrawAnimationEventEditor()
 {
-	if (!model || selectedAnimation < 0 ||
-		selectedAnimation >= Count(model->GetAnimations()))
-		return;
-	auto& animation = model->GetAnimations()[selectedAnimation];
-	auto& colliders = model->GetVmdlExtensionData().colliders;
-	auto& morphs = model->GetVmdlExtensionData().morphs;
-	auto& controlData = model->GetVmdlAnimationControlData();
-	const auto byTime = [](const auto& left, const auto& right) {
-		return left.seconds < right.seconds;
-	};
+	if (!model || selectedAnimation < 0 || selectedAnimation >= Count(model->Get_animations())) return;
+
+	auto& animation = model->Get_animations()[selectedAnimation];
+	auto& colliders = model->Get_vmdlExtensionData().colliders;
+	auto& morphs = model->Get_vmdlExtensionData().morphs;
+	auto& controlData = model->Get_vmdlAnimationControlData();
+	const auto byTime = [](const auto& left, const auto& right) { return left.seconds < right.seconds; };
 
 	ImGui::SeparatorText("アニメーションイベント");
 
 	// コライダーのON/OFFキー
 	if (ImGui::TreeNodeEx("コライダー有効状態", ImGuiTreeNodeFlags_DefaultOpen))
 	{
-		if (colliders.empty())
-			ImGui::TextDisabled("このVMDLにはコライダーが登録されていません");
+		if (colliders.empty()) ImGui::TextDisabled("このVMDLにはコライダーが登録されていません");
 		else
 		{
-			selectedColliderEventTarget =
-				std::clamp(selectedColliderEventTarget, 0, Count(colliders) - 1);
-			if (ImGui::BeginCombo("コライダー",
-					colliders[selectedColliderEventTarget].name.c_str()))
+			selectedColliderEventTarget = std::clamp(selectedColliderEventTarget, 0, Count(colliders) - 1);
+			if (ImGui::BeginCombo("コライダー", colliders[selectedColliderEventTarget].name.c_str()))
 			{
 				for (int i = 0; i < Count(colliders); ++i)
 				{
-					if (ImGui::Selectable(
-							colliders[i].name.c_str(), selectedColliderEventTarget == i))
+					if (ImGui::Selectable(colliders[i].name.c_str(), selectedColliderEventTarget == i))
 						selectedColliderEventTarget = i;
 				}
+
 				ImGui::EndCombo();
 			}
+
 			bool initialActive = model->GetColliderInitialActive(selectedColliderEventTarget);
 			if (ImGui::Checkbox("初期状態で有効", &initialActive))
 			{
@@ -5246,18 +5788,17 @@ void VmdlEditorScene::DrawAnimationEventEditor()
 			}
 			if (ImGui::Button("ONキーを追加"))
 			{
-				auto& track = model->GetOrCreateColliderAnimationTrack(
-					animation.name, selectedColliderEventTarget);
+				auto& track = model->GetOrCreateColliderAnimationTrack(animation.name, selectedColliderEventTarget);
 				track.keys.push_back({animationTime, true});
 				std::sort(track.keys.begin(), track.keys.end(), byTime);
 				MarkDirty();
 				ApplyAnimationPreview();
 			}
+
 			ImGui::SameLine();
 			if (ImGui::Button("OFFキーを追加"))
 			{
-				auto& track = model->GetOrCreateColliderAnimationTrack(
-					animation.name, selectedColliderEventTarget);
+				auto& track = model->GetOrCreateColliderAnimationTrack(animation.name, selectedColliderEventTarget);
 				track.keys.push_back({animationTime, false});
 				std::sort(track.keys.begin(), track.keys.end(), byTime);
 				MarkDirty();
@@ -5265,10 +5806,10 @@ void VmdlEditorScene::DrawAnimationEventEditor()
 			}
 
 			VMDLModel::VmdlColliderAnimationTrack* selectedTrack = nullptr;
+
 			for (auto& track : controlData.colliderTracks)
 			{
-				if (track.animationName == animation.name &&
-					track.colliderIndex == selectedColliderEventTarget)
+				if (track.animationName == animation.name && track.colliderIndex == selectedColliderEventTarget)
 				{
 					selectedTrack = &track;
 					break;
@@ -5279,13 +5820,13 @@ void VmdlEditorScene::DrawAnimationEventEditor()
 				int removeIndex = -1;
 				bool sortKeys = false;
 				bool valueChanged = false;
+
 				for (int i = 0; i < Count(selectedTrack->keys); ++i)
 				{
 					auto& key = selectedTrack->keys[i];
 					ImGui::PushID(i);
 					ImGui::SetNextItemWidth(150.0f);
-					if (ImGui::DragFloat("##Time", &key.seconds, 0.01f, 0.0f,
-							animation.secondsLength, "%.3f sec"))
+					if (ImGui::DragFloat("##Time", &key.seconds, 0.01f, 0.0f, animation.secondsLength, "%.3f sec"))
 						sortKeys = true;
 					ImGui::SameLine();
 					if (ImGui::Checkbox("有効", &key.value)) valueChanged = true;
@@ -5307,27 +5848,26 @@ void VmdlEditorScene::DrawAnimationEventEditor()
 				if (removeIndex >= 0 || sortKeys || valueChanged) ApplyAnimationPreview();
 			}
 		}
+
 		ImGui::TreePop();
 	}
 
 	// パーティクルON/OFFキー
-	auto& particleData = model->GetVmdlParticleData();
+	auto& particleData = model->Get_vmdlParticleData();
 	if (ImGui::TreeNodeEx("パーティクル発生", ImGuiTreeNodeFlags_DefaultOpen))
 	{
-		if (particleData.emitters.empty())
-			ImGui::TextDisabled("このVMDLにはパーティクルが登録されていません");
+		if (particleData.emitters.empty()) ImGui::TextDisabled("このVMDLにはパーティクルが登録されていません");
 		else
 		{
-			selectedParticleEventTarget = std::clamp(selectedParticleEventTarget, 0,
-				Count(particleData.emitters) - 1);
-			if (ImGui::BeginCombo("エミッタ",
-					particleData.emitters[selectedParticleEventTarget].name.c_str()))
+			selectedParticleEventTarget = std::clamp(selectedParticleEventTarget, 0, Count(particleData.emitters) - 1);
+			if (ImGui::BeginCombo("エミッタ", particleData.emitters[selectedParticleEventTarget].name.c_str()))
 			{
 				for (int i = 0; i < Count(particleData.emitters); ++i)
-					if (ImGui::Selectable(particleData.emitters[i].name.c_str(),
-						selectedParticleEventTarget == i)) selectedParticleEventTarget = i;
+					if (ImGui::Selectable(particleData.emitters[i].name.c_str(), selectedParticleEventTarget == i))
+						selectedParticleEventTarget = i;
 				ImGui::EndCombo();
 			}
+
 			bool initialActive = model->GetParticleInitialActive(selectedParticleEventTarget);
 			if (ImGui::Checkbox("初期状態で発生", &initialActive))
 			{
@@ -5336,34 +5876,45 @@ void VmdlEditorScene::DrawAnimationEventEditor()
 			}
 			if (ImGui::Button("ONキーを追加"))
 			{
-				auto& track = model->GetOrCreateParticleAnimationTrack(
-					animation.name, selectedParticleEventTarget);
+				auto& track = model->GetOrCreateParticleAnimationTrack(animation.name, selectedParticleEventTarget);
 				track.keys.push_back({animationTime, true});
-				std::sort(track.keys.begin(), track.keys.end(), byTime); MarkDirty();
+				std::sort(track.keys.begin(), track.keys.end(), byTime);
+				MarkDirty();
 			}
+
 			ImGui::SameLine();
 			if (ImGui::Button("OFFキーを追加"))
 			{
-				auto& track = model->GetOrCreateParticleAnimationTrack(
-					animation.name, selectedParticleEventTarget);
+				auto& track = model->GetOrCreateParticleAnimationTrack(animation.name, selectedParticleEventTarget);
 				track.keys.push_back({animationTime, false});
-				std::sort(track.keys.begin(), track.keys.end(), byTime); MarkDirty();
+				std::sort(track.keys.begin(), track.keys.end(), byTime);
+				MarkDirty();
 			}
+
 			VMDLModel::VmdlParticleAnimationTrack* selectedTrack = nullptr;
+
 			for (auto& track : particleData.tracks)
-				if (track.animationName == animation.name &&
-					track.emitterIndex == selectedParticleEventTarget) { selectedTrack = &track; break; }
+				if (track.animationName == animation.name && track.emitterIndex == selectedParticleEventTarget)
+				{
+					selectedTrack = &track;
+					break;
+				}
 			if (selectedTrack)
 			{
-				int remove = -1; bool changed = false;
+				int remove = -1;
+				bool changed = false;
+
 				for (int i = 0; i < Count(selectedTrack->keys); ++i)
 				{
-					auto& key = selectedTrack->keys[i]; ImGui::PushID(7000 + i);
+					auto& key = selectedTrack->keys[i];
+					ImGui::PushID(7000 + i);
 					ImGui::SetNextItemWidth(150.0f);
-					changed |= ImGui::DragFloat("##ParticleTime", &key.seconds, 0.01f,
-						0.0f, animation.secondsLength, "%.3f sec");
-					ImGui::SameLine(); changed |= ImGui::Checkbox("発生", &key.value);
-					ImGui::SameLine(); if (ImGui::Button("削除")) remove = i;
+					changed |= ImGui::DragFloat(
+						"##ParticleTime", &key.seconds, 0.01f, 0.0f, animation.secondsLength, "%.3f sec");
+					ImGui::SameLine();
+					changed |= ImGui::Checkbox("発生", &key.value);
+					ImGui::SameLine();
+					if (ImGui::Button("削除")) remove = i;
 					ImGui::PopID();
 				}
 				if (remove >= 0) selectedTrack->keys.erase(selectedTrack->keys.begin() + remove);
@@ -5371,18 +5922,17 @@ void VmdlEditorScene::DrawAnimationEventEditor()
 				if (changed || remove >= 0) MarkDirty();
 			}
 		}
+
 		ImGui::TreePop();
 	}
 
 	// モーフ切り替えキー
 	if (ImGui::TreeNodeEx("モーフ適用", ImGuiTreeNodeFlags_DefaultOpen))
 	{
-		if (morphs.empty())
-			ImGui::TextDisabled("このVMDLにはモーフが登録されていません");
+		if (morphs.empty()) ImGui::TextDisabled("このVMDLにはモーフが登録されていません");
 		else
 		{
-			selectedMorphEventTarget =
-				std::clamp(selectedMorphEventTarget, 0, Count(morphs) - 1);
+			selectedMorphEventTarget = std::clamp(selectedMorphEventTarget, 0, Count(morphs) - 1);
 			if (ImGui::BeginCombo("モーフ", morphs[selectedMorphEventTarget].name.c_str()))
 			{
 				for (int i = 0; i < Count(morphs); ++i)
@@ -5395,10 +5945,11 @@ void VmdlEditorScene::DrawAnimationEventEditor()
 					{
 						ImGui::GetWindowDrawList()->AddRect(
 							itemMin, itemMax, ImGuiToolKit::Theme::SelectedOutline, 2.0f, 0, 2.0f);
-						ImGui::GetWindowDrawList()->AddRectFilled(itemMin,
-							ImVec2(itemMin.x + 4.0f, itemMax.y), ImGuiToolKit::Theme::SelectedAccent);
+						ImGui::GetWindowDrawList()->AddRectFilled(
+							itemMin, ImVec2(itemMin.x + 4.0f, itemMax.y), ImGuiToolKit::Theme::SelectedAccent);
 					}
 				}
+
 				ImGui::EndCombo();
 			}
 			if (ImGui::Button("モーフキーを追加"))
@@ -5411,6 +5962,7 @@ void VmdlEditorScene::DrawAnimationEventEditor()
 			}
 
 			VMDLModel::VmdlMorphAnimationTrack* selectedTrack = nullptr;
+
 			for (auto& track : controlData.morphTracks)
 			{
 				if (track.animationName == animation.name)
@@ -5423,42 +5975,39 @@ void VmdlEditorScene::DrawAnimationEventEditor()
 			{
 				int removeIndex = -1;
 				bool changed = false;
+
 				for (int i = 0; i < Count(selectedTrack->keys); ++i)
 				{
 					auto& key = selectedTrack->keys[i];
 					ImGui::PushID(i);
 					ImGui::SetNextItemWidth(150.0f);
-					if (ImGui::DragFloat("##Time", &key.seconds, 0.01f, 0.0f,
-							animation.secondsLength, "%.3f sec"))
+					if (ImGui::DragFloat("##Time", &key.seconds, 0.01f, 0.0f, animation.secondsLength, "%.3f sec"))
 						changed = true;
 					ImGui::SameLine();
-					const char* keyMorphName =
-						key.morphIndex >= 0 && key.morphIndex < Count(morphs)
-							? morphs[key.morphIndex].name.c_str()
-							: "(missing)";
+					const char* keyMorphName = key.morphIndex >= 0 && key.morphIndex < Count(morphs)
+												   ? morphs[key.morphIndex].name.c_str()
+												   : "(missing)";
 					ImGui::SetNextItemWidth(220.0f);
 					if (ImGui::BeginCombo("##Morph", keyMorphName))
 					{
-						for (int morphIndex = 0; morphIndex < Count(morphs);
-							++morphIndex)
+						for (int morphIndex = 0; morphIndex < Count(morphs); ++morphIndex)
 						{
-							if (ImGui::Selectable(
-									morphs[morphIndex].name.c_str(), key.morphIndex == morphIndex))
+							if (ImGui::Selectable(morphs[morphIndex].name.c_str(), key.morphIndex == morphIndex))
 							{
 								key.morphIndex = morphIndex;
 								changed = true;
 							}
 						}
+
 						ImGui::EndCombo();
 					}
+
 					ImGui::SameLine();
 					if (ImGui::Button("削除")) removeIndex = i;
 					ImGui::PopID();
 				}
-				if (removeIndex >= 0)
-					selectedTrack->keys.erase(selectedTrack->keys.begin() + removeIndex);
-				if (changed)
-					std::sort(selectedTrack->keys.begin(), selectedTrack->keys.end(), byTime);
+				if (removeIndex >= 0) selectedTrack->keys.erase(selectedTrack->keys.begin() + removeIndex);
+				if (changed) std::sort(selectedTrack->keys.begin(), selectedTrack->keys.end(), byTime);
 				if (changed || removeIndex >= 0)
 				{
 					MarkDirty();
@@ -5466,19 +6015,19 @@ void VmdlEditorScene::DrawAnimationEventEditor()
 				}
 			}
 		}
+
 		ImGui::TreePop();
 	}
-
 }
 
-bool VmdlEditorScene::DrawIkVector3(const char* label, Vector3& value, float speed,
-	int legIndex, IkGizmoTarget target)
+bool VmdlEditorScene::DrawIkVector3(const char* label, Vector3& value, float speed, int legIndex, IkGizmoTarget target)
 {
 	ImGui::PushID(label);
 	ImGui::TextUnformatted(label);
+
 	const float buttonWidth = ImGui::CalcTextSize("Pickup").x + ImGui::GetStyle().FramePadding.x * 2.0f;
-	ImGui::SetNextItemWidth(std::min(210.0f, std::max(90.0f,
-		ImGui::GetContentRegionAvail().x - buttonWidth - ImGui::GetStyle().ItemSpacing.x)));
+	ImGui::SetNextItemWidth(std::min(
+		210.0f, std::max(90.0f, ImGui::GetContentRegionAvail().x - buttonWidth - ImGui::GetStyle().ItemSpacing.x)));
 	const bool changed = ImGui::DragFloat3("##Value", &value.x, speed);
 	ImGui::SameLine();
 	if (ImGui::Button("Pickup"))
@@ -5490,7 +6039,9 @@ bool VmdlEditorScene::DrawIkVector3(const char* label, Vector3& value, float spe
 		showFootIkDebug = true;
 		if (target == IkGizmoTarget::Pole) showIkPole = true;
 	}
+
 	ImGui::PopID();
+
 	return changed;
 }
 
@@ -5499,19 +6050,19 @@ void VmdlEditorScene::DrawIkSettings()
 	if (!model)
 	{
 		ImGui::TextDisabled("設定なし");
+
 		return;
 	}
 
-	auto& settings = model->GetVmdlIKSettings();
-	auto& poles = model->GetVmdlIKPoles();
-	auto& raySettings = model->GetVmdlIKRaySettings();
-	auto& interpolation = model->GetVmdlMultiLegIKSettings();
-	const char* easingNames[] = {"None", "Linear", "InQuad", "OutQuad", "InOutQuad",
-		"InCubic", "OutCubic", "InOutCubic", "InSine", "OutSine", "InOutSine"};
-	int easingIndex = std::clamp(interpolation.interpolationEasing + 1, 0,
-		static_cast<int>(Easing::Type::Count));
-	if (ImGui::Combo("補間イージング (Interpolation Easing)",
-			&easingIndex, easingNames, static_cast<int>(Easing::Type::Count) + 1))
+	auto& settings = model->Get_vmdlIKSettings();
+	auto& poles = model->Get_vmdlIKPoles();
+	auto& raySettings = model->Get_vmdlIKRaySettings();
+	auto& interpolation = model->Get_vmdlMultiLegIKSettings();
+	const char* easingNames[] = {"None", "Linear", "InQuad", "OutQuad", "InOutQuad", "InCubic", "OutCubic",
+		"InOutCubic", "InSine", "OutSine", "InOutSine"};
+	int easingIndex = std::clamp(interpolation.interpolationEasing + 1, 0, static_cast<int>(Easing::Type::Count));
+	if (ImGui::Combo("補間イージング (Interpolation Easing)", &easingIndex, easingNames,
+			static_cast<int>(Easing::Type::Count) + 1))
 	{
 		interpolation.interpolationEasing = easingIndex - 1;
 		MarkDirty();
@@ -5524,6 +6075,7 @@ void VmdlEditorScene::DrawIkSettings()
 		"四足IK (Quadruped IK)",
 		"昆虫IK (Insect IK)",
 	};
+
 	int selectedType = settings.type;
 	if (ImGui::Combo("IK種類 (IK Type)", &selectedType, types, IM_ARRAYSIZE(types)))
 	{
@@ -5532,6 +6084,7 @@ void VmdlEditorScene::DrawIkSettings()
 		MarkDirty();
 	}
 	if (settings.type == 0) return;
+
 	if (raySettings.size() < settings.legs.size()) raySettings.resize(settings.legs.size());
 	if (ImGui::Button("名前から自動設定 (Auto Assign)"))
 	{
@@ -5541,11 +6094,10 @@ void VmdlEditorScene::DrawIkSettings()
 	const auto nodeCombo = [&](const char* label, std::string& name, bool allowNone = false) {
 		bool changed = false;
 		const int selectedNodeIndex = name.empty() ? -1 : model->GetNodeIndex(name.c_str());
-		const std::string preview =
-			selectedNodeIndex >= 0
-				? MakeNodeLabel(selectedNodeIndex, model->GetNodes()[selectedNodeIndex].name)
-			: name.empty() ? "（なし）"
-						   : name;
+		const std::string preview = selectedNodeIndex >= 0
+										? MakeNodeLabel(selectedNodeIndex, model->Get_nodes()[selectedNodeIndex].name)
+									: name.empty() ? "（なし）"
+												   : name;
 		if (ImGui::BeginCombo(label, preview.c_str()))
 		{
 			if (allowNone && ImGui::Selectable("（なし）", name.empty()))
@@ -5553,7 +6105,9 @@ void VmdlEditorScene::DrawIkSettings()
 				name.clear();
 				changed = true;
 			}
-			const auto& nodes = model->GetNodes();
+
+			const auto& nodes = model->Get_nodes();
+
 			for (int nodeIndex = 0; nodeIndex < Count(nodes); ++nodeIndex)
 			{
 				const auto& node = nodes[nodeIndex];
@@ -5564,6 +6118,7 @@ void VmdlEditorScene::DrawIkSettings()
 					changed = true;
 				}
 			}
+
 			ImGui::EndCombo();
 		}
 		if (!name.empty() && model->GetNodeIndex(name.c_str()) < 0)
@@ -5571,27 +6126,25 @@ void VmdlEditorScene::DrawIkSettings()
 			ImGui::SameLine();
 			ImGui::TextUnformatted("不足");
 		}
+
 		return changed;
 	};
 
 	// IK全体の基準ノード
-	if (nodeCombo(settings.type == 1 ? "骨盤 (Pelvis)"
-									 : "胴体中心 (Body Center)",
-			settings.centerNode))
-		MarkDirty();
+	if (nodeCombo(settings.type == 1 ? "骨盤 (Pelvis)" : "胴体中心 (Body Center)", settings.centerNode)) MarkDirty();
 
 	if (settings.type == 2 || settings.type == 3)
 	{
-		auto& solver = model->GetVmdlMultiLegIKSettings();
+		auto& solver = model->Get_vmdlMultiLegIKSettings();
 		ImGui::SeparatorText("多脚IKの補正 (Multi-Leg IK Correction)");
-		bool changed = ImGuiToolKit::DragPosFloat("胴体の高さ補正 (Body Height Offset)",
-			&solver.bodyHeightOffset, 0.005f, -5.0f, 5.0f);
-		changed |= ImGuiToolKit::DragPosFloat("接地オフセット (Contact Offset)",
-			&solver.contactOffset, 0.001f, -5.0f, 5.0f);
-		changed |= ImGui::DragFloat("上方の最大補正 (Max Up Correction)",
-			&solver.maxUpCorrection, 0.01f, 0.0f, 20.0f);
-		changed |= ImGui::DragFloat("下方の最大補正 (Max Down Correction)",
-			&solver.maxDownCorrection, 0.01f, 0.0f, 20.0f);
+
+		bool changed = ImGuiToolKit::DragPosFloat(
+			"胴体の高さ補正 (Body Height Offset)", &solver.bodyHeightOffset, 0.005f, -5.0f, 5.0f);
+		changed |=
+			ImGuiToolKit::DragPosFloat("接地オフセット (Contact Offset)", &solver.contactOffset, 0.001f, -5.0f, 5.0f);
+		changed |= ImGui::DragFloat("上方の最大補正 (Max Up Correction)", &solver.maxUpCorrection, 0.01f, 0.0f, 20.0f);
+		changed |=
+			ImGui::DragFloat("下方の最大補正 (Max Down Correction)", &solver.maxDownCorrection, 0.01f, 0.0f, 20.0f);
 		solver.maxUpCorrection = std::max(solver.maxUpCorrection, 0.0f);
 		solver.maxDownCorrection = std::max(solver.maxDownCorrection, 0.0f);
 		if (changed) MarkDirty();
@@ -5602,8 +6155,7 @@ void VmdlEditorScene::DrawIkSettings()
 	{
 		auto& leg = settings.legs[i];
 		ImGui::PushID(i);
-		const std::string header =
-			leg.name.empty() ? "脚 " + std::to_string(i + 1) : leg.name;
+		const std::string header = leg.name.empty() ? "脚 " + std::to_string(i + 1) : leg.name;
 		if (ImGui::CollapsingHeader(header.c_str(), ImGuiTreeNodeFlags_DefaultOpen))
 		{
 			bool changed = ImGui::InputText("名前 (Name)", &leg.name);
@@ -5625,7 +6177,7 @@ void VmdlEditorScene::DrawIkSettings()
 					const int tipIndex = model->GetNodeIndex(leg.tip.c_str());
 					if (rootIndex >= 0 && midIndex >= 0 && tipIndex >= 0)
 					{
-						const auto& nodes = model->GetNodes();
+						const auto& nodes = model->Get_nodes();
 						const Vector3 rootPosition = nodes[rootIndex].globalTransform.Translation();
 						const Vector3 midPosition = nodes[midIndex].globalTransform.Translation();
 						const Vector3 tipPosition = nodes[tipIndex].globalTransform.Translation();
@@ -5635,13 +6187,12 @@ void VmdlEditorScene::DrawIkSettings()
 						{
 							rootToTip.Normalize();
 							const Vector3 projectedMid =
-								rootPosition +
-								rootToTip * (midPosition - rootPosition).Dot(rootToTip);
+								rootPosition + rootToTip * (midPosition - rootPosition).Dot(rootToTip);
 							poleDirection = midPosition - projectedMid;
-							if (poleDirection.LengthSquared() <= eps)
-								poleDirection = Vector3::UnitZ;
+							if (poleDirection.LengthSquared() <= eps) poleDirection = Vector3::UnitZ;
 							else poleDirection.Normalize();
 						}
+
 						const float poleLift = settings.type == 1 ? 0.35f : 0.0f;
 						pole.position = midPosition + poleDirection * 0.5f + Vector3::Up * poleLift;
 					}
@@ -5649,8 +6200,7 @@ void VmdlEditorScene::DrawIkSettings()
 			}
 			if (pole.custom)
 			{
-				changed |= DrawIkVector3("ポール位置",
-					pole.position, 0.01f, i, IkGizmoTarget::Pole);
+				changed |= DrawIkVector3("ポール位置", pole.position, 0.01f, i, IkGizmoTarget::Pole);
 				ImGui::TextDisabled("モデルのローカル座標");
 			}
 
@@ -5670,16 +6220,15 @@ void VmdlEditorScene::DrawIkSettings()
 			}
 			if (ray.custom)
 			{
-				changed |= DrawIkVector3("開始位置",
-					ray.startOffset, 0.01f, i, IkGizmoTarget::RayStart);
-				changed |= DrawIkVector3("同期オフセット",
-					ray.syncOffset, 0.001f, i, IkGizmoTarget::RaySync);
+				changed |= DrawIkVector3("開始位置", ray.startOffset, 0.01f, i, IkGizmoTarget::RayStart);
+				changed |= DrawIkVector3("同期オフセット", ray.syncOffset, 0.001f, i, IkGizmoTarget::RaySync);
 				ImGui::TextDisabled("ボーンからレイをずらす量（ローカル）");
 				changed |= ImGui::DragFloat("レイの長さ", &ray.length, 0.01f, 0.01f, 100.0f);
 				ray.length = std::max(0.01f, ray.length);
 			}
 			if (changed) MarkDirty();
 		}
+
 		ImGui::PopID();
 	}
 }
@@ -5689,38 +6238,41 @@ void VmdlEditorScene::DrawMorphEditor()
 	ImGui::TextDisabled("[＋] 表示　[ー] 非表示　[・] 変更なし");
 	if (!model) return;
 
-	auto& morphs = model->GetVmdlExtensionData().morphs;
-	const bool hasSelectedMorph =
-		selectedMorph >= 0 && selectedMorph < Count(morphs);
+	auto& morphs = model->Get_vmdlExtensionData().morphs;
+	const bool hasSelectedMorph = selectedMorph >= 0 && selectedMorph < Count(morphs);
 
 	// モーフの追加と操作
 	if (ImGui::Button("現在のモーフを登録"))
 	{
 		auto& morph = morphs.emplace_back();
 		morph.name = MakeUniqueMorphName("MORPH " + std::to_string(morphs.size()));
-		morph.meshVisibility.reserve(model->GetMeshes().size());
-		for (const VMDLModel::Mesh& mesh : model->GetMeshes())
-			morph.meshVisibility.push_back(mesh.isDraw ? 1 : 0);
+		morph.meshVisibility.reserve(model->Get_meshes().size());
+
+		for (const VMDLModel::Mesh& mesh : model->Get_meshes()) morph.meshVisibility.push_back(mesh.isDraw ? 1 : 0);
 		selectedMorph = Count(morphs) - 1;
 		MarkDirty();
 	}
+
 	ImGui::SameLine();
 	ImGui::BeginDisabled(!hasSelectedMorph);
 	if (ImGui::Button("現在の表示状態を反映") && hasSelectedMorph)
 	{
 		auto& visibility = morphs[selectedMorph].meshVisibility;
-		visibility.resize(model->GetMeshes().size());
-		for (size_t i = 0; i < visibility.size(); ++i)
-			visibility[i] = model->GetMeshes()[i].isDraw ? 1 : 0;
+		visibility.resize(model->Get_meshes().size());
+
+		for (size_t i = 0; i < visibility.size(); ++i) visibility[i] = model->Get_meshes()[i].isDraw ? 1 : 0;
 		MarkDirty();
 	}
+
 	ImGui::EndDisabled();
 	ImGui::SameLine();
 	if (ImGui::Button("モーフを適用") && hasSelectedMorph)
 	{
 		model->ApplyMorph(selectedMorph);
 	}
+
 	ImGui::SameLine();
+
 	const bool canDeleteMorph = hasSelectedMorph;
 	ImGui::BeginDisabled(!canDeleteMorph);
 	if (ImGui::Button("モーフを複製") && canDeleteMorph)
@@ -5732,16 +6284,18 @@ void VmdlEditorScene::DrawMorphEditor()
 		selectedMorph = Count(morphs) - 1;
 		MarkDirty();
 	}
+
 	ImGui::EndDisabled();
 	ImGui::SameLine();
 	ImGui::BeginDisabled(!canDeleteMorph);
 	if (ImGui::Button("モーフを削除") && canDeleteMorph)
 	{
 		morphs.erase(morphs.begin() + selectedMorph);
-		for (auto& track : model->GetVmdlAnimationControlData().morphTracks)
+
+		for (auto& track : model->Get_vmdlAnimationControlData().morphTracks)
 		{
-			std::erase_if(
-				track.keys, [&](const auto& key) { return key.morphIndex == selectedMorph; });
+			std::erase_if(track.keys, [&](const auto& key) { return key.morphIndex == selectedMorph; });
+
 			for (auto& key : track.keys)
 			{
 				if (key.morphIndex > selectedMorph) --key.morphIndex;
@@ -5751,11 +6305,11 @@ void VmdlEditorScene::DrawMorphEditor()
 		else selectedMorph = std::min(selectedMorph, Count(morphs) - 1);
 		MarkDirty();
 	}
+
 	ImGui::EndDisabled();
 
-	constexpr ImGuiTableFlags morphTableFlags = ImGuiTableFlags_Resizable |
-												ImGuiTableFlags_BordersInnerV |
-												ImGuiTableFlags_SizingStretchProp;
+	constexpr ImGuiTableFlags morphTableFlags =
+		ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV | ImGuiTableFlags_SizingStretchProp;
 	if (ImGui::BeginTable("Morph Editor Layout", 2, morphTableFlags, ImVec2(0.0f, 0.0f)))
 	{
 		ImGui::TableSetupColumn("Morph List Column", ImGuiTableColumnFlags_WidthStretch, 0.25f);
@@ -5765,6 +6319,7 @@ void VmdlEditorScene::DrawMorphEditor()
 		// 左側のモーフ一覧
 		ImGui::TableSetColumnIndex(0);
 		ImGui::BeginChild("Morph List", ImVec2(0.0f, 0.0f), true);
+
 		for (int i = 0; i < Count(morphs); ++i)
 		{
 			ImGui::PushID(i);
@@ -5781,27 +6336,27 @@ void VmdlEditorScene::DrawMorphEditor()
 			if (ImGui::BeginPopupContextItem("Morph Actions"))
 			{
 				selectedMorph = i;
+
 				bool hasResidentMesh = false;
+
 				for (int meshIndex = 0;
-					meshIndex < Count(morphs[i].meshVisibility) &&
-					meshIndex < Count(model->GetMeshes()); ++meshIndex)
+					meshIndex < Count(morphs[i].meshVisibility) && meshIndex < Count(model->Get_meshes()); ++meshIndex)
 				{
-					if (morphs[i].meshVisibility[meshIndex] == 1 &&
-						!model->IsExternalMesh(meshIndex))
+					if (morphs[i].meshVisibility[meshIndex] == 1 && !model->IsExternalMesh(meshIndex))
 					{
 						hasResidentMesh = true;
 						break;
 					}
 				}
-				if (ImGui::MenuItem("モーフに関連するメッシュを分離",
-						nullptr, false, hasResidentMesh))
+				if (ImGui::MenuItem("モーフに関連するメッシュを分離", nullptr, false, hasResidentMesh))
 					SeparateMorphMeshes(i);
-				if (!hasResidentMesh)
-					ImGui::TextDisabled("分離できる表示メッシュがありません");
+				if (!hasResidentMesh) ImGui::TextDisabled("分離できる表示メッシュがありません");
 				ImGui::EndPopup();
 			}
+
 			ImGui::PopID();
 		}
+
 		ImGui::EndChild();
 
 		// 右側のモーフ設定
@@ -5813,7 +6368,8 @@ void VmdlEditorScene::DrawMorphEditor()
 			std::string name = morph.name;
 			if (ImGui::InputText("名前", &name))
 			{
-				const std::string newName = ToUpperString(name.c_str());
+				const std::string newName = StringUtil::ToUpper(name.c_str());
+
 				const int duplicateIndex = model->GetMorphIndex(newName.c_str());
 				if (!newName.empty() && (duplicateIndex < 0 || duplicateIndex == selectedMorph))
 				{
@@ -5822,41 +6378,46 @@ void VmdlEditorScene::DrawMorphEditor()
 				}
 			}
 			if (ImGui::Checkbox("初期状態", &morph.applyOnInitialize)) MarkDirty();
-			if (morph.meshVisibility.size() != model->GetMeshes().size())
-				morph.meshVisibility.resize(model->GetMeshes().size(), 2);
+			if (morph.meshVisibility.size() != model->Get_meshes().size())
+				morph.meshVisibility.resize(model->Get_meshes().size(), 2);
 			ImGui::Separator();
-			for (int i = 0; i < Count(model->GetMeshes()); ++i)
+
+			for (int i = 0; i < Count(model->Get_meshes()); ++i)
 			{
 				uint8_t& state = morph.meshVisibility[i];
 				if (state > 2) state = 2;
-				const VMDLModel::Mesh& mesh = model->GetMeshes()[i];
-				const std::string label =
-					"メッシュ " + std::to_string(i) + " : " + mesh.material->name;
+				const VMDLModel::Mesh& mesh = model->Get_meshes()[i];
+				const std::string label = "メッシュ " + std::to_string(i) + " : " + mesh.material->name;
 				ImGui::PushID(i);
+
 				bool changed = false;
 				if (ImGui::RadioButton("+", state == 1))
 				{
 					state = 1;
 					changed = true;
 				}
+
 				ImGui::SameLine();
 				if (ImGui::RadioButton("-", state == 0))
 				{
 					state = 0;
 					changed = true;
 				}
+
 				ImGui::SameLine();
 				if (ImGui::RadioButton("\xC2\xB7", state == 2))
 				{
 					state = 2;
 					changed = true;
 				}
+
 				ImGui::SameLine();
 				ImGui::TextUnformatted(label.c_str());
 				if (changed) MarkDirty();
 				ImGui::PopID();
 			}
 		}
+
 		ImGui::EndChild();
 		ImGui::EndTable();
 	}
@@ -5866,185 +6427,77 @@ void VmdlEditorScene::DrawMaterialEditor()
 {
 	if (!model) return;
 
-	auto& materials = model->GetMaterials();
+	auto& materials = model->Get_materials();
 	if (materials.empty())
 	{
 		ImGui::TextDisabled("このモデルにはマテリアルがありません");
+
 		return;
 	}
 	if (selectedMaterial < 0 || selectedMaterial >= Count(materials)) return;
-	ImGui::SeparatorText(ICON_FA_PALETTE " " "マテリアル");
+
+	ImGui::SeparatorText(ICON_FA_PALETTE " "
+										 "マテリアル");
+
 	auto& material = materials[selectedMaterial];
 	ImGui::Text("マテリアル: %s", material.name.c_str());
+
 	bool changed = false;
-	if (ImGui::Button("GLB設定に初期化") &&
-		model->ResetMaterialToGLB(static_cast<size_t>(selectedMaterial)))
+	if (ImGui::Button("GLB設定に初期化") && model->ResetMaterialToGLB(static_cast<size_t>(selectedMaterial)))
 	{
 		changed = true;
 	}
 
-	auto* renderer = Game::Graphics::Instance().GetModelRenderer();
-	auto* shader = renderer->GetShader(material.shaderId);
-	const std::string shaderName = shader ? shader->GetName()
-										  : std::format("未対応 (ID: {})", static_cast<int>(material.shaderId));
-	ImGui::SetNextItemWidth(240.0f);
-	if (ImGui::BeginCombo("シェーダー", shaderName.c_str()))
-	{
-		for (int i = 0; i < static_cast<int>(ModelShaderId::EnumCount); ++i)
-		{
-			auto* candidate = renderer->GetShader(static_cast<ModelShaderId>(i));
-			if (!candidate) continue;
-			const bool selected = material.shaderId == candidate->GetId();
-			if (ImGui::Selectable(candidate->GetName(), selected))
-			{
-				material.shaderId = candidate->GetId();
-				shader = candidate;
-				changed = true;
-			}
-			if (selected) ImGui::SetItemDefaultFocus();
-		}
-		ImGui::EndCombo();
-	}
-	if (shader) changed |= shader->DrawGUI(material);
-	else ImGui::TextDisabled("このシェーダーにはパラメーター調整機能がありません。");
+	changed |= material.DrawGUI("Model");
 
-	// テクスチャの書き出しと置換
-	ImGui::SeparatorText("テクスチャ");
-	const auto textureRow = [&](const char* label, VMDLModel::MaterialTextureSlot slot,
-								const std::string& filename, const std::vector<uint8_t>& embedded) {
-		ImGui::TableNextRow();
-		ImGui::TableSetColumnIndex(0);
-		ImGui::TextUnformatted(label);
-		ImGui::TableSetColumnIndex(1);
-
-		if (filename.empty())
-			ImGui::TextDisabled(
-				embedded.empty() ? "なし" : "埋め込み");
-		else
-			ImGui::Text(
-				"%s%s", filename.c_str(), embedded.empty() ? "" : "(埋め込み)");
-
-		ImGui::TableSetColumnIndex(2);
-		ImGui::PushID(label);
-
-		if (ImGui::Button(ICON_FA_UPLOAD))
-		{
-			std::string filepath;
-			const char* filter = "PNG Image (*.png)\0"
-								 "*.png\0"
-								 "DDS Texture (*.dds)\0"
-								 "*.dds\0"
-								 "\0";
-			if (Dialog::SaveFileName(filepath, filter, "Export Material Texture") ==
-				DialogResult::OK)
-			{
-				if (model->ExportMaterialTexture(
-						static_cast<size_t>(selectedMaterial), slot, filepath))
-				{
-					changed = true;
-				}
-				else
-				{
-					ImGuiToolKit::Alert("Failed to export the material texture.");
-				}
-			}
-		}
-		if (ImGui::IsItemHovered()) ImGui::SetTooltip("書き出し");
-		ImGui::SameLine();
-
-		if (ImGui::Button(ICON_FA_DOWNLOAD))
-		{
-			std::string filepath;
-			const char* filter = "PNG (*.png)\0"
-								 "*.png\0"
-								 "DDS (*.dds)\0"
-								 "*.dds\0"
-								 "\0";
-			if (Dialog::OpenFileName(filepath, filter, "Replace Material Texture") ==
-				DialogResult::OK)
-			{
-				if (model->ReplaceMaterialTexture(
-						static_cast<size_t>(selectedMaterial), slot, filepath))
-				{
-					changed = true;
-				}
-				else
-				{
-					ImGuiToolKit::Alert("Failed to replace the material texture.");
-				}
-			}
-		}
-		if (ImGui::IsItemHovered()) ImGui::SetTooltip("埋め込み");
-		ImGui::SameLine();
-
-		if (ImGui::Button(ICON_FA_TRASH) &&
-			model->ClearMaterialTexture(static_cast<size_t>(selectedMaterial), slot))
-		{
-			changed = true;
-		}
-		if (ImGui::IsItemHovered()) ImGui::SetTooltip("削除");
-		ImGui::PopID();
-	};
-	if (ImGui::BeginTable("Material Textures", 3,
-			ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_SizingStretchProp))
-	{
-		ImGui::TableSetupColumn("種類", ImGuiTableColumnFlags_WidthStretch);
-		ImGui::TableSetupColumn("参照元", ImGuiTableColumnFlags_WidthStretch);
-		ImGui::TableSetupColumn("操作", ImGuiTableColumnFlags_WidthStretch);
-		textureRow("ベースカラー", VMDLModel::MaterialTextureSlot::BaseColor,
-			material.baseTextureFileName, material.baseTextureDDS);
-		textureRow("ノーマル", VMDLModel::MaterialTextureSlot::Normal, material.normalTextureFileName,
-			material.normalTextureDDS);
-		textureRow("メタリック（R）", VMDLModel::MaterialTextureSlot::Metalness,
-			material.metalnessTextureFileName, material.metalnessTextureDDS);
-		textureRow("ラフネス（R）", VMDLModel::MaterialTextureSlot::Roughness,
-			material.roughnessTextureFileName, material.roughnessTextureDDS);
-		textureRow("オクルージョン", VMDLModel::MaterialTextureSlot::Occlusion,
-			material.occlusionTextureFileName, material.occlusionTextureDDS);
-		textureRow("発光", VMDLModel::MaterialTextureSlot::Emissive,
-			material.emissiveTextureFileName, material.emissiveTextureDDS);
-		ImGui::EndTable();
-	}
 	if (changed)
 	{
 		for (auto& [groupIndex, cache] : externalMeshPreviewCaches)
 			if (cache) cache->SyncMaterialsFrom(*model);
 		MarkDirty();
 	}
+
 	DrawMaterialAnimationKeys();
 }
 
 void VmdlEditorScene::DrawMaterialAnimationKeys()
 {
-	if (selectedAnimation < 0 || selectedAnimation >= Count(model->GetAnimations())) return;
-	const auto& animation = model->GetAnimations()[selectedAnimation];
-	auto* shader = selectedMaterial >= 0 && selectedMaterial < Count(model->GetMaterials())
-		? Game::Graphics::Instance().GetModelRenderer()->GetShader(model->GetMaterials()[selectedMaterial].shaderId)
-		: nullptr;
-	for (auto& track : model->GetMaterialAnimationTracks())
+	if (selectedAnimation < 0 || selectedAnimation >= Count(model->Get_animations())) return;
+
+	const auto& animation = model->Get_animations()[selectedAnimation];
+
+	for (auto& track : model->Get_materialAnimationTracks())
 	{
 		if (track.animationName != animation.name || track.materialIndex != selectedMaterial) continue;
+
 		bool changed = false;
 		int remove = -1;
+
 		for (int i = 0; i < Count(track.keys); ++i)
 		{
 			auto& key = track.keys[i];
 			ImGui::PushID(i);
 			if (ImGui::TreeNode(std::format("{:.3f} sec###MaterialKey", key.seconds).c_str()))
 			{
-				changed |= ImGuiToolKit::DragDelayFloat("時間", &key.seconds, 0.01f,
-					0.0f, animation.secondsLength, "%.3f", ImGuiSliderFlags_AlwaysClamp);
-				if (shader) changed |= shader->DrawGUI(key);
+				changed |= ImGuiToolKit::DragDelayFloat(
+					"時間", &key.seconds, 0.01f, 0.0f, animation.secondsLength, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+				changed |= ImGuiToolKit::ColorEdit4("基本色", &key.baseColor.x);
+				changed |= ImGuiToolKit::ColorEdit4(
+					"発光色", &key.emissiveColor.x, ImGuiColorEditFlags_HDR | ImGuiColorEditFlags_Float);
+				changed |= ImGui::SliderFloat("メタリック", &key.metalness, 0.0f, 1.0f);
+				changed |= ImGui::SliderFloat("ラフネス", &key.roughness, 0.0001f, 1.0f);
 				if (ImGui::Button("このキーへ移動"))
 				{
 					animationPlaying = false;
 					animationTime = key.seconds;
 					ApplyAnimationPreview();
 				}
+
 				ImGui::SameLine();
 				if (ImGui::Button("削除")) remove = i;
 				ImGui::TreePop();
 			}
+
 			ImGui::PopID();
 		}
 		if (remove >= 0) track.keys.erase(track.keys.begin() + remove);
@@ -6066,11 +6519,15 @@ void VmdlEditorScene::MarkDirty()
 bool VmdlEditorScene::OnRequestExit()
 {
 	if (!dirty) return true;
-	const int result = MessageBoxW(Game::Graphics::Instance().GetWindowHandle(),
-		L"変更を保存しますか？", L"VEER", MB_YESNOCANCEL | MB_ICONQUESTION);
+
+	const int result = MessageBoxW(
+		Game::Graphics::Instance().Get_hWnd(), L"変更を保存しますか？", L"VEER", MB_YESNOCANCEL | MB_ICONQUESTION);
 	if (result == IDNO) return true;
+
 	if (result != IDYES) return false;
+
 	SaveVmdl();
+
 	return !dirty;
 }
 
@@ -6083,16 +6540,17 @@ void VmdlEditorScene::UpdateModelFraming()
 
 	Vector3 minPosition(FLT_MAX, FLT_MAX, FLT_MAX);
 	Vector3 maxPosition(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+
 	bool hasVertex = false;
 
-	for (const VMDLModel::Mesh& mesh : model->GetMeshes())
+	for (const VMDLModel::Mesh& mesh : model->Get_meshes())
 	{
 		if (!mesh.node) continue;
 
 		for (const VMDLModel::Vertex& vertex : mesh.vertices)
 		{
-			const Vector3 position = Vector3::Transform(
-				vertex.position, mesh.node->globalTransform * renderScaleTransform);
+			const Vector3 position =
+				Vector3::Transform(vertex.position, mesh.node->globalTransform * renderScaleTransform);
 
 			minPosition.x = std::min(minPosition.x, position.x);
 			minPosition.y = std::min(minPosition.y, position.y);
@@ -6121,8 +6579,9 @@ void VmdlEditorScene::UpdateModelFraming()
 
 std::string VmdlEditorScene::MakeUniqueMorphName(const std::string& baseName) const
 {
-	const std::string base = ToUpperString(baseName);
+	const std::string base = StringUtil::ToUpper(baseName);
 	if (model->GetMorphIndex(base.c_str()) < 0) return base;
+
 	for (int suffix = 2;; ++suffix)
 	{
 		const std::string candidate = base + " " + std::to_string(suffix);
@@ -6141,33 +6600,39 @@ void VmdlEditorScene::ResetLightingEnvironment()
 	if (!graphics.LoadSkyMap("Default"))
 	{
 		ImGuiToolKit::Alert("Default lighting environment could not be loaded.");
+
 		return;
 	}
-	graphics.GetSkyBoxRenderer()->SetIntensity(1.0f);
+
+	graphics.GetSkyBoxRenderer()->Set_intensity(1.0f);
 
 	const LightManager defaults;
-	editorLights.SetAmbientColor(defaults.GetAmbientColor());
+	editorLights.Set_ambientColor(defaults.Get_ambientColor());
 	editorLights.ClearLights();
 	editorLights.SetDirectionalLight(defaults.GetDirectionalLight());
 	editorLightDirection = {0.6f, -0.7f, 0.0f};
-	editorLights.GetDirectionalLight().transform.SetAngle(editorLightDirection);
+	editorLights.GetDirectionalLight().transform.Set_angle(editorLightDirection);
 	usesCustomLighting = false;
 }
 
 void VmdlEditorScene::ApplyVstgLighting()
 {
-	const std::string initialDirectory = (ResourceManager::GetResourceDirectory(ResourceManager::ResourceType::Stage)).string();
+	const std::string initialDirectory =
+		(ResourceManager::GetResourceDirectory(ResourceManager::ResourceType::Stage)).string();
 	std::string filepath;
-	if (Dialog::OpenFileName(filepath, "VSTG (*.vstg)\0*.vstg\0\0",
-			"Apply VSTG lighting environment", initialDirectory.c_str()) != DialogResult::OK) return;
+	if (Dialog::OpenFileName(filepath, "VSTG (*.vstg)\0*.vstg\0\0", "Apply VSTG lighting environment",
+			initialDirectory.c_str()) != DialogResult::OK)
+		return;
 	try
 	{
 		VSTG stage;
 		if (!stage.Load(filepath) || !stage.ApplyLighting(editorLights))
 		{
-			ImGuiToolKit::Alert(stage.GetError());
+			ImGuiToolKit::Alert(stage.Get_error());
+
 			return;
 		}
+
 		usesCustomLighting = true;
 	}
 	catch (const std::exception& exception)
@@ -6178,27 +6643,28 @@ void VmdlEditorScene::ApplyVstgLighting()
 
 void VmdlEditorScene::OpenVmdl()
 {
-	const std::string initialDirectory = (ResourceManager::GetResourceDirectory(ResourceManager::ResourceType::Model)).string();
+	const std::string initialDirectory =
+		(ResourceManager::GetResourceDirectory(ResourceManager::ResourceType::Model)).string();
 	std::string filepath;
-	if (Dialog::OpenFileName(filepath, "VMDL (*.vmdl)\0*.vmdl\0", "Open VMDL",
-			initialDirectory.c_str()) != DialogResult::OK)
+	if (Dialog::OpenFileName(filepath, "VMDL (*.vmdl)\0*.vmdl\0", "Open VMDL", initialDirectory.c_str()) !=
+		DialogResult::OK)
 		return;
 	LoadModel(filepath);
 }
 
 void VmdlEditorScene::ImportGlb()
 {
-	const std::string initialDirectory = (ResourceManager::GetResourceDirectory(ResourceManager::ResourceType::Model)).string();
+	const std::string initialDirectory =
+		(ResourceManager::GetResourceDirectory(ResourceManager::ResourceType::Model)).string();
 	std::string filepath;
-	if (Dialog::OpenFileName(filepath, "glTF Binary (*.glb)\0*.glb\0", "Import GLB",
-			initialDirectory.c_str()) != DialogResult::OK)
+	if (Dialog::OpenFileName(filepath, "glTF Binary (*.glb)\0*.glb\0", "Import GLB", initialDirectory.c_str()) !=
+		DialogResult::OK)
 		return;
 
 	std::filesystem::path proposedPath = filepath;
 	proposedPath.replace_extension(".vmdl");
 	std::string destination = proposedPath.string();
-	if (Dialog::SaveFileName(destination, "VMDL (*.vmdl)\0*.vmdl\0",
-			"VMDLの保存先", "vmdl") != DialogResult::OK)
+	if (Dialog::SaveFileName(destination, "VMDL (*.vmdl)\0*.vmdl\0", "VMDLの保存先", "vmdl") != DialogResult::OK)
 		return;
 
 	LoadModel(filepath, destination);
@@ -6208,6 +6674,7 @@ void VmdlEditorScene::ExportGlb()
 {
 	/*
 	if (!model) return;
+
 	std::filesystem::path proposedPath = documentPath;
 	if (proposedPath.empty()) proposedPath = "model.vmdl";
 	proposedPath.replace_extension(".glb");
@@ -6225,21 +6692,23 @@ void VmdlEditorScene::AppendAnimationGlb()
 {
 	if (!model) return;
 
-	const std::string initialDirectory = (ResourceManager::GetResourceDirectory(ResourceManager::ResourceType::Model)).string();
+	const std::string initialDirectory =
+		(ResourceManager::GetResourceDirectory(ResourceManager::ResourceType::Model)).string();
 	std::string filepath;
-	if (Dialog::OpenFileName(filepath, "glTF Binary (*.glb)\0*.glb\0",
-			"Append Animation GLB", initialDirectory.c_str()) != DialogResult::OK)
+	if (Dialog::OpenFileName(filepath, "glTF Binary (*.glb)\0*.glb\0", "Append Animation GLB",
+			initialDirectory.c_str()) != DialogResult::OK)
 	{
 		return;
 	}
 
 	try
 	{
-		const int firstAppendedIndex = Count(model->GetAnimations());
+		const int firstAppendedIndex = Count(model->Get_animations());
 		model->AppendAnimations(filepath.c_str());
-		if (firstAppendedIndex >= Count(model->GetAnimations()))
+		if (firstAppendedIndex >= Count(model->Get_animations()))
 		{
 			ImGuiToolKit::Alert("The selected GLB contains no animations.");
+
 			return;
 		}
 
@@ -6263,10 +6732,11 @@ void VmdlEditorScene::ReplaceGlbCache()
 	// GLB部分のみ交換
 	if (!model) return;
 
-	const std::string initialDirectory = (ResourceManager::GetResourceDirectory(ResourceManager::ResourceType::Model)).string();
+	const std::string initialDirectory =
+		(ResourceManager::GetResourceDirectory(ResourceManager::ResourceType::Model)).string();
 	std::string filepath;
-	if (Dialog::OpenFileName(filepath, "glTF Binary (*.glb)\0*.glb\0",
-			"Replace GLB Cache", initialDirectory.c_str()) != DialogResult::OK)
+	if (Dialog::OpenFileName(filepath, "glTF Binary (*.glb)\0*.glb\0", "Replace GLB Cache", initialDirectory.c_str()) !=
+		DialogResult::OK)
 		return;
 
 	footIkPreviewOwner.reset();
@@ -6289,13 +6759,13 @@ void VmdlEditorScene::ReplaceGlbCache()
 		std::string replaceError;
 		if (!model->ReplaceGLBCache(filepath, 60.0f, &replaceError))
 		{
-			ImGuiToolKit::Alert(replaceError.empty()
-				? "Failed to replace the GLB cache."
-				: "Failed to replace the GLB cache: " + replaceError);
+			ImGuiToolKit::Alert(replaceError.empty() ? "Failed to replace the GLB cache."
+													 : "Failed to replace the GLB cache: " + replaceError);
 			return;
 		}
+
 		previewStageSelected = false;
-		selectedNode = model->GetNodes().empty() ? -1 : 0;
+		selectedNode = model->Get_nodes().empty() ? -1 : 0;
 		ikGizmoTarget = IkGizmoTarget::None;
 		ikGizmoLeg = -1;
 		showSelectionGizmo = true;
@@ -6307,15 +6777,18 @@ void VmdlEditorScene::ReplaceGlbCache()
 		selectedComponentIndex = -1;
 		selectedComponentIndices.clear();
 		focusSelectedComponent = false;
-		selectedMaterial = model->GetMaterials().empty() ? -1 : 0;
-		selectedAnimation = model->GetAnimations().empty() ? -1 : 0;
-		selectedMorph = model->GetVmdlExtensionData().morphs.empty() ? -1 : 0;
-		for (int i = 0; i < Count(model->GetVmdlExtensionData().morphs); ++i)
+		selectedMaterial = model->Get_materials().empty() ? -1 : 0;
+		selectedAnimation = model->Get_animations().empty() ? -1 : 0;
+		selectedMorph = model->Get_vmdlExtensionData().morphs.empty() ? -1 : 0;
+
+		for (int i = 0; i < Count(model->Get_vmdlExtensionData().morphs); ++i)
 		{
-			if (!model->GetVmdlExtensionData().morphs[i].applyOnInitialize) continue;
+			if (!model->Get_vmdlExtensionData().morphs[i].applyOnInitialize) continue;
+
 			selectedMorph = i;
 			break;
 		}
+
 		animationTime = 0.0f;
 		ResetAnimationControlPreview();
 		model->ApplyInitialMorphs();
@@ -6329,62 +6802,60 @@ void VmdlEditorScene::ReplaceGlbCache()
 	}
 }
 
-std::filesystem::path VmdlEditorScene::MakeMeshCachePath(
-	int meshIndex, const std::string& morphName) const
+std::filesystem::path VmdlEditorScene::MakeMeshCachePath(int meshIndex, const std::string& morphName) const
 {
-	if (!model || meshIndex < 0 ||
-		meshIndex >= Count(model->GetMeshes())) return {};
-	const auto& mesh = model->GetMeshes()[meshIndex];
+	if (!model || meshIndex < 0 || meshIndex >= Count(model->Get_meshes())) return {};
+
+	const auto& mesh = model->Get_meshes()[meshIndex];
 	std::string meshLabel;
-	if (mesh.materialIndex >= 0 &&
-		mesh.materialIndex < Count(model->GetMaterials()))
-		meshLabel = model->GetMaterials()[mesh.materialIndex].name;
-	if (meshLabel.empty() && mesh.nodeIndex >= 0 &&
-		mesh.nodeIndex < Count(model->GetNodes()))
-		meshLabel = model->GetNodes()[mesh.nodeIndex].name;
+	if (mesh.materialIndex >= 0 && mesh.materialIndex < Count(model->Get_materials()))
+		meshLabel = model->Get_materials()[mesh.materialIndex].name;
+	if (meshLabel.empty() && mesh.nodeIndex >= 0 && mesh.nodeIndex < Count(model->Get_nodes()))
+		meshLabel = model->Get_nodes()[mesh.nodeIndex].name;
 
 	std::string suffix;
 	if (!morphName.empty()) suffix += "_morph_" + MakeVmshFileLabel(morphName);
-	suffix += "_mesh_" + std::to_string(meshIndex) + "_" +
-		MakeVmshFileLabel(meshLabel) + ".vmsh";
-	if (!documentPath.empty())
-		return documentPath.parent_path() / (documentPath.stem().string() + suffix);
+	suffix += "_mesh_" + std::to_string(meshIndex) + "_" + MakeVmshFileLabel(meshLabel) + ".vmsh";
+	if (!documentPath.empty()) return documentPath.parent_path() / (documentPath.stem().string() + suffix);
+
 	return ResourceManager::GetResourceDirectory(ResourceManager::ResourceType::Model) / ("model" + suffix);
 }
 
 // 右クリックした1メッシュをVMSHへ分離する
 void VmdlEditorScene::SeparateMeshToCache(int meshIndex)
 {
-	if (!model || meshIndex < 0 ||
-		meshIndex >= Count(model->GetMeshes())) return;
+	if (!model || meshIndex < 0 || meshIndex >= Count(model->Get_meshes())) return;
+
 	const std::vector<int> meshIndices = {meshIndex};
-	if (selectedMorph < 0 ||
-		selectedMorph >= Count(model->GetVmdlExtensionData().morphs))
+	if (selectedMorph < 0 || selectedMorph >= Count(model->Get_vmdlExtensionData().morphs))
 	{
 		ImGuiToolKit::Alert("Select the activation morph before externalizing meshes.");
+
 		return;
 	}
-	const std::wstring message =
-		L"選択メッシュの頂点実体をVMSHへ分離します。\n"
-		L"現在選択中のモーフで表示されたときだけ遅延読み込みされます。\n"
-		L"VMDL本体への変更は、VMDLを保存するまで確定しません。\n\n"
-		L"続行しますか？";
-	if (MessageBoxW(Game::Graphics::Instance().GetWindowHandle(), message.c_str(),
-			L"VEER", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES)
+
+	const std::wstring message = L"選択メッシュの頂点実体をVMSHへ分離します。\n"
+								 L"現在選択中のモーフで表示されたときだけ遅延読み込みされます。\n"
+								 L"VMDL本体への変更は、VMDLを保存するまで確定しません。\n\n"
+								 L"続行しますか？";
+	if (MessageBoxW(Game::Graphics::Instance().Get_hWnd(), message.c_str(), L"VEER",
+			MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES)
 		return;
 
 	const std::filesystem::path proposedPath = MakeMeshCachePath(meshIndex);
 	std::string filepath = proposedPath.string();
-	if (Dialog::SaveFileName(filepath, "VMDL Mesh Cache (*.vmsh)\0*.vmsh\0",
-			"VMSHの分離先", "vmsh") != DialogResult::OK)
+	if (Dialog::SaveFileName(filepath, "VMDL Mesh Cache (*.vmsh)\0*.vmsh\0", "VMSHの分離先", "vmsh") !=
+		DialogResult::OK)
 		return;
 	filepath = ResourceManager::ResolveSavePath(filepath).string();
-	for (const auto& group : model->GetExternalMeshGroups())
+
+	for (const auto& group : model->Get_externalMeshGroups())
 	{
-		const std::filesystem::path existingPath =
-			ResourceManager::ResolveSourcePath(group.path);
+		const std::filesystem::path existingPath = ResourceManager::ResolveSourcePath(group.path);
 		if (!IsSameFilePath(existingPath, filepath)) continue;
+
 		ImGuiToolKit::Alert("このVMSHは別の分離メッシュが使用しています。別のファイル名を指定してください。");
+
 		return;
 	}
 
@@ -6392,6 +6863,7 @@ void VmdlEditorScene::SeparateMeshToCache(int meshIndex)
 	if (!MeshCache::Save(filepath, *model, meshIndices, &error))
 	{
 		ImGuiToolKit::Alert("Failed to save the outfit mesh cache: " + error);
+
 		return;
 	}
 
@@ -6399,6 +6871,7 @@ void VmdlEditorScene::SeparateMeshToCache(int meshIndex)
 	if (!model->ExternalizeMeshes(portablePath, meshIndices, selectedMorph))
 	{
 		ImGuiToolKit::Alert("The VMSH was saved, but the meshes could not be externalized.");
+
 		return;
 	}
 
@@ -6409,39 +6882,38 @@ void VmdlEditorScene::SeparateMeshToCache(int meshIndex)
 
 void VmdlEditorScene::SeparateMorphMeshes(int morphIndex)
 {
-	if (!model || morphIndex < 0 ||
-		morphIndex >= Count(model->GetVmdlExtensionData().morphs)) return;
-	const auto& morph = model->GetVmdlExtensionData().morphs[morphIndex];
+	if (!model || morphIndex < 0 || morphIndex >= Count(model->Get_vmdlExtensionData().morphs)) return;
+
+	const auto& morph = model->Get_vmdlExtensionData().morphs[morphIndex];
 	std::vector<int> meshIndices;
-	for (int meshIndex = 0;
-		meshIndex < Count(morph.meshVisibility) && meshIndex < Count(model->GetMeshes());
+
+	for (int meshIndex = 0; meshIndex < Count(morph.meshVisibility) && meshIndex < Count(model->Get_meshes());
 		++meshIndex)
 	{
 		// 「+ 表示」のメッシュが、このモーフを適用したときに必要となる実体
-		if (morph.meshVisibility[meshIndex] == 1 &&
-			!model->IsExternalMesh(meshIndex))
-			meshIndices.push_back(meshIndex);
+		if (morph.meshVisibility[meshIndex] == 1 && !model->IsExternalMesh(meshIndex)) meshIndices.push_back(meshIndex);
 	}
 	if (meshIndices.empty()) return;
 
-	const std::wstring message =
-		L"モーフ「" + Utf8ToWide(morph.name) + L"」で表示する" +
-		std::to_wstring(meshIndices.size()) +
-		L"個のメッシュを、それぞれ個別のVMSHへ分離します。\n"
-		L"既存のVMSHファイルは上書きしません。\n\n続行しますか？";
-	if (MessageBoxW(Game::Graphics::Instance().GetWindowHandle(), message.c_str(),
-			L"VEER", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES)
+	const std::wstring message = L"モーフ「" + StringUtil::ToWide(morph.name) + L"」で表示する" +
+								 std::to_wstring(meshIndices.size()) +
+								 L"個のメッシュを、それぞれ個別のVMSHへ分離します。\n"
+								 L"既存のVMSHファイルは上書きしません。\n\n続行しますか？";
+	if (MessageBoxW(Game::Graphics::Instance().Get_hWnd(), message.c_str(), L"VEER",
+			MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES)
 		return;
 
 	int separatedCount = 0;
 	std::string failures;
+
 	for (int meshIndex : meshIndices)
 	{
 		std::filesystem::path filepath = MakeMeshCachePath(meshIndex, morph.name);
 		const std::filesystem::path originalPath = filepath;
+
 		for (int suffix = 2; std::filesystem::exists(filepath); ++suffix)
-			filepath = originalPath.parent_path() /
-				(originalPath.stem().string() + "_" + std::to_string(suffix) + ".vmsh");
+			filepath =
+				originalPath.parent_path() / (originalPath.stem().string() + "_" + std::to_string(suffix) + ".vmsh");
 
 		std::string error;
 		if (!MeshCache::Save(filepath, *model, {meshIndex}, &error))
@@ -6449,14 +6921,14 @@ void VmdlEditorScene::SeparateMorphMeshes(int morphIndex)
 			failures += "mesh " + std::to_string(meshIndex) + ": " + error + "\n";
 			continue;
 		}
-		if (!model->ExternalizeMeshes(
-				ResourceManager::PortableResourcePath(filepath), {meshIndex}, morphIndex))
+		if (!model->ExternalizeMeshes(ResourceManager::PortableResourcePath(filepath), {meshIndex}, morphIndex))
 		{
 			failures += "mesh " + std::to_string(meshIndex) + ": externalize failed\n";
 			std::error_code removeError;
 			std::filesystem::remove(filepath, removeError);
 			continue;
 		}
+
 		++separatedCount;
 	}
 
@@ -6466,22 +6938,22 @@ void VmdlEditorScene::SeparateMorphMeshes(int morphIndex)
 		UpdateModelFraming();
 		MarkDirty();
 	}
-	if (!failures.empty())
-		ImGuiToolKit::Alert("Some morph meshes could not be separated:\n" + failures);
+	if (!failures.empty()) ImGuiToolKit::Alert("Some morph meshes could not be separated:\n" + failures);
 }
 
 void VmdlEditorScene::RestoreExternalMesh(int meshIndex)
 {
 	if (!model) return;
+
 	const auto* group = model->GetExternalMeshGroupForMesh(meshIndex);
 	if (!group) return;
-	const std::wstring message =
-		L"選択したメッシュをVMDL本体へ結合します\n"
-		L"ほかのメッシュが使用していなければ、結合内容をVMDLへ保存して\n"
-		L"VMSHファイルも削除します\n\n"
-		L"続行しますか？";
-	if (MessageBoxW(Game::Graphics::Instance().GetWindowHandle(), message.c_str(),
-			L"VEER", MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES)
+
+	const std::wstring message = L"選択したメッシュをVMDL本体へ結合します\n"
+								 L"ほかのメッシュが使用していなければ、結合内容をVMDLへ保存して\n"
+								 L"VMSHファイルも削除します\n\n"
+								 L"続行しますか？";
+	if (MessageBoxW(Game::Graphics::Instance().Get_hWnd(), message.c_str(), L"VEER",
+			MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) != IDYES)
 		return;
 
 	std::filesystem::path resolved;
@@ -6489,19 +6961,23 @@ void VmdlEditorScene::RestoreExternalMesh(int meshIndex)
 	// 代替VMSHが選ばれた場合も含め、結合後の参照確認に使うパスを保持する
 	group = model->GetExternalMeshGroupForMesh(meshIndex);
 	if (!group) return;
+
 	const std::string linkedPath = group->path;
 	std::string error;
 	if (!model->RestoreExternalMeshes(meshIndex, resolved, &error))
 	{
 		ImGuiToolKit::Alert(error.empty() ? "Failed to restore the VMSH meshes." : error);
+
 		return;
 	}
+
 	externalMeshPreviewCaches.clear();
 	UpdateModelFraming();
 	MarkDirty();
 
 	bool stillReferenced = false;
-	for (const auto& remainingGroup : model->GetExternalMeshGroups())
+
+	for (const auto& remainingGroup : model->Get_externalMeshGroups())
 	{
 		if (remainingGroup.path != linkedPath &&
 			!IsSameFilePath(ResourceManager::ResolveSourcePath(remainingGroup.path), resolved))
@@ -6514,22 +6990,29 @@ void VmdlEditorScene::RestoreExternalMesh(int meshIndex)
 		// VMDLが古い外部参照を保持したままVMSHだけ消える状態を防ぐ
 		if (documentPath.empty())
 		{
-			ImGuiToolKit::Alert("結合は完了しましたが、VMDLの保存先が未設定のためVMSHは削除しませんでした。", "Warning");
+			ImGuiToolKit::Alert(
+				"結合は完了しましたが、VMDLの保存先が未設定のためVMSHは削除しませんでした。", "Warning");
+
 			return;
 		}
+
 		documentPath = ResourceManager::ResolveSavePath(documentPath);
 		if (!model->SaveVmdl(documentPath))
 		{
 			ImGuiToolKit::Alert("VMDLの保存に失敗したため、復旧用のVMSHは削除しませんでした。", "Warning");
+
 			return;
 		}
+
 		dirty = false;
 
 		std::error_code removeError;
+
 		const bool removed = std::filesystem::remove(resolved, removeError);
 		if (removeError || (!removed && std::filesystem::exists(resolved)))
 		{
 			std::string warning = "VMDLへの結合は完了しましたが、VMSHファイルを削除できませんでした。\n\n";
+
 			const auto path = resolved.u8string();
 			warning.append(reinterpret_cast<const char*>(path.data()), path.size());
 			ImGuiToolKit::Alert(warning, "Warning");
@@ -6541,49 +7024,50 @@ void VmdlEditorScene::RestoreExternalMesh(int meshIndex)
 	}
 }
 
-bool VmdlEditorScene::ResolveExternalMeshPath(
-	int meshIndex, std::filesystem::path& resolvedPath)
+bool VmdlEditorScene::ResolveExternalMeshPath(int meshIndex, std::filesystem::path& resolvedPath)
 {
 	if (!model) return false;
+
 	const auto* group = model->GetExternalMeshGroupForMesh(meshIndex);
 	if (!group) return false;
 	// エディターでは実行用キャッシュではなくResources側の正本が移動していないかを確認する
 	resolvedPath = ResourceManager::ResolveSourcePath(group->path);
 	if (std::filesystem::is_regular_file(resolvedPath)) return true;
 
-	const std::wstring message =
-		L"VMSHリソースが見つかりません。\n\n" +
-		Utf8ToWide(group->path) +
-		L"\n\n代わりとなるVMSHを選択してください";
-	MessageBoxW(Game::Graphics::Instance().GetWindowHandle(), message.c_str(),
-		L"VMSH リソースの復旧", MB_OK | MB_ICONWARNING);
+	const std::wstring message = L"VMSHリソースが見つかりません。\n\n" + StringUtil::ToWide(group->path) +
+								 L"\n\n代わりとなるVMSHを選択してください";
+	MessageBoxW(Game::Graphics::Instance().Get_hWnd(), message.c_str(), L"VMSH リソースの復旧", MB_OK | MB_ICONWARNING);
 
 	const std::filesystem::path modelRoot = ResourceManager::GetResourceDirectory(ResourceManager::ResourceType::Model);
 	std::string replacementFile;
-	if (Dialog::OpenFileName(replacementFile, "VMSH (*.vmsh)\0*.vmsh\0\0",
-			"代わりとなるVMSHを選択", modelRoot.string().c_str()) !=
-		DialogResult::OK)
+	if (Dialog::OpenFileName(replacementFile, "VMSH (*.vmsh)\0*.vmsh\0\0", "代わりとなるVMSHを選択",
+			modelRoot.string().c_str()) != DialogResult::OK)
 		return false;
 	if (!std::filesystem::is_regular_file(replacementFile))
 	{
 		ImGuiToolKit::Alert("The selected VMSH file does not exist.");
+
 		return false;
 	}
 
 	const std::string portablePath = ResourceManager::PortableResourcePath(replacementFile);
 	if (!model->SetExternalMeshPath(meshIndex, portablePath)) return false;
+
 	ResourceManager::Instance().RefreshResources(replacementFile);
 	resolvedPath = replacementFile;
 	externalMeshPreviewCaches.clear();
 	MarkDirty();
+
 	return true;
 }
 
 void VmdlEditorScene::ResolveMissingExternalMeshes()
 {
 	if (!model) return;
+
 	std::vector<int> representatives;
-	for (const auto& group : model->GetExternalMeshGroups())
+
+	for (const auto& group : model->Get_externalMeshGroups())
 		if (!group.meshIndices.empty()) representatives.push_back(group.meshIndices.front());
 	for (int meshIndex : representatives)
 	{
@@ -6596,11 +7080,14 @@ void VmdlEditorScene::SaveVmdl()
 {
 	PROFILE_FUNCTION();
 	if (!model) return;
+
 	if (documentPath.empty())
 	{
 		SaveVmdlAs();
+
 		return;
 	}
+
 	documentPath = ResourceManager::ResolveSavePath(documentPath);
 	if (model->SaveVmdl(documentPath))
 	{
@@ -6616,14 +7103,15 @@ void VmdlEditorScene::SaveVmdl()
 void VmdlEditorScene::SaveVmdlAs()
 {
 	if (!model) return;
+
 	const auto sourcePath = ResourceManager::ResolveSourcePath(documentPath);
 	const auto initialDirectory = sourcePath.empty()
-		? ResourceManager::GetResourceDirectory(ResourceManager::ResourceType::Model)
-		: std::filesystem::absolute(sourcePath).parent_path();
+									  ? ResourceManager::GetResourceDirectory(ResourceManager::ResourceType::Model)
+									  : std::filesystem::absolute(sourcePath).parent_path();
 	const std::string directory = initialDirectory.string();
 	std::string filepath = sourcePath.filename().string();
-	if (Dialog::SaveFileName(filepath, "VMDL (*.vmdl)\0*.vmdl\0", "Save VMDL", "vmdl",
-			directory.c_str(), Game::Graphics::Instance().GetWindowHandle()) != DialogResult::OK)
+	if (Dialog::SaveFileName(filepath, "VMDL (*.vmdl)\0*.vmdl\0", "Save VMDL", "vmdl", directory.c_str(),
+			Game::Graphics::Instance().Get_hWnd()) != DialogResult::OK)
 		return;
 
 	const auto destination = ResourceManager::ResolveSavePath(std::filesystem::path(filepath));
@@ -6646,14 +7134,19 @@ void VmdlEditorScene::LoadModel(
 {
 	PROFILE_FUNCTION();
 	serialViewerDocument = nullptr;
-	const auto filepath = ResourceManager::Instance().ResolveEditPath(ResourcePath::Text(requestedPath), ResourceManager::ResourceType::Model);
-	const auto importDestination = requestedDestination.empty() ? std::filesystem::path{} : ResourceManager::ResolveSavePath(requestedDestination);
+
+	const auto filepath = ResourceManager::Instance().ResolveEditPath(
+		ResourcePath::Text(requestedPath), ResourceManager::ResourceType::Model);
+	const auto importDestination =
+		requestedDestination.empty() ? std::filesystem::path{} : ResourceManager::ResolveSavePath(requestedDestination);
 	if (!std::filesystem::is_regular_file(filepath))
 	{
 		ImGuiToolKit::Alert("Model file not found. Open an existing file from Resources/Model.");
+
 		return;
 	}
 	if (model && !OnRequestExit()) return;
+
 	footIkPreviewOwner.reset();
 	footIkPreviewAnimator = nullptr;
 	footIkPreviewSignature.clear();
@@ -6673,8 +7166,7 @@ void VmdlEditorScene::LoadModel(
 	{
 		if (!importDestination.empty())
 		{
-			model = std::make_shared<VMDLModel>(
-				filepath.string().c_str(), 60.0f, importDestination.string().c_str());
+			model = std::make_shared<VMDLModel>(filepath.string().c_str(), 60.0f, importDestination.string().c_str());
 			documentPath = importDestination;
 			if (!ResourceManager::Instance().RefreshResources(documentPath))
 				ImGuiToolKit::Alert("VMDL imported, but runtime cache refresh failed.");
@@ -6685,13 +7177,14 @@ void VmdlEditorScene::LoadModel(
 			documentPath = filepath;
 			model = std::make_shared<VMDLModel>(filepath.string().c_str());
 		}
+
 		recentModelPath = documentPath;
 		dirty = false;
 		ikGizmoTarget = IkGizmoTarget::None;
 		ikGizmoLeg = -1;
 		showSelectionGizmo = true;
 		previewStageSelected = false;
-		selectedNode = model->GetNodes().empty() ? -1 : 0;
+		selectedNode = model->Get_nodes().empty() ? -1 : 0;
 		selectedNodes.clear();
 		if (selectedNode >= 0) selectedNodes.push_back(selectedNode);
 		selectedMesh = -1;
@@ -6700,15 +7193,18 @@ void VmdlEditorScene::LoadModel(
 		selectedComponentIndex = -1;
 		selectedComponentIndices.clear();
 		focusSelectedComponent = false;
-		selectedMaterial = model->GetMaterials().empty() ? -1 : 0;
-		selectedAnimation = model->GetAnimations().empty() ? -1 : 0;
-		selectedMorph = model->GetVmdlExtensionData().morphs.empty() ? -1 : 0;
-		for (int i = 0; i < Count(model->GetVmdlExtensionData().morphs); ++i)
+		selectedMaterial = model->Get_materials().empty() ? -1 : 0;
+		selectedAnimation = model->Get_animations().empty() ? -1 : 0;
+		selectedMorph = model->Get_vmdlExtensionData().morphs.empty() ? -1 : 0;
+
+		for (int i = 0; i < Count(model->Get_vmdlExtensionData().morphs); ++i)
 		{
-			if (!model->GetVmdlExtensionData().morphs[i].applyOnInitialize) continue;
+			if (!model->Get_vmdlExtensionData().morphs[i].applyOnInitialize) continue;
+
 			selectedMorph = i;
 			break;
 		}
+
 		animationTime = 0.0f;
 		animationPlaying = false;
 		selectedKeyTrack = -1;
@@ -6727,8 +7223,6 @@ void VmdlEditorScene::LoadModel(
 		ImGuiToolKit::Alert(std::string("Load failed: ") + exception.what());
 	}
 }
-
-
 
 SerialDocument* VmdlEditorScene::PrepareSerialDocument()
 {

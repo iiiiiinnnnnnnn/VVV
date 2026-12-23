@@ -1,7 +1,7 @@
 #pragma once
+
+#include "Core/Foundation/Property.h"
 #include <deque>
-#include <memory>
-#include <vector>
 #include <ranges>
 
 #include "Light.h"
@@ -11,6 +11,8 @@
 class LightManager
 {
 public:
+	LightManager();
+
 	void Update();
 	void Render(const RenderContext& rc);
 	void DrawDebug() const;
@@ -30,61 +32,44 @@ public:
 		return directionalLights.front();
 	}
 
-	auto GetPointLights()
+	auto Get_pointLights()
 	{
 		return std::ranges::subrange(pointLights.begin(), pointLights.end());
 	}
 
-	const std::deque<PointLight>& GetPointLights() const
-	{
-		return pointLights;
-	}
+	GETTER(pointLights)
 
-	auto GetSpotLights()
+	auto Get_spotLights()
 	{
 		return std::ranges::subrange(spotLights.begin(), spotLights.end());
 	}
 
-	const std::deque<SpotLight>& GetSpotLights() const
-	{
-		return spotLights;
-	}
+	GETTER(spotLights)
 
-	auto GetAreaLights()
+	auto Get_areaLights()
 	{
 		return std::ranges::subrange(areaLights.begin(), areaLights.end());
 	}
 
-	const std::deque<AreaLight>& GetAreaLights() const
-	{
-		return areaLights;
-	}
+	GETTER(areaLights)
 
-	Color& GetAmbientColor()
-	{
-		return ambientColor;
-	}
-
-	const Color& GetAmbientColor() const
-	{
-		return ambientColor;
-	}
+	GETTER_MUTABLE(ambientColor)
 
 	void SetDirectionalLight(
 		const DirectionalLight& light)
 	{
 		auto& directionalLight = GetDirectionalLight();
-		directionalLight.SetName(
-			light.GetName());
+		directionalLight.Set_name(
+			light.Get_name());
 
-		directionalLight.SetActive(
-			light.IsActive());
+		directionalLight.Set_active(
+			light.Is_active());
 
-		directionalLight.SetColor(
-			light.GetColor());
+		directionalLight.Set_color(
+			light.Get_color());
 
-		directionalLight.SetIntensity(
-			light.GetIntensity());
+		directionalLight.Set_intensity(
+			light.Get_intensity());
 
 		directionalLight.transform =
 			light.transform;
@@ -93,8 +78,8 @@ public:
 
 	int GetLightCount() const;
 	bool CanAddLight() const { return GetLightCount() < LightData::MaxLights; }
-	auto GetDirectionalLights() { return std::ranges::subrange(directionalLights.begin(), directionalLights.end()); }
-	const std::deque<DirectionalLight>& GetDirectionalLights() const { return directionalLights; }
+	auto Get_directionalLights() { return std::ranges::subrange(directionalLights.begin(), directionalLights.end()); }
+	GETTER(directionalLights)
 	DirectionalLight* AddDirectionalLight();
 	PointLight* AddPointLight();
 	SpotLight* AddSpotLight();
@@ -103,15 +88,10 @@ public:
 	void ClearAttachedPointLights() { attachedPointLights.clear(); }
 	void ClearLights();
 
-	void SetAmbientColor(const Color& color)
-	{
-		ambientColor = color;
-	}
-
 	LightData Convert() const;
 
 private:
-	std::deque<DirectionalLight> directionalLights{1};
+	std::deque<DirectionalLight> directionalLights;
 
 	std::deque<PointLight> pointLights;
 	std::vector<std::weak_ptr<PointLight>> attachedPointLights;
@@ -125,4 +105,7 @@ private:
 		1.0f,
 		1.0f
 	};
+
+public:
+	SETTER(ambientColor)
 };

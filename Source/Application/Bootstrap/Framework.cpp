@@ -1,10 +1,12 @@
-#include <ImGuiToolKit/ImGuiToolKit.h>
-#include "Core/Foundation/Logger.h"
 #include "Framework.h"
+#include "Core/Foundation/Console.h"
+
+#include <InputKit/InputKit.h>
+#include <ProfileKit/ProfileKit.h>
+
 #include "Rendering/Core/Graphics.h"
 #include "Rendering/Renderer/ImGuiRenderer.h"
 #include "Resource/ResourceManager.h"
-#include <InputKit/InputKit.h>
 #include "Application/Time/GameTime.h"
 #include "Physics/Core/PhysicsManager.h"
 #include "Gameplay/Scene/SceneManager.h"
@@ -15,10 +17,7 @@
 #include "Audio/SoundSystem.h"
 #include "Rendering/Effect/EffectManager.h"
 #include "Gameplay/AI/LuaManager.h"
-#include <ProfileKit/ProfileKit.h>
 #include "Application/Tools/GamePadVib.h"
-#include <fstream>
-#include <stdexcept>
 
 // 垂直同期間隔設定
 static constexpr UINT PresentSyncInterval = 0;
@@ -27,7 +26,8 @@ static constexpr double TargetFrameSeconds = 1.0 / 60.0;
 // コンストラクタ
 Framework::Framework(HWND hWnd, const wchar_t* commandLine) : hWnd(hWnd)
 {
-	Log("Game started");
+	Console::Initialize();
+	Console::Log("アプリケーションを起動しました");
 
 	// ImGuiとTimelineProfilerを使う表示バックエンドを登録する。
 	Profiler::SetBackend(CreateProfilerTimelineBackend());
@@ -39,22 +39,24 @@ Framework::Framework(HWND hWnd, const wchar_t* commandLine) : hWnd(hWnd)
 			std::ofstream output(destination, std::ios::binary | std::ios::trunc);
 			output.write(contents.data(), static_cast<std::streamsize>(contents.size()));
 			output.close();
-			if (!output) throw std::runtime_error("Input resource save failed.");
+			if (!output) Console::LogThrow("入力リソースの保存に失敗しました");
 		});
-	}, ResourceManager::ResolveSavePath);
+	},ResourceManager::ResolveSavePath);
+
 	try
 	{
 		InputKit::InputSystem::Instance().Initialize(hWnd, inputDirectory);
 	}
 	catch (const std::exception& error)
 	{
-		Log(error.what());
-		ImGuiToolKit::Alert(error.what(), "Input file error");
+		Console::LogError(error.what());
+		ImGuiToolKit::Alert(error.what(), "入力ファイルエラー");
 	}
 
 	// ImGui操作中の入力抑制
 	InputKit::InputSystem::Instance().SetFocusFilter([](bool ignoreUI) {
 			const auto& io = ImGui::GetIO();
+
 			return ignoreUI || (!io.WantTextInput &&
 				(InputKit::InputSystem::Instance().GetMouse().IsCursorLocked() ||
 					(!io.WantCaptureMouse && !io.WantCaptureKeyboard)));
@@ -92,7 +94,8 @@ Framework::Framework(HWND hWnd, const wchar_t* commandLine) : hWnd(hWnd)
 
 	// もしコマンドで実行されたとき引数によって起動するシーンを切り替え(一応)
 	std::unique_ptr<Scene> initialScene;
-	auto lowerArg = ToLowerWString(startupMode);
+
+	auto lowerArg = StringUtil::ToLower(startupMode);
 	if (lowerArg == L"vmdl")
 		initialScene = std::make_unique<VmdlEditorScene>();
 	else if (lowerArg == L"vstg")
@@ -118,7 +121,12 @@ Framework::~Framework()
 
 	// サウンドシステム終了化
 	SoundSystem::Instance().Finalize();
+
+	// エフェクトマネージャ終了化
 	EffectManager::Instance().Finalize();
+
+	// コンソール終了化
+	Console::Shutdown();
 }
 
 // 更新処理
@@ -145,7 +153,7 @@ void Framework::Update(float elapsedTime)
 	// 入力更新処理
 	InputKit::InputSystem::Instance().Update();
 
-	// ImGuiのフレーム開始前にシーン切り替えと旧シーンの破棄を終える
+	// ImGuiのフレーム開始前にシーン切り替えと旧シーンの削除を終える
 	SceneManager::Instance().ApplyPendingChanges();
 
 	// IMGUIフレーム開始処理
@@ -200,11 +208,14 @@ void Framework::Render(float elapsedTime)
 int Framework::Run()
 {
 	MSG msg = {};
+
 	HANDLE frameTimer = CreateWaitableTimerExW(
 		nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
 	if (!frameTimer) frameTimer = CreateWaitableTimerW(nullptr, FALSE, nullptr);
+
 	LARGE_INTEGER performanceFrequency;
 	LARGE_INTEGER nextFrameTime;
+
 	QueryPerformanceFrequency(&performanceFrequency);
 	QueryPerformanceCounter(&nextFrameTime);
 	const LONGLONG targetFrameTicks =
@@ -221,7 +232,7 @@ int Framework::Run()
 		{
 			timer.Tick();
 
-			float elapsedTime = timer.TimeInterval();
+			float elapsedTime = timer.GetDeltaTime();
 			Profiler::BeginFrame(); // BEGIN PROFILER
 			Update(elapsedTime); // UPDATE SCENE
 
@@ -267,8 +278,10 @@ LRESULT CALLBACK Framework::HandleMessage(HWND hWnd, UINT msg, WPARAM wParam, LP
 		// ×ボタンとAlt+F4でも、シーンの未保存変更を確認してから終了する。
 		static bool confirmingExit = false;
 		if (confirmingExit) return 0;
+
 		confirmingExit = true;
 		Scene* scene = SceneManager::Instance().GetCurrentScene();
+
 		const bool canExit = !scene || scene->ConfirmExit();
 		confirmingExit = false;
 		if (canExit) PostQuitMessage(0);
@@ -277,7 +290,7 @@ LRESULT CALLBACK Framework::HandleMessage(HWND hWnd, UINT msg, WPARAM wParam, LP
 	case WM_NCHITTEST:
 	{
 		const LRESULT hit = DefWindowProc(hWnd, msg, wParam, lParam);
-		if (Game::Graphics::Instance().IsWindowMovementLocked() && hit == HTCAPTION)
+		if (Game::Graphics::Instance().Is_windowMovementLocked() && hit == HTCAPTION)
 			return HTCLIENT;
 		return hit;
 	}
@@ -285,7 +298,7 @@ LRESULT CALLBACK Framework::HandleMessage(HWND hWnd, UINT msg, WPARAM wParam, LP
 	{
 		const WPARAM command = wParam & 0xFFF0;
 
-		if (Game::Graphics::Instance().IsWindowMovementLocked())
+		if (Game::Graphics::Instance().Is_windowMovementLocked())
 		{
 			if (command == SC_MOVE || command == SC_SIZE || command == SC_MAXIMIZE)
 			{

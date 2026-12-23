@@ -1,20 +1,19 @@
-﻿#include "Resource/ResourceManager.h"
-#include <Dx11Kit/Dx11Kit.h>
-#include "Rendering/Core/Graphics.h"
-#include <ProfileKit/ProfileKit.h>
 #include "SkyBoxRenderer.h"
-#include "Application/SettingsAndDebug/DebugUtil.h"
+
+#include <ProfileKit/ProfileKit.h>
+
+#include "Resource/ResourceManager.h"
+#include "Rendering/Core/Graphics.h"
 #include "Rendering/Core/RenderContext.h"
-#include <imgui.h>
 
 SkyBoxRenderer::SkyBoxRenderer(ID3D11Device* device)
 {
     // 頂点シェーダー（入力レイアウト不要 = SV_VertexID 使用）
-    vertexShader = std::make_unique<Gpu::VertexShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/SkyBoxVS.cso").c_str(),
+    vertexShader = std::make_unique<Gpu::VertexShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/SkyBoxVS.cso").c_str(),
         std::span<const D3D11_INPUT_ELEMENT_DESC>{});
 
     // ピクセルシェーダー
-    pixelShader = std::make_unique<Gpu::PixelShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/SkyBoxPS.cso").c_str());
+    pixelShader = std::make_unique<Gpu::PixelShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/SkyBoxPS.cso").c_str());
 
     // 定数バッファ
     constantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(CbSkyBox));
@@ -49,7 +48,7 @@ void SkyBoxRenderer::Render(ID3D11DeviceContext* dc,
 
     // 定数バッファ更新
     {
-        Matrix VP = camera.GetView() * camera.GetProjection();
+        Matrix VP = camera.GetView() * camera.Get_projection();
         Matrix invVP;
         VP.Invert(invVP);
 
@@ -77,13 +76,13 @@ void SkyBoxRenderer::Render(ID3D11DeviceContext* dc,
     constantBuffer->BindPS(dc, 0);
     Gpu::PixelShader::SetShaderResources(dc, 0, skyTex);
 
-    graphicsResources->LinearWrapSamplerState->BindPS(dc, 0);
 
     depthStencilState->Bind(dc);
     rasterizerState->Bind(dc);
     graphicsResources->OpaqueBlendState->Bind(dc);
 
     // 頂点バッファなしで3頂点描画
+    graphicsResources->BindCommonSamplers(dc);
     vertexShader->Draw(dc, 3);
 
     // 後始末

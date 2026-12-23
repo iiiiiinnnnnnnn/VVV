@@ -1,34 +1,29 @@
 #pragma once
 
+#include "Core/Foundation/Property.h"
+
 #include "Widget.h"
 #include "Rendering/Renderer/SpriteRenderer.h"
-#include <algorithm>
-#include <filesystem>
-#include <utility>
 
 class SpriteWidget : public Widget
 {
 public:
 	SpriteWidget(const std::string& name, std::filesystem::path spritePath,
-		SpriteShaderId shaderId = SpriteShaderId::Base,
+		WidgetShaderId shaderId = WidgetShaderId::Base,
 		const Color& color = Color(1, 1, 1, 1),
-		SpriteRenderParams renderParams = {});
+		WidgetRenderParams renderParams = {});
 	SpriteWidget(const std::string& name, std::shared_ptr<Texture> texture,
-		SpriteShaderId shaderId = SpriteShaderId::Base,
+		WidgetShaderId shaderId = WidgetShaderId::Base,
 		const Color& color = Color(1, 1, 1, 1),
-		SpriteRenderParams renderParams = {});
+		WidgetRenderParams renderParams = {});
 	void OnAwake() override;
 	void DrawShadow(const RenderContext& rc, const Vector2& offset, const Color& color) override;
 
 	Texture* GetTexture() const { return texture.get(); }
-	void SetTexture(std::shared_ptr<Texture> texture) { this->texture = std::move(texture); }
 
-	SpriteShaderId GetShaderId() const { return shaderId; }
-	void SetShaderId(SpriteShaderId id) { shaderId = id; }
-	const Color& GetColor() const { return color; }
-	void SetColor(const Color& value) { color = value; }
-	void SetHorizontalFill(float value) { horizontalFill = std::clamp(value, 0.0f, 1.0f); }
-	float GetHorizontalFill() const { return horizontalFill; }
+	GETTER(shaderId)
+	GETTER(color)
+	GETTER(horizontalFill)
 	void SetSourceRect(const Vector2& position, const Vector2& size)
 	{
 		sourcePosition = position;
@@ -36,8 +31,8 @@ public:
 		useSourceRect = true;
 	}
 	void ClearSourceRect() { useSourceRect = false; }
-	SpriteRenderParams& GetRenderParams() { return renderParams; }
-	const SpriteRenderParams& GetRenderParams() const { return renderParams; }
+
+	GETTER_MUTABLE(renderParams)
 
 protected:
 	void OnRender(const RenderContext& rc) override;
@@ -45,15 +40,21 @@ protected:
 
 private:
 	void DrawSprite(const Vector2& offset, const Color& drawColor,
-		SpriteShaderId drawShader, const SpriteRenderParams* params);
+		WidgetShaderId drawShader, const WidgetRenderParams* params);
 
 	std::filesystem::path spritePath;
 	std::shared_ptr<Texture> texture;
-	SpriteShaderId shaderId;
+	WidgetShaderId shaderId;
 	Color color;
 	float horizontalFill = 1.0f;
 	Vector2 sourcePosition = Vector2::Zero;
 	Vector2 sourceSize = Vector2::Zero;
 	bool useSourceRect = false;
-	SpriteRenderParams renderParams;
+	WidgetRenderParams renderParams;
+
+public:
+	SETTER(color)
+	SETTER(shaderId)
+	SETTER_VALUE(texture, std::move(value))
+	SETTER_VALUE(horizontalFill, std::clamp(value, 0.0f, 1.0f))
 };

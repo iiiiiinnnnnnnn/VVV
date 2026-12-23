@@ -1,45 +1,54 @@
 #pragma once
 
+#include "Core/Foundation/Property.h"
+
 #include "LuaScript.h"
-#include <functional>
-#include <unordered_map>
 
 class Actor;
-class ActorManager;
 class NavMeshAgent;
 
 class EnemyAI : public LuaScript
 {
-public:
+  public:
 	void OnAwake() override;
-	// LuaはResources/AIと拡張子を省略できる。省略時は後からLoadで指定する。
+	// LuaはResources/AIと拡張子を省略できる省略時は後からLoadで指定する
 	EnemyAI(Object* owner, const std::string& path = {});
 
 	void OnStart() override;
 	void OnUpdate() override;
-	// 初期化時に指定すると、一度カメラに映るまでLuaの開始・更新を待つ。
+	// 初期化時に指定すると、一度カメラに映るまでLuaの開始・更新を待つ
 	void WaitForCamera(const Vector3& centerOffset, float radius);
-	bool IsWaitingForCamera() const { return waitingForCamera; }
+	IS(waitingForCamera)
 
 	void OnDisabled() override;
 	void OnRender(const RenderContext& rc) override;
-	const char* GetDebugName() const override { return ICON_FA_COG " 敵の行動制御"; }
+	const char* GetDebugName() const override
+	{
+		return ICON_FA_COG " 敵の行動制御";
+	}
 
 	using Action = std::function<void()>;
 	void AddAction(const std::string& name, Action enter = {}, Action update = {}, Action late = {}, Action exit = {});
-	void SetBool(const std::string& name, bool value) { bools[name] = value; }
-	void SetFloat(const std::string& name, float value) { floats[name] = value; }
-	void SetVector3(const std::string& name, const Vector3& value) { vectors[name] = value; }
+	void SetBool(const std::string& name, bool value)
+	{
+		bools[name] = value;
+	}
+	void SetFloat(const std::string& name, float value)
+	{
+		floats[name] = value;
+	}
+	void SetVector3(const std::string& name, const Vector3& value)
+	{
+		vectors[name] = value;
+	}
 	bool GetBool(const std::string& name, bool fallback = false) const;
 	float GetFloat(const std::string& name, float fallback = 0.0f) const;
 	void OnEnabled() override;
 	void OnLateUpdate() override;
 	void OnDrawGUI() override;
-	void SetTargetTag(const std::string& value) { targetTag = value; }
 	void SetSearchRange(float value);
-	void SetLostRange(float value);
-	void SetTrackingTurnSpeed(float value) { trackingTurnSpeed = std::max(value, 0.0f); }
-	Actor* GetTarget() const { return target; }
+	void Set_lostRange(float value);
+	GETTER(target)
 	void LockOn(Actor* actor);
 	void SetMovementLocked(bool value);
 	void MoveToTarget(float speed);
@@ -47,12 +56,12 @@ public:
 	void StopMovement();
 	void RefreshMovementSensors();
 
-protected:
+  protected:
 	void UpdateSensors() override;
 	void BindEnvironment(sol::environment& environment) override;
 
-private:
-	float UpdateTarget(Actor* ownerActor, ActorManager* actorManager, float searchRange, float lostRange);
+  private:
+	float UpdateTarget(Actor* ownerActor, float searchRange, float lostRange);
 	void UpdateTurnSensors(bool hasTarget);
 	void UpdateSightRay();
 	bool IsVisibleToCamera() const;
@@ -79,4 +88,8 @@ private:
 	Vector3 cameraActivationCenter = Vector3::Zero;
 	float cameraActivationRadius = 0.0f;
 	std::string initialScriptPath;
+
+  public:
+	SETTER(targetTag)
+	SETTER_VALUE(trackingTurnSpeed, std::max(value, 0.0f))
 };

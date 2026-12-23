@@ -1,7 +1,10 @@
 #pragma once
 
-#include "Application/Time/Timer.h"
+#include <ImBynder/ImBynder.h>
 
+#include "Core/Foundation/Property.h"
+
+#include "Application/Time/Clock.h"
 #include "Stage.h"
 #include "Gameplay/Stage/Component/StageLoader.h"
 #include "Audio/SoundSystem.h"
@@ -10,7 +13,7 @@ class Player;
 
 class Stage01 : public Stage
 {
-public:
+  public:
 	void OnAwake() override;
 	Stage01(Player* player);
 	~Stage01() override;
@@ -19,47 +22,51 @@ public:
 	void RenderEffects(const RenderContext& rc) override;
 	void OnDrawGUI() override;
 
-private:
-	// ステージ内の追跡状態をまとめて、戦闘BGMを1つだけ再生する。
+  private:
+	// ステージ内の追跡状態をまとめて、戦闘BGMを1つだけ再生する
 	class ChaseAudio
 	{
-	public:
+	  public:
 		bool IsPlaying() const;
 		void Update(bool engaged, float life, bool threatening);
 		void Stop();
-		void SetFadeInSeconds(float value) { fadeInSeconds = value; }
-		void SetFadeOutSeconds(float value) { fadeOutSeconds = value; }
-		float GetFadeInSeconds() const { return fadeInSeconds; }
-		float GetFadeOutSeconds() const { return fadeOutSeconds; }
+		void DrawGUI();
+		GETTER(fadeInSeconds)
+		GETTER(fadeOutSeconds)
 
-	private:
+	  private:
 		SoundSystem::VoiceId voiceId = SoundSystem::InvalidVoiceId;
 		float volume = 0.0f;
 		float retryRemaining = 0.0f;
-		float fadeInSeconds = 1.0f;
-		float fadeOutSeconds = 1.5f;
+		ImGui::bynder_ptr<float> fadeInSeconds = ImGui::make_bynder(this, "ステージ/追跡BGM/大きくなる時間", 1.0f);
+		ImGui::bynder_ptr<float> fadeOutSeconds = ImGui::make_bynder(this, "ステージ/追跡BGM/小さくなる時間", 1.5f);
+
+	  public:
+		SETTER(fadeInSeconds)
+		SETTER(fadeOutSeconds)
 	};
 
+	void NormalizeParameters();
 	void SpawnFogParticle();
 	void UpdateAmbientBgm();
 
 	Player* player = nullptr;
 	StageLoader* stageLoader = nullptr;
 	std::unique_ptr<ParticleSystem> fogParticleSystem;
-	Game::Timer fogSpawnTimer{1.0f};
-	float fogSpawnRate = 12.0f;
-	float fogAreaHalfWidth = 35.0f;
-	float fogAreaHalfDepth = 35.0f;
-	float fogMinHeight = 0.15f;
-	float fogMaxHeight = 3.0f;
-	float fogMinLifetime = 9.0f;
-	float fogMaxLifetime = 15.0f;
-	float fogFadeInDuration = 1.5f;
-	float fogFadeOutDuration = 2.5f;
-	float fogMinSize = 4.5f;
-	float fogMaxSize = 9.0f;
-	float fogDriftSpeed = 0.12f;
-	Color fogColor = {0.72f, 0.78f, 0.82f, 0.025f};
+	IntervalTimer fogSpawnTimer{1.0f};
+	ImGui::bynder_ptr<float> fogSpawnRate = ImGui::make_bynder(this, "ステージ/霧/発生頻度", 12.0f);
+	ImGui::bynder_ptr<float> fogAreaHalfWidth = ImGui::make_bynder(this, "ステージ/霧/発生範囲の横半径", 35.0f);
+	ImGui::bynder_ptr<float> fogAreaHalfDepth = ImGui::make_bynder(this, "ステージ/霧/発生範囲の奥行き半径", 35.0f);
+	ImGui::bynder_ptr<float> fogMinHeight = ImGui::make_bynder(this, "ステージ/霧/最低高度", 0.15f);
+	ImGui::bynder_ptr<float> fogMaxHeight = ImGui::make_bynder(this, "ステージ/霧/最高高度", 3.0f);
+	ImGui::bynder_ptr<float> fogMinLifetime = ImGui::make_bynder(this, "ステージ/霧/最短寿命", 9.0f);
+	ImGui::bynder_ptr<float> fogMaxLifetime = ImGui::make_bynder(this, "ステージ/霧/最長寿命", 15.0f);
+	ImGui::bynder_ptr<float> fogFadeInDuration = ImGui::make_bynder(this, "ステージ/霧/現れる時間", 1.5f);
+	ImGui::bynder_ptr<float> fogFadeOutDuration = ImGui::make_bynder(this, "ステージ/霧/消える時間", 2.5f);
+	ImGui::bynder_ptr<float> fogMinSize = ImGui::make_bynder(this, "ステージ/霧/最小サイズ", 4.5f);
+	ImGui::bynder_ptr<float> fogMaxSize = ImGui::make_bynder(this, "ステージ/霧/最大サイズ", 9.0f);
+	ImGui::bynder_ptr<float> fogDriftSpeed = ImGui::make_bynder(this, "ステージ/霧/流れる速さ", 0.12f);
+	ImGui::bynder_ptr<Color> fogColor = ImGui::make_bynder(this, "ステージ/霧/色", Color(0.72f, 0.78f, 0.82f, 0.025f));
 	bool fogPrewarmed = false;
 	bool aracoreThreating = false;
 

@@ -1,11 +1,7 @@
 #pragma once
 
-#include <Dx11Kit/Dx11Kit.h>
-#include <functional>
-#include <memory>
-#include <string>
-#include <utility>
-#include <vector>
+#include "Core/Foundation/Property.h"
+
 
 class WidgetGroup;
 class LabelButton;
@@ -21,14 +17,8 @@ public:
 	static void LayoutMainButton(LabelButton& button, const Vector2& position);
 	static void LayoutBackButton(LabelButton& button, const Vector2& position);
 
-	std::vector<std::shared_ptr<LabelButton>>& GetButtons()
-	{
-		return buttons;
-	}
-	const std::vector<std::shared_ptr<LabelButton>>& GetButtons() const
-	{
-		return buttons;
-	}
+
+	GETTER_MUTABLE(buttons)
 
 private:
 	std::vector<std::shared_ptr<LabelButton>> buttons;

@@ -1,4 +1,6 @@
 #include "RigidbodyStatic.h"
+#include "Gameplay/Stage/Stage.h"
+#include "Gameplay/Actor/Actor.h"
 
 RigidbodyStatic::~RigidbodyStatic()
 {
@@ -15,20 +17,23 @@ RigidbodyStatic::~RigidbodyStatic()
 
 void RigidbodyStatic::OnAwake()
 {
-    auto* transform = owner->GetComponent<Transform>();
+    auto* transformActor = dynamic_cast<Actor*>(owner);
+    auto* transformStage = dynamic_cast<Stage*>(owner);
+    auto* transform = transformActor ? transformActor->Get_transform()
+        : transformStage ? transformStage->Get_transform() : nullptr;
     _ASSERT_EXPR(transform, "Rigidbody needs transform");
 
     rb = PhysicsManager::Instance().CreateStatic(transform->GetMatrix());
 
     rb->userData = owner;
-    PhysicsManager::Instance().GetSceneContext().GetScene()->addActor(*rb);
+    PhysicsManager::Instance().GetSceneContext().Get_scene()->addActor(*rb);
 }
 
 void RigidbodyStatic::OnEnabled()
 {
     if (rb && rb->getScene() == nullptr)
     {
-        PhysicsManager::Instance().GetSceneContext().GetScene()->addActor(*rb);
+        PhysicsManager::Instance().GetSceneContext().Get_scene()->addActor(*rb);
     }
 }
 
@@ -36,7 +41,7 @@ void RigidbodyStatic::OnDisabled()
 {
     if (rb && rb->getScene() != nullptr)
     {
-        PhysicsManager::Instance().GetSceneContext().GetScene()->removeActor(*rb);
+        PhysicsManager::Instance().GetSceneContext().Get_scene()->removeActor(*rb);
     }
 }
 

@@ -1,7 +1,4 @@
 ﻿#pragma once
-#include <cstdint>
-#include <string>
-#include <vector>
 
 #include "Physics/Core/CollidersDef.h"
 

@@ -2,12 +2,14 @@
 
 #include "Scene.h"
 #include "Application/SettingsAndDebug/SerialViewer.h"
-#include <filesystem>
 
 class EditorScene : public Scene
 {
   protected:
-	MouseCursorMode GetMouseCursorMode() const override { return MouseCursorMode::VisibleFree; }
+	MouseCursorMode GetMouseCursorMode() const override
+	{
+		return MouseCursorMode::VisibleFree;
+	}
 	bool UpdatePanelWidths(const ImVec2& position, float totalWidth, float height, float& leftWidth, float& rightWidth);
 	int panelResizeEdge = 0;
 	bool panelResizeHovered = false;

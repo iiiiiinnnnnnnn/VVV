@@ -1,15 +1,17 @@
-#include <ProfileKit/ProfileKit.h>
-#include <imgui.h>
-#include <algorithm>
-#include <imgui_stdlib.h>
-#include <ImGuiToolKit/Color.h>
-
 #include "LightManager.h"
+
+#include <ProfileKit/ProfileKit.h>
+
 #include "IconsFontAwesome5.h"
 #include "../Shader/LightData.h"
 #include "Rendering/Core/Graphics.h"
 #include "Rendering/Renderer/ShapeRenderer.h"
 #include "Rendering/Renderer/PrimitiveRenderer.h"
+
+LightManager::LightManager()
+{
+	ClearLights();
+}
 
 int LightManager::GetLightCount() const
 {
@@ -17,6 +19,7 @@ int LightManager::GetLightCount() const
 		return static_cast<int>(std::count_if(lights.begin(), lights.end(),
 			[](const auto& light) { return !light.IsPendingDestroy(); }));
 	};
+
 	int total = count(directionalLights) + count(pointLights) + count(spotLights) + count(areaLights);
 	for (const auto& weakLight : attachedPointLights)
 		if (const auto light = weakLight.lock(); light && !light->IsPendingDestroy()) ++total;
@@ -26,48 +29,70 @@ int LightManager::GetLightCount() const
 void LightManager::ClearLights()
 {
 	directionalLights.clear();
-	directionalLights.emplace_back();
 	pointLights.clear();
 	spotLights.clear();
 	areaLights.clear();
 	attachedPointLights.clear();
+
+	AddDirectionalLight();
 }
 
 bool LightManager::RegisterAttachedPointLight(const std::shared_ptr<PointLight>& light)
 {
 	if (!light || light->IsPendingDestroy()) return false;
+
 	for (const auto& existing : attachedPointLights)
 		if (existing.lock() == light) return true;
 	if (!CanAddLight()) return false;
+
+	light->Awake();
+	light->Start();
 	attachedPointLights.emplace_back(light);
+
 	return true;
 }
 
 DirectionalLight* LightManager::AddDirectionalLight()
 {
 	if (!CanAddLight()) return nullptr;
+
 	directionalLights.emplace_back();
+	directionalLights.back().Awake();
+	directionalLights.back().Start();
+
 	return &directionalLights.back();
 }
 
 PointLight* LightManager::AddPointLight()
 {
 	if (!CanAddLight()) return nullptr;
+
 	pointLights.emplace_back();
+	pointLights.back().Awake();
+	pointLights.back().Start();
+
 	return &pointLights.back();
 }
 
 SpotLight* LightManager::AddSpotLight()
 {
 	if (!CanAddLight()) return nullptr;
+
 	spotLights.emplace_back();
+	spotLights.back().Awake();
+	spotLights.back().Start();
+
 	return &spotLights.back();
 }
 
 AreaLight* LightManager::AddAreaLight()
 {
 	if (!CanAddLight()) return nullptr;
+
 	areaLights.emplace_back();
+	areaLights.back().Awake();
+	areaLights.back().Start();
+
 	return &areaLights.back();
 }
 
@@ -131,33 +156,34 @@ void LightManager::DrawDebug() const
 
 	for (const PointLight& pointLight : pointLights)
 	{
-		if (!pointLight.IsActive() || pointLight.IsPendingDestroy()) continue;
+		if (!pointLight.Is_active() || pointLight.IsPendingDestroy()) continue;
 
-		Color color = pointLight.GetColor();
+		Color color = pointLight.Get_color();
 		color.w = 1.0f;
 		renderer->DrawSphere(pointLight.transform.position, 0.15f, color);
-		renderer->DrawSphere(pointLight.transform.position, pointLight.GetRange(), color);
+		renderer->DrawSphere(pointLight.transform.position, pointLight.Get_range(), color);
 	}
 	for (const auto& weakLight : attachedPointLights)
 	{
 		const auto pointLight = weakLight.lock();
-		if (!pointLight || !pointLight->IsActive() || pointLight->IsPendingDestroy()) continue;
+		if (!pointLight || !pointLight->Is_active() || pointLight->IsPendingDestroy()) continue;
 
-		Color color = pointLight->GetColor();
+		Color color = pointLight->Get_color();
 		color.w = 1.0f;
 		renderer->DrawSphere(pointLight->transform.position, 0.15f, color);
-		renderer->DrawSphere(pointLight->transform.position, pointLight->GetRange(), color);
+		renderer->DrawSphere(pointLight->transform.position, pointLight->Get_range(), color);
 	}
 
 	for (const AreaLight& areaLight : areaLights)
 	{
-		if (!areaLight.IsActive() || areaLight.IsPendingDestroy()) continue;
+		if (!areaLight.Is_active() || areaLight.IsPendingDestroy()) continue;
 
 		const Color color(1.0f, 0.55f, 0.05f, 1.0f);
 		const Vector3 angle = areaLight.transform.rotation.ToEuler();
-		const float halfWidth = std::max(areaLight.GetWidth(), 0.0f) * 0.5f;
-		const float halfHeight = std::max(areaLight.GetHeight(), 0.0f) * 0.5f;
-		const float range = std::max(areaLight.GetRange(), 0.0f);
+
+		const float halfWidth = std::max(areaLight.Get_width(), 0.0f) * 0.5f;
+		const float halfHeight = std::max(areaLight.Get_height(), 0.0f) * 0.5f;
+		const float range = std::max(areaLight.Get_range(), 0.0f);
 
 		renderer->DrawBox(
 			areaLight.transform.position, angle, Vector3(halfWidth, halfHeight, 0.025f), color);
@@ -213,7 +239,7 @@ void LightManager::DrawGUI()
 			if (pointLights[i].IsPendingDestroy()) continue;
 
 			ImGui::PushID(&pointLights[i]);
-			const std::string label = std::string(ICON_FA_LIGHTBULB " ") + pointLights[i].GetName() + "###PointLight";
+			const std::string label = std::string(ICON_FA_LIGHTBULB " ") + pointLights[i].Get_name() + "###PointLight";
 			if (ImGui::TreeNodeEx(label.c_str(), ImGuiTreeNodeFlags_SpanAvailWidth))
 			{
 				pointLights[i].DrawGUI();
@@ -234,7 +260,7 @@ void LightManager::DrawGUI()
 			if (spotLights[i].IsPendingDestroy()) continue;
 
 			ImGui::PushID(&spotLights[i]);
-			const std::string label = std::string(ICON_FA_LIGHTBULB " ") + spotLights[i].GetName() + "###SpotLight";
+			const std::string label = std::string(ICON_FA_LIGHTBULB " ") + spotLights[i].Get_name() + "###SpotLight";
 			if (ImGui::TreeNodeEx(label.c_str(), ImGuiTreeNodeFlags_SpanAvailWidth))
 			{
 				spotLights[i].DrawGUI();
@@ -255,7 +281,7 @@ void LightManager::DrawGUI()
 			if (areaLights[i].IsPendingDestroy()) continue;
 
 			ImGui::PushID(&areaLights[i]);
-			const std::string label = std::string(ICON_FA_LIGHTBULB " ") + areaLights[i].GetName() + "###AreaLight";
+			const std::string label = std::string(ICON_FA_LIGHTBULB " ") + areaLights[i].Get_name() + "###AreaLight";
 			if (ImGui::TreeNodeEx(label.c_str(), ImGuiTreeNodeFlags_SpanAvailWidth))
 			{
 				areaLights[i].DrawGUI();
@@ -275,7 +301,7 @@ LightData LightManager::Convert() const
 	int remainingLights = LightData::MaxLights;
 	for (const auto& directionalLight : directionalLights)
 	{
-		if (!directionalLight.IsActive() || directionalLight.IsPendingDestroy()) continue;
+		if (!directionalLight.Is_active() || directionalLight.IsPendingDestroy()) continue;
 		if (remainingLights <= 0) break;
 		Vector3 direction = Vector3::TransformNormal(
 			Vector3::UnitZ, Matrix::CreateFromQuaternion(directionalLight.transform.rotation));
@@ -283,15 +309,15 @@ LightData LightManager::Convert() const
 		else direction = Vector3::UnitZ;
 		auto& light = cbLightData.directionalLights[cbLightData.directionalLightCount++];
 		light.direction = direction;
-		light.color = directionalLight.GetColor();
-		light.color.w = directionalLight.GetIntensity();
+		light.color = directionalLight.Get_color();
+		light.color.w = directionalLight.Get_intensity();
 		--remainingLights;
 	}
 
 	// Point Lights
 	for (const PointLight& pointLight : pointLights)
 	{
-		if (!pointLight.IsActive() || pointLight.IsPendingDestroy())
+		if (!pointLight.Is_active() || pointLight.IsPendingDestroy())
 		{
 			continue;
 		}
@@ -306,11 +332,11 @@ LightData LightManager::Convert() const
 
 		cbPointLight.position = pointLight.transform.position;
 
-		cbPointLight.color = pointLight.GetColor();
+		cbPointLight.color = pointLight.Get_color();
 
-		cbPointLight.color.w = pointLight.GetIntensity();
+		cbPointLight.color.w = pointLight.Get_intensity();
 
-		cbPointLight.range = pointLight.GetRange();
+		cbPointLight.range = pointLight.Get_range();
 
 		++cbLightData.pointLightCount;
 		--remainingLights;
@@ -318,15 +344,15 @@ LightData LightManager::Convert() const
 	for (const auto& weakLight : attachedPointLights)
 	{
 		const auto pointLight = weakLight.lock();
-		if (!pointLight || !pointLight->IsActive() || pointLight->IsPendingDestroy()) continue;
+		if (!pointLight || !pointLight->Is_active() || pointLight->IsPendingDestroy()) continue;
 		if (remainingLights <= 0) break;
 
 		LightData::PointLight& cbPointLight =
 			cbLightData.pointLights[cbLightData.pointLightCount];
 		cbPointLight.position = pointLight->transform.position;
-		cbPointLight.color = pointLight->GetColor();
-		cbPointLight.color.w = pointLight->GetIntensity();
-		cbPointLight.range = pointLight->GetRange();
+		cbPointLight.color = pointLight->Get_color();
+		cbPointLight.color.w = pointLight->Get_intensity();
+		cbPointLight.range = pointLight->Get_range();
 		++cbLightData.pointLightCount;
 		--remainingLights;
 	}
@@ -334,7 +360,7 @@ LightData LightManager::Convert() const
 	// Spot Lights
 	for (const SpotLight& spotLight : spotLights)
 	{
-		if (!spotLight.IsActive() || spotLight.IsPendingDestroy())
+		if (!spotLight.Is_active() || spotLight.IsPendingDestroy())
 		{
 			continue;
 		}
@@ -362,15 +388,15 @@ LightData LightManager::Convert() const
 
 		cbSpotLight.direction = direction;
 
-		cbSpotLight.color = spotLight.GetColor();
+		cbSpotLight.color = spotLight.Get_color();
 
-		cbSpotLight.color.w = spotLight.GetIntensity();
+		cbSpotLight.color.w = spotLight.Get_intensity();
 
-		cbSpotLight.range = spotLight.GetRange();
+		cbSpotLight.range = spotLight.Get_range();
 
-		cbSpotLight.innerConeAngle = spotLight.GetInnerConeAngle();
+		cbSpotLight.innerConeAngle = spotLight.Get_innerConeAngle();
 
-		cbSpotLight.outerConeAngle = spotLight.GetOuterConeAngle();
+		cbSpotLight.outerConeAngle = spotLight.Get_outerConeAngle();
 
 		++cbLightData.spotLightCount;
 		--remainingLights;
@@ -379,7 +405,7 @@ LightData LightManager::Convert() const
 	// Area Lights
 	for (const AreaLight& areaLight : areaLights)
 	{
-		if (!areaLight.IsActive() || areaLight.IsPendingDestroy())
+		if (!areaLight.Is_active() || areaLight.IsPendingDestroy())
 		{
 			continue;
 		}
@@ -421,15 +447,15 @@ LightData LightManager::Convert() const
 
 		cbAreaLight.right = right;
 
-		cbAreaLight.width = areaLight.GetWidth();
+		cbAreaLight.width = areaLight.Get_width();
 
-		cbAreaLight.height = areaLight.GetHeight();
+		cbAreaLight.height = areaLight.Get_height();
 
-		cbAreaLight.range = areaLight.GetRange();
+		cbAreaLight.range = areaLight.Get_range();
 
-		cbAreaLight.color = areaLight.GetColor();
+		cbAreaLight.color = areaLight.Get_color();
 
-		cbAreaLight.color.w = areaLight.GetIntensity();
+		cbAreaLight.color.w = areaLight.Get_intensity();
 
 		++cbLightData.areaLightCount;
 		--remainingLights;

@@ -1,7 +1,6 @@
-﻿#include "Resource/ResourceManager.h"
-#include "Application/SettingsAndDebug/DebugUtil.h"
-#include <Dx11Kit/Dx11Kit.h>
-#include "ShapeRenderer.h"
+﻿#include "ShapeRenderer.h"
+
+#include "Resource/ResourceManager.h"
 
 // コンストラクタ
 ShapeRenderer::ShapeRenderer(ID3D11Device* device)
@@ -13,11 +12,11 @@ ShapeRenderer::ShapeRenderer(ID3D11Device* device)
 	};
 
 	// 頂点シェーダー
-	vertexShader = std::make_unique<Gpu::VertexShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/ShapeRendererVS.cso").c_str(),
+	vertexShader = std::make_unique<Gpu::VertexShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/ShapeRendererVS.cso").c_str(),
 		inputElementDesc);
 
 	// ピクセルシェーダー
-	pixelShader = std::make_unique<Gpu::PixelShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/ShapeRendererPS.cso").c_str());
+	pixelShader = std::make_unique<Gpu::PixelShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/ShapeRendererPS.cso").c_str());
 
 	// 定数バッファ
 	constantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(CbMesh));
@@ -151,6 +150,7 @@ void ShapeRenderer::CreateMesh(ID3D11Device* device, const std::vector<Vector3>&
 	desc.ByteWidth = static_cast<UINT>(sizeof(Vector3) * vertices.size());
 	desc.Usage = D3D11_USAGE_IMMUTABLE;
 	desc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
+
 	D3D11_SUBRESOURCE_DATA subresourceData = {};
 	subresourceData.pSysMem = vertices.data();
 	subresourceData.SysMemPitch = 0;

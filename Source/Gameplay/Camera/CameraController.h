@@ -1,18 +1,21 @@
 #pragma once
 
-#include <cmath>
+#include <InputKit/InputKit.h>
+
 #include "Core/Object/Component.h"
 #include "Core/Object/Object.h"
 #include "Camera.h"
-#include <InputKit/InputKit.h>
 
 class CameraController : public Component
 {
-public:
+  public:
 	using Component::Component;
 
 	virtual ~CameraController() = default;
-	const char* GetDebugName() const override { return ICON_FA_VIDEO " カメラ制御"; }
+	const char* GetDebugName() const override
+	{
+		return ICON_FA_VIDEO " カメラ制御";
+	}
 	void SetInputEnabled(bool enabled)
 	{
 		inputEnabled = enabled;
@@ -56,7 +59,7 @@ public:
 		SyncControllerToCamera(*camera);
 	}
 
-protected:
+  protected:
 	void RequestYawAlignment(float target, float speed)
 	{
 		targetYaw = target;
@@ -64,13 +67,15 @@ protected:
 		yawAlignmentActive = true;
 	}
 
-	void CancelYawAlignment() { yawAlignmentActive = false; }
+	void CancelYawAlignment()
+	{
+		yawAlignmentActive = false;
+	}
 
 	void UpdateYawAlignment(float deltaTime)
 	{
 		if (!yawAlignmentActive) return;
-		const float difference = std::remainder(
-			targetYaw - angleY, DirectX::XM_2PI);
+		const float difference = std::remainder(targetYaw - angleY, DirectX::XM_2PI);
 		const float blend = 1.0f - expf(-yawAlignmentSpeed * deltaTime);
 		angleY += difference * blend;
 		if (fabsf(difference) < DirectX::XMConvertToRadians(0.25f))
@@ -90,18 +95,25 @@ protected:
 		SyncCameraToController(*camera);
 	}
 
-	virtual bool BlocksOnImGuiFocus() const { return true; }
-	virtual void UpdateCamera() {}
-	virtual void OnFocusLost() {}
-	
-	Vector3		eye;
-	Vector3		focus;
-	Vector3		up;
-	Vector3		right;
-	float		distance;
+	virtual bool BlocksOnImGuiFocus() const
+	{
+		return true;
+	}
+	virtual void UpdateCamera()
+	{
+	}
+	virtual void OnFocusLost()
+	{
+	}
 
-	float		angleX;
-	float		angleY;
+	Vector3 eye;
+	Vector3 focus;
+	Vector3 up;
+	Vector3 right;
+	float distance;
+
+	float angleX;
+	float angleY;
 	bool inputEnabled = true;
 	bool yawAlignmentActive = false;
 	float targetYaw = 0.0f;

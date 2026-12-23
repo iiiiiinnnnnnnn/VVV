@@ -1,11 +1,8 @@
 #pragma once
 
-#include "Core/Object/Component.h"
-#include <imgui.h>
-#include <imgui_stdlib.h>
+#include "Core/Foundation/Property.h"
 
-#include <memory>
-#include <string>
+#include "Core/Object/Component.h"
 #include "IconsFontAwesome5.h"
 
 class SpriteRenderer;
@@ -28,27 +25,6 @@ class SpriteButton final : public Component
 	}
 	void OnDrawGUI() override;
 
-	void SetBackOffset(const Vector2& offset)
-	{
-		backOffset = offset;
-	}
-	void SetFrontOffset(const Vector2& offset)
-	{
-		frontOffset = offset;
-	}
-	void SetBackColor(const Color& color)
-	{
-		backColor = color;
-	}
-	void SetFrontColor(const Color& color)
-	{
-		frontColor = color;
-	}
-	void SetBlendSpeed(float speed)
-	{
-		blendSpeed = speed;
-	}
-
   private:
 	std::string backPath;
 	std::string frontPath;
@@ -60,4 +36,11 @@ class SpriteButton final : public Component
 	Color frontColor = {1, 1, 1};
 	float frontAlpha = 0.0f;
 	float blendSpeed = 14.0f;
+
+public:
+	SETTER(backOffset)
+	SETTER(frontOffset)
+	SETTER(backColor)
+	SETTER(frontColor)
+	SETTER(blendSpeed)
 };

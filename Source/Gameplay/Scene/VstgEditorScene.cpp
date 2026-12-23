@@ -1,19 +1,13 @@
-#include <ImGuiToolKit/ImGuiToolKit.h>
-#include <imgui.h>
-#include <imgui_stdlib.h>
-#include <ProfileKit/ProfileKit.h>
 #include "VstgEditorScene.h"
+#include "Core/Foundation/Console.h"
 
-#include <algorithm>
+#include <ProfileKit/ProfileKit.h>
 #include <cfloat>
-#include <cctype>
 #include <format>
-#include <limits>
-
 #include <imguizmo/ImGuizmo.h>
+#include <InputKit/InputKit.h>
 
 #include "Application/Tools/Dialog.h"
-#include <InputKit/InputKit.h>
 #include "Core/Object/Object.h"
 #include "Gameplay/Camera/Camera.h"
 #include "Gameplay/Camera/FreeCameraController.h"
@@ -32,13 +26,12 @@
 #include "Resource/ResourcePath.h"
 #include "Resource/VMDLModel.h"
 #include "Rendering/Core/Graphics.h"
-#include <Dx11Kit/Dx11Kit.h>
 #include "Rendering/Renderer/ShapeRenderer.h"
 #include "Rendering/Renderer/ImGuiRenderer.h"
 #include "IconsFontAwesome5.h"
 #include "Rendering/Effect/EffectManager.h"
 
-// 現在の向きを保ちながら、上方向だけを接地面に合わせる。
+// 現在の向きを保ちながら、上方向だけを接地面に合わせる
 static Quaternion AlignPropRotationToSurface(const Quaternion& rotation, const Vector3& normal)
 {
 	if (normal.LengthSquared() < 0.000001f) return rotation;
@@ -47,17 +40,18 @@ static Quaternion AlignPropRotationToSurface(const Quaternion& rotation, const V
 	targetUp.Normalize();
 	const Matrix currentRotation = Matrix::CreateFromQuaternion(rotation);
 	const Vector3 currentUp = Vector3::TransformNormal(Vector3::Up, currentRotation);
+
 	const float dot = std::clamp(currentUp.Dot(targetUp), -1.0f, 1.0f);
 	if (dot > 0.999999f) return rotation;
 
 	Vector3 axis = currentUp.Cross(targetUp);
-	if (dot < -0.999999f)
-		axis = Vector3::TransformNormal(Vector3::UnitX, currentRotation);
+	if (dot < -0.999999f) axis = Vector3::TransformNormal(Vector3::UnitX, currentRotation);
 	axis.Normalize();
 	const Quaternion adjustment = Quaternion::CreateFromAxisAngle(axis, std::acos(dot));
-	Quaternion aligned = Quaternion::CreateFromRotationMatrix(
-		currentRotation * Matrix::CreateFromQuaternion(adjustment));
+	Quaternion aligned =
+		Quaternion::CreateFromRotationMatrix(currentRotation * Matrix::CreateFromQuaternion(adjustment));
 	aligned.Normalize();
+
 	return aligned;
 }
 
@@ -67,19 +61,17 @@ void VstgEditorScene::OnInit()
 {
 	Game::Graphics& graphics = Game::Graphics::Instance();
 	graphics.SetBorderlessFullscreen(false);
-	graphics.SetWindowMovementLocked(false);
-	propPreviewTarget =
-		std::make_unique<RenderTarget>(graphics.GetDevice(), 256, 256, DXGI_FORMAT_R8G8B8A8_UNORM);
-	propPreviewDepthTarget = std::make_unique<DepthTarget>(graphics.GetDevice(), 256, 256,
-		DXGI_FORMAT_R24G8_TYPELESS, DXGI_FORMAT_D24_UNORM_S8_UINT, DXGI_FORMAT_R24_UNORM_X8_TYPELESS);
+	graphics.Set_windowMovementLocked(false);
+	propPreviewTarget = std::make_unique<RenderTarget>(graphics.GetDevice(), 256, 256, DXGI_FORMAT_R8G8B8A8_UNORM);
+	propPreviewDepthTarget = std::make_unique<DepthTarget>(graphics.GetDevice(), 256, 256, DXGI_FORMAT_R24G8_TYPELESS,
+		DXGI_FORMAT_D24_UNORM_S8_UINT, DXGI_FORMAT_R24_UNORM_X8_TYPELESS);
 	propPreviewCameraOwner = std::make_unique<Object>("VSTG Prop Preview Camera");
 	propPreviewCamera = propPreviewCameraOwner->AddComponent<Camera>();
-	propPreviewLights.SetAmbientColor(Color(1.0f, 1.0f, 1.0f, 1.0f));
+	propPreviewLights.Set_ambientColor(Color(1.0f, 1.0f, 1.0f, 1.0f));
 	propPreviewRenderParams.unlit = true;
 	dragPreviewRenderParams.unlit = true;
 	DirectionalLight& previewLight = propPreviewLights.GetDirectionalLight();
-	previewLight.transform.rotation =
-		Quaternion::CreateFromYawPitchRoll(RAD(-30.0f), RAD(35.0f), 0.0f);
+	previewLight.transform.rotation = Quaternion::CreateFromYawPitchRoll(RAD(-30.0f), RAD(35.0f), 0.0f);
 	CreateStage();
 	RefreshPropModels();
 	RefreshTerrainAssets();
@@ -88,12 +80,15 @@ void VstgEditorScene::OnInit()
 	brushViewportInputAllowed = false;
 	currentTerrainLayerIndex = 0;
 	terrainBrushPreview = {};
+
 	for (const auto& layer : terrainLayerImages)
 	{
 		if (terrain->GetTerrainLayerCount() >= Terrain::MaxTerrainLayers) break;
+
 		terrain->AddTerrainLayer(layer.baseColorPath, layer.normalPath);
 	}
-	cleanStateHash = data.BuildEditorStateHash(*terrain, *navMesh, *stageLoader, currentStage->GetLightManager());
+
+	cleanStateHash = data.BuildEditorStateHash(*terrain, *navMesh, *stageLoader, currentStage->Get_lightManager());
 	LoadEditorSettings();
 	std::error_code error;
 	if (!recentStagePath.empty() && std::filesystem::is_regular_file(recentStagePath, error))
@@ -111,7 +106,7 @@ void VstgEditorScene::OnUninit()
 	propPreviewCameraOwner.reset();
 	Game::Graphics& graphics = Game::Graphics::Instance();
 	graphics.SetBorderlessFullscreen(false);
-	graphics.SetWindowMovementLocked(false);
+	graphics.Set_windowMovementLocked(false);
 }
 
 // 通常ウィンドウの最大化と、3Dビューのアスペクト比同期を行う
@@ -119,10 +114,10 @@ void VstgEditorScene::OnUpdate()
 {
 	PROFILE_FUNCTION();
 	Game::Graphics& graphics = Game::Graphics::Instance();
-	if (maximizeWindowPending && !graphics.IsBorderlessFullscreen())
+	if (maximizeWindowPending && !graphics.Is_borderlessFullscreen())
 	{
-		// ボーダーレス解除後に通常ウィンドウとして最大化する。
-		HWND window = graphics.GetWindowHandle();
+		// ボーダーレス解除後に通常ウィンドウとして最大化する
+		HWND window = graphics.Get_hWnd();
 		SetWindowLongPtr(window, GWL_STYLE, WS_OVERLAPPEDWINDOW | WS_VISIBLE);
 		SetWindowPos(window, HWND_TOP, 0, 0, 0, 0,
 			SWP_NOMOVE | SWP_NOSIZE | SWP_NOOWNERZORDER | SWP_FRAMECHANGED | SWP_SHOWWINDOW);
@@ -130,7 +125,7 @@ void VstgEditorScene::OnUpdate()
 		maximizeWindowPending = false;
 	}
 
-	// 最大化や手動リサイズ後も、モデルが横方向へ潰れない投影比率を維持する。
+	// 最大化や手動リサイズ後も、モデルが横方向へ潰れない投影比率を維持する
 	if (currentStage)
 	{
 		if (Camera* camera = currentStage->GetActiveCamera())
@@ -150,17 +145,16 @@ void VstgEditorScene::CreateStage()
 	selectedLightIndex = -1;
 	lightingSettingsSelected = false;
 	currentStage = std::make_unique<Stage>();
-	DirectionalLight& directionalLight = currentStage->GetLightManager().GetDirectionalLight();
-	directionalLight.transform.rotation =
-		Quaternion::CreateFromYawPitchRoll(RAD(-35.0f), RAD(35.0f), 0.0f);
-	currentStage->GetLightManager().SetAmbientColor(ColorFromRGBA(0x2A4C7DFF));
+	DirectionalLight& directionalLight = currentStage->Get_lightManager().GetDirectionalLight();
+	directionalLight.transform.rotation = Quaternion::CreateFromYawPitchRoll(RAD(-35.0f), RAD(35.0f), 0.0f);
+	currentStage->Get_lightManager().Set_ambientColor(ColorFromRGBA(0x2A4C7DFF));
+
 	auto* rigidbody = currentStage->AddComponent<RigidbodyStatic>();
 	terrain = currentStage->AddComponent<Terrain>();
 	currentStage->AddComponent<TerrainMeshCollider>(
 		Layers::Get("Terrain"), rigidbody, TerrainMeshCollider::CollisionArea{}, nullptr, false);
 	navMesh = currentStage->AddComponent<NavMeshActor>();
-	stageLoader =
-		currentStage->AddComponent<StageLoader>(currentStage.get(), std::string("{}"), true);
+	stageLoader = currentStage->AddComponent<StageLoader>(currentStage.get(), std::string("{}"), true);
 	stageLoader->SetEditorModels(&propModels);
 	terrain->Awake();
 	grassDraftInitialized = false;
@@ -168,22 +162,26 @@ void VstgEditorScene::CreateStage()
 	brushViewportInputAllowed = false;
 	currentTerrainLayerIndex = 0;
 	terrainBrushPreview = {};
+
 	for (const auto& layer : terrainLayerImages)
 	{
 		if (terrain->GetTerrainLayerCount() >= Terrain::MaxTerrainLayers) break;
+
 		terrain->AddTerrainLayer(layer.baseColorPath, layer.normalPath);
 	}
+
 	navMesh->Awake();
 	stageLoader->Awake();
 	Camera* camera = currentStage->GetActiveCamera();
-	camera->SetPerspectiveFov(
-		RAD(FreeCameraController::VerticalFovDegrees), Game::Graphics::ScreenWidth / Game::Graphics::ScreenHeight, 0.1f, 2000.0f);
+	camera->SetPerspectiveFov(RAD(FreeCameraController::VerticalFovDegrees),
+		Game::Graphics::ScreenWidth / Game::Graphics::ScreenHeight, 0.1f, 2000.0f);
 	camera->SetLookAt({0.0f, 20.0f, -30.0f}, Vector3::Zero, Vector3::Up);
-	freeCameraController =
-		currentStage->GetDefaultCameraActor()->AddComponent<FreeCameraController>();
-	freeCameraController->SetMoveSpeed(10.0f);
-	cleanStateHash = data.BuildEditorStateHash(
-		*terrain, *navMesh, *stageLoader, currentStage->GetLightManager());
+	freeCameraController = currentStage->GetDefaultCameraActor()->AddComponent<FreeCameraController>();
+	freeCameraController->Set_moveSpeed(10.0f);
+
+	currentStage->Awake();
+
+	cleanStateHash = data.BuildEditorStateHash(*terrain, *navMesh, *stageLoader, currentStage->Get_lightManager());
 }
 
 void VstgEditorScene::ConfigureRenderSettings(RenderSettings& settings)
@@ -196,21 +194,21 @@ void VstgEditorScene::ConfigureRenderSettings(RenderSettings& settings)
 void VstgEditorScene::OnRender(RenderContext& rc)
 {
 	if (currentStage && rc.renderSettings.showDebug && rc.renderSettings.showLightDebug)
-		currentStage->GetLightManager().DrawDebug();
+		currentStage->Get_lightManager().DrawDebug();
 	if (stageLoader && stageLoader->HasPlayerStart())
 	{
-		for (const Transform& start : stageLoader->GetPlayerStartTransforms())
+		for (const Transform& start : stageLoader->Get_playerStartTransforms())
 		{
 			const Matrix markerTransform = Matrix::CreateFromQuaternion(start.rotation) *
-				Matrix::CreateTranslation(start.position + Vector3(0.0f, 0.85f, 0.0f));
+										   Matrix::CreateTranslation(start.position + Vector3(0.0f, 0.85f, 0.0f));
 			Game::Graphics::Instance().GetShapeRenderer()->DrawCapsule(
 				markerTransform, 0.3f, 1.1f, Color(1.0f, 0.68f, 0.08f, 0.9f));
 		}
 	}
 	if (showPlayerStartDragPreview)
 	{
-		const Matrix markerTransform = Matrix::CreateTranslation(
-			playerStartDragPreviewPosition + Vector3(0.0f, 0.85f, 0.0f));
+		const Matrix markerTransform =
+			Matrix::CreateTranslation(playerStartDragPreviewPosition + Vector3(0.0f, 0.85f, 0.0f));
 		Game::Graphics::Instance().GetShapeRenderer()->DrawCapsule(
 			markerTransform, 0.3f, 1.1f, Color(0.2f, 0.85f, 1.0f, 0.75f));
 	}
@@ -223,8 +221,7 @@ void VstgEditorScene::OnRender(RenderContext& rc)
 
 void VstgEditorScene::RenderPropPreview(const RenderContext& rc)
 {
-	if (propPreviewRequestPath.empty() || !propPreviewTarget || !propPreviewCamera || !currentStage)
-		return;
+	if (propPreviewRequestPath.empty() || !propPreviewTarget || !propPreviewCamera || !currentStage) return;
 	if (propPreviewLoadedPath != propPreviewRequestPath)
 	{
 		const auto found = propModels.find(propPreviewRequestPath);
@@ -239,11 +236,13 @@ void VstgEditorScene::RenderPropPreview(const RenderContext& rc)
 	Vector3 boundsMin(FLT_MAX, FLT_MAX, FLT_MAX);
 	Vector3 boundsMax(-FLT_MAX, -FLT_MAX, -FLT_MAX);
 	const Matrix renderScale = propPreviewModel->GetRenderScaleTransform();
-	for (const VMDLModel::Mesh& mesh : propPreviewModel->GetMeshes())
+
+	for (const VMDLModel::Mesh& mesh : propPreviewModel->Get_meshes())
 	{
 		if (!mesh.isDraw || !mesh.node) continue;
 
 		const Matrix transform = mesh.node->worldTransform * renderScale;
+
 		for (const VMDLModel::Vertex& vertex : mesh.vertices)
 		{
 			const Vector3 position = Vector3::Transform(vertex.position, transform);
@@ -254,9 +253,9 @@ void VstgEditorScene::RenderPropPreview(const RenderContext& rc)
 	if (boundsMin.x == FLT_MAX) return;
 
 	const Vector3 center = (boundsMin + boundsMax) * 0.5f;
+
 	const float radius = std::max(0.1f, (boundsMax - boundsMin).Length() * 0.5f);
-	propPreviewCamera->SetLookAt(
-		center + Vector3(radius * 1.4f, radius * 0.7f, -radius * 2.5f), center, Vector3::Up);
+	propPreviewCamera->SetLookAt(center + Vector3(radius * 1.4f, radius * 0.7f, -radius * 2.5f), center, Vector3::Up);
 	propPreviewCamera->SetPerspectiveFov(
 		RAD(FreeCameraController::VerticalFovDegrees), 1.0f, std::max(0.01f, radius * 0.01f), radius * 10.0f);
 
@@ -264,6 +263,7 @@ void VstgEditorScene::RenderPropPreview(const RenderContext& rc)
 	ID3D11DeviceContext* dc = graphics.GetDeviceContext();
 	propPreviewTarget->Clear(dc, 0.035f, 0.035f, 0.04f, 1.0f);
 	propPreviewDepthTarget->Clear(dc, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
+
 	const auto previewOutput = RenderOutput::CaptureOutput(dc);
 	RenderOutput::Bind(dc, propPreviewTarget.get(), propPreviewDepthTarget.get(), false);
 	RenderContext previewContext = rc;
@@ -272,8 +272,7 @@ void VstgEditorScene::RenderPropPreview(const RenderContext& rc)
 	previewContext.lightManager = &propPreviewLights;
 	previewContext.shadowMapData = {};
 	previewContext.renderSettings.showDebug = false;
-	graphics.GetModelRenderer()->Draw(
-		ModelShaderId::PBR, propPreviewModel, &propPreviewRenderParams);
+	graphics.GetModelRenderer()->Draw(ModelShaderId::PBR, propPreviewModel, &propPreviewRenderParams);
 	graphics.UpdateCommonBuffers(previewContext);
 	graphics.GetModelRenderer()->Render(previewContext);
 	graphics.UpdateCommonBuffers(rc);
@@ -284,25 +283,23 @@ void VstgEditorScene::RenderDragPreview(const RenderContext& rc)
 {
 	if (!showDragPreview || !dragPreviewModel) return;
 
-	const Matrix modelTransform =
-		Matrix::CreateTranslation(dragPreviewModel->GetVmdlExtensionData().rootOffset) *
-		dragPreviewTransform.GetMatrix();
+	const Matrix modelTransform = Matrix::CreateTranslation(dragPreviewModel->Get_vmdlExtensionData().rootOffset) *
+								  dragPreviewTransform.GetMatrix();
 	dragPreviewModel->UpdateTransform(modelTransform);
 	Game::Graphics& graphics = Game::Graphics::Instance();
-	graphics.GetModelRenderer()->Draw(
-		ModelShaderId::PBR, dragPreviewModel, &dragPreviewRenderParams);
+	graphics.GetModelRenderer()->Draw(ModelShaderId::PBR, dragPreviewModel, &dragPreviewRenderParams);
 	graphics.GetModelRenderer()->Render(rc);
 }
 
 void VstgEditorScene::HandleShortcuts()
 {
 	HandleVisibilityShortcuts();
+
 	auto& io = ImGui::GetIO();
-	if (!io.WantTextInput && !io.KeyCtrl && !io.KeyAlt && !io.KeySuper &&
-		!ImGui::IsMouseDown(ImGuiMouseButton_Right) && !ImGui::IsMouseDown(ImGuiMouseButton_Middle))
+	if (!io.WantTextInput && !io.KeyCtrl && !io.KeyAlt && !io.KeySuper && !ImGui::IsMouseDown(ImGuiMouseButton_Right) &&
+		!ImGui::IsMouseDown(ImGuiMouseButton_Middle))
 	{
-		if (terrain && ImGui::IsKeyPressed(ImGuiKey_B, false))
-			use_brush = !use_brush;
+		if (terrain && ImGui::IsKeyPressed(ImGuiKey_B, false)) use_brush = !use_brush;
 	}
 
 	// ファイル操作のショートカット
@@ -325,6 +322,7 @@ void VstgEditorScene::OnDrawGUI()
 {
 	PROFILE_FUNCTION();
 	HandleShortcuts();
+
 	auto& io = ImGui::GetIO();
 	propPreviewRequestPath.clear();
 	showDragPreview = false;
@@ -332,11 +330,12 @@ void VstgEditorScene::OnDrawGUI()
 	showLightDragPreview = false;
 	ImGuizmo::BeginFrame();
 
-	// 3Dビューを縮小せず、不透明なパネルを重ねる。
+	// 3Dビューを縮小せず、不透明なパネルを重ねる
 	ImGui::PushStyleVar(ImGuiStyleVar_Alpha, 1.0f);
 
 	// メインメニューとファイル情報
 	UpdateTitle();
+
 	float mainMenuBarHeight = ImGui::GetFrameHeight();
 	if (ImGui::BeginMainMenuBar())
 	{
@@ -356,6 +355,7 @@ void VstgEditorScene::OnDrawGUI()
 					SceneManager::Instance().LoadScene<TitleScene>();
 				}
 			}
+
 			ImGui::EndMenu();
 		}
 		if (ImGui::BeginMenu(ICON_FA_EYE " 表示"))
@@ -368,12 +368,13 @@ void VstgEditorScene::OnDrawGUI()
 			ImGui::Checkbox(ICON_FA_PROJECT_DIAGRAM " ナビメッシュ", &renderSettings.showNavMeshDebug);
 			ImGui::EndMenu();
 		}
+
 		DrawWindowMenu();
 		DrawDocumentTitle(path, dirty);
 		ImGui::EndMainMenuBar();
 	}
 
-	// 左インスペクタ・右ヒエラルキー・下アセット/Terrain。描画自体は全画面のまま。
+	// 左インスペクタ・右ヒエラルキー・下アセット/Terrain描画自体は全画面のまま
 	const ImGuiViewport* viewport = ImGui::GetMainViewport();
 	constexpr float gap = 6.0f;
 	const ImVec2 workPosition = {viewport->Pos.x + gap, viewport->Pos.y + mainMenuBarHeight + gap};
@@ -389,20 +390,19 @@ void VstgEditorScene::OnDrawGUI()
 		panelLayout.loaded = true;
 		ImGuiRenderer::SaveSettings();
 	}
+
 	const ImGuiWindowFlags windowFlags = ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize |
-		ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings |
-		(panelResizeHovered ? ImGuiWindowFlags_NoMouseInputs : 0);
+										 ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings |
+										 (panelResizeHovered ? ImGuiWindowFlags_NoMouseInputs : 0);
 
 	ImGui::SetNextWindowPos(workPosition, ImGuiCond_Always);
 	ImGui::SetNextWindowSize({leftWidth, topHeight}, ImGuiCond_Always);
-	if (ImGui::Begin(ICON_FA_COG " インスペクタ###VSTG Inspector", nullptr, windowFlags))
-		DrawInspector();
+	if (ImGui::Begin(ICON_FA_COG " インスペクタ###VSTG Inspector", nullptr, windowFlags)) DrawInspector();
 	ImGui::End();
 
 	ImGui::SetNextWindowPos({workPosition.x + workSize.x - rightWidth, workPosition.y}, ImGuiCond_Always);
 	ImGui::SetNextWindowSize({rightWidth, topHeight}, ImGuiCond_Always);
-	if (ImGui::Begin(ICON_FA_LIST " ヒエラルキー###VSTG Hierarchy", nullptr, windowFlags))
-		DrawHierarchy();
+	if (ImGui::Begin(ICON_FA_LIST " ヒエラルキー###VSTG Hierarchy", nullptr, windowFlags)) DrawHierarchy();
 	ImGui::End();
 
 	ImGui::SetNextWindowPos({workPosition.x, workPosition.y + topHeight + gap}, ImGuiCond_Always);
@@ -431,9 +431,11 @@ void VstgEditorScene::OnDrawGUI()
 				DrawDecalPalette();
 				ImGui::EndTabItem();
 			}
+
 			ImGui::EndTabBar();
 		}
 	}
+
 	ImGui::End();
 
 	if (InputKit::InputSystem::IsFocusedWindow(true) && !io.WantTextInput && !ImGui::IsAnyItemActive() &&
@@ -448,12 +450,10 @@ void VstgEditorScene::OnDrawGUI()
 
 	// 3Dビュー上部のギズモ切り替え
 	const ImVec2 viewportMin = {workPosition.x + leftWidth + gap, workPosition.y};
-	const ImVec2 viewportMax = {
-		workPosition.x + workSize.x - rightWidth - gap, workPosition.y + topHeight};
-	constexpr ImGuiWindowFlags toolbarFlags =
-		ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
-		ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoSavedSettings |
-		ImGuiWindowFlags_NoCollapse;
+	const ImVec2 viewportMax = {workPosition.x + workSize.x - rightWidth - gap, workPosition.y + topHeight};
+	constexpr ImGuiWindowFlags toolbarFlags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
+											  ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar |
+											  ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoCollapse;
 	const float toolbarHeight = ImGui::GetFrameHeight() + ImGui::GetStyle().WindowPadding.y * 2.0f;
 	ImGui::SetNextWindowPos(viewportMin, ImGuiCond_Always);
 	ImGui::SetNextWindowSize({viewportMax.x - viewportMin.x, toolbarHeight}, ImGuiCond_Always);
@@ -471,14 +471,15 @@ void VstgEditorScene::OnDrawGUI()
 		}
 		if (ImGui::IsItemHovered()) ImGui::SetTooltip("シリアルビューアー");
 	}
+
 	ImGui::End();
 
-	// 不透明パネル上では地形を編集しない。ドラッグ終了後は通常のブラシ操作へ戻す。
+	// 不透明パネル上では地形を編集しないドラッグ終了後は通常のブラシ操作へ戻す
 	const ImVec2 mouse = ImGui::GetMousePos();
-	if (terrain) brushViewportInputAllowed = (
-		!panelResizeHovered && mouse.x >= viewportMin.x && mouse.x <= viewportMax.x &&
-		mouse.y >= viewportMin.y + toolbarHeight && mouse.y <= viewportMax.y &&
-		!ImGui::GetDragDropPayload() && !ImGuizmo::IsUsing() && !ImGui::IsAnyItemActive());
+	if (terrain)
+		brushViewportInputAllowed = (!panelResizeHovered && mouse.x >= viewportMin.x && mouse.x <= viewportMax.x &&
+									 mouse.y >= viewportMin.y + toolbarHeight && mouse.y <= viewportMax.y &&
+									 !ImGui::GetDragDropPayload() && !ImGuizmo::IsUsing() && !ImGui::IsAnyItemActive());
 
 	// 3Dビュー上の配置と選択操作
 	DrawPlacementDropTarget({viewportMin.x, viewportMin.y + toolbarHeight}, viewportMax);
@@ -489,14 +490,15 @@ void VstgEditorScene::OnDrawGUI()
 	}
 	if (ImGui::BeginPopup("VSTG Effect Placement"))
 	{
-		if (ImGui::BeginCombo("エフェクト", placementEffectName.empty()
-			? "選択してください" : placementEffectName.c_str()))
+		if (ImGui::BeginCombo(
+				"エフェクト", placementEffectName.empty() ? "選択してください" : placementEffectName.c_str()))
 		{
 			for (const auto& candidate : EffectManager::GetEffectPaths())
 				if (ImGui::Selectable(candidate.c_str(), candidate == placementEffectName))
 					placementEffectName = candidate;
 			ImGui::EndCombo();
 		}
+
 		ImGui::BeginDisabled(placementEffectName.empty());
 		if (ImGui::Button("配置") && stageLoader)
 		{
@@ -508,21 +510,21 @@ void VstgEditorScene::OnDrawGUI()
 			dirty = true;
 			ImGui::CloseCurrentPopup();
 		}
+
 		ImGui::EndDisabled();
 		ImGui::SameLine();
 		if (ImGui::Button("キャンセル")) ImGui::CloseCurrentPopup();
 		ImGui::EndPopup();
 	}
+
 	DrawLightMarkers({viewportMin.x, viewportMin.y + toolbarHeight}, viewportMax);
 	DrawObjectGizmo({viewportMin.x, viewportMin.y + toolbarHeight}, viewportMax);
 	if (stageLoader)
-		stageLoader->DrawSpawnTags({viewportMin.x, viewportMin.y + toolbarHeight},
-			{viewportMax.x, viewportMax.y});
+		stageLoader->DrawSpawnTags({viewportMin.x, viewportMin.y + toolbarHeight}, {viewportMax.x, viewportMax.y});
 
 	// UI編集後の変更検出
 	if (!dirty && (ImGui::IsAnyItemActive() || ImGui::IsMouseReleased(ImGuiMouseButton_Left)) &&
-		cleanStateHash != data.BuildEditorStateHash(
-							  *terrain, *navMesh, *stageLoader, currentStage->GetLightManager()))
+		cleanStateHash != data.BuildEditorStateHash(*terrain, *navMesh, *stageLoader, currentStage->Get_lightManager()))
 		dirty = true;
 	ImGui::PopStyleVar();
 	DrawSerialViewer();
@@ -538,29 +540,34 @@ void VstgEditorScene::DrawDecalPalette()
 		else
 		{
 			decalTextures.clear();
+
 			const auto resourceRoot = ResourceManager::GetResourceRoot();
 			std::vector<std::filesystem::path> paths;
 			std::error_code error;
+
 			for (std::filesystem::directory_iterator file(resourceRoot / "Terrain/Decals", error), end;
 				file != end && !error; file.increment(error))
 			{
 				if (!file->is_regular_file(error)) continue;
+
 				std::string extension = file->path().extension().string();
 				std::transform(extension.begin(), extension.end(), extension.begin(),
 					[](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-				if (extension == ".png" || extension == ".jpg" || extension == ".jpeg" ||
-					extension == ".tga" || extension == ".bmp" || extension == ".dds")
+				if (extension == ".png" || extension == ".jpg" || extension == ".jpeg" || extension == ".tga" ||
+					extension == ".bmp" || extension == ".dds")
 					paths.push_back(file->path());
 			}
+
 			std::sort(paths.begin(), paths.end());
+
 			for (const auto& file : paths)
 			{
 				auto source = file;
 				source.replace_extension(".png");
 				if (file.extension() == ".dds" && std::filesystem::exists(source)) continue;
 
-				const std::string imagePath = (std::filesystem::path("Resources") /
-					file.lexically_relative(resourceRoot)).generic_string();
+				const std::string imagePath =
+					(std::filesystem::path("Resources") / file.lexically_relative(resourceRoot)).generic_string();
 				try
 				{
 					auto texture = ResourceManager::Instance().LoadTexture(imagePath);
@@ -571,22 +578,23 @@ void VstgEditorScene::DrawDecalPalette()
 					ImGuiToolKit::Alert("デカール画像を読み込めませんでした: " + imagePath);
 				}
 			}
-			if (std::none_of(decalTextures.begin(), decalTextures.end(), [this](const auto& entry) {
-				return entry.first == selectedDecalTexturePath;
-			})) selectedDecalTexturePath.clear();
+			if (std::none_of(decalTextures.begin(), decalTextures.end(),
+					[this](const auto& entry) { return entry.first == selectedDecalTexturePath; }))
+				selectedDecalTexturePath.clear();
 			decalTexturesLoaded = true;
 		}
 	}
 
 	const float thumbnailSize = 72.0f;
-	const float childHeight = thumbnailSize + ImGui::GetStyle().ScrollbarSize +
-		ImGui::GetStyle().WindowPadding.y * 2.0f;
-	ImGui::BeginChild("decal texture palette", ImVec2(0.0f, childHeight), true,
-		ImGuiWindowFlags_HorizontalScrollbar);
+	const float childHeight =
+		thumbnailSize + ImGui::GetStyle().ScrollbarSize + ImGui::GetStyle().WindowPadding.y * 2.0f;
+	ImGui::BeginChild("decal texture palette", ImVec2(0.0f, childHeight), true, ImGuiWindowFlags_HorizontalScrollbar);
+
 	for (size_t i = 0; i < decalTextures.size(); ++i)
 	{
 		const auto& [imagePath, texture] = decalTextures[i];
 		ImGui::PushID(imagePath.c_str());
+
 		const bool selected = imagePath == selectedDecalTexturePath;
 		if (selected)
 		{
@@ -594,14 +602,16 @@ void VstgEditorScene::DrawDecalPalette()
 			ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.35f, 0.65f, 1.0f, 1.0f));
 			ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.15f, 0.45f, 0.85f, 1.0f));
 		}
-		if (ImGui::ImageButton("decal texture", texture->GetShaderResourceView().Get(),
-			ImVec2(thumbnailSize, thumbnailSize))) selectedDecalTexturePath = imagePath;
+		if (ImGui::ImageButton(
+				"decal texture", texture->Get_shaderResourceView().Get(), ImVec2(thumbnailSize, thumbnailSize)))
+			selectedDecalTexturePath = imagePath;
 		if (selected) ImGui::PopStyleColor(3);
-		if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s\n%d x %d",
-			imagePath.c_str(), texture->GetWidth(), texture->GetHeight());
+		if (ImGui::IsItemHovered())
+			ImGui::SetTooltip("%s\n%d x %d", imagePath.c_str(), texture->Get_width(), texture->Get_height());
 		ImGui::PopID();
 		if (i + 1 < decalTextures.size()) ImGui::SameLine();
 	}
+
 	ImGui::EndChild();
 }
 
@@ -609,22 +619,25 @@ Light* VstgEditorScene::GetSelectedLight()
 {
 	if (!currentStage || selectedLightIndex < 0) return nullptr;
 
-	auto& lights = currentStage->GetLightManager();
+	auto& lights = currentStage->Get_lightManager();
 	const auto get = [this](auto&& values) -> Light* {
 		if (selectedLightIndex >= static_cast<int>(values.size())) return nullptr;
+
 		Light* light = &values[selectedLightIndex];
+
 		return light->IsPendingDestroy() ? nullptr : light;
 	};
+
 	switch (selectedLightType)
 	{
 	case EditorLightType::Directional:
-		return get(lights.GetDirectionalLights());
+		return get(lights.Get_directionalLights());
 	case EditorLightType::Point:
-		return get(lights.GetPointLights());
+		return get(lights.Get_pointLights());
 	case EditorLightType::Spot:
-		return get(lights.GetSpotLights());
+		return get(lights.Get_spotLights());
 	case EditorLightType::Area:
-		return get(lights.GetAreaLights());
+		return get(lights.Get_areaLights());
 	default:
 		return nullptr;
 	}
@@ -643,6 +656,7 @@ void VstgEditorScene::DrawHierarchy()
 {
 	PROFILE_FUNCTION();
 	if (!currentStage) return;
+
 	if (ImGui::Selectable(ICON_FA_SUN " 環境・ライト設定", lightingSettingsSelected))
 	{
 		lightingSettingsSelected = true;
@@ -650,6 +664,7 @@ void VstgEditorScene::DrawHierarchy()
 		selectedLightIndex = -1;
 		if (stageLoader) stageLoader->ClearEditorSelection();
 	}
+
 	ImGui::Separator();
 	if (stageLoader && stageLoader->DrawEditorHierarchy())
 	{
@@ -658,60 +673,67 @@ void VstgEditorScene::DrawHierarchy()
 		selectedLightIndex = -1;
 		lightingSettingsSelected = false;
 	}
-	auto& lights = currentStage->GetLightManager();
+
+	auto& lights = currentStage->Get_lightManager();
 	ImGui::Text("ライト数: %d / %d", lights.GetLightCount(), LightData::MaxLights);
 	if (!lights.CanAddLight()) ImGui::TextDisabled("ライト数の限界です。");
 	const auto group = [this](const char* icon, const char* label, auto&& values, EditorLightType type) {
 		int count = 0;
+
 		for (const auto& light : values)
 			if (!light.IsPendingDestroy()) ++count;
-		const std::string category = std::string(icon) + " " + label + " (" +
-			std::to_string(count) + ")###" + label;
-		if (!ImGui::TreeNodeEx(category.c_str(),
-			ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_SpanAvailWidth)) return;
+		const std::string category = std::string(icon) + " " + label + " (" + std::to_string(count) + ")###" + label;
+		if (!ImGui::TreeNodeEx(category.c_str(), ImGuiTreeNodeFlags_DefaultOpen | ImGuiTreeNodeFlags_SpanAvailWidth))
+			return;
 		for (int index = 0; index < static_cast<int>(values.size()); ++index)
 		{
 			if (values[index].IsPendingDestroy()) continue;
+
 			ImGui::PushID(index);
-			const std::string name = std::string(icon) + " " + values[index].GetName();
+			const std::string name = std::string(icon) + " " + values[index].Get_name();
 			if (ImGui::Selectable(name.c_str(), selectedLightType == type && selectedLightIndex == index))
 				SelectLight(type, index);
 			ImGui::PopID();
 		}
+
 		ImGui::TreePop();
 	};
-	group(ICON_FA_SUN, "ディレクショナルライト",
-		lights.GetDirectionalLights(), EditorLightType::Directional);
-	group(ICON_FA_LIGHTBULB, "ポイントライト",
-		lights.GetPointLights(), EditorLightType::Point);
-	group(ICON_FA_LIGHTBULB, "スポットライト",
-		lights.GetSpotLights(), EditorLightType::Spot);
-	group(ICON_FA_LIGHTBULB, "エリアライト",
-		lights.GetAreaLights(), EditorLightType::Area);
+	group(ICON_FA_SUN, "ディレクショナルライト", lights.Get_directionalLights(), EditorLightType::Directional);
+	group(ICON_FA_LIGHTBULB, "ポイントライト", lights.Get_pointLights(), EditorLightType::Point);
+	group(ICON_FA_LIGHTBULB, "スポットライト", lights.Get_spotLights(), EditorLightType::Spot);
+	group(ICON_FA_LIGHTBULB, "エリアライト", lights.Get_areaLights(), EditorLightType::Area);
 }
 
 void VstgEditorScene::DrawInspector()
 {
 	PROFILE_FUNCTION();
 	if (!currentStage) return;
+
 	if (lightingSettingsSelected)
 	{
-		currentStage->GetLightManager().DrawGUI();
+		currentStage->Get_lightManager().DrawGUI();
 		ImGui::SeparatorText("IBL・スカイボックス");
 		Game::Graphics::Instance().DrawSkyMapGUI();
 		Game::Graphics::Instance().GetSkyBoxRenderer()->DrawGUI();
+
 		return;
 	}
 	if (Light* light = GetSelectedLight())
 	{
 		ImGui::PushID(light);
-		std::string name = light->GetName();
-		if (ImGui::InputText("名前", &name)) { light->SetName(name); dirty = true; }
+		std::string name = light->Get_name();
+		if (ImGui::InputText("名前", &name))
+		{
+			light->Set_name(name);
+			dirty = true;
+		}
+
 		light->DrawGUI();
 		if (ImGui::Button(ICON_FA_TRASH " 削除")) DeleteSelectedLight();
 		ImGui::SameLine();
 		if (ImGui::Button(ICON_FA_COPY " 複製")) DuplicateSelectedLight();
 		ImGui::PopID();
+
 		return;
 	}
 	if (stageLoader) stageLoader->DrawSelectedEditorInspector();
@@ -722,24 +744,25 @@ void VstgEditorScene::DuplicateSelectedLight()
 	Light* source = GetSelectedLight();
 	if (!source || !currentStage) return;
 
-	auto& lights = currentStage->GetLightManager();
+	auto& lights = currentStage->Get_lightManager();
 	Light* copy = nullptr;
+
 	int index = -1;
 	if (selectedLightType == EditorLightType::Directional)
 	{
 		copy = lights.AddDirectionalLight();
-		index = static_cast<int>(lights.GetDirectionalLights().size()) - 1;
+		index = static_cast<int>(lights.Get_directionalLights().size()) - 1;
 	}
 	else if (selectedLightType == EditorLightType::Point)
 	{
-		const float range = static_cast<PointLight*>(source)->GetRange();
+		const float range = static_cast<PointLight*>(source)->Get_range();
 		auto* addedLight = lights.AddPointLight();
 		if (!addedLight) return;
 
 		auto& light = *addedLight;
-		light.SetRange(range);
+		light.Set_range(range);
 		copy = &light;
-		index = static_cast<int>(lights.GetPointLights().size()) - 1;
+		index = static_cast<int>(lights.Get_pointLights().size()) - 1;
 	}
 	else if (selectedLightType == EditorLightType::Spot)
 	{
@@ -748,11 +771,11 @@ void VstgEditorScene::DuplicateSelectedLight()
 		if (!addedLight) return;
 
 		auto& light = *addedLight;
-		light.SetRange(original->GetRange());
-		light.SetInnerConeAngle(original->GetInnerConeAngle());
-		light.SetOuterConeAngle(original->GetOuterConeAngle());
+		light.Set_range(original->Get_range());
+		light.Set_innerConeAngle(original->Get_innerConeAngle());
+		light.Set_outerConeAngle(original->Get_outerConeAngle());
 		copy = &light;
-		index = static_cast<int>(lights.GetSpotLights().size()) - 1;
+		index = static_cast<int>(lights.Get_spotLights().size()) - 1;
 	}
 	else if (selectedLightType == EditorLightType::Area)
 	{
@@ -761,18 +784,19 @@ void VstgEditorScene::DuplicateSelectedLight()
 		if (!addedLight) return;
 
 		auto& light = *addedLight;
-		light.SetRange(original->GetRange());
-		light.SetWidth(original->GetWidth());
-		light.SetHeight(original->GetHeight());
+		light.Set_range(original->Get_range());
+		light.Set_width(original->Get_width());
+		light.Set_height(original->Get_height());
 		copy = &light;
-		index = static_cast<int>(lights.GetAreaLights().size()) - 1;
+		index = static_cast<int>(lights.Get_areaLights().size()) - 1;
 	}
 	if (!copy) return;
-	copy->SetName(source->GetName() + " コピー");
-	copy->SetTag(source->GetTag());
-	copy->SetActive(source->IsActive());
-	copy->SetColor(source->GetColor());
-	copy->SetIntensity(source->GetIntensity());
+
+	copy->Set_name(source->Get_name() + " コピー");
+	copy->Set_tag(source->Get_tag());
+	copy->Set_active(source->Is_active());
+	copy->Set_color(source->Get_color());
+	copy->Set_intensity(source->Get_intensity());
 	copy->transform = source->transform;
 	SelectLight(selectedLightType, index);
 	dirty = true;
@@ -783,24 +807,26 @@ void VstgEditorScene::DeleteSelectedLight()
 	Light* light = GetSelectedLight();
 	if (!light) return;
 
-	// 他のObjectと同じ破棄予約を使い、コンポーネントを持つライトを移動代入しない。
+	// 他のObjectと同じ削除予約を使い、コンポーネントを持つライトを移動代入しない
 	light->Destroy();
 	selectedLightType = EditorLightType::None;
 	selectedLightIndex = -1;
 	dirty = true;
 }
 
-// ライトはコライダーを持たないため、常にクリックできる画面上のマーカーを表示する。
+// ライトはコライダーを持たないため、常にクリックできる画面上のマーカーを表示する
 void VstgEditorScene::DrawLightMarkers(const ImVec2& viewportMin, const ImVec2& viewportMax)
 {
 	if (!currentStage) return;
+
 	Camera* camera = currentStage->GetActiveCamera();
 	if (!camera) return;
 
-	const Matrix viewProjection = camera->GetView() * camera->GetProjection();
+	const Matrix viewProjection = camera->GetView() * camera->Get_projection();
 	const ImGuiViewport* viewport = ImGui::GetMainViewport();
 	ImDrawList* draw = ImGui::GetBackgroundDrawList(ImGui::GetMainViewport());
 	draw->PushClipRect(viewportMin, viewportMax, true);
+
 	const auto markers = [&](auto&& values, EditorLightType type) {
 		for (int index = 0; index < static_cast<int>(values.size()); ++index)
 		{
@@ -813,15 +839,17 @@ void VstgEditorScene::DrawLightMarkers(const ImVec2& viewportMin, const ImVec2& 
 			const ImVec2 screen = {viewport->Pos.x + (projected.x + 1.0f) * 0.5f * Game::Graphics::ScreenWidth,
 				viewport->Pos.y + (1.0f - projected.y) * 0.5f * Game::Graphics::ScreenHeight};
 			const bool selected = selectedLightType == type && selectedLightIndex == index;
-			draw->AddCircleFilled(screen, selected ? 8.0f : 6.0f, selected ? IM_COL32(70, 190, 255, 255) : IM_COL32(255, 205, 65, 255));
+			draw->AddCircleFilled(
+				screen, selected ? 8.0f : 6.0f, selected ? IM_COL32(70, 190, 255, 255) : IM_COL32(255, 205, 65, 255));
 			draw->AddText(ImVec2(screen.x + 10.0f, screen.y - 8.0f), IM_COL32(255, 225, 120, 255), ICON_FA_LIGHTBULB);
 		}
 	};
-	auto& lights = currentStage->GetLightManager();
-	markers(lights.GetDirectionalLights(), EditorLightType::Directional);
-	markers(lights.GetPointLights(), EditorLightType::Point);
-	markers(lights.GetSpotLights(), EditorLightType::Spot);
-	markers(lights.GetAreaLights(), EditorLightType::Area);
+
+	auto& lights = currentStage->Get_lightManager();
+	markers(lights.Get_directionalLights(), EditorLightType::Directional);
+	markers(lights.Get_pointLights(), EditorLightType::Point);
+	markers(lights.Get_spotLights(), EditorLightType::Spot);
+	markers(lights.Get_areaLights(), EditorLightType::Area);
 	draw->PopClipRect();
 }
 
@@ -830,8 +858,10 @@ void VstgEditorScene::RefreshPropModels()
 	if (!ResourceManager::Instance().RefreshResources())
 	{
 		ImGuiToolKit::Alert("Runtime resource refresh failed.");
+
 		return;
 	}
+
 	propPreviewModel.reset();
 	propPreviewLoadedPath.clear();
 	propModelPaths.clear();
@@ -839,18 +869,19 @@ void VstgEditorScene::RefreshPropModels()
 	const std::filesystem::path resourceRoot = ResourceManager::GetResourceRoot();
 	const std::filesystem::path modelRoot = resourceRoot / "Model";
 	std::error_code error;
-	for (std::filesystem::recursive_directory_iterator file(modelRoot, error), end;
-		file != end && !error; file.increment(error))
+
+	for (std::filesystem::recursive_directory_iterator file(modelRoot, error), end; file != end && !error;
+		file.increment(error))
 	{
 		if (!file->is_regular_file()) continue;
+
 		std::string extension = file->path().extension().string();
 		std::transform(extension.begin(), extension.end(), extension.begin(),
 			[](unsigned char character) { return static_cast<char>(std::tolower(character)); });
 		if (extension != ".vmdl") continue;
 
 		const std::filesystem::path relativePath = file->path().lexically_relative(resourceRoot);
-		const std::string modelPath =
-			(std::filesystem::path("Resources") / relativePath).generic_string();
+		const std::string modelPath = (std::filesystem::path("Resources") / relativePath).generic_string();
 		std::shared_ptr<VMDLModel> model;
 		try
 		{
@@ -861,9 +892,11 @@ void VstgEditorScene::RefreshPropModels()
 			continue;
 		}
 		if (!model) continue;
+
 		propModelPaths.push_back(modelPath);
 		propModels.emplace(modelPath, std::move(model));
 	}
+
 	std::sort(propModelPaths.begin(), propModelPaths.end());
 }
 
@@ -878,11 +911,13 @@ void VstgEditorScene::DrawPropBrowser(float height)
 	ImGui::BeginChild("##VSTG Prop Browser List", ImVec2(0.0f, height), true);
 
 	constexpr ImVec2 tileSize(144.0f, 84.0f);
+
 	const auto nextTile = [&] {
 		const float nextRight = ImGui::GetItemRectMax().x + ImGui::GetStyle().ItemSpacing.x + tileSize.x;
 		const float contentRight = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
 		if (nextRight <= contentRight) ImGui::SameLine();
 	};
+
 	const auto specialTile = [&](const char* label, const char* payloadType, int value) {
 		ImGui::Button(label, tileSize);
 		if (ImGui::BeginDragDropSource())
@@ -895,19 +930,34 @@ void VstgEditorScene::DrawPropBrowser(float height)
 		if (ImGui::IsItemHovered()) ImGui::SetTooltip("ステージ上へドラッグして配置");
 		nextTile();
 	};
-	specialTile(ICON_FA_MAP_MARKER_ALT "\n" "プレイヤー初期位置", "VSTG_PLAYER_START", 0);
-	specialTile(ICON_FA_SUN "\n" "ディレクショナルライト", "VSTG_LIGHT", static_cast<int>(EditorLightType::Directional));
-	specialTile(ICON_FA_LIGHTBULB "\n" "ポイントライト", "VSTG_LIGHT", static_cast<int>(EditorLightType::Point));
-	specialTile(ICON_FA_LIGHTBULB "\n" "スポットライト", "VSTG_LIGHT", static_cast<int>(EditorLightType::Spot));
-	specialTile(ICON_FA_LIGHTBULB "\n" "エリアライト", "VSTG_LIGHT", static_cast<int>(EditorLightType::Area));
-	specialTile(ICON_FA_MAGIC "\n" "エフェクト", "VSTG_EFFECT", 0);
-	specialTile(ICON_FA_COG "\n" "侵入不可エリア", "VSTG_BLOCKED_AREA", 0);
+	specialTile(ICON_FA_MAP_MARKER_ALT "\n"
+									   "プレイヤー初期位置",
+		"VSTG_PLAYER_START", 0);
+	specialTile(ICON_FA_SUN "\n"
+							"ディレクショナルライト",
+		"VSTG_LIGHT", static_cast<int>(EditorLightType::Directional));
+	specialTile(ICON_FA_LIGHTBULB "\n"
+								  "ポイントライト",
+		"VSTG_LIGHT", static_cast<int>(EditorLightType::Point));
+	specialTile(ICON_FA_LIGHTBULB "\n"
+								  "スポットライト",
+		"VSTG_LIGHT", static_cast<int>(EditorLightType::Spot));
+	specialTile(ICON_FA_LIGHTBULB "\n"
+								  "エリアライト",
+		"VSTG_LIGHT", static_cast<int>(EditorLightType::Area));
+	specialTile(ICON_FA_MAGIC "\n"
+							  "エフェクト",
+		"VSTG_EFFECT", 0);
+	specialTile(ICON_FA_COG "\n"
+							"侵入不可エリア",
+		"VSTG_BLOCKED_AREA", 0);
 
 	// 検索結果のVMDL一覧
 	std::string search = propSearch;
 	std::transform(search.begin(), search.end(), search.begin(),
 		[](unsigned char character) { return static_cast<char>(std::tolower(character)); });
 	int visibleIndex = 0;
+
 	for (const std::string& modelPath : propModelPaths)
 	{
 		std::string searchable = modelPath;
@@ -924,6 +974,7 @@ void VstgEditorScene::DrawPropBrowser(float height)
 			ImGui::PopID();
 			ImGui::EndChild();
 			OpenVmdlEditor(modelPath);
+
 			return;
 		}
 
@@ -949,10 +1000,12 @@ void VstgEditorScene::DrawPropBrowser(float height)
 				ImGui::EndTooltip();
 			}
 		}
+
 		ImGui::PopID();
 		nextTile();
 		++visibleIndex;
 	}
+
 	ImGui::NewLine();
 	if (visibleIndex == 0) ImGui::TextDisabled("該当するVMDLはありません");
 	ImGui::EndChild();
@@ -962,30 +1015,31 @@ bool VstgEditorScene::OpenVmdlEditor(const std::string& modelPath)
 {
 	if (!OnRequestExit()) return false;
 
-	const auto editorPath = ResourceManager::Instance().ResolveEditPath(modelPath, ResourceManager::ResourceType::Model);
+	const auto editorPath =
+		ResourceManager::Instance().ResolveEditPath(modelPath, ResourceManager::ResourceType::Model);
+
 	return SceneManager::Instance().LoadScene<VmdlEditorScene>(editorPath);
 }
 
-void VstgEditorScene::DrawPlacementDropTarget(
-	const ImVec2& viewportMin, const ImVec2& viewportMax)
+void VstgEditorScene::DrawPlacementDropTarget(const ImVec2& viewportMin, const ImVec2& viewportMax)
 {
 	// ドラッグ中の接地面と配置プレビュー
 	const ImGuiPayload* draggingPayload = ImGui::GetDragDropPayload();
+
 	const bool draggingProp = draggingPayload && draggingPayload->IsDataType("VSTG_PROP");
-	const bool draggingPlayerStart =
-		draggingPayload && draggingPayload->IsDataType("VSTG_PLAYER_START");
+	const bool draggingPlayerStart = draggingPayload && draggingPayload->IsDataType("VSTG_PLAYER_START");
 	const bool draggingLight = draggingPayload && draggingPayload->IsDataType("VSTG_LIGHT");
 	const bool draggingBlockedArea = draggingPayload && draggingPayload->IsDataType("VSTG_BLOCKED_AREA");
 	const bool draggingEffect = draggingPayload && draggingPayload->IsDataType("VSTG_EFFECT");
 	if (!draggingProp && !draggingPlayerStart && !draggingLight && !draggingBlockedArea && !draggingEffect) return;
 
-	const std::string modelPath = draggingProp
-		? static_cast<const char*>(draggingPayload->Data) : std::string{};
+	const std::string modelPath = draggingProp ? static_cast<const char*>(draggingPayload->Data) : std::string{};
 	Vector3 surfacePoint;
 	Vector3 surfaceNormal;
 	const ImVec2 mouse = ImGui::GetMousePos();
-	const bool insideViewport = mouse.x >= viewportMin.x && mouse.x <= viewportMax.x &&
-		mouse.y >= viewportMin.y && mouse.y <= viewportMax.y;
+
+	const bool insideViewport =
+		mouse.x >= viewportMin.x && mouse.x <= viewportMax.x && mouse.y >= viewportMin.y && mouse.y <= viewportMax.y;
 	const bool hasSurfacePoint =
 		insideViewport && stageLoader && ScreenToPlacementSurface(mouse, surfacePoint, surfaceNormal);
 	if (hasSurfacePoint)
@@ -1009,7 +1063,7 @@ void VstgEditorScene::DrawPlacementDropTarget(
 			dragPreviewRenderParams.materials.clear();
 			if (dragPreviewModel)
 			{
-				for (const VMDLModel::Material& material : dragPreviewModel->GetMaterials())
+				for (const VMDLModel::Material& material : dragPreviewModel->Get_materials())
 				{
 					PBRMaterialParams& params = dragPreviewRenderParams.materials[material.name];
 					params.baseColor = Color(0.15f, 0.65f, 1.0f, 0.45f);
@@ -1023,11 +1077,9 @@ void VstgEditorScene::DrawPlacementDropTarget(
 		}
 		if (draggingProp)
 		{
-			dragPreviewTransform.rotation =
-				AlignPropRotationToSurface(Quaternion::Identity, surfaceNormal);
-			showDragPreview =
-				dragPreviewModel && stageLoader->BuildEditorPropTransform(
-					*dragPreviewModel, surfacePoint, dragPreviewTransform);
+			dragPreviewTransform.rotation = AlignPropRotationToSurface(Quaternion::Identity, surfaceNormal);
+			showDragPreview = dragPreviewModel && stageLoader->BuildEditorPropTransform(
+													  *dragPreviewModel, surfacePoint, dragPreviewTransform);
 		}
 	}
 
@@ -1035,12 +1087,12 @@ void VstgEditorScene::DrawPlacementDropTarget(
 
 	// 3Dビュー全体をドロップ領域として受け付ける
 	ImGui::SetNextWindowPos(viewportMin, ImGuiCond_Always);
-	ImGui::SetNextWindowSize(
-		{viewportMax.x - viewportMin.x, viewportMax.y - viewportMin.y}, ImGuiCond_Always);
+	ImGui::SetNextWindowSize({viewportMax.x - viewportMin.x, viewportMax.y - viewportMin.y}, ImGuiCond_Always);
 	ImGui::SetNextWindowViewport(ImGui::GetMainViewport()->ID);
-	constexpr ImGuiWindowFlags flags =
-		ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
-		ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoNavFocus;
+	constexpr ImGuiWindowFlags flags = ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoDocking |
+									   ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+									   ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus |
+									   ImGuiWindowFlags_NoNavFocus;
 	ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
 	if (ImGui::Begin("##VSTG Prop Drop Target", nullptr, flags))
 	{
@@ -1052,8 +1104,8 @@ void VstgEditorScene::DrawPlacementDropTarget(
 			{
 				if (payload->IsDelivery() && showDragPreview)
 				{
-					if (stageLoader->AddEditorProp(static_cast<const char*>(payload->Data),
-						surfacePoint, dragPreviewTransform.rotation))
+					if (stageLoader->AddEditorProp(
+							static_cast<const char*>(payload->Data), surfacePoint, dragPreviewTransform.rotation))
 					{
 						if (terrain) use_brush = false;
 						selectedLightType = EditorLightType::None;
@@ -1061,11 +1113,10 @@ void VstgEditorScene::DrawPlacementDropTarget(
 						lightingSettingsSelected = false;
 						dirty = true;
 					}
-					else if (!stageLoader->GetError().empty()) ImGuiToolKit::Alert(stageLoader->GetError());
+					else if (!stageLoader->Get_error().empty()) ImGuiToolKit::Alert(stageLoader->Get_error());
 				}
 			}
-			if (const ImGuiPayload* payload =
-					ImGui::AcceptDragDropPayload("VSTG_PLAYER_START"))
+			if (const ImGuiPayload* payload = ImGui::AcceptDragDropPayload("VSTG_PLAYER_START"))
 			{
 				if (payload->IsDelivery() && hasSurfacePoint && stageLoader)
 				{
@@ -1091,28 +1142,29 @@ void VstgEditorScene::DrawPlacementDropTarget(
 				if (payload->IsDelivery() && hasSurfacePoint && currentStage && payload->DataSize == sizeof(int))
 				{
 					const auto type = static_cast<EditorLightType>(*static_cast<const int*>(payload->Data));
-					auto& lights = currentStage->GetLightManager();
+					auto& lights = currentStage->Get_lightManager();
 					Light* light = nullptr;
+
 					int index = -1;
 					if (type == EditorLightType::Directional)
 					{
 						light = lights.AddDirectionalLight();
-						index = static_cast<int>(lights.GetDirectionalLights().size()) - 1;
+						index = static_cast<int>(lights.Get_directionalLights().size()) - 1;
 					}
 					else if (type == EditorLightType::Point)
 					{
 						light = lights.AddPointLight();
-						index = static_cast<int>(lights.GetPointLights().size()) - 1;
+						index = static_cast<int>(lights.Get_pointLights().size()) - 1;
 					}
 					else if (type == EditorLightType::Spot)
 					{
 						light = lights.AddSpotLight();
-						index = static_cast<int>(lights.GetSpotLights().size()) - 1;
+						index = static_cast<int>(lights.Get_spotLights().size()) - 1;
 					}
 					else if (type == EditorLightType::Area)
 					{
 						light = lights.AddAreaLight();
-						index = static_cast<int>(lights.GetAreaLights().size()) - 1;
+						index = static_cast<int>(lights.Get_areaLights().size()) - 1;
 					}
 					if (light)
 					{
@@ -1133,34 +1185,41 @@ void VstgEditorScene::DrawPlacementDropTarget(
 						transform->position = surfacePoint;
 						stageLoader->RefreshSelectedEditorObject();
 					}
+
 					selectedLightType = EditorLightType::None;
 					selectedLightIndex = -1;
 					lightingSettingsSelected = false;
 					dirty = true;
 				}
 			}
+
 			ImGui::EndDragDropTarget();
 		}
+
 		ImGui::GetWindowDrawList()->AddRect(viewportMin, viewportMax,
 			ImGui::ColorConvertFloat4ToU32(ImGuiToolKit::Theme::SelectedBorder), 0.0f, 0, 2.0f);
 	}
+
 	ImGui::End();
 	ImGui::PopStyleVar();
 }
 
-bool VstgEditorScene::ScreenToPlacementSurface(const ImVec2& mousePosition,
-	Vector3& point, Vector3& normal, int ignoredPropIndex) const
+bool VstgEditorScene::ScreenToPlacementSurface(
+	const ImVec2& mousePosition, Vector3& point, Vector3& normal, int ignoredPropIndex) const
 {
 	if (!currentStage || !stageLoader) return false;
+
 	Camera* camera = currentStage->GetActiveCamera();
 	if (!camera) return false;
 
 	const Vector2 ndc = Game::Graphics::Instance().GetMouseNDC(mousePosition.x, mousePosition.y);
-	const Matrix inverse = (camera->GetView() * camera->GetProjection()).Invert();
+	const Matrix inverse = (camera->GetView() * camera->Get_projection()).Invert();
 	const Vector3 origin = Vector3::Transform(Vector3(ndc.x, ndc.y, 0.0f), inverse);
 	Vector3 direction = Vector3::Transform(Vector3(ndc.x, ndc.y, 1.0f), inverse) - origin;
 	if (direction.LengthSquared() < 0.000001f) return false;
+
 	direction.Normalize();
+
 	bool found = ScreenToTerrainPoint(mousePosition, point, &normal);
 	float distance = found ? (point - origin).Length() : 10000.0f;
 	if (stageLoader->RaycastEditorProps(origin, direction, distance, normal, ignoredPropIndex) >= 0)
@@ -1168,11 +1227,11 @@ bool VstgEditorScene::ScreenToPlacementSurface(const ImVec2& mousePosition,
 		point = origin + direction * distance;
 		found = true;
 	}
+
 	return found;
 }
 
-bool VstgEditorScene::ScreenToTerrainPoint(
-	const ImVec2& mousePosition, Vector3& point, Vector3* normal) const
+bool VstgEditorScene::ScreenToTerrainPoint(const ImVec2& mousePosition, Vector3& point, Vector3* normal) const
 {
 	if (!currentStage || !terrain) return false;
 
@@ -1180,55 +1239,42 @@ bool VstgEditorScene::ScreenToTerrainPoint(
 	if (!camera) return false;
 
 	// マウス座標からレイを生成
-	const Vector2 mouseNdc =
-		Game::Graphics::Instance().GetMouseNDC(
-			mousePosition.x, mousePosition.y);
+	const Vector2 mouseNdc = Game::Graphics::Instance().GetMouseNDC(mousePosition.x, mousePosition.y);
 
-	const Matrix inverseViewProjection =
-		(camera->GetView() * camera->GetProjection()).Invert();
+	const Matrix inverseViewProjection = (camera->GetView() * camera->Get_projection()).Invert();
 
-	const Vector3 nearPoint = Vector3::Transform(
-		Vector3(mouseNdc.x, mouseNdc.y, 0.0f), inverseViewProjection);
-	const Vector3 farPoint = Vector3::Transform(
-		Vector3(mouseNdc.x, mouseNdc.y, 1.0f), inverseViewProjection);
+	const Vector3 nearPoint = Vector3::Transform(Vector3(mouseNdc.x, mouseNdc.y, 0.0f), inverseViewProjection);
+	const Vector3 farPoint = Vector3::Transform(Vector3(mouseNdc.x, mouseNdc.y, 1.0f), inverseViewProjection);
 
-	// 地形のローカル座標へレイを移し、拡大や回転を判定に反映する。
-	const Matrix terrainWorld =
-		currentStage->GetTransform()->GetMatrix();
+	// 地形のローカル座標へレイを移し、拡大や回転を判定に反映する
+	const Matrix terrainWorld = currentStage->Get_transform()->GetMatrix();
 
 	const Matrix inverseTerrainWorld = terrainWorld.Invert();
 
-	const Vector3 localOrigin =
-		Vector3::Transform(nearPoint, inverseTerrainWorld);
+	const Vector3 localOrigin = Vector3::Transform(nearPoint, inverseTerrainWorld);
 
-	Vector3 localDirection =
-		Vector3::TransformNormal(
-			farPoint - nearPoint, inverseTerrainWorld);
+	Vector3 localDirection = Vector3::TransformNormal(farPoint - nearPoint, inverseTerrainWorld);
 
-	if (localDirection.LengthSquared() < 0.000001f)
-		return false;
+	if (localDirection.LengthSquared() < 0.000001f) return false;
 
 	localDirection.Normalize();
 
 	// XZ平面上でテラインへの進入・退出距離を求める
-	const float terrainSize = terrain->GetTerrainSize();
+	const float terrainSize = terrain->Get_terrainSize();
 	const float halfSize = terrainSize * 0.5f;
 
 	float entryDistance = 0.0f;
 	float exitDistance = 10000.0f;
 
-	const float axisOrigins[] = {
-		localOrigin.x, localOrigin.z};
+	const float axisOrigins[] = {localOrigin.x, localOrigin.z};
 
-	const float axisDirections[] = {
-		localDirection.x, localDirection.z};
+	const float axisDirections[] = {localDirection.x, localDirection.z};
 
 	for (int axis = 0; axis < 2; ++axis)
 	{
 		if (axisDirections[axis] == 0.0f)
 		{
-			if (axisOrigins[axis] < -halfSize ||
-				axisOrigins[axis] > halfSize)
+			if (axisOrigins[axis] < -halfSize || axisOrigins[axis] > halfSize)
 			{
 				return false;
 			}
@@ -1236,55 +1282,41 @@ bool VstgEditorScene::ScreenToTerrainPoint(
 			continue;
 		}
 
-		float nearDistance =
-			(-halfSize - axisOrigins[axis]) /
-			axisDirections[axis];
+		float nearDistance = (-halfSize - axisOrigins[axis]) / axisDirections[axis];
 
-		float farDistance =
-			(halfSize - axisOrigins[axis]) /
-			axisDirections[axis];
+		float farDistance = (halfSize - axisOrigins[axis]) / axisDirections[axis];
 
-		if (nearDistance > farDistance)
-			std::swap(nearDistance, farDistance);
+		if (nearDistance > farDistance) std::swap(nearDistance, farDistance);
 
 		entryDistance = std::max(entryDistance, nearDistance);
 		exitDistance = std::min(exitDistance, farDistance);
 
-		if (entryDistance > exitDistance)
-			return false;
+		if (entryDistance > exitDistance) return false;
 	}
 
 	// テッセレーションを考慮したグリッド分割数
-	const int tessellationFactor = std::max(
-		static_cast<int>(std::ceil(std::max(
-			terrain->GetTessellationEdgeFactor(),
-			terrain->GetTessellationInnerFactor()))),
+	const int tessellationFactor = std::max(static_cast<int>(std::ceil(std::max(terrain->Get_tessellationEdgeFactor(),
+												terrain->Get_tessellationInnerFactor()))),
 		1);
 
-	const int segments = std::max(
-		terrain->GetGridResolution() * tessellationFactor, 1);
+	const int segments = std::max(terrain->Get_gridResolution() * tessellationFactor, 1);
 
 	const float cellSize = terrainSize / segments;
 
 	// レイの進入位置から最初のグリッドを特定
-	const Vector3 entryPoint =
-		localOrigin + localDirection * entryDistance;
+	const Vector3 entryPoint = localOrigin + localDirection * entryDistance;
 
-	const float gridX =
-		(entryPoint.x + halfSize) / cellSize;
+	const float gridX = (entryPoint.x + halfSize) / cellSize;
 
-	const float gridZ =
-		(entryPoint.z + halfSize) / cellSize;
+	const float gridZ = (entryPoint.z + halfSize) / cellSize;
 
 	int x = static_cast<int>(std::floor(gridX));
 	int z = static_cast<int>(std::floor(gridZ));
 
 	// 境界上から負方向に進む場合は隣のセルを選ぶ
-	if (localDirection.x < 0.0f && gridX == std::floor(gridX))
-		--x;
+	if (localDirection.x < 0.0f && gridX == std::floor(gridX)) --x;
 
-	if (localDirection.z < 0.0f && gridZ == std::floor(gridZ))
-		--z;
+	if (localDirection.z < 0.0f && gridZ == std::floor(gridZ)) --z;
 
 	x = std::clamp(x, 0, segments - 1);
 	z = std::clamp(z, 0, segments - 1);
@@ -1298,8 +1330,7 @@ bool VstgEditorScene::ScreenToTerrainPoint(
 	if (localDirection.z > 0.0f) stepZ = 1;
 	if (localDirection.z < 0.0f) stepZ = -1;
 
-	const float infinity =
-		std::numeric_limits<float>::infinity();
+	const float infinity = std::numeric_limits<float>::infinity();
 
 	float nextX = infinity;
 	float nextZ = infinity;
@@ -1312,14 +1343,11 @@ bool VstgEditorScene::ScreenToTerrainPoint(
 	{
 		int boundaryX = x;
 
-		if (stepX > 0)
-			++boundaryX;
+		if (stepX > 0) ++boundaryX;
 
-		const float edgeX =
-			-halfSize + boundaryX * cellSize;
+		const float edgeX = -halfSize + boundaryX * cellSize;
 
-		nextX =
-			(edgeX - localOrigin.x) / localDirection.x;
+		nextX = (edgeX - localOrigin.x) / localDirection.x;
 
 		deltaX = cellSize / std::abs(localDirection.x);
 	}
@@ -1328,30 +1356,25 @@ bool VstgEditorScene::ScreenToTerrainPoint(
 	{
 		int boundaryZ = z;
 
-		if (stepZ > 0)
-			++boundaryZ;
+		if (stepZ > 0) ++boundaryZ;
 
-		const float edgeZ =
-			-halfSize + boundaryZ * cellSize;
+		const float edgeZ = -halfSize + boundaryZ * cellSize;
 
-		nextZ =
-			(edgeZ - localOrigin.z) / localDirection.z;
+		nextZ = (edgeZ - localOrigin.z) / localDirection.z;
 
 		deltaZ = cellSize / std::abs(localDirection.z);
 	}
 
 	const DirectX::SimpleMath::Ray localRay(localOrigin, localDirection);
+
 	float cellEntry = entryDistance;
 
 	// 2D DDAでレイが通過するグリッドのみ探索
-	while (x >= 0 && x < segments &&
-		   z >= 0 && z < segments &&
-		   cellEntry <= exitDistance)
+	while (x >= 0 && x < segments && z >= 0 && z < segments && cellEntry <= exitDistance)
 	{
 		const float nextBoundary = std::min(nextX, nextZ);
 
-		const float cellExit =
-			std::min(nextBoundary, exitDistance);
+		const float cellExit = std::min(nextBoundary, exitDistance);
 
 		const float u0 = static_cast<float>(x) / segments;
 		const float u1 = static_cast<float>(x + 1) / segments;
@@ -1364,89 +1387,60 @@ bool VstgEditorScene::ScreenToTerrainPoint(
 		const float h11 = terrain->GetHeightByUV(u1, v1);
 
 		// グリッド内の地形の高さの範囲
-		const float terrainMinY =
-			std::min({h00, h10, h01, h11});
+		const float terrainMinY = std::min({h00, h10, h01, h11});
 
-		const float terrainMaxY =
-			std::max({h00, h10, h01, h11});
+		const float terrainMaxY = std::max({h00, h10, h01, h11});
 
 		// グリッド通過中のレイの高さの範囲
-		const float enterY =
-			localOrigin.y + localDirection.y * cellEntry;
+		const float enterY = localOrigin.y + localDirection.y * cellEntry;
 
-		const float exitY =
-			localOrigin.y + localDirection.y * cellExit;
+		const float exitY = localOrigin.y + localDirection.y * cellExit;
 
 		const float rayMinY = std::min(enterY, exitY);
 		const float rayMaxY = std::max(enterY, exitY);
 
 		// 高さの範囲が重なる場合のみ三角形との交差判定
-		if (rayMinY <= terrainMaxY &&
-			rayMaxY >= terrainMinY)
+		if (rayMinY <= terrainMaxY && rayMaxY >= terrainMinY)
 		{
-			const Vector3 p00(
-				(u0 - 0.5f) * terrainSize,
-				h00,
-				(v0 - 0.5f) * terrainSize);
+			const Vector3 p00((u0 - 0.5f) * terrainSize, h00, (v0 - 0.5f) * terrainSize);
 
-			const Vector3 p10(
-				(u1 - 0.5f) * terrainSize,
-				h10,
-				(v0 - 0.5f) * terrainSize);
+			const Vector3 p10((u1 - 0.5f) * terrainSize, h10, (v0 - 0.5f) * terrainSize);
 
-			const Vector3 p01(
-				(u0 - 0.5f) * terrainSize,
-				h01,
-				(v1 - 0.5f) * terrainSize);
+			const Vector3 p01((u0 - 0.5f) * terrainSize, h01, (v1 - 0.5f) * terrainSize);
 
-			const Vector3 p11(
-				(u1 - 0.5f) * terrainSize,
-				h11,
-				(v1 - 0.5f) * terrainSize);
+			const Vector3 p11((u1 - 0.5f) * terrainSize, h11, (v1 - 0.5f) * terrainSize);
 
 			float distance0 = 0.0f;
 			float distance1 = 0.0f;
 
-			bool hit0 = localRay.Intersects(
-				p00, p01, p10, distance0);
+			bool hit0 = localRay.Intersects(p00, p01, p10, distance0);
 
-			bool hit1 = localRay.Intersects(
-				p10, p01, p11, distance1);
+			bool hit1 = localRay.Intersects(p10, p01, p11, distance1);
 
 			constexpr float hitEpsilon = 0.0001f;
 
-			hit0 = hit0 &&
-				   distance0 >= cellEntry - hitEpsilon &&
-				   distance0 <= cellExit + hitEpsilon;
+			hit0 = hit0 && distance0 >= cellEntry - hitEpsilon && distance0 <= cellExit + hitEpsilon;
 
-			hit1 = hit1 &&
-				   distance1 >= cellEntry - hitEpsilon &&
-				   distance1 <= cellExit + hitEpsilon;
+			hit1 = hit1 && distance1 >= cellEntry - hitEpsilon && distance1 <= cellExit + hitEpsilon;
 
 			if (hit0 || hit1)
 			{
 				float hitDistance = distance0;
 
-				if (!hit0 || (hit1 && distance1 < distance0))
-					hitDistance = distance1;
+				if (!hit0 || (hit1 && distance1 < distance0)) hitDistance = distance1;
 
-				const Vector3 localPoint =
-					localOrigin + localDirection * hitDistance;
+				const Vector3 localPoint = localOrigin + localDirection * hitDistance;
 
-				point = Vector3::Transform(
-					localPoint, terrainWorld);
+				point = Vector3::Transform(localPoint, terrainWorld);
 
 				if (normal)
 				{
-					const float u =
-						localPoint.x / terrainSize + 0.5f;
+					const float u = localPoint.x / terrainSize + 0.5f;
 
-					const float v =
-						localPoint.z / terrainSize + 0.5f;
+					const float v = localPoint.z / terrainSize + 0.5f;
 
-					*normal = Vector3::TransformNormal(
-						terrain->GetSurfaceNormalByUV(u, v),
-						inverseTerrainWorld.Transpose());
+					*normal =
+						Vector3::TransformNormal(terrain->GetSurfaceNormalByUV(u, v), inverseTerrainWorld.Transpose());
 
 					normal->Normalize();
 				}
@@ -1455,8 +1449,7 @@ bool VstgEditorScene::ScreenToTerrainPoint(
 			}
 		}
 
-		if (nextBoundary >= exitDistance)
-			break;
+		if (nextBoundary >= exitDistance) break;
 
 		// 先に到達する境界の方向へグリッドを移動
 		const bool moveX = nextX <= nextZ;
@@ -1483,18 +1476,21 @@ bool VstgEditorScene::ScreenToTerrainPoint(
 void VstgEditorScene::DrawObjectGizmo(const ImVec2& viewportMin, const ImVec2& viewportMax)
 {
 	if (terrain && use_brush) return;
+
 	if (ImGui::GetDragDropPayload()) return;
+
 	if (!stageLoader || !currentStage) return;
 
-	// ImGuizmo自身もWantCaptureMouseを設定するため、実際のUI操作だけを調べる。
-	const bool uiCapturesMouse = ImGui::IsAnyItemActive() ||
-		ImGui::IsWindowHovered(ImGuiHoveredFlags_AnyWindow) ||
-		ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId);
+	// ImGuizmo自身もWantCaptureMouseを設定するため、実際のUI操作だけを調べる
+	const bool uiCapturesMouse = ImGui::IsAnyItemActive() || ImGui::IsWindowHovered(ImGuiHoveredFlags_AnyWindow) ||
+								 ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId);
 	if (uiCapturesMouse && !ImGuizmo::IsUsing())
 	{
 		terrainSnapActive = false;
+
 		return;
 	}
+
 	bool gizmoHovered = false;
 	Camera* camera = currentStage->GetActiveCamera();
 	Light* selectedLight = GetSelectedLight();
@@ -1502,23 +1498,24 @@ void VstgEditorScene::DrawObjectGizmo(const ImVec2& viewportMin, const ImVec2& v
 	if (camera && transform)
 	{
 		Matrix view = camera->GetView();
-		Matrix projection = camera->GetProjection();
+		Matrix projection = camera->Get_projection();
 		Matrix world = transform->GetMatrix();
 		ImGuizmo::SetDrawlist(ImGui::GetBackgroundDrawList(ImGui::GetMainViewport()));
 		const ImGuiViewport* mainViewport = ImGui::GetMainViewport();
-		ImGuizmo::SetRect(mainViewport->Pos.x, mainViewport->Pos.y,
-			Game::Graphics::ScreenWidth, Game::Graphics::ScreenHeight);
+		ImGuizmo::SetRect(
+			mainViewport->Pos.x, mainViewport->Pos.y, Game::Graphics::ScreenWidth, Game::Graphics::ScreenHeight);
 		const ImVec2 mouse = ImGui::GetMousePos();
-		const bool insideViewport = mouse.x >= viewportMin.x && mouse.x <= viewportMax.x &&
-			mouse.y >= viewportMin.y && mouse.y <= viewportMax.y;
+
+		const bool insideViewport = mouse.x >= viewportMin.x && mouse.x <= viewportMax.x && mouse.y >= viewportMin.y &&
+									mouse.y <= viewportMax.y;
 		ImGuizmo::Enable(insideViewport || ImGuizmo::IsUsing());
 		ImDrawList* draw = ImGui::GetBackgroundDrawList(ImGui::GetMainViewport());
 		draw->PushClipRect(viewportMin, viewportMax, true);
-		const bool manipulated = ImGuizmo::Manipulate(&view._11, &projection._11,
-			static_cast<ImGuizmo::OPERATION>(gizmoOperation), ImGuizmo::LOCAL, &world._11);
+
+		const bool manipulated = ImGuizmo::Manipulate(
+			&view._11, &projection._11, static_cast<ImGuizmo::OPERATION>(gizmoOperation), ImGuizmo::LOCAL, &world._11);
 		draw->PopClipRect();
-		gizmoHovered = ImGuizmo::IsOver(ImGuizmo::UNIVERSAL) ||
-			ImGuizmo::IsOver(&world._41, 24.0f);
+		gizmoHovered = ImGuizmo::IsOver(ImGuizmo::UNIVERSAL) || ImGuizmo::IsOver(&world._41, 24.0f);
 		ImGuizmo::Enable(true);
 		if (!selectedLight && gizmoOperation == ImGuizmo::TRANSLATE &&
 			ImGuizmo::GetActiveHandleType() == ImGuizmo::MT_MOVE_SCREEN)
@@ -1532,9 +1529,11 @@ void VstgEditorScene::DrawObjectGizmo(const ImVec2& viewportMin, const ImVec2& v
 			{
 				Vector3 surfacePoint;
 				Vector3 surfaceNormal;
+
 				const int ignoredPropIndex =
-					stageLoader->GetSelectedEditorObjectType() == StageLoader::EditorObjectType::Prop
-					? stageLoader->GetSelectedEditorObjectIndex() : -1;
+					stageLoader->Get_selectedEditorObjectType() == StageLoader::EditorObjectType::Prop
+						? stageLoader->Get_selectedEditorObjectIndex()
+						: -1;
 				if (ScreenToPlacementSurface(ImGui::GetMousePos(), surfacePoint, surfaceNormal, ignoredPropIndex))
 				{
 					transform->position = surfacePoint;
@@ -1554,33 +1553,29 @@ void VstgEditorScene::DrawObjectGizmo(const ImVec2& viewportMin, const ImVec2& v
 	SelectObjectAt(ImGui::GetMousePos(), viewportMin, viewportMax);
 }
 
-void VstgEditorScene::SelectObjectAt(
-	const ImVec2& mousePosition, const ImVec2& viewportMin, const ImVec2& viewportMax)
+void VstgEditorScene::SelectObjectAt(const ImVec2& mousePosition, const ImVec2& viewportMin, const ImVec2& viewportMax)
 {
-	if (!stageLoader || !currentStage || mousePosition.x < viewportMin.x ||
-		mousePosition.x > viewportMax.x || mousePosition.y < viewportMin.y ||
-		mousePosition.y > viewportMax.y)
+	if (!stageLoader || !currentStage || mousePosition.x < viewportMin.x || mousePosition.x > viewportMax.x ||
+		mousePosition.y < viewportMin.y || mousePosition.y > viewportMax.y)
 		return;
 
 	Camera* camera = currentStage->GetActiveCamera();
 	if (!camera) return;
 
-	const Vector2 mouseNdc =
-		Game::Graphics::Instance().GetMouseNDC(mousePosition.x, mousePosition.y);
-	const Matrix inverseViewProjection = (camera->GetView() * camera->GetProjection()).Invert();
+	const Vector2 mouseNdc = Game::Graphics::Instance().GetMouseNDC(mousePosition.x, mousePosition.y);
+	const Matrix inverseViewProjection = (camera->GetView() * camera->Get_projection()).Invert();
 
-	// 画面座標を逆投影し、手前と奥の点から選択用レイを作る。
-	const Vector3 nearPoint = Vector3::Transform(
-		Vector3(mouseNdc.x, mouseNdc.y, 0.0f), inverseViewProjection);
-	const Vector3 farPoint = Vector3::Transform(
-		Vector3(mouseNdc.x, mouseNdc.y, 1.0f), inverseViewProjection);
+	// 画面座標を逆投影し、手前と奥の点から選択用レイを作る
+	const Vector3 nearPoint = Vector3::Transform(Vector3(mouseNdc.x, mouseNdc.y, 0.0f), inverseViewProjection);
+	const Vector3 farPoint = Vector3::Transform(Vector3(mouseNdc.x, mouseNdc.y, 1.0f), inverseViewProjection);
 
-	const Matrix viewProjection = camera->GetView() * camera->GetProjection();
+	const Matrix viewProjection = camera->GetView() * camera->Get_projection();
 	const ImGuiViewport* viewport = ImGui::GetMainViewport();
 
-	// ライトは画面上のマーカーとの距離で選択する。
+	// ライトは画面上のマーカーとの距離で選択する
 	float lightDistanceSquared = 18.0f * 18.0f;
 	EditorLightType hitLightType = EditorLightType::None;
+
 	int hitLightIndex = -1;
 	const auto pickLights = [&](auto&& values, EditorLightType type) {
 		for (int index = 0; index < static_cast<int>(values.size()); ++index)
@@ -1595,19 +1590,22 @@ void VstgEditorScene::SelectObjectAt(
 			const float dx = x - mousePosition.x, dy = y - mousePosition.y;
 			const float distance = dx * dx + dy * dy;
 			if (distance >= lightDistanceSquared) continue;
+
 			lightDistanceSquared = distance;
 			hitLightType = type;
 			hitLightIndex = index;
 		}
 	};
-	auto& lights = currentStage->GetLightManager();
-	pickLights(lights.GetDirectionalLights(), EditorLightType::Directional);
-	pickLights(lights.GetPointLights(), EditorLightType::Point);
-	pickLights(lights.GetSpotLights(), EditorLightType::Spot);
-	pickLights(lights.GetAreaLights(), EditorLightType::Area);
+
+	auto& lights = currentStage->Get_lightManager();
+	pickLights(lights.Get_directionalLights(), EditorLightType::Directional);
+	pickLights(lights.Get_pointLights(), EditorLightType::Point);
+	pickLights(lights.Get_spotLights(), EditorLightType::Spot);
+	pickLights(lights.Get_areaLights(), EditorLightType::Area);
 	if (hitLightIndex >= 0)
 	{
 		SelectLight(hitLightType, hitLightIndex);
+
 		return;
 	}
 
@@ -1615,9 +1613,11 @@ void VstgEditorScene::SelectObjectAt(
 	selectedLightIndex = -1;
 	lightingSettingsSelected = false;
 
-	// エフェクトは画面上の位置で選択する。
+	// エフェクトは画面上の位置で選択する
 	StageLoader::EditorObjectReference effectHit;
+
 	float effectDistanceSquared = 18.0f * 18.0f;
+
 	for (const auto& object : stageLoader->GetEditorObjects())
 	{
 		if (object.type != StageLoader::EditorObjectType::Effect || !object.transform) continue;
@@ -1631,30 +1631,33 @@ void VstgEditorScene::SelectObjectAt(
 		const float dx = x - mousePosition.x, dy = y - mousePosition.y;
 		const float distance = dx * dx + dy * dy;
 		if (distance >= effectDistanceSquared) continue;
+
 		effectDistanceSquared = distance;
 		effectHit = object;
 	}
 	if (effectHit.transform)
 	{
 		stageLoader->SelectEditorObject(effectHit.type, effectHit.index);
+
 		return;
 	}
 
-	// 物理レイとモデルのレイ判定で配置オブジェクトを選択する。
+	// 物理レイとモデルのレイ判定で配置オブジェクトを選択する
 	PhysicsManager::PhysicsRaycastHit hit;
-	bool selected =
-		PhysicsManager::Instance().Raycast(nearPoint, farPoint - nearPoint, 10000.0f, hit) &&
-		stageLoader->SelectEditorActor(hit.actor);
-	if (!selected)
-		selected = stageLoader->SelectEditorObjectAtRay(nearPoint, farPoint - nearPoint);
+
+	bool selected = PhysicsManager::Instance().Raycast(nearPoint, farPoint - nearPoint, 10000.0f, hit) &&
+					stageLoader->SelectEditorActor(hit.actor);
+	if (!selected) selected = stageLoader->SelectEditorObjectAtRay(nearPoint, farPoint - nearPoint);
 
 	if (!selected)
 	{
 		float bestDistanceSquared = 36.0f * 36.0f;
 		StageLoader::EditorObjectReference best;
+
 		const float width = std::max(Game::Graphics::ScreenWidth, 1.0f);
 		const float height = std::max(Game::Graphics::ScreenHeight, 1.0f);
-		const Matrix viewProjection = camera->GetView() * camera->GetProjection();
+		const Matrix viewProjection = camera->GetView() * camera->Get_projection();
+
 		for (const StageLoader::EditorObjectReference& object : stageLoader->GetEditorObjects())
 		{
 			if (!object.transform) continue;
@@ -1668,15 +1671,18 @@ void VstgEditorScene::SelectObjectAt(
 			const float dy = screenY - mousePosition.y;
 			const float distanceSquared = dx * dx + dy * dy;
 			if (distanceSquared >= bestDistanceSquared) continue;
+
 			bestDistanceSquared = distanceSquared;
 			best = object;
 		}
+
 		selected = best.transform && stageLoader->SelectEditorObject(best.type, best.index);
 	}
 
 	if (!selected)
 	{
 		stageLoader->ClearEditorSelection();
+
 		return;
 	}
 }
@@ -1685,8 +1691,8 @@ bool VstgEditorScene::OnRequestExit()
 {
 	if (dirty)
 	{
-		int result = MessageBoxW(Game::Graphics::Instance().GetWindowHandle(),
-			L"変更を保存しますか？", L"VEER", MB_YESNOCANCEL | MB_ICONQUESTION);
+		int result = MessageBoxW(
+			Game::Graphics::Instance().Get_hWnd(), L"変更を保存しますか？", L"VEER", MB_YESNOCANCEL | MB_ICONQUESTION);
 		if (result == IDYES)
 		{
 			Save();
@@ -1697,6 +1703,7 @@ bool VstgEditorScene::OnRequestExit()
 			return false; // Cancel exit
 		}
 	}
+
 	return true;
 }
 
@@ -1709,9 +1716,11 @@ void VstgEditorScene::New()
 	if (!graphics.LoadSkyMap("Default"))
 	{
 		ImGuiToolKit::Alert("デフォルトのライティング環境を読み込めませんでした。");
+
 		return;
 	}
-	graphics.GetSkyBoxRenderer()->SetIntensity(1.0f);
+
+	graphics.GetSkyBoxRenderer()->Set_intensity(1.0f);
 
 	showDragPreview = false;
 	showPlayerStartDragPreview = false;
@@ -1732,8 +1741,8 @@ void VstgEditorScene::Open()
 	const std::string initialDirectory =
 		(ResourceManager::GetResourceDirectory(ResourceManager::ResourceType::Stage)).string();
 	std::string filename;
-	if (Dialog::OpenFileName(filename, "VSTG (*.vstg)\0*.vstg\0",
-			"VSTGを開く", initialDirectory.c_str()) != DialogResult::OK)
+	if (Dialog::OpenFileName(filename, "VSTG (*.vstg)\0*.vstg\0", "VSTGを開く", initialDirectory.c_str()) !=
+		DialogResult::OK)
 		return;
 	LoadStage(filename);
 }
@@ -1745,32 +1754,39 @@ bool VstgEditorScene::LoadStage(const std::filesystem::path& stagePath)
 	VSTG loaded;
 	if (!loaded.Load(stagePath))
 	{
-		ImGuiToolKit::Alert(loaded.GetError());
-		return false;
-	}
-	CreateStage();
-	if (!loaded.Apply(*terrain, *navMesh, *stageLoader, currentStage->GetLightManager()))
-	{
-		ImGuiToolKit::Alert(loaded.GetError());
+		ImGuiToolKit::Alert(loaded.Get_error());
+
 		return false;
 	}
 
-	// 現在のスキーマで扱う項目を確定し、それ以外は未知のまま保持する。
-	if (!loaded.Capture(*terrain, *navMesh, *stageLoader, currentStage->GetLightManager()))
+	CreateStage();
+	if (!loaded.Apply(*terrain, *navMesh, *stageLoader, currentStage->Get_lightManager()))
 	{
-		ImGuiToolKit::Alert(loaded.GetError());
+		ImGuiToolKit::Alert(loaded.Get_error());
+
 		return false;
 	}
+
+	// 現在のスキーマで扱う項目を確定し、それ以外は未知のまま保持する
+	if (!loaded.Capture(*terrain, *navMesh, *stageLoader, currentStage->Get_lightManager()))
+	{
+		ImGuiToolKit::Alert(loaded.Get_error());
+
+		return false;
+	}
+
 	loaded.GetSerialDocument();
+
 	const bool recoveredMissingModels = ResolveMissingModels();
 	data = std::move(loaded);
-	path = ResourcePath::Path(ResourceManager::Instance().ResolveResourcePath(ResourcePath::Text(stagePath), ResourceManager::ResourceType::Stage));
+	path = ResourcePath::Path(ResourceManager::Instance().ResolveResourcePath(
+		ResourcePath::Text(stagePath), ResourceManager::ResourceType::Stage));
 	recentStagePath = path;
 	SaveEditorSettings();
-	cleanStateHash = data.BuildEditorStateHash(
-		*terrain, *navMesh, *stageLoader, currentStage->GetLightManager());
+	cleanStateHash = data.BuildEditorStateHash(*terrain, *navMesh, *stageLoader, currentStage->Get_lightManager());
 	dirty = recoveredMissingModels;
 	terrain->PrepareRenderResources();
+
 	return true;
 }
 
@@ -1779,17 +1795,18 @@ bool VstgEditorScene::ResolveMissingModels()
 	if (!stageLoader) return false;
 
 	bool changed = false;
+
 	for (;;)
 	{
 		const std::vector<std::string> missingPaths = stageLoader->GetMissingModelPaths();
 		if (missingPaths.empty()) break;
+
 		const std::string& missingPath = missingPaths.front();
-		const std::wstring message =
-			L"VMDLリソースが見つかりません。\n\n" + Utf8ToWide(missingPath) +
-			L"\n\n代わりとなるファイルを探しますか？\n"
-			L"はい: 代替VMDLを選択\nいいえ: このVMDLの配置物をすべて破棄";
-		const int choice = MessageBoxW(Game::Graphics::Instance().GetWindowHandle(),
-			message.c_str(), L"VSTG リソースの復旧", MB_YESNO | MB_ICONWARNING);
+		const std::wstring message = L"VMDLリソースが見つかりません。\n\n" + StringUtil::ToWide(missingPath) +
+									 L"\n\n代わりとなるファイルを探しますか？\n"
+									 L"はい: 代替VMDLを選択\nいいえ: このVMDLの配置物をすべて削除";
+		const int choice = MessageBoxW(
+			Game::Graphics::Instance().Get_hWnd(), message.c_str(), L"VSTG リソースの復旧", MB_YESNO | MB_ICONWARNING);
 		if (choice == IDNO)
 		{
 			stageLoader->RemovePropsWithModelPath(missingPath);
@@ -1800,9 +1817,8 @@ bool VstgEditorScene::ResolveMissingModels()
 		const std::filesystem::path resourceRoot = ResourceManager::GetResourceRoot();
 		const std::filesystem::path modelRoot = resourceRoot / "Model";
 		std::string replacementFile;
-		if (Dialog::OpenFileName(replacementFile, "VMDL (*.vmdl)\0*.vmdl\0\0",
-				"代わりとなるVMDLを選択", modelRoot.string().c_str()) !=
-			DialogResult::OK)
+		if (Dialog::OpenFileName(replacementFile, "VMDL (*.vmdl)\0*.vmdl\0\0", "代わりとなるVMDLを選択",
+				modelRoot.string().c_str()) != DialogResult::OK)
 			continue;
 
 		const std::string replacementPath = ResourceManager::PortableResourcePath(replacementFile);
@@ -1811,15 +1827,18 @@ bool VstgEditorScene::ResolveMissingModels()
 			ImGuiToolKit::Alert("Resourcesフォルダ内のVMDLを選択してください。");
 			continue;
 		}
+
 		RefreshPropModels();
 		if (!stageLoader->ReplaceMissingModelPath(missingPath, replacementPath))
 		{
-			ImGuiToolKit::Alert(stageLoader->GetError().empty()
-				? "選択したVMDLを読み込めませんでした。" : stageLoader->GetError());
+			ImGuiToolKit::Alert(
+				stageLoader->Get_error().empty() ? "選択したVMDLを読み込めませんでした。" : stageLoader->Get_error());
 			continue;
 		}
+
 		changed = true;
 	}
+
 	return changed;
 }
 
@@ -1829,30 +1848,31 @@ void VstgEditorScene::Save()
 	if (path.empty())
 	{
 		SaveAs();
+
 		return;
 	}
+
 	path = ResourceManager::ResolveSavePath(path);
 	terrain->BakeCollider();
-	if (!data.Capture(*terrain, *navMesh, *stageLoader, currentStage->GetLightManager()) ||
-		!data.Save(path))
+	if (!data.Capture(*terrain, *navMesh, *stageLoader, currentStage->Get_lightManager()) || !data.Save(path))
 	{
-		ImGuiToolKit::Alert(data.GetError());
+		ImGuiToolKit::Alert(data.Get_error());
+
 		return;
 	}
+
 	serialViewerDocument = nullptr;
 	recentStagePath = path;
 	SaveEditorSettings();
-	cleanStateHash = data.BuildEditorStateHash(
-		*terrain, *navMesh, *stageLoader, currentStage->GetLightManager());
+	cleanStateHash = data.BuildEditorStateHash(*terrain, *navMesh, *stageLoader, currentStage->Get_lightManager());
 	dirty = false;
 }
 
 void VstgEditorScene::SaveAs()
 {
 	std::string filename;
-	if (Dialog::SaveFileName(filename, "VSTG (*.vstg)\0*.vstg\0",
-			"VSTGを保存", "vstg") != DialogResult::OK)
-		return;
+	if (Dialog::SaveFileName(filename, "VSTG (*.vstg)\0*.vstg\0", "VSTGを保存", "vstg") != DialogResult::OK) return;
+
 	path = filename;
 	if (path.extension() != ".vstg") path.replace_extension(".vstg");
 	Save();
@@ -1864,31 +1884,32 @@ void VstgEditorScene::LoadEditorSettings()
 	if (!settings.loaded || settings.recentStagePath.empty()) return;
 
 	const std::string& recentPathUtf8 = settings.recentStagePath;
-	recentStagePath = std::filesystem::path(std::u8string(
-		reinterpret_cast<const char8_t*>(recentPathUtf8.data()), recentPathUtf8.size()));
+	recentStagePath = std::filesystem::path(
+		std::u8string(reinterpret_cast<const char8_t*>(recentPathUtf8.data()), recentPathUtf8.size()));
 	recentStagePath = ResourceManager::ResolveSourcePath(recentStagePath);
 }
 
 void VstgEditorScene::SaveEditorSettings() const
 {
 	const std::u8string recentPathUtf8 = recentStagePath.u8string();
+
 	auto& settings = ImGuiRenderer::GetVstgEditorSettings();
 	settings.loaded = true;
-	settings.recentStagePath.assign(
-		reinterpret_cast<const char*>(recentPathUtf8.data()), recentPathUtf8.size());
+	settings.recentStagePath.assign(reinterpret_cast<const char*>(recentPathUtf8.data()), recentPathUtf8.size());
 	ImGuiRenderer::SaveSettings();
 }
 
 void VstgEditorScene::UpdateTitle()
 {
-	SetWindowTextW(Game::Graphics::Instance().GetWindowHandle(), L"VEER");
+	SetWindowTextW(Game::Graphics::Instance().Get_hWnd(), L"VEER");
 }
 
 SerialDocument* VstgEditorScene::PrepareSerialDocument()
 {
 	if (!terrain || !navMesh || !stageLoader || !currentStage) return nullptr;
-	if (!data.Capture(*terrain, *navMesh, *stageLoader, currentStage->GetLightManager()))
-		throw std::runtime_error(data.GetError());
+
+	if (!data.Capture(*terrain, *navMesh, *stageLoader, currentStage->Get_lightManager()))
+		Console::LogThrow(data.Get_error());
 	return &data.GetSerialDocument();
 }
 

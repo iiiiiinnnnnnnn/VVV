@@ -1,18 +1,18 @@
-// Modified for VEER: CPU-only TimelineProfiler sample, isolated in TimelineProfiler namespace.
-
+// Simon Coenen氏のTimelineProfilerを改変して使用: https://github.com/simco50/TimelineProfiler
 #include "Profiler.h"
 
-#if WITH_PROFILING
+#include <queue>
+
+#if USE_PROFILER
 
 namespace TimelineProfiler
 {
-
 Profiler gProfiler;
 
 // Thread-safe page allocator that recycles pages based on ID
 struct ProfilerAllocator
 {
-  public:
+public:
 	static constexpr uint32 cPageSize = 2 * 1024;
 
 	struct Page
@@ -49,28 +49,34 @@ struct ProfilerAllocator
 			Page::Release(pPage);
 			AllocatedPages.pop();
 		}
-		while (FreePages.empty())
+		while (!FreePages.empty())
 		{
 			Page* pPage = FreePages.back();
 			Page::Release(pPage);
 			FreePages.pop_back();
 		}
+		NumPages = 0;
 	}
 
-	Page* AllocatePage(uint32 id)
+	Page* AllocatePage(uint32 id, uint32 size)
 	{
 		std::lock_guard m(PageLock);
 
 		Page* pPage = nullptr;
 		if (FreePages.empty())
 		{
-			pPage = Page::Create(cPageSize);
+			pPage = Page::Create(std::max(cPageSize, size));
 			++NumPages;
 		}
 		else
 		{
 			pPage = FreePages.back();
 			FreePages.pop_back();
+			if (pPage->Size < size)
+			{
+				Page::Release(pPage);
+				pPage = Page::Create(std::max(cPageSize, size));
+			}
 		}
 		pPage->ID = id;
 		AllocatedPages.push(pPage);
@@ -105,7 +111,7 @@ struct ProfilerAllocator
 		MinValidID = id + 1;
 	}
 
-  private:
+private:
 	std::mutex PageLock;
 	Array<Page*> FreePages;
 	std::queue<Page*> AllocatedPages;
@@ -117,21 +123,21 @@ static ProfilerAllocator sProfilerAllocator;
 
 class SubAllocator
 {
-  public:
+public:
 	const char* String(const char* pStr, uint32 id)
 	{
-		uint32 len = (uint32)strlen(pStr) + 1;
-		char* pData = (char*)Allocate(len, id);
+		const uint32 len = static_cast<uint32>(strlen(pStr)) + 1;
+		char* pData = static_cast<char*>(Allocate(len, id));
 		strcpy_s(pData, len, pStr);
 		return pData;
 	}
 
 	void* Allocate(uint32 size, uint32 id)
 	{
-		if (pPage == nullptr || id > ID || !sProfilerAllocator.IsValidPage(ID) || Offset + size > pPage->Size)
+		if (!pPage || id > ID || !sProfilerAllocator.IsValidPage(ID) || Offset + size > pPage->Size)
 		{
 			ID = std::max(ID, id);
-			pPage = sProfilerAllocator.AllocatePage(ID);
+			pPage = sProfilerAllocator.AllocatePage(ID, size);
 			Offset = 0;
 		}
 		void* pData = static_cast<char*>(pPage->GetData()) + Offset;
@@ -139,7 +145,7 @@ class SubAllocator
 		return pData;
 	}
 
-  private:
+private:
 	uint32 Offset = 0;
 	uint32 ID = 0;
 	ProfilerAllocator::Page* pPage = nullptr;
@@ -157,9 +163,9 @@ static uint32 HSV2RGB(float hue, float saturation, float value)
 	B = ((B - 1) * saturation + 1) * value;
 
 	return ((uint8)roundf(R * 255.0f) << 0) |
-		   ((uint8)roundf(G * 255.0f) << 8) |
-		   ((uint8)roundf(B * 255.0f) << 16) |
-		   255 << 24;
+	       ((uint8)roundf(G * 255.0f) << 8) |
+	       ((uint8)roundf(B * 255.0f) << 16) |
+	       255 << 24;
 }
 
 static uint32 GetFrameColor(uint32 frameIndex)
@@ -197,14 +203,12 @@ void Profiler::Shutdown()
 // Begin a new CPU event on the current thread
 void Profiler::BeginEvent(const char* pName, uint32 color, const char* pFilePath, uint32 lineNumber)
 {
-	if (!m_IsInitialized)
-		return;
+	if (!m_IsInitialized) return;
 
 	if (m_EventCallback.OnEventBegin)
 		m_EventCallback.OnEventBegin(pName, m_EventCallback.pUserData);
 
-	if (m_Paused)
-		return;
+	if (m_Paused) return;
 
 	// Record new event
 	EventTrack& track = GetCurrentThreadTrack();
@@ -224,14 +228,12 @@ void Profiler::BeginEvent(const char* pName, uint32 color, const char* pFilePath
 // End the last pushed event on the current thread
 void Profiler::EndEvent()
 {
-	if (!m_IsInitialized)
-		return;
+	if (!m_IsInitialized) return;
 
 	if (m_EventCallback.OnEventEnd)
 		m_EventCallback.OnEventEnd(m_EventCallback.pUserData);
 
-	if (m_Paused)
-		return;
+	if (m_Paused) return;
 
 	// End and pop an event of the stack
 	EventTrack& track = GetCurrentThreadTrack();
@@ -309,8 +311,6 @@ void Profiler::Present(IDXGISwapChain* pSwapChain)
 					PresentEntry* pPreviousPreviousEntry = GetPresentEntry(frameStats.PresentCount - 2, false);
 					if (pPreviousPreviousEntry && pEntry)
 					{
-						// printf("MISSED FRAME: %d - ID %d\n", pPreviousEntry->FrameIndex, pPreviousEntry->PresentID);
-
 						// Taking a guess: the sync happened one sync after the one before it (most likely timing to have been missed)
 						uint64 duration = pEntry->DisplayQPC - pPreviousPreviousEntry->DisplayQPC;
 						uint64 estimatedSyncTime = pPreviousPreviousEntry->DisplayQPC + duration / numRefreshes;
@@ -362,11 +362,11 @@ void Profiler::Present(IDXGISwapChain* pSwapChain)
 			else if (pToProcessEntry->DisplayQPC == PresentEntry::sQPCDroppedFrame)
 			{
 				ProfilerEvent event{
-					.pName = "Discarded",
-					.Color = GetFrameColor(pToProcessEntry->FrameIndex),
-					.Depth = 1,
-					.TicksBegin = pNextValidPresentEntry->DisplayQPC,
-					.TicksEnd = pNextValidPresentEntry->DisplayQPC + m_MsToTicks,
+				    .pName = "Discarded",
+				    .Color = GetFrameColor(pToProcessEntry->FrameIndex),
+				    .Depth = 1,
+				    .TicksBegin = pNextValidPresentEntry->DisplayQPC,
+				    .TicksEnd = pNextValidPresentEntry->DisplayQPC + m_MsToTicks,
 				};
 				AddEvent(m_PresentTrackIndex, event, pToProcessEntry->FrameIndex);
 			}
@@ -378,11 +378,11 @@ void Profiler::Present(IDXGISwapChain* pSwapChain)
 					break;
 
 				ProfilerEvent event{
-					.pName = "Present",
-					.Color = GetFrameColor(pToProcessEntry->FrameIndex),
-					.Depth = stackSize,
-					.TicksBegin = pToProcessEntry->DisplayQPC,
-					.TicksEnd = pNextValidPresentEntry->DisplayQPC,
+				    .pName = "Present",
+				    .Color = GetFrameColor(pToProcessEntry->FrameIndex),
+				    .Depth = stackSize,
+				    .TicksBegin = pToProcessEntry->DisplayQPC,
+				    .TicksEnd = pNextValidPresentEntry->DisplayQPC,
 				};
 				++stackSize;
 				AddEvent(m_PresentTrackIndex, event, pToProcessEntry->FrameIndex);
@@ -396,8 +396,7 @@ void Profiler::Present(IDXGISwapChain* pSwapChain)
 // Process the last frame and advance
 void Profiler::Tick()
 {
-	if (!m_IsInitialized)
-		return;
+	if (!m_IsInitialized) return;
 
 	const bool wasPaused = m_Paused;
 	// 停止へ入る瞬間に現在フレームを閉じ、再開時は停止時間を持ち越さない。
@@ -436,7 +435,10 @@ int Profiler::RegisterCurrentThread(const char* pName)
 		// If the name is not provided, retrieve it using GetThreadDescription()
 		PWSTR pDescription = nullptr;
 		if (SUCCEEDED(::GetThreadDescription(GetCurrentThread(), &pDescription)))
-			WideCharToMultiByte(CP_UTF8, 0, pDescription, (int)wcslen(pDescription), name, ARRAYSIZE(name), nullptr, nullptr);
+		{
+			WideCharToMultiByte(CP_UTF8, 0, pDescription, static_cast<int>(wcslen(pDescription)), name, ARRAYSIZE(name), nullptr, nullptr);
+			LocalFree(pDescription);
+		}
 		pLocalName = name;
 	}
 

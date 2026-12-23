@@ -1,4 +1,5 @@
 #include "GamePadVib.h"
+
 #include "Application/Time/GameTime.h"
 #include "InputKit/InputKit.h"
 
@@ -11,22 +12,6 @@ GamePadVib::~GamePadVib()
 void GamePadVib::Initialize()
 {
 
-}
-
-void GamePadVib::Vibrate(float leftPower, float rightPower, float duration)
-{
-	float lp = std::clamp(leftPower, 0.0f, 1.0f);
-	float rp = std::clamp(rightPower, 0.0f, 1.0f);
-	if (lp > this->leftPower) this->leftPower = lp;
-	if (rp > this->rightPower) this->rightPower = rp;
-	this->duration += std::max(duration, 0.0f);
-}
-
-void GamePadVib::GetVibration(float& leftPower, float& rightPower, float& duration) const
-{
-	leftPower = this->leftPower;
-	rightPower = this->rightPower;
-	duration = this->duration;
 }
 
 void GamePadVib::Update()
@@ -44,4 +29,20 @@ void GamePadVib::Update()
 		duration = 0.0f;
 		gamepad.SetVibration(0.0f, 0.0f);
 	}
+}
+
+void GamePadVib::Vibrate(float leftPower, float rightPower, float duration)
+{
+	float lp = std::clamp(leftPower, 0.0f, 1.0f);
+	float rp = std::clamp(rightPower, 0.0f, 1.0f);
+	if (lp > this->leftPower) this->leftPower = lp;
+	if (rp > this->rightPower) this->rightPower = rp;
+	this->duration += std::max(duration, 0.0f);
+}
+
+void GamePadVib::GetVibration(float& leftPower, float& rightPower, float& duration) const
+{
+	leftPower = this->leftPower;
+	rightPower = this->rightPower;
+	duration = this->duration;
 }

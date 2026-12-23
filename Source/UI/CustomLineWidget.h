@@ -1,34 +1,37 @@
 #pragma once
 
 #include "Widget.h"
-#include <algorithm>
-#include <vector>
+
+#include "Core/Foundation/Property.h"
+#include "Resource/Texture.h"
 
 class CustomLineWidget : public Widget
 {
-  public:
+public:
 	CustomLineWidget(const std::string& name = "", const std::vector<Vector2>& points = {},
 		const Color& color = Color(1, 1, 1, 1), float lineWidth = 2.0f);
 	void OnAwake() override;
 
-	void SetPoints(const std::vector<Vector2>& value) { points = value; }
-	const std::vector<Vector2>& GetPoints() const { return points; }
+	GETTER(points)
 	void AddPoint(const Vector2& point) { points.push_back(point); }
 	void ClearPoints() { points.clear(); }
-	void SetColor(const Color& value) { color = value; }
-	const Color& GetColor() const { return color; }
-	void SetLineWidth(float value) { lineWidth = std::max(value, 0.0f); }
-	float GetLineWidth() const { return lineWidth; }
+	GETTER(color)
+	GETTER(lineWidth)
 
-  protected:
+protected:
 	void OnRender(const RenderContext& rc) override;
 	void OnDrawGUI() override;
 
-  private:
+private:
 	void DrawLine(const Vector2& start, const Vector2& end);
 
 	std::vector<Vector2> points;
 	Color color;
 	float lineWidth;
 	std::shared_ptr<Texture> texture;
+
+public:
+	SETTER(color)
+	SETTER(points)
+	SETTER_VALUE(lineWidth, std::max(value, 0.0f))
 };

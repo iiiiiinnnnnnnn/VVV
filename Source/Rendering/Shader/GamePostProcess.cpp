@@ -1,14 +1,9 @@
-#include "Resource/ResourceManager.h"
-#include <imgui.h>
-#include <imgui_stdlib.h>
-#include <ImGuiToolKit/Drag.h>
-#include <ImGuiToolKit/Color.h>
-#include <Dx11Kit/Dx11Kit.h>
-#include <ProfileKit/ProfileKit.h>
 #include "GamePostProcess.h"
-#include <cmath>
-#include <stdexcept>
+#include "Core/Foundation/Console.h"
 
+#include <ProfileKit/ProfileKit.h>
+
+#include "Resource/ResourceManager.h"
 #include "Rendering/Core/Graphics.h"
 
 namespace Game
@@ -110,11 +105,12 @@ namespace Game
 		RenderTarget* workA, RenderTarget* workB)
 	{
 		PROFILE_FUNCTION();
+
 		auto* dc = rc.deviceContext;
 		// UI が重なる前の HDR シーンに適用する。深度を使う処理は呼び出し側が深度をクリアする前に終える
 		const auto previousOutput = RenderOutput::CaptureOutput(dc);
 		ID3D11ShaderResourceView* sceneColorMap = scene->GetSRV();
-		if (IsSSAOEnabled())
+		if (Is_enableSSAO())
 		{
 			// AO の白は遮蔽なしを表す。元のシーン色を残したまま workB に遮蔽を合成する
 			ssao->Clear(dc, 1, 1, 1, 1);
@@ -129,11 +125,11 @@ namespace Game
 
 		luminance->Clear(dc);
 		RenderOutput::Bind(dc, luminance, nullptr, false);
-		if (IsBloomExtractEnabled()) LuminanceExtraction(rc, sceneColorMap);
+		if (Is_enableBloomExtract()) LuminanceExtraction(rc, sceneColorMap);
 		else Copy(rc, sceneColorMap);
 
 		// 2 次元のぼかしを横・縦へ分離し、サンプル数を抑える。縦パスの出力は luminance に戻す
-		if (IsBloomBlurEnabled())
+		if (Is_enableBloomBlur())
 		{
 			bloomWork->Clear(dc);
 			RenderOutput::Bind(dc, bloomWork, nullptr, false);
@@ -147,7 +143,7 @@ namespace Game
 		// 以降の入力と、呼び出し側へ渡す完成画像を workA に統一する
 		workA->Clear(dc);
 		RenderOutput::Bind(dc, workA, nullptr, false);
-		if (IsDualEffectEnabled()) Bloom(rc, sceneColorMap, luminance->GetSRV());
+		if (Is_enableDualEffect()) Bloom(rc, sceneColorMap, luminance->GetSRV());
 		else Copy(rc, sceneColorMap);
 
 		// 同じテクスチャを SRV と RTV に同時指定できないため、workB に描いてから workA へ戻す
@@ -172,6 +168,7 @@ namespace Game
 	void PostProcess::DepthOfField(const RenderContext& rc, RenderTarget* source, RenderTarget* output)
 	{
 		PROFILE_FUNCTION();
+
 		auto* device = Game::Graphics::Instance().GetDevice();
 		auto* dc = rc.deviceContext;
 
@@ -179,10 +176,10 @@ namespace Game
 		if (!dofPixelShader)
 		{
 			dofBlurPixelShader = std::make_unique<Gpu::PixelShader>(
-				device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/DepthOfFieldBlurPS.cso").c_str());
+				device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/DepthOfFieldBlurPS.cso").c_str());
 			dofConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, static_cast<UINT>(sizeof(CbDepthOfField)));
 			dofPixelShader = std::make_unique<Gpu::PixelShader>(
-				device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/DepthOfFieldPS.cso").c_str());
+				device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/DepthOfFieldPS.cso").c_str());
 		}
 
 		// 奇数サイズは切り上げ、最小サイズでも 0 にならない半解像度を使う
@@ -195,9 +192,8 @@ namespace Game
 		}
 
 		// HLSL の cbuffer と同じ順序・16 バイト単位の配置で渡す。逆射影で深度をビュー空間へ戻す
-		static_assert(sizeof(CbDepthOfField) == 96);
 		CbDepthOfField cb{};
-		cb.inverseProjection = rc.camera->GetProjection().Invert();
+		cb.inverseProjection = rc.camera->Get_projection().Invert();
 		cb.focusDistance = dofFocusDistance;
 		cb.focusRange = dofFocusRange;
 		cb.nearStrength = dofNearStrength;
@@ -231,10 +227,10 @@ namespace Game
 	void PostProcess::Init()
 	{
 		if (initialized) return;
+
 		ID3D11Device* device = Game::Graphics::Instance().GetDevice();
-		static_assert(sizeof(CbUnderwater) % 16 == 0);
 		underwaterPixelShader = std::make_unique<Gpu::PixelShader>(
-			device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/UnderwaterPS.cso").c_str());
+			device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/UnderwaterPS.cso").c_str());
 		underwaterConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(CbUnderwater));
 
 		// Copy
@@ -264,19 +260,19 @@ namespace Game
 
 		// Color Filter
 		colorFilterPixelShader = std::make_unique<Gpu::PixelShader>(
-			device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/ColorFilterPS.cso").c_str());
+			device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/ColorFilterPS.cso").c_str());
 		colorFilterConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(CbColorFilter));
 
 		// SSAO
 		SSAOPixelShader = std::make_unique<Gpu::PixelShader>(
-			device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/SSAOPS.cso").c_str());
+			device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/SSAOPS.cso").c_str());
 		SSAOCompositePixelShader = std::make_unique<Gpu::PixelShader>(
-			device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/SSAOCompositePS.cso").c_str());
+			device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/SSAOCompositePS.cso").c_str());
 		SSAOConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(CbSSAO));
 
 		// Radial Blur
 		radialBlurPixelShader = std::make_unique<Gpu::PixelShader>(
-			device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/RadialBlurPS.cso").c_str());
+			device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/RadialBlurPS.cso").c_str());
 		radialBlurConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(CbRadialBlur));
 
 		// Vignette
@@ -286,12 +282,12 @@ namespace Game
 
 		// Chromatic Aberration
 		chromaticAberrationPixelShader = std::make_unique<Gpu::PixelShader>(
-			device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/ChromaticAberrationPS.cso").c_str());
+			device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/ChromaticAberrationPS.cso").c_str());
 		chromaticAberrationConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(CbChromaticAberration));
 
 		// FXAA
 		FXAAPixelShader = std::make_unique<Gpu::PixelShader>(
-			device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/FXAAPS.cso").c_str());
+			device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/FXAAPS.cso").c_str());
 
 		fullscreenRenderer = std::make_unique<FullScreenRenderer>(device);
 		initialized = true;
@@ -329,6 +325,7 @@ namespace Game
 		ID3D11ShaderResourceView* bloomMap)
 	{
 		PROFILE_FUNCTION();
+
 		const auto effect = static_cast<DirectX::DualPostProcess::Effect>(dualEffectIndex);
 		bloomCombine->SetEffect(effect);
 		bloomCombine->SetSourceTexture(colorMap);
@@ -379,7 +376,7 @@ namespace Game
 	{
 		CbUnderwater cb{};
 		// 深度からワールド座標を復元し、水面ローカルへ変換して光が水中を進む長さを求める
-		cb.inverseViewProjection = (rc.camera->GetView() * rc.camera->GetProjection()).Invert();
+		cb.inverseViewProjection = (rc.camera->GetView() * rc.camera->Get_projection()).Invert();
 		cb.inverseWaterWorld = rc.underwaterInverseWorld;
 		cb.cameraPosition = rc.camera->GetEye();
 		cb.blend = rc.underwaterBlend;
@@ -397,13 +394,13 @@ namespace Game
 		ID3D11DeviceContext* dc = rc.deviceContext;
 
 		// 深度からワールド位置を復元してビュー空間の Z に変換し、中心と周辺の前後差で遮蔽を調べる
-		Matrix viewProjection = rc.camera->GetView() * rc.camera->GetProjection();
+		Matrix viewProjection = rc.camera->GetView() * rc.camera->Get_projection();
 		Matrix inverseViewProjection = viewProjection.Invert();
 
 		CbSSAO cb = {};
 		cb.viewTransform = rc.camera->GetView();
 		cb.inverseViewProjectionTransform = inverseViewProjection;
-		cb.projectionTransform = rc.camera->GetProjection();
+		cb.projectionTransform = rc.camera->Get_projection();
 		cb.zBufferParameteres = Vector4::Zero;
 		cb.radius = ssaoRadius;
 		cb.intensity = ssaoIntensity;
@@ -510,6 +507,7 @@ namespace Game
 	{
 		ID3D11DeviceContext* dc = rc.deviceContext;
 		ID3D11ShaderResourceView* srvs[] = {colorMap, colorMap2, colorMap3};
+
 		const UINT srvCount = colorMap3 ? 3 : colorMap2 ? 2 : 1;
 
 		// 全画面処理は画素を置き換える。直前の透明描画や深度テストの状態を引き継がない
@@ -522,18 +520,18 @@ namespace Game
 		{
 			constantBuffer->BindPS(dc, 1);
 		}
-		rc.graphics->LinearClampSamplerState->BindPS(dc, 0);
+		rc.graphics->BindCommonSamplers(dc);
 		fullscreenRenderer->Draw(dc);
 
 		// 次のパスで入力テクスチャを描画先として再利用できるよう、SRV の参照を外す
 		Gpu::PixelShader::Unbind(dc);
-		Gpu::SamplerState::UnbindPS(dc, 0);
 		UnbindShaderResources(dc);
 	}
 
 	void PostProcess::BasicEffect(const RenderContext& rc, ID3D11ShaderResourceView* colorMap)
 	{
 		PROFILE_FUNCTION();
+
 		const auto effect = static_cast<DirectX::BasicPostProcess::Effect>(basicEffectIndex);
 		basicEffect->SetEffect(effect);
 		basicEffect->SetSourceTexture(colorMap);
@@ -572,6 +570,7 @@ namespace Game
 		ID3D11DeviceContext* dc = rc.deviceContext;
 		RenderTarget* workBuffers[] = {workBufferA, workBufferB};
 		ID3D11ShaderResourceView* source = colorMap;
+
 		int workBufferIndex = 0;
 
 		// 常設設定が OFF でも、一時演出や画面の色付けに必要なパスは実行する
@@ -976,6 +975,7 @@ namespace Game
 	void PostProcess::AddRuntimeVignette(float intensity, const Color& color)
 	{
 		if (intensity <= 0.0f) return;
+
 		const float combinedIntensity = std::max(runtimeVignetteIntensity, intensity);
 		// 強度を掛けた各色の寄与を加算し、描画時の強度で正規化する
 		runtimeVignetteColor = {
@@ -990,6 +990,7 @@ namespace Game
 	{
 		// 色は混ぜず、最も強い要求の色で統一する。強度が同じ場合は先に届いた要求を優先する
 		if (intensity <= runtimeColorTintIntensity) return;
+
 		runtimeColorTintIntensity = intensity;
 		runtimeColorTint = color;
 	}
@@ -1095,39 +1096,40 @@ namespace Game
 				if (!settings.contains(name)) settings[name] = schema.at(name);
 
 		if (!settings.is_object() || settings.size() != schema.size())
-			throw std::runtime_error("Invalid movie post-process settings.");
+			Console::LogThrow("ムービーのポストプロセス設定が不正です");
 
 		// 初期設定を型と配列長の見本にする。色・ベクトルの各成分も再帰的に検証する
 		const auto validate = [](const auto& self, const json& value, const json& expected) -> void
 		{
 			if (expected.is_array())
 			{
-				if (!value.is_array() || value.size() != expected.size()) throw std::runtime_error("Invalid movie effect vector.");
+				if (!value.is_array() || value.size() != expected.size()) Console::LogThrow("ムービーのエフェクトベクトルが不正です");
+
 				for (size_t i = 0; i < expected.size(); ++i) self(self, value[i], expected[i]);
 			}
 			else if (expected.is_boolean())
 			{
-				if (!value.is_boolean()) throw std::runtime_error("Invalid movie effect switch.");
+				if (!value.is_boolean()) Console::LogThrow("ムービーのエフェクト切り替えが不正です");
 			}
 			else
 			{
 				if (!value.is_number() || !std::isfinite(value.get<double>()) ||
 					std::abs(value.get<double>()) > 100000.0 ||
 					(expected.is_number_integer() && !value.is_number_integer()))
-					throw std::runtime_error("Invalid movie effect value.");
+					Console::LogThrow("ムービーのエフェクト値が不正です");
 			}
 		};
 		for (const auto& [name, expected] : schema.items()) validate(validate, settings.at(name), expected);
 		const auto index = [&](const char* name, int maximum)
 		{
 			const int value = settings.at(name).get<int>();
-			if (value < 0 || value >= maximum) throw std::runtime_error("Invalid movie effect mode.");
+			if (value < 0 || value >= maximum) Console::LogThrow("ムービーのエフェクトモードが不正です");
 		};
 		if (settings.at("dofFocusDistance").get<float>() <= 0.0f || settings.at("dofFocusRange").get<float>() <= 0.0f ||
 			settings.at("dofBlurRadius").get<float>() < 0.0f || settings.at("dofBlurRadius").get<float>() > 64.0f ||
 			settings.at("dofNearStrength").get<float>() < 0.0f || settings.at("dofNearStrength").get<float>() > 1.0f ||
 			settings.at("dofFarStrength").get<float>() < 0.0f || settings.at("dofFarStrength").get<float>() > 1.0f)
-			throw std::runtime_error("Invalid movie depth-of-field settings.");
+			Console::LogThrow("ムービーの被写界深度設定が不正です");
 		index("dualEffectIndex", DirectX::DualPostProcess::Effect_Max);
 		index("basicEffectIndex", DirectX::BasicPostProcess::Effect_Max);
 		index("toneMapOperatorIndex", DirectX::ToneMapPostProcess::Operator_Max);
@@ -1135,7 +1137,7 @@ namespace Game
 		index("colorRotationIndex", DirectX::ToneMapPostProcess::HDTV_to_DCI_P3_D65 + 1);
 		if (settings.at("radialBlurSamplingCount").get<int>() < 1 || settings.at("radialBlurSamplingCount").get<int>() > 64 ||
 			settings.at("chromaticAberrationMaxSamples").get<int>() < 1 || settings.at("chromaticAberrationMaxSamples").get<int>() > 64)
-			throw std::runtime_error("Movie effect sample counts must be between 1 and 64.");
+			Console::LogThrow("ムービーのエフェクトサンプル数は1～64で指定してください");
 	}
 
 	void PostProcess::ApplyMovieSettings(const json& settings)

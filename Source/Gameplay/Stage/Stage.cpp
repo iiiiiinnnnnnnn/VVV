@@ -1,7 +1,9 @@
-#include <ProfileKit/ProfileKit.h>
 #include "Stage.h"
-#include "Gameplay/Camera/FreeCameraController.h"
+#include "Gameplay/Scene/SceneManager.h"
 
+#include <ProfileKit/ProfileKit.h>
+
+#include "Gameplay/Camera/FreeCameraController.h"
 #include "Gameplay/Stage/Component/StageLoader.h"
 #include "Rendering/Component/Terrain.h"
 #include "Physics/Collider/TerrainMeshCollider.h"
@@ -20,8 +22,8 @@ Stage::Stage()
 	auto debugCameraActor = std::make_shared<Actor>("Debug Camera");
 	debugCamera = debugCameraActor->AddComponent<Camera>(100);
 	FreeCameraController* controller = debugCameraActor->AddComponent<FreeCameraController>();
-	debugCamera->SetActive(false);
-	controller->SetActive(false);
+	debugCamera->Set_active(false);
+	controller->Set_active(false);
 	actorManager.Register(debugCameraActor);
 	actorManager.FlushPendingActors();
 }
@@ -30,10 +32,12 @@ bool Stage::LoadVSTG(const std::string& path)
 {
 	PROFILE_FUNCTION();
 	VSTG data;
-	const std::string resolvedPath = ResourceManager::Instance().ResolvePath(ResourceManager::Instance().ResolveResourcePath(path, ResourceManager::ResourceType::Stage));
+	const std::string resolvedPath = ResourceManager::Instance().ResolvePath(
+		ResourceManager::Instance().ResolveResourcePath(path, ResourceManager::ResourceType::Stage));
 	if (!data.Load(resolvedPath))
 	{
-		vstgError = data.GetError();
+		vstgError = data.Get_error();
+
 		return false;
 	}
 
@@ -47,9 +51,18 @@ bool Stage::LoadVSTG(const std::string& path)
 	if (!data.Apply(*terrain, *navMesh, *loader, lightManager))
 	{
 		vstgError = "VSTG content could not be applied.";
+
 		return false;
 	}
+
 	AddComponent<TerrainMeshCollider>(Layers::Get("Terrain"), rigidbody);
 	vstgError.clear();
+
 	return true;
+}
+
+void Stage::Awake()
+{
+	SceneManager::ContextScope context(SceneManager::Instance().GetCurrentScene(), this);
+	Object::Awake();
 }

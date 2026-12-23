@@ -1,42 +1,44 @@
-#include "Core/Foundation/Random.h"
 #include "CameraEffectController.h"
+
 #include "Application/Time/GameTime.h"
 
 void CameraEffectController::Request(float duration, float intensity)
 {
-    timer.Extend(duration);
-    maxIntensity  = std::max(maxIntensity, intensity);
-    isPlaying        = true;
+	timer.Extend(duration);
+	maxIntensity = std::max(maxIntensity, intensity);
+	isPlaying = true;
 }
 
 void CameraEffectController::Update(Camera& camera, const Vector3& eye, const Vector3& focus, const Vector3& up)
 {
-    if (!isPlaying)
-    {
-        // シェイクなし：そのまま SetLookAt
-        camera.SetLookAt(eye, focus, up);
-        return;
-    }
+	if (!isPlaying)
+	{
+		// シェイクなし：そのまま SetLookAt
+		camera.SetLookAt(eye, focus, up);
 
-    timer.Update(Game::Time::unscaledDeltaTime);
-    if (timer.GetRemaining() <= 0.0f)
-    {
-        timer.Stop();
-        maxIntensity = 0.0f;
-        isPlaying = false;
-        camera.SetLookAt(eye, focus, up);
-        return;
-    }
+		return;
+	}
 
-    // 時間経過で強度を減衰
-    float ratio = timer.GetRemaining() / std::max(timer.GetRemaining() + Game::Time::unscaledDeltaTime, 0.0001f);
-    float intensity = maxIntensity * ratio;
+	timer.Update(Game::Time::unscaledDeltaTime);
+	if (timer.Get_remaining() <= 0.0f)
+	{
+		timer.Stop();
+		maxIntensity = 0.0f;
+		isPlaying = false;
+		camera.SetLookAt(eye, focus, up);
 
-    // ランダムオフセット（右・上方向のみ。前後はほぼ気にならないので省略）
-    float ox = Random::Range(-1.0f, 1.0f) * intensity;
-    float oy = Random::Range(-1.0f, 1.0f) * intensity;
+		return;
+	}
 
-    Vector3 shakeOffset = camera.GetRight() * ox + camera.GetUp() * oy;
+	// 時間経過で強度を減衰
+	float ratio = timer.Get_remaining() / std::max(timer.Get_remaining() + Game::Time::unscaledDeltaTime, 0.0001f);
+	float intensity = maxIntensity * ratio;
 
-    camera.SetLookAt(eye + shakeOffset, focus + shakeOffset, up);
+	// ランダムオフセット（右・上方向のみ前後はほぼ気にならないので省略）
+	float ox = Random::Range(-1.0f, 1.0f) * intensity;
+	float oy = Random::Range(-1.0f, 1.0f) * intensity;
+
+	Vector3 shakeOffset = camera.GetRight() * ox + camera.GetUp() * oy;
+
+	camera.SetLookAt(eye + shakeOffset, focus + shakeOffset, up);
 }

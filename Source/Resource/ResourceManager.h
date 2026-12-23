@@ -1,15 +1,8 @@
 #pragma once
 
-#include <filesystem>
-#include <functional>
+#include "Core/Foundation/Property.h"
+
 #include <map>
-#include <memory>
-#include <span>
-#include <string>
-#include <string_view>
-#include <unordered_map>
-#include <unordered_set>
-#include <vector>
 
 #include "VMDLModel.h"
 #include "Texture.h"
@@ -17,7 +10,7 @@
 
 class ResourceManager
 {
-public:
+  public:
 	enum class ResourceType
 	{
 		Model,
@@ -52,11 +45,11 @@ public:
 		std::string updated;
 	};
 
-private:
+  private:
 	ResourceManager() = default;
 	~ResourceManager() = default;
 
-public:
+  public:
 	static ResourceManager& Instance()
 	{
 		static ResourceManager instance;
@@ -64,31 +57,34 @@ public:
 	}
 
 	static std::filesystem::path ResolveSourcePath(const std::filesystem::path& path);
-	// 編集用の正本はプロジェクト優先。実行用の配置はexe直下に固定する。
+	// 編集用の正本はプロジェクト優先実行用の配置はexe直下に固定する
 	static std::filesystem::path GetResourceRoot();
 	static std::filesystem::path GetRuntimeResourceRoot();
 	static std::filesystem::path GetResourceDirectory(ResourceType type);
 	static std::string PortableResourcePath(const std::filesystem::path& path);
 	std::filesystem::path ResolveEditPath(std::string_view value, ResourceType type) const;
 	static std::filesystem::path ResolveSavePath(const std::filesystem::path& path);
-	std::filesystem::path SaveResourceFile(const std::filesystem::path& path,
-		const std::function<void(const std::filesystem::path&)>& writer);
-	std::filesystem::path SaveResourceFile(std::string_view value, ResourceType type,
-		const std::function<void(const std::filesystem::path&)>& writer);
+	std::filesystem::path SaveResourceFile(
+		const std::filesystem::path& path, const std::function<void(const std::filesystem::path&)>& writer);
+	std::filesystem::path SaveResourceFile(
+		std::string_view value, ResourceType type, const std::function<void(const std::filesystem::path&)>& writer);
 
-#if defined(_DEBUG) || defined(VVV_DEVELOPMENT)
+#if defined(_DEV)
 	bool DrawGUI();
 	void ReloadResourceList();
 #endif
 
 	bool PrepareGameResources();
 	bool RefreshResources(const std::filesystem::path& savedSource = {});
-	bool AreGameResourcesPrepared() const { return resourcesPrepared; }
+	bool AreGameResourcesPrepared() const
+	{
+		return resourcesPrepared;
+	}
 
 	// 一度だけ読込
 	bool PreloadFile(const std::string& path);
-    bool PreloadConfiguredResources();
-    std::shared_ptr<const std::vector<uint8_t>> LoadFile(const std::string& path);
+	bool PreloadConfiguredResources();
+	std::shared_ptr<const std::vector<uint8_t>> LoadFile(const std::string& path);
 	static std::span<const uint8_t> LoadEmbeddedResource(int IDR_ID);
 	void RegisterGeneratedCache(const std::string& path);
 	std::string ResolvePath(const std::string& path) const;
@@ -98,14 +94,14 @@ public:
 		return ResolvePath(ResolveResourcePath(value, ResourceType::Shader));
 	}
 	static std::string ShortResourcePath(std::string_view value, ResourceType type);
-	const std::vector<std::string>& GetErrors() const { return errors; }
-	const std::vector<AssetPath>& GetAssetPaths() const { return assetPaths; }
+	GETTER(errors)
+	GETTER(assetPaths)
 
 	std::shared_ptr<const VMDLModel> GetModelResource(const std::string& key);
 	std::shared_ptr<VMDLModel> LoadModel(const std::string& key, bool runtimeInstance = false);
 	std::shared_ptr<Texture> LoadTexture(const std::string& key, ResourceType type = ResourceType::Texture);
 
-private:
+  private:
 	struct PathSettings
 	{
 		const char* directory;
@@ -114,7 +110,7 @@ private:
 	static const PathSettings& GetPathSettings(ResourceType type);
 	static std::filesystem::path ExpandResourcePath(std::string_view value, ResourceType type);
 	static std::filesystem::path FindSourceResourceRoot();
-#if defined(_DEBUG) || defined(VVV_DEVELOPMENT)
+#if defined(_DEV)
 	struct ResourceTreeNode
 	{
 		std::string name;
@@ -123,11 +119,9 @@ private:
 		std::map<std::string, ResourceTreeNode> children;
 	};
 
-	void DrawTreeLabel(const ResourceTreeNode& node, int depth,
-		const std::vector<bool>& guides, bool last);
+	void DrawTreeLabel(const ResourceTreeNode& node, int depth, const std::vector<bool>& guides, bool last);
 	void AddResourceTreePath(ResourceTreeNode& root, const std::string& path);
-	bool DrawCacheTreeNode(ResourceTreeNode& node, int depth,
-		const std::vector<bool>& guides, bool last);
+	bool DrawCacheTreeNode(ResourceTreeNode& node, int depth, const std::vector<bool>& guides, bool last);
 
 	CacheSettings resourceGUISettings;
 	std::vector<std::string> resourceGUIPaths;
@@ -151,12 +145,11 @@ private:
 	std::vector<AssetPath> assetPaths;
 	std::unordered_map<std::string, size_t> assetPathLookup;
 	std::unordered_map<std::string, std::shared_ptr<VMDLModel>> models;
-	std::unordered_map<std::string, std::shared_ptr<Texture>> textures;
 
 	// 読込済み一覧
 	std::unordered_set<std::string> preloadedFiles;
 	std::vector<std::string> errors;
 	bool resourcesPrepared = false;
-    CacheSettings cacheSettings;
-    std::unordered_map<std::string, std::shared_ptr<const std::vector<uint8_t>>> files;
+	CacheSettings cacheSettings;
+	std::unordered_map<std::string, std::shared_ptr<const std::vector<uint8_t>>> files;
 };

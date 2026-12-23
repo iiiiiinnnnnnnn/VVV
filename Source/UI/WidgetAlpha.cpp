@@ -1,13 +1,11 @@
 #include "WidgetAlpha.h"
-#include <imgui.h>
-#include <imgui_stdlib.h>
 
 WidgetAlpha::WidgetAlpha(Object* owner, float alpha) : Component(owner)
 {
-	SetAlpha(alpha);
+	Set_alpha(alpha);
 }
 
 void WidgetAlpha::OnDrawGUI()
 {
-	if (ImGui::SliderFloat("透明度", &alpha, 0.0f, 1.0f)) SetAlpha(alpha);
+	if (ImGui::SliderFloat("透明度", &alpha, 0.0f, 1.0f)) Set_alpha(alpha);
 }

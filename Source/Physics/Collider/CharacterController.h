@@ -1,9 +1,9 @@
 // CharacterController.h
 #pragma once
 
-#include <algorithm>
+#include "Core/Foundation/Property.h"
+
 #include <bitset>
-#include <cmath>
 
 #include "Physics/Core/PhysicsComponent.h"
 #include "Physics/Core/PhysicsManager.h"
@@ -30,9 +30,7 @@ public:
     void SetOwnerAnchorAtCenter(bool value);
     void SetDebugRenderPosition(const Vector3& position);
     void ClearDebugRenderPosition();
-    void SetUseGravity(bool value) { useGravity = value; }
-    void SetPushable(bool value) { pushable = value; }
-    bool IsPushable() const { return pushable; }
+    IS(pushable)
 	void SetLayerIgnored(LayerId layer, bool ignored)
 	{
 		if (layer >= EditableLayerCount) return;
@@ -57,21 +55,21 @@ public:
             : PxCapsuleClimbingMode::eEASY);
     }
     void SetSlopeLimitDeg(float value);
-    void SetContactOffset(float value);
+    void Set_contactOffset(float value);
     void ReleaseController();
     float GetSlopeLimitDeg() const
     {
         if (!controller) return slopeLimitDeg;
         return DirectX::XMConvertToDegrees(acosf(std::clamp(controller->getSlopeLimit(), 0.0f, 1.0f)));
     }
-    float GetRadius() const { return controller ? static_cast<PxCapsuleController*>(controller)->getRadius() : radius; }
+    float Get_radius() const { return controller ? static_cast<PxCapsuleController*>(controller)->getRadius() : radius; }
     float GetHeight() const
     {
         if (!controller) return height + radius * 2.0f;
         auto* capsule = static_cast<PxCapsuleController*>(controller);
         return capsule->getHeight() + capsule->getRadius() * 2.0f;
     }
-    bool IsGrounded() const { return grounded; }
+    IS(grounded)
     bool HitSideOnLastMove() const { return hitSideOnLastMove; }
 
   private:
@@ -99,4 +97,8 @@ public:
     bool ownerAnchorAtCenter = false;
     Vector3 debugRenderPosition = Vector3::Zero;
     bool useDebugRenderPosition = false;
+
+public:
+    SETTER(useGravity)
+    SETTER(pushable)
 };

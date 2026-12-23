@@ -1,10 +1,8 @@
 #pragma once
 
-#include "Application/Time/Timer.h"
+#include "Core/Foundation/Property.h"
 
-#include <algorithm>
-#include <memory>
-
+#include "Application/Time/Clock.h"
 #include "Core/Object/Component.h"
 
 // 敵をロックオンするためのゲームコンポーネント
@@ -15,14 +13,17 @@ class Entity;
 
 class LockOnComponent : public Component
 {
-public:
+  public:
 	void OnAwake() override;
 	LockOnComponent(Object* owner);
 
 	void OnUpdate() override;
 	void OnDisabled() override;
 	void OnDrawGUI() override;
-	const char* GetDebugName() const override { return ICON_FA_BULLSEYE " ロックオン"; }
+	const char* GetDebugName() const override
+	{
+		return ICON_FA_BULLSEYE " ロックオン";
+	}
 
 	void LockOn(Actor* actor);
 	bool LockOnNearestEnemy();
@@ -30,16 +31,20 @@ public:
 	void PauseRotation(float duration);
 	void ReleaseIfMovingAway(const Vector3& worldMoveDirection);
 
-	Actor* GetTarget() const { return IsTargetValid() ? target : nullptr; }
-	bool IsLockedOn() const { return GetTarget(); }
-	void SetAimActive(bool value) { aimActive = value; }
-	void SetRotationPaused(bool value) { rotationPaused = value; }
-	void SetLostRange(float value) { lostRange = std::max(value, 0.0f); }
-	void SetAcquireRange(float value) { acquireRange = std::max(value, 0.0f); }
-	void SetRotationSpeed(float value) { rotationSpeed = std::max(value, 0.0f); }
+	Actor* Get_target() const
+	{
+		return IsTargetValid() ? target : nullptr;
+	}
+	bool IsLockedOn() const
+	{
+		return Get_target();
+	}
 
-private:
-	int GetUpdateOrder() const override { return 200; }
+  private:
+	int GetUpdateOrder() const override
+	{
+		return 200;
+	}
 	Actor* GetAttackCandidate() const;
 	bool IsTargetValid() const;
 
@@ -50,7 +55,14 @@ private:
 	float lostRange = 30.0f;
 	float rotationSpeed = 8.0f;
 	float releaseMoveDot = -0.25f;
-	Game::Timer rotationPauseTimer{0.0f};
+	Countdown rotationPauseTimer{0.0f};
 	bool aimActive = false;
 	bool rotationPaused = false;
+
+  public:
+	SETTER(aimActive)
+	SETTER(rotationPaused)
+	SETTER_VALUE(lostRange, std::max(value, 0.0f))
+	SETTER_VALUE(acquireRange, std::max(value, 0.0f))
+	SETTER_VALUE(rotationSpeed, std::max(value, 0.0f))
 };

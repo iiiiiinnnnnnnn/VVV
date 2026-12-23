@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ResourcePath.h"
+#include "Core/Foundation/Console.h"
 
 #include <algorithm>
 #include <cctype>
@@ -12,23 +12,25 @@
 #include <string>
 #include <windows.h>
 
+#include "ResourcePath.h"
+
 // フォルダー単位の事前読み込み設定
 class CacheSettings
 {
-public:
+  public:
 	static std::string Key(const std::string& path)
 	{
 		auto key = ResourcePath::Text(ResourcePath::Path(path).lexically_normal());
-		std::transform(key.begin(), key.end(), key.begin(),
-			[](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+		std::transform(
+			key.begin(), key.end(), key.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 		return key;
 	}
 
 	static bool IsImage(const std::string& path)
 	{
 		const auto extension = ResourcePath::Path(Key(path)).extension().string();
-		return extension == ".dds" || extension == ".png" || extension == ".jpg" ||
-			extension == ".jpeg" || extension == ".tga" || extension == ".bmp" || extension == ".hdr";
+		return extension == ".dds" || extension == ".png" || extension == ".jpg" || extension == ".jpeg" ||
+			   extension == ".tga" || extension == ".bmp" || extension == ".hdr";
 	}
 
 	bool Get(const std::string& path) const
@@ -59,7 +61,7 @@ public:
 		entries.clear();
 		if (!std::filesystem::exists(path)) return;
 		std::ifstream input(path);
-		if (!input) throw std::runtime_error("Cannot read ResourceSettings.ini");
+		if (!input) Console::LogThrow("ResourceSettings.iniを読み込めません");
 		std::string line, current;
 		while (std::getline(input, line))
 		{
@@ -73,24 +75,23 @@ public:
 				current = Key(line.substr(1, line.size() - 2));
 				if ((current != "resources" && !current.starts_with("resources/")) ||
 					current.find_first_of(":*?[]") != std::string::npos)
-					throw std::runtime_error("Invalid ResourceSettings.ini path: " + current);
+					Console::LogThrow("ResourceSettings.iniのパスが不正です: " + current);
 				entries[current] = false;
 				continue;
 			}
-			if (current.empty()) throw std::runtime_error("Missing ResourceSettings.ini resource section");
+			if (current.empty()) Console::LogThrow("ResourceSettings.iniにリソース項目がありません");
 			if (line == "preload=0") entries[current] = false;
 			else if (line == "preload=1") entries[current] = true;
-			else throw std::runtime_error("Invalid ResourceSettings.ini option: " + line);
+			else Console::LogThrow("ResourceSettings.iniの設定項目が不正です: " + line);
 		}
-		if (!input.eof()) throw std::runtime_error("ResourceSettings.ini read failed");
+		if (!input.eof()) Console::LogThrow("ResourceSettings.iniの読み込みに失敗しました");
 	}
 
 	std::string Serialize() const
 	{
 		std::ostringstream output;
 		output << "; Folder preload settings\n";
-		for (const auto& [path, preload] : entries)
-			output << "\n[" << path << "]\npreload=" << preload << '\n';
+		for (const auto& [path, preload] : entries) output << "\n[" << path << "]\npreload=" << preload << '\n';
 		return output.str();
 	}
 
@@ -101,10 +102,11 @@ public:
 		std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
 		output << Serialize();
 		output.close();
-		if (!output || !MoveFileExW(temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
-			throw std::runtime_error("Cannot save ResourceSettings.ini");
+		if (!output ||
+			!MoveFileExW(temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+			Console::LogThrow("ResourceSettings.iniを保存できません");
 	}
 
-private:
+  private:
 	std::map<std::string, bool> entries;
 };

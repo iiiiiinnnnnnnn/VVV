@@ -1,22 +1,20 @@
-﻿#include "Gameplay/Camera/Camera.h"
+﻿#include "Camera.h"
+#include "Gameplay/Stage/Stage.h"
+#include "Gameplay/Actor/Actor.h"
 
 #include "Core/Object/Object.h"
 #include "Core/Object/Transform.h"
 #include "Physics/Core/PhysicsComponent.h"
 #include "Physics/Core/PhysicsManager.h"
 
-#include <cmath>
-
 // コンストラクタ
-Camera::Camera(Object* owner, int priority)
-	: Component(owner), priority(priority), normalizedPriority(priority)
+Camera::Camera(Object* owner, int priority) : Component(owner), priority(priority), normalizedPriority(priority)
 {
 	// カメラ設定
-	SetPerspectiveFov(
-		DirectX::XMConvertToRadians(45),	// 画角
-		1280.0f / 720.0f,					// 画面アスペクト比
-		0.1f,								// ニアクリップ
-		1000.0f								// ファークリップ
+	SetPerspectiveFov(DirectX::XMConvertToRadians(45), // 画角
+		1280.0f / 720.0f,							   // 画面アスペクト比
+		0.1f,										   // ニアクリップ
+		1000.0f										   // ファークリップ
 	);
 	eye = {0, 0, -5};
 	focus = Vector3::Zero;
@@ -62,7 +60,11 @@ void Camera::SetLookAt(const Vector3& eye, const Vector3& focus, const Vector3& 
 	this->focus = focus;
 	focusDistance = Vector3::Distance(eye, focus);
 
-	Transform* transform = owner->GetComponent<Transform>();
+	auto* transformActor = dynamic_cast<Actor*>(owner);
+	auto* transformStage = dynamic_cast<Stage*>(owner);
+	Transform* transform = transformActor	? transformActor->Get_transform()
+						   : transformStage ? transformStage->Get_transform()
+											: nullptr;
 	if (!transform) return;
 
 	transform->SetPosition(eye);
@@ -73,8 +75,13 @@ void Camera::SetLookAt(const Vector3& eye, const Vector3& focus, const Vector3& 
 
 void Camera::SyncTransform() const
 {
-	const auto* transform = owner->GetComponent<Transform>();
+	auto* transformActor = dynamic_cast<Actor*>(owner);
+	auto* transformStage = dynamic_cast<Stage*>(owner);
+	const auto* transform = transformActor	 ? transformActor->Get_transform()
+							: transformStage ? transformStage->Get_transform()
+											 : nullptr;
 	if (!transform) return;
+
 	if (transform->position == transformPosition && transform->rotation == transformRotation) return;
 
 	const Matrix rotation = Matrix::CreateFromQuaternion(transform->rotation);
@@ -102,30 +109,33 @@ void Camera::SetPerspectiveFov(float fovY, float aspect, float nearZ, float farZ
 
 bool Camera::IsInView(const Vector3& position, float radius) const
 {
-	if (!std::isfinite(position.x) || !std::isfinite(position.y) ||
-		!std::isfinite(position.z) || !std::isfinite(radius) || radius < 0.0f) return false;
+	if (!std::isfinite(position.x) || !std::isfinite(position.y) || !std::isfinite(position.z) ||
+		!std::isfinite(radius) || radius < 0.0f)
+		return false;
 
-	const Matrix vp = GetView() * GetProjection();
-	// DirectXのクリップ範囲は -w <= x,y <= w、0 <= z <= w。
-	const Vector4 planes[] = {
-		{vp._14 + vp._11, vp._24 + vp._21, vp._34 + vp._31, vp._44 + vp._41},
+	const Matrix vp = GetView() * Get_projection();
+	// DirectXのクリップ範囲は -w <= x,y <= w、0 <= z <= w
+	const Vector4 planes[] = {{vp._14 + vp._11, vp._24 + vp._21, vp._34 + vp._31, vp._44 + vp._41},
 		{vp._14 - vp._11, vp._24 - vp._21, vp._34 - vp._31, vp._44 - vp._41},
 		{vp._14 + vp._12, vp._24 + vp._22, vp._34 + vp._32, vp._44 + vp._42},
-		{vp._14 - vp._12, vp._24 - vp._22, vp._34 - vp._32, vp._44 - vp._42},
-		{vp._13, vp._23, vp._33, vp._43},
-		{vp._14 - vp._13, vp._24 - vp._23, vp._34 - vp._33, vp._44 - vp._43}
-	};
+		{vp._14 - vp._12, vp._24 - vp._22, vp._34 - vp._32, vp._44 - vp._42}, {vp._13, vp._23, vp._33, vp._43},
+		{vp._14 - vp._13, vp._24 - vp._23, vp._34 - vp._33, vp._44 - vp._43}};
 	for (const Vector4& plane : planes)
 	{
 		const Vector3 normal(plane.x, plane.y, plane.z);
 		if (normal.Dot(position) + plane.w < -radius * normal.Length()) return false;
 	}
+
 	return true;
 }
 
 bool Camera::IsVisible(const Object& target, const Vector3& centerOffset, float radius) const
 {
-	const Transform* transform = target.GetTransform();
+	const auto* targetActor = dynamic_cast<const Actor*>(&target);
+	const auto* targetStage = dynamic_cast<const Stage*>(&target);
+	const Transform* transform = targetActor   ? targetActor->Get_transform()
+								 : targetStage ? targetStage->Get_transform()
+											   : nullptr;
 	if (!transform) return false;
 
 	const Vector3 center = Vector3::Transform(centerOffset, transform->GetMatrix());
@@ -133,22 +143,26 @@ bool Camera::IsVisible(const Object& target, const Vector3& centerOffset, float 
 	radius *= std::max({fabsf(scale.x), fabsf(scale.y), fabsf(scale.z)});
 	if (!IsInView(center, radius)) return false;
 
-	// 中心が隠れていても、体の別の部分が見えれば視認扱いにする。
-	const Vector3 offsets[] = {Vector3::Zero, Vector3::UnitX, -Vector3::UnitX,
-		Vector3::UnitY, -Vector3::UnitY, Vector3::UnitZ, -Vector3::UnitZ};
+	// 中心が隠れていても、体の別の部分が見えれば視認扱いにする
+	const Vector3 offsets[] = {Vector3::Zero, Vector3::UnitX, -Vector3::UnitX, Vector3::UnitY, -Vector3::UnitY,
+		Vector3::UnitZ, -Vector3::UnitZ};
 	for (const Vector3& offset : offsets)
 	{
 		if (IsVisible(center + offset * radius * 0.7f, &target)) return true;
 	}
+
 	return false;
 }
 
 bool Camera::IsVisible(const Vector3& position, const Object* target) const
 {
 	if (!IsInView(position)) return false;
+
 	Vector3 direction = position - GetEye();
+
 	const float distance = direction.Length();
 	if (distance <= 0.001f) return true;
+
 	direction /= distance;
 
 	struct VisibilityFilter : physx::PxQueryFilterCallback
@@ -157,20 +171,21 @@ bool Camera::IsVisible(const Vector3& position, const Object* target) const
 		const Object* cameraOwner = nullptr;
 		LayerId propLayer = Layers::Get("Prop");
 
-		physx::PxQueryHitType::Enum preFilter(const physx::PxFilterData&,
-			const physx::PxShape* shape, const physx::PxRigidActor* actor,
-			physx::PxHitFlags&) override
+		physx::PxQueryHitType::Enum preFilter(const physx::PxFilterData&, const physx::PxShape* shape,
+			const physx::PxRigidActor* actor, physx::PxHitFlags&) override
 		{
 			if (!shape || !actor || (shape->getFlags() & physx::PxShapeFlag::eTRIGGER_SHAPE))
 				return physx::PxQueryHitType::eNONE;
 			const auto* collider = static_cast<const PhysicsComponent*>(shape->userData);
-			if (collider && (!PhysicsComponent::IsLive(collider) || !collider->IsActive()))
+			if (collider && (!PhysicsComponent::IsLive(collider) || !collider->Is_active()))
 				return physx::PxQueryHitType::eNONE;
-			const Object* object = collider ? collider->GetOwner() : static_cast<const Object*>(actor->userData);
-			if (object && (object == target || object == cameraOwner ||
-				!object->IsActive() || object->IsPendingDestroy())) return physx::PxQueryHitType::eNONE;
-			if (actor->is<physx::PxRigidStatic>() || (collider && collider->GetLayerId() == propLayer) ||
-				(object && object->CompareTag("Prop"))) return physx::PxQueryHitType::eBLOCK;
+			const Object* object = collider ? collider->Get_owner() : static_cast<const Object*>(actor->userData);
+			if (object &&
+				(object == target || object == cameraOwner || !object->Is_active() || object->IsPendingDestroy()))
+				return physx::PxQueryHitType::eNONE;
+			if (actor->is<physx::PxRigidStatic>() || (collider && collider->Get_layerId() == propLayer) ||
+				(object && object->CompareTag("Prop")))
+				return physx::PxQueryHitType::eBLOCK;
 			return physx::PxQueryHitType::eNONE;
 		}
 
@@ -182,12 +197,14 @@ bool Camera::IsVisible(const Vector3& position, const Object* target) const
 	} filter;
 	filter.target = target;
 	filter.cameraOwner = owner;
-	physx::PxScene* scene = PhysicsManager::Instance().GetSceneContext().GetScene();
+	physx::PxScene* scene = PhysicsManager::Instance().GetSceneContext().Get_scene();
 	if (!scene) return false;
+
 	physx::PxRaycastBuffer hit;
 	physx::PxQueryFilterData query;
 	query.flags = physx::PxQueryFlag::eSTATIC | physx::PxQueryFlag::eDYNAMIC | physx::PxQueryFlag::ePREFILTER;
 	const Vector3& origin = GetEye();
+
 	return !scene->raycast(physx::PxVec3(origin.x, origin.y, origin.z),
 		physx::PxVec3(direction.x, direction.y, direction.z), distance, hit,
 		physx::PxHitFlag::eDEFAULT | physx::PxHitFlag::eMESH_BOTH_SIDES, query, &filter);

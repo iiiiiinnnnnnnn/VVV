@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <vector>
 
 #include "Recast.h"
@@ -41,6 +42,7 @@ NavMeshBuilder::BuildRegion NavMeshBuilder::GetTileRegion(const Tile& tile, cons
 		tile.origin[2] + (tile.z * tile.cellCount - region.borderSize) * settings.cellSize};
 	const float extent = (tile.cellCount + region.borderSize * 2) * settings.cellSize;
 	region.bounds.max = {region.bounds.min[0] + extent, tile.maxY, region.bounds.min[2] + extent};
+
 	return region;
 }
 
@@ -50,6 +52,7 @@ bool NavMeshBuilder::BuildTile(const HeightMap& heightMap, const BuildSettings& 
 	if (settings.cellSize <= 0.0f || tile.cellCount <= 0)
 	{
 		result = {};
+
 		return false;
 	}
 	return BuildFromHeightMap(heightMap, settings, GetTileRegion(tile, settings), result);
@@ -103,6 +106,7 @@ bool NavMeshBuilder::BuildFromHeightMap(const HeightMap& heightMap, const BuildS
 	cellMask.originZ = heightMap.originZ;
 	cellMask.spacingX = heightMap.spacingX;
 	cellMask.spacingZ = heightMap.spacingZ;
+
 	return BuildFromMesh({vertices, indices, masks, cellMask}, settings, region, result);
 }
 
@@ -111,6 +115,7 @@ bool NavMeshBuilder::BuildFromMesh(const Mesh& input, const BuildSettings& setti
 {
 	result = {};
 	if (settings.cellSize <= 0.0f || settings.cellHeight <= 0.0f || region.borderSize < 0) return false;
+
 	for (int axis = 0; axis < 3; ++axis)
 		if (region.bounds.min[axis] >= region.bounds.max[axis]) return false;
 	if (input.vertices.size() % 3 || input.indices.size() % 3 ||
@@ -157,6 +162,7 @@ bool NavMeshBuilder::BuildFromMesh(const Mesh& input, const BuildSettings& setti
 
 	const char*& stage = result.stage;
 	stage = "triangles";
+
 	const int triangleCount = static_cast<int>(input.indices.size() / 3);
 	const int vertexCount = static_cast<int>(input.vertices.size() / 3);
 	std::vector<unsigned char> areas(triangleCount, RC_NULL_AREA);
@@ -195,6 +201,7 @@ bool NavMeshBuilder::BuildFromMesh(const Mesh& input, const BuildSettings& setti
 	if (!HasWalkableCells(*field, config.borderSize))
 	{
 		stage = "complete";
+
 		return true;
 	}
 
@@ -227,6 +234,7 @@ bool NavMeshBuilder::BuildFromMesh(const Mesh& input, const BuildSettings& setti
 
 	stage = "distance field";
 	if (!rcBuildDistanceField(&context, *compact)) return false;
+
 	stage = "regions";
 	if (!rcBuildRegions(&context, *compact, config.borderSize,
 		config.minRegionArea, config.mergeRegionArea)) return false;
@@ -235,6 +243,7 @@ bool NavMeshBuilder::BuildFromMesh(const Mesh& input, const BuildSettings& setti
 		config.maxEdgeLen, *contours)) return false;
 	stage = "polygon mesh";
 	if (!rcBuildPolyMesh(&context, *contours, config.maxVertsPerPoly, *mesh)) return false;
+
 	stage = "detail mesh";
 	if (mesh->npolys && !rcBuildPolyMeshDetail(&context, *mesh, *compact,
 		config.detailSampleDist, config.detailSampleMaxError, *detail)) return false;
@@ -271,10 +280,13 @@ bool NavMeshBuilder::BuildFromMesh(const Mesh& input, const BuildSettings& setti
 
 	stage = "Detour data";
 	unsigned char* data = nullptr;
+
 	int dataSize = 0;
 	if (mesh->npolys && !dtCreateNavMeshData(&params, &data, &dataSize)) return false;
+
 	result.data.reset(data);
 	result.size = dataSize;
 	stage = "complete";
+
 	return true;
 }

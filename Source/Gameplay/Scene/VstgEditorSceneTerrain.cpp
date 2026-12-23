@@ -1,3 +1,5 @@
+#include <InputKit/InputKit.h>
+
 #include "VstgEditorScene.h"
 #include "Gameplay/Stage/Stage.h"
 #include "Physics/Navigation/NavMeshActor.h"
@@ -7,22 +9,17 @@
 #include "Resource/Texture.h"
 #include "Resource/EmbeddedResources.h"
 #include "Rendering/Core/Graphics.h"
-#include <ImGuiToolKit/Color.h>
-#include <ImGuiToolKit/Drag.h>
-#include <InputKit/InputKit.h>
-#include <imgui.h>
-#include <algorithm>
-#include <cctype>
-#include <cmath>
 
 void VstgEditorScene::ApplyBrush(float u, float v, float heightSign)
 {
 	const TerrainBrush* brush = GetCurrentBrush();
 	if (!brush || brush_size <= 0) return;
 
-	// ブラシの中心と半径から、地形テクスチャ内の描画範囲を求める。
-	const int centerX = std::clamp(static_cast<int>(u * Terrain::TerrainTextureWidth), 0, Terrain::TerrainTextureWidth - 1);
-	const int centerY = std::clamp(static_cast<int>(v * Terrain::TerrainTextureHeight), 0, Terrain::TerrainTextureHeight - 1);
+	// ブラシの中心と半径から、地形テクスチャ内の描画範囲を求める
+	const int centerX =
+		std::clamp(static_cast<int>(u * Terrain::TerrainTextureWidth), 0, Terrain::TerrainTextureWidth - 1);
+	const int centerY =
+		std::clamp(static_cast<int>(v * Terrain::TerrainTextureHeight), 0, Terrain::TerrainTextureHeight - 1);
 	const int radius = brush_size;
 
 	const int x0 = std::max(centerX - radius, 0);
@@ -31,16 +28,14 @@ void VstgEditorScene::ApplyBrush(float u, float v, float heightSign)
 	const int y1 = std::min(centerY + radius, Terrain::TerrainTextureHeight - 1);
 	const float brushDiameter = static_cast<float>(radius * 2);
 
-	// ブラシ画像のマスクを使い、選択モードのチャンネルへ書き込む。
+	// ブラシ画像のマスクを使い、選択モードのチャンネルへ書き込む
 	for (int y = y0; y <= y1; ++y)
 	{
 		for (int x = x0; x <= x1; ++x)
 		{
-			const float brushU =
-				static_cast<float>(x - (centerX - radius)) / brushDiameter;
+			const float brushU = static_cast<float>(x - (centerX - radius)) / brushDiameter;
 
-			const float brushV =
-				static_cast<float>(y - (centerY - radius)) / brushDiameter;
+			const float brushV = static_cast<float>(y - (centerY - radius)) / brushDiameter;
 
 			float mask = SampleBrushMask(brushU, brushV);
 			if (invertBrushMask)
@@ -50,25 +45,21 @@ void VstgEditorScene::ApplyBrush(float u, float v, float heightSign)
 
 			if (mask <= 0.0001f) continue;
 
-			Vector4& pixel = terrain->terrainPixels[
-				static_cast<size_t>(y) * Terrain::TerrainTextureWidth +
-				static_cast<size_t>(x)];
+			Vector4& pixel =
+				terrain->terrainPixels[static_cast<size_t>(y) * Terrain::TerrainTextureWidth + static_cast<size_t>(x)];
 
 			if (brushMode == BrushMode::RaiseLower)
 			{
 				pixel.x += heightBrushStrength * heightSign * mask;
 			}
-			else if (brushMode == BrushMode::SetHeight)
+			else if (brushMode == BrushMode::Set_height)
 			{
 				const float setAmount = std::clamp(mask, 0.0f, 1.0f);
 				pixel.x += (setHeightValue - pixel.x) * setAmount;
 			}
 			else if (brushMode == BrushMode::Paint)
 			{
-				const float paintAmount = std::clamp(
-					paintOpacity * mask,
-					0.0f,
-					1.0f);
+				const float paintAmount = std::clamp(paintOpacity * mask, 0.0f, 1.0f);
 				const float targetLayer = GetTerrainLayerValue(currentTerrainLayerIndex);
 
 				pixel.y += (targetLayer - pixel.y) * paintAmount;
@@ -96,8 +87,8 @@ void VstgEditorScene::ApplyBrush(float u, float v, float heightSign)
 	terrain->terrainEditHashDirty = true;
 	dirty = true;
 
-	// 高さ変更はメッシュ、通行範囲の変更はナビメッシュへ反映する。
-	const bool heightChanged = brushMode == BrushMode::RaiseLower || brushMode == BrushMode::SetHeight;
+	// 高さ変更はメッシュ、通行範囲の変更はナビメッシュへ反映する
+	const bool heightChanged = brushMode == BrushMode::RaiseLower || brushMode == BrushMode::Set_height;
 	if (heightChanged)
 	{
 		terrain->navigationBaseHeights.clear();
@@ -108,8 +99,10 @@ void VstgEditorScene::ApplyBrush(float u, float v, float heightSign)
 	{
 		if (NavMeshActor* navMesh = currentStage->GetComponent<NavMeshActor>())
 		{
-			const Vector3 center((u - 0.5f) * terrain->terrainSize, terrain->GetHeightByUV(u, v), (v - 0.5f) * terrain->terrainSize);
-			navMesh->RequestBuildRegion(center, (brush_size + 1.0f) / Terrain::TerrainTextureWidth * terrain->terrainSize);
+			const Vector3 center(
+				(u - 0.5f) * terrain->terrainSize, terrain->GetHeightByUV(u, v), (v - 0.5f) * terrain->terrainSize);
+			navMesh->RequestBuildRegion(
+				center, (brush_size + 1.0f) / Terrain::TerrainTextureWidth * terrain->terrainSize);
 		}
 	}
 }
@@ -119,11 +112,11 @@ bool VstgEditorScene::AddBrushTexture(const std::string& filename)
 	if (filename.empty())
 	{
 		terrainEditorMessage = "Brush add failed: filename is empty.";
+
 		return false;
 	}
 
-	const std::filesystem::path filepath =
-		ResourcePath::Path(filename).lexically_normal();
+	const std::filesystem::path filepath = ResourcePath::Path(filename).lexically_normal();
 
 	const std::string normalizedPath = ResourcePath::Text(filepath);
 
@@ -132,14 +125,16 @@ bool VstgEditorScene::AddBrushTexture(const std::string& filename)
 		if (brushes[i].filepath == normalizedPath)
 		{
 			currentBrushIndex = i;
+
 			return true;
 		}
 	}
 
 	ImageData decodedImage;
 	HRESULT hr = decodedImage.LoadFile(filepath);
-	const auto& sourceMetadata = decodedImage.GetMetadata();
-	const auto& sourceImage = decodedImage.GetImage();
+
+	const auto& sourceMetadata = decodedImage.Get_metadata();
+	const auto& sourceImage = decodedImage.Get_image();
 	if (FAILED(hr))
 	{
 		const auto data = ResourceManager::LoadEmbeddedResource(IDR_ERROR_TEXTURE);
@@ -154,28 +149,20 @@ bool VstgEditorScene::AddBrushTexture(const std::string& filename)
 	{
 		if (DirectX::IsCompressed(sourceMetadata.format))
 		{
-			hr = DirectX::Decompress(
-				sourceImage.GetImages(),
-				sourceImage.GetImageCount(),
-				sourceMetadata,
-				DXGI_FORMAT_R8G8B8A8_UNORM,
-				convertedImage);
+			hr = DirectX::Decompress(sourceImage.GetImages(), sourceImage.GetImageCount(), sourceMetadata,
+				DXGI_FORMAT_R8G8B8A8_UNORM, convertedImage);
 		}
 		else
 		{
-			hr = DirectX::Convert(
-				sourceImage.GetImages(),
-				sourceImage.GetImageCount(),
-				sourceMetadata,
-				DXGI_FORMAT_R8G8B8A8_UNORM,
-				DirectX::TEX_FILTER_DEFAULT,
-				DirectX::TEX_THRESHOLD_DEFAULT,
+			hr = DirectX::Convert(sourceImage.GetImages(), sourceImage.GetImageCount(), sourceMetadata,
+				DXGI_FORMAT_R8G8B8A8_UNORM, DirectX::TEX_FILTER_DEFAULT, DirectX::TEX_THRESHOLD_DEFAULT,
 				convertedImage);
 		}
 
 		if (FAILED(hr))
 		{
 			terrainEditorMessage = "Brush format conversion failed: " + normalizedPath;
+
 			return false;
 		}
 
@@ -186,6 +173,7 @@ bool VstgEditorScene::AddBrushTexture(const std::string& filename)
 	if (!image)
 	{
 		terrainEditorMessage = "Brush image data is empty: " + normalizedPath;
+
 		return false;
 	}
 
@@ -198,12 +186,11 @@ bool VstgEditorScene::AddBrushTexture(const std::string& filename)
 	if (brush.width <= 0 || brush.height <= 0)
 	{
 		terrainEditorMessage = "Brush image size is invalid: " + normalizedPath;
+
 		return false;
 	}
 
-	brush.mask.resize(
-		static_cast<size_t>(brush.width) *
-		static_cast<size_t>(brush.height));
+	brush.mask.resize(static_cast<size_t>(brush.width) * static_cast<size_t>(brush.height));
 
 	for (int y = 0; y < brush.height; ++y)
 	{
@@ -213,23 +200,18 @@ bool VstgEditorScene::AddBrushTexture(const std::string& filename)
 		{
 			const uint8_t* pixel = row + static_cast<size_t>(x) * 4;
 
-			brush.mask[
-				static_cast<size_t>(y) * static_cast<size_t>(brush.width) +
-				static_cast<size_t>(x)] =
+			brush.mask[static_cast<size_t>(y) * static_cast<size_t>(brush.width) + static_cast<size_t>(x)] =
 				static_cast<float>(pixel[3]) / 255.0f;
 		}
 	}
 
-	hr = DirectX::CreateShaderResourceView(
-		Game::Graphics::Instance().GetDevice(),
-		workingImage->GetImages(),
-		workingImage->GetImageCount(),
-		workingImage->GetMetadata(),
-		brush.shaderResourceView.GetAddressOf());
+	hr = DirectX::CreateShaderResourceView(Game::Graphics::Instance().GetDevice(), workingImage->GetImages(),
+		workingImage->GetImageCount(), workingImage->GetMetadata(), brush.shaderResourceView.GetAddressOf());
 
 	if (FAILED(hr))
 	{
 		terrainEditorMessage = "Brush GPU texture creation failed: " + normalizedPath;
+
 		return false;
 	}
 
@@ -241,6 +223,7 @@ bool VstgEditorScene::AddBrushTexture(const std::string& filename)
 	}
 
 	terrainEditorMessage = "Brush added: " + brushes.back().name;
+
 	return true;
 }
 
@@ -249,11 +232,13 @@ bool VstgEditorScene::SetBrushTexture(int index)
 	if (index < 0 || index >= static_cast<int>(brushes.size()))
 	{
 		terrainEditorMessage = "Brush switch failed: invalid index.";
+
 		return false;
 	}
 
 	currentBrushIndex = index;
 	terrainEditorMessage = "Brush selected: " + brushes[currentBrushIndex].name;
+
 	return true;
 }
 
@@ -272,7 +257,7 @@ float VstgEditorScene::SampleBrushMask(float u, float v) const
 
 	if (u < 0.0f || u > 1.0f || v < 0.0f || v > 1.0f) return 0.0f;
 
-	// ブラシ画像の隣接4画素を補間し、拡大時の輪郭を滑らかにする。
+	// ブラシ画像の隣接4画素を補間し、拡大時の輪郭を滑らかにする
 	const float sourceX = u * static_cast<float>(brush->width - 1);
 	const float sourceY = v * static_cast<float>(brush->height - 1);
 
@@ -284,11 +269,8 @@ float VstgEditorScene::SampleBrushMask(float u, float v) const
 	const float tx = sourceX - static_cast<float>(x0);
 	const float ty = sourceY - static_cast<float>(y0);
 
-	auto GetMask = [brush](int x, int y)
-	{
-		return brush->mask[
-			static_cast<size_t>(y) * static_cast<size_t>(brush->width) +
-			static_cast<size_t>(x)];
+	auto GetMask = [brush](int x, int y) {
+		return brush->mask[static_cast<size_t>(y) * static_cast<size_t>(brush->width) + static_cast<size_t>(x)];
 	};
 
 	const float mask00 = GetMask(x0, y0);
@@ -306,20 +288,17 @@ float VstgEditorScene::GetTerrainLayerValue(int layerIndex) const
 {
 	if (terrain->terrainLayers.size() <= 1) return 0.0f;
 
-	const int clampedIndex = std::clamp(
-		layerIndex,
-		0,
-		static_cast<int>(terrain->terrainLayers.size()) - 1);
+	const int clampedIndex = std::clamp(layerIndex, 0, static_cast<int>(terrain->terrainLayers.size()) - 1);
 
-	return static_cast<float>(clampedIndex) /
-		static_cast<float>(terrain->terrainLayers.size() - 1);
+	return static_cast<float>(clampedIndex) / static_cast<float>(terrain->terrainLayers.size() - 1);
 }
 
 void VstgEditorScene::DrawTerrainGUI()
 {
 	if (!terrain) return;
-	currentTerrainLayerIndex = std::clamp(currentTerrainLayerIndex, 0,
-		std::max(terrain->GetTerrainLayerCount() - 1, 0));
+
+	currentTerrainLayerIndex =
+		std::clamp(currentTerrainLayerIndex, 0, std::max(terrain->GetTerrainLayerCount() - 1, 0));
 	if (!terrainEditorMessage.empty()) ImGui::TextWrapped("%s", terrainEditorMessage.c_str());
 	if (!grassDraftInitialized)
 	{
@@ -332,17 +311,15 @@ void VstgEditorScene::DrawTerrainGUI()
 	ImGui::Checkbox(ICON_FA_PAINT_BRUSH " ブラシを使用（B）", &use_brush);
 
 	int brushModeIndex = static_cast<int>(brushMode);
-	const char* brushModeItems[] =
-	{
-		ICON_FA_MOUNTAIN  " 上げる／下げる",
+	const char* brushModeItems[] = {
+		ICON_FA_MOUNTAIN " 上げる／下げる",
 		ICON_FA_MOUNTAIN " 高さを指定",
 		ICON_FA_PAINT_BRUSH " ペイント",
 		ICON_FA_LEAF " 草マップ",
 		ICON_FA_WALKING " NavMesh範囲",
 	};
 
-	if (ImGui::Combo(ICON_FA_PAINT_BRUSH " ブラシモード", &brushModeIndex, brushModeItems,
-			_countof(brushModeItems)))
+	if (ImGui::Combo(ICON_FA_PAINT_BRUSH " ブラシモード", &brushModeIndex, brushModeItems, _countof(brushModeItems)))
 	{
 		brushMode = static_cast<BrushMode>(brushModeIndex);
 		use_brush = true;
@@ -353,7 +330,7 @@ void VstgEditorScene::DrawTerrainGUI()
 	{
 		ImGui::DragFloat(ICON_FA_COG " 上下の強さ", &heightBrushStrength, 0.001f, 0.0f, 1.0f);
 	}
-	else if (brushMode == BrushMode::SetHeight)
+	else if (brushMode == BrushMode::Set_height)
 	{
 		ImGui::DragFloat(ICON_FA_COG " 指定する高さ", &setHeightValue, 0.001f, -10.0f, 10.0f);
 	}
@@ -379,6 +356,7 @@ void VstgEditorScene::DrawTerrainGUI()
 			}
 		}
 	}
+
 	ImGui::Separator();
 
 	// ブラシとペイントレイヤー
@@ -404,20 +382,13 @@ void VstgEditorScene::DrawTerrainGUI()
 	if (ImGui::TreeNode(ICON_FA_LEAF " 草マップ"))
 	{
 		bool changed = false;
-		changed |= ImGui::DragFloat(ICON_FA_COG " 密度", &grassDraftSettings.density,
-			0.05f, 0.0f, 0.0f);
-		changed |= ImGuiToolKit::DragSizeFloat("横幅", &grassDraftSettings.width,
-			0.01f, 0.05f, 5.0f);
-		changed |= ImGuiToolKit::DragSizeFloat("高さ", &grassDraftSettings.height,
-			0.01f, 0.05f, 8.0f);
-		changed |= ImGui::SliderFloat(ICON_FA_COG " 大きさのばらつき",
-			&grassDraftSettings.sizeVariation, 0.0f, 0.9f);
-		changed |= ImGui::DragFloat(ICON_FA_COG " 風の強さ", &grassDraftSettings.windStrength,
-			0.01f, 0.0f, 2.0f);
-		changed |= ImGuiToolKit::DragSpeedFloat("風の速度", &grassDraftSettings.windSpeed,
-			0.01f, 0.0f, 8.0f);
-		changed |= ImGui::DragFloat(ICON_FA_COG " 描画距離", &grassDraftSettings.drawDistance,
-			1.0f, 5.0f, 500.0f);
+		changed |= ImGui::DragFloat(ICON_FA_COG " 密度", &grassDraftSettings.density, 0.05f, 0.0f, 0.0f);
+		changed |= ImGuiToolKit::DragSizeFloat("横幅", &grassDraftSettings.width, 0.01f, 0.05f, 5.0f);
+		changed |= ImGuiToolKit::DragSizeFloat("高さ", &grassDraftSettings.height, 0.01f, 0.05f, 8.0f);
+		changed |= ImGui::SliderFloat(ICON_FA_COG " 大きさのばらつき", &grassDraftSettings.sizeVariation, 0.0f, 0.9f);
+		changed |= ImGui::DragFloat(ICON_FA_COG " 風の強さ", &grassDraftSettings.windStrength, 0.01f, 0.0f, 2.0f);
+		changed |= ImGuiToolKit::DragSpeedFloat("風の速度", &grassDraftSettings.windSpeed, 0.01f, 0.0f, 8.0f);
+		changed |= ImGui::DragFloat(ICON_FA_COG " 描画距離", &grassDraftSettings.drawDistance, 1.0f, 5.0f, 500.0f);
 		changed |= ImGuiToolKit::ColorEdit4("草の色", &grassDraftSettings.tint.x);
 
 		if (changed)
@@ -425,11 +396,13 @@ void VstgEditorScene::DrawTerrainGUI()
 			terrain->grassSettings = grassDraftSettings;
 			terrain->grassDirty = true;
 		}
+
 		int generatedTuftCount = 0;
 		if (terrain->grassRenderer)
 		{
-			generatedTuftCount = terrain->grassRenderer->GetTuftCount();
+			generatedTuftCount = terrain->grassRenderer->Get_tuftCount();
 		}
+
 		ImGui::Text("生成株数: %d", generatedTuftCount);
 		ImGui::TextDisabled("草マップはブラシモードから編集し、ブラシをOFFにすると確定します");
 		ImGui::TreePop();
@@ -439,21 +412,11 @@ void VstgEditorScene::DrawTerrainGUI()
 	if (ImGui::TreeNode(ICON_FA_CLOUD " 距離フォグ"))
 	{
 		ImGui::Checkbox(ICON_FA_COG " 有効##TerrainDistanceFog", &terrain->distanceFogEnabled);
-		ImGui::DragFloat(ICON_FA_COG " 開始距離##TerrainDistanceFog",
-			&terrain->distanceFogStart,
-			0.5f,
-			0.0f,
+		ImGui::DragFloat(ICON_FA_COG " 開始距離##TerrainDistanceFog", &terrain->distanceFogStart, 0.5f, 0.0f,
 			std::max(terrain->distanceFogEnd - 0.1f, 0.0f));
-		ImGui::DragFloat(ICON_FA_COG " 終了距離##TerrainDistanceFog",
-			&terrain->distanceFogEnd,
-			0.5f,
-			terrain->distanceFogStart + 0.1f,
-			1000.0f);
-		ImGui::DragFloat(ICON_FA_COG " 強度##TerrainDistanceFog",
-			&terrain->distanceFogStrength,
-			0.01f,
-			0.0f,
-			1.0f);
+		ImGui::DragFloat(ICON_FA_COG " 終了距離##TerrainDistanceFog", &terrain->distanceFogEnd, 0.5f,
+			terrain->distanceFogStart + 0.1f, 1000.0f);
+		ImGui::DragFloat(ICON_FA_COG " 強度##TerrainDistanceFog", &terrain->distanceFogStrength, 0.01f, 0.0f, 1.0f);
 		ImGuiToolKit::ColorEdit3("色##TerrainDistanceFog", &terrain->distanceFogColor.x);
 		ImGui::TreePop();
 	}
@@ -471,11 +434,7 @@ void VstgEditorScene::DrawTerrainGUI()
 
 		if (terrain->terrainTextureShaderResourceView)
 		{
-			ImGui::Image(
-				terrain->terrainTextureShaderResourceView.Get(),
-				ImVec2(256, 256),
-				ImVec2(0, 0),
-				ImVec2(1, 1));
+			ImGui::Image(terrain->terrainTextureShaderResourceView.Get(), ImVec2(256, 256), ImVec2(0, 0), ImVec2(1, 1));
 		}
 
 		ImGui::TreePop();
@@ -499,8 +458,10 @@ void VstgEditorScene::DrawTerrainGUI()
 		}
 
 		bool meshSettingChanged = false;
-		meshSettingChanged |= ImGui::SliderFloat(ICON_FA_COG " 外周分割", &terrain->tesselation_constant.edge_factor, 1.0f, 16.0f);
-		meshSettingChanged |= ImGui::SliderFloat(ICON_FA_COG " 内部分割", &terrain->tesselation_constant.inner_factor, 1.0f, 16.0f);
+		meshSettingChanged |=
+			ImGui::SliderFloat(ICON_FA_COG " 外周分割", &terrain->tesselation_constant.edge_factor, 1.0f, 16.0f);
+		meshSettingChanged |=
+			ImGui::SliderFloat(ICON_FA_COG " 内部分割", &terrain->tesselation_constant.inner_factor, 1.0f, 16.0f);
 		if (ImGui::SliderFloat(ICON_FA_COG " 高さ倍率", &terrain->tesselation_constant.height_scaler, -200.0f, 200.0f))
 		{
 			meshSettingChanged = true;
@@ -519,22 +480,16 @@ void VstgEditorScene::DrawBrushGUI()
 	if (ImGui::Button(ICON_FA_SYNC_ALT " 再読み込み##TerrainBrushes")) RefreshTerrainAssets();
 
 	const TerrainBrush* currentBrush = GetCurrentBrush();
-	ImGui::Text("選択中: %s",
-		currentBrush ? currentBrush->name.c_str() : "なし");
+	ImGui::Text("選択中: %s", currentBrush ? currentBrush->name.c_str() : "なし");
 
 	// ブラシテクスチャのサムネイル一覧
 	{
 		const float thumbnailSize = 72.0f;
 		const float childHeight =
-			thumbnailSize +
-			ImGui::GetStyle().ScrollbarSize +
-			ImGui::GetStyle().WindowPadding.y * 2.0f;
+			thumbnailSize + ImGui::GetStyle().ScrollbarSize + ImGui::GetStyle().WindowPadding.y * 2.0f;
 
 		ImGui::BeginChild(
-			"brush texture palette",
-			ImVec2(0.0f, childHeight),
-			true,
-			ImGuiWindowFlags_HorizontalScrollbar);
+			"brush texture palette", ImVec2(0.0f, childHeight), true, ImGuiWindowFlags_HorizontalScrollbar);
 
 		for (int i = 0; i < static_cast<int>(brushes.size()); ++i)
 		{
@@ -548,12 +503,8 @@ void VstgEditorScene::DrawBrushGUI()
 				ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.15f, 0.45f, 0.85f, 1.0f));
 			}
 
-			if (ImGui::ImageButton(
-				"brush texture",
-				brushes[i].shaderResourceView.Get(),
-				ImVec2(thumbnailSize, thumbnailSize),
-				ImVec2(0.0f, 0.0f),
-				ImVec2(1.0f, 1.0f)))
+			if (ImGui::ImageButton("brush texture", brushes[i].shaderResourceView.Get(),
+					ImVec2(thumbnailSize, thumbnailSize), ImVec2(0.0f, 0.0f), ImVec2(1.0f, 1.0f)))
 			{
 				SetBrushTexture(i);
 			}
@@ -565,11 +516,7 @@ void VstgEditorScene::DrawBrushGUI()
 
 			if (ImGui::IsItemHovered())
 			{
-				ImGui::SetTooltip(
-					"%s\n%d x %d\n%s",
-					brushes[i].name.c_str(),
-					brushes[i].width,
-					brushes[i].height,
+				ImGui::SetTooltip("%s\n%d x %d\n%s", brushes[i].name.c_str(), brushes[i].width, brushes[i].height,
 					brushes[i].filepath.c_str());
 			}
 
@@ -595,9 +542,10 @@ bool VstgEditorScene::ScreenToTerrainUV(float& u, float& v) const
 	Vector3 point;
 	if (!terrain || !currentStage || !ScreenToTerrainPoint(ImGui::GetMousePos(), point)) return false;
 
-	const Vector3 local = Vector3::Transform(point, currentStage->GetTransform()->GetMatrix().Invert());
-	u = local.x / terrain->GetTerrainSize() + 0.5f;
-	v = local.z / terrain->GetTerrainSize() + 0.5f;
+	const Vector3 local = Vector3::Transform(point, currentStage->Get_transform()->GetMatrix().Invert());
+	u = local.x / terrain->Get_terrainSize() + 0.5f;
+	v = local.z / terrain->Get_terrainSize() + 0.5f;
+
 	return u >= 0.0f && u <= 1.0f && v >= 0.0f && v <= 1.0f;
 }
 
@@ -606,7 +554,7 @@ void VstgEditorScene::UpdateTerrainBrush()
 	terrainBrushPreview = {};
 	if (!terrain) return;
 
-	// マスクの表示はブラシ操作から独立させる。フォーカスがなくても確認できる。
+	// マスクの表示はブラシ操作から独立させるフォーカスがなくても確認できる
 	if (brushMode == BrushMode::NavMeshPaint)
 	{
 		terrainBrushPreview.terrain = terrain;
@@ -616,34 +564,38 @@ void VstgEditorScene::UpdateTerrainBrush()
 
 	auto& io = ImGui::GetIO();
 	if (!InputKit::InputSystem::IsFocusedWindow() || io.KeyAlt) return;
+
 	if (!io.WantTextInput)
 	{
 		const int step = std::max(brush_size / 10, 1);
 		if (ImGui::IsKeyPressed(ImGuiKey_RightBracket, true)) brush_size = std::max(brush_size - step, 1);
 		if (ImGui::IsKeyPressed(ImGuiKey_Backslash, true)) brush_size = std::min(brush_size + step, 256);
 	}
+
 	const TerrainBrush* brush = GetCurrentBrush();
 	if (!brush) return;
 
-	// 描画側へブラシの種類、マスクと強さを渡す。
+	// 描画側へブラシの種類、マスクと強さを渡す
 	terrainBrushPreview.terrain = terrain;
 	terrainBrushPreview.mode = static_cast<int>(brushMode) + 1;
-	terrainBrushPreview.flags = (invertBrushMask ? 1 : 0) |
-		(io.KeyShift && brushMode != BrushMode::SetHeight && brushMode != BrushMode::Paint ? 2 : 0);
-	terrainBrushPreview.parameters = Vector4(heightBrushStrength, setHeightValue,
-		GetTerrainLayerValue(currentTerrainLayerIndex), paintOpacity);
+	terrainBrushPreview.flags =
+		(invertBrushMask ? 1 : 0) |
+		(io.KeyShift && brushMode != BrushMode::Set_height && brushMode != BrushMode::Paint ? 2 : 0);
+	terrainBrushPreview.parameters =
+		Vector4(heightBrushStrength, setHeightValue, GetTerrainLayerValue(currentTerrainLayerIndex), paintOpacity);
 	terrainBrushPreview.texture = brush->shaderResourceView.Get();
+
 	float u = 0.0f;
 	float v = 0.0f;
 	if (!brushViewportInputAllowed || !ScreenToTerrainUV(u, v)) return;
 
-	// プレビューと実際の書き込み位置を、同じテクセル中心へ揃える。
-	const int width = terrain->GetHeightMapWidth();
-	const int height = terrain->GetHeightMapHeight();
+	// プレビューと実際の書き込み位置を、同じテクセル中心へ揃える
+	const int width = terrain->Get_TerrainTextureWidth();
+	const int height = terrain->Get_TerrainTextureHeight();
 	const int x = std::clamp(static_cast<int>(u * width), 0, width - 1);
 	const int y = std::clamp(static_cast<int>(v * height), 0, height - 1);
-	terrainBrushPreview.area = Vector4((x + 0.5f) / width, (y + 0.5f) / height,
-		static_cast<float>(brush_size) / width, 1.0f);
+	terrainBrushPreview.area =
+		Vector4((x + 0.5f) / width, (y + 0.5f) / height, static_cast<float>(brush_size) / width, 1.0f);
 	if (ImGui::IsMouseDown(ImGuiMouseButton_Left)) ApplyBrush(u, v, io.KeyShift ? -1.0f : 1.0f);
 }
 
@@ -653,92 +605,111 @@ void VstgEditorScene::RefreshTerrainAssets()
 	if (!resources.RefreshResources())
 	{
 		terrainEditorMessage = "地形画像の再読み込みに失敗しました。";
+
 		return;
 	}
+
 	const auto listPng = [](ResourceManager::ResourceType type) {
 		std::vector<std::filesystem::path> paths;
 		std::error_code error;
-		for (std::filesystem::recursive_directory_iterator file(ResourceManager::GetResourceDirectory(type), error), end;
+
+		for (std::filesystem::recursive_directory_iterator file(ResourceManager::GetResourceDirectory(type), error),
+			end;
 			file != end && !error; file.increment(error))
 		{
 			if (!file->is_regular_file(error)) continue;
+
 			std::string extension = file->path().extension().string();
 			std::transform(extension.begin(), extension.end(), extension.begin(),
 				[](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 			if (extension == ".png") paths.push_back(file->path());
 		}
+
 		std::sort(paths.begin(), paths.end());
+
 		return paths;
 	};
 
-	// 再読み込み前の選択パスを控え、同じブラシを選び直す。
+	// 再読み込み前の選択パスを控え、同じブラシを選び直す
 	const std::string selectedBrush = GetCurrentBrush() ? GetCurrentBrush()->filepath : "";
 	brushes.clear();
 	currentBrushIndex = -1;
+
 	for (const auto& path : listPng(ResourceManager::ResourceType::TerrainBrush))
 	{
 		if (AddBrushTexture(ResourcePath::Text(path)) && brushes.back().filepath == selectedBrush)
 			currentBrushIndex = static_cast<int>(brushes.size()) - 1;
 	}
 
-	// 通常画像と対応する法線画像を組にしてパレットへ登録する。
+	// 通常画像と対応する法線画像を組にしてパレットへ登録する
 	terrainLayerImages.clear();
+
 	for (const auto& path : listPng(ResourceManager::ResourceType::TerrainLayer))
 	{
 		std::string stem = path.stem().string();
-		std::transform(stem.begin(), stem.end(), stem.begin(),
-			[](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+		std::transform(
+			stem.begin(), stem.end(), stem.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
 		if (stem.ends_with("_n")) continue;
+
 		TerrainLayerImage layer;
 		layer.name = ResourcePath::Text(path.stem());
 		layer.baseColorPath = ResourceManager::PortableResourcePath(path);
+
 		const auto normal = path.parent_path() / (path.stem().wstring() + L"_n.png");
 		if (std::filesystem::exists(normal)) layer.normalPath = ResourceManager::PortableResourcePath(normal);
 		layer.texture = resources.LoadTexture(layer.baseColorPath, ResourceManager::ResourceType::TerrainLayer);
 		if (!layer.texture) continue;
+
 		terrainLayerImages.push_back(std::move(layer));
 	}
 	if (terrain)
 	{
-		// 読み込み直してもVSTGのレイヤー番号とパスの対応を変えない。
+		// 読み込み直してもVSTGのレイヤー番号とパスの対応を変えない
 		for (auto& layer : terrain->terrainLayers)
 		{
 			MipmapTexture base(layer.baseColorPath.c_str());
-			layer.baseColorView = base.GetShaderResourceView();
-			if (layer.normalPath.empty()) layer.normalView = terrain->defaultNormalTexture->GetShaderResourceView();
+			layer.baseColorView = base.Get_shaderResourceView();
+			if (layer.normalPath.empty()) layer.normalView = terrain->defaultNormalTexture->Get_shaderResourceView();
 			else
 			{
 				MipmapTexture normal(layer.normalPath.c_str());
-				layer.normalView = normal.GetShaderResourceView();
+				layer.normalView = normal.Get_shaderResourceView();
 			}
 		}
-		currentTerrainLayerIndex = std::clamp(currentTerrainLayerIndex, 0,
-			std::max(terrain->GetTerrainLayerCount() - 1, 0));
+
+		currentTerrainLayerIndex =
+			std::clamp(currentTerrainLayerIndex, 0, std::max(terrain->GetTerrainLayerCount() - 1, 0));
 	}
+
 	terrainEditorMessage.clear();
 }
 
 void VstgEditorScene::DrawTerrainLayerGUI()
 {
 	if (!ImGui::TreeNode(ICON_FA_LAYER_GROUP " 地形ペイントレイヤー")) return;
+
 	if (ImGui::Button(ICON_FA_SYNC_ALT " 再読み込み##TerrainLayers")) RefreshTerrainAssets();
 	const float size = 72.0f;
 	const float height = size + ImGui::GetStyle().ScrollbarSize + ImGui::GetStyle().WindowPadding.y * 2.0f;
 	ImGui::BeginChild("terrain layer palette", ImVec2(0.0f, height), true, ImGuiWindowFlags_HorizontalScrollbar);
+
 	for (size_t i = 0; i < terrainLayerImages.size(); ++i)
 	{
 		const auto& layer = terrainLayerImages[i];
-		const auto key = ResourceManager::ShortResourcePath(layer.baseColorPath, ResourceManager::ResourceType::TerrainLayer);
+		const auto key =
+			ResourceManager::ShortResourcePath(layer.baseColorPath, ResourceManager::ResourceType::TerrainLayer);
 		int activeIndex = -1;
+
 		for (int j = 0; j < terrain->GetTerrainLayerCount(); ++j)
-			if (key == ResourceManager::ShortResourcePath(terrain->terrainLayers[j].baseColorPath,
-				ResourceManager::ResourceType::TerrainLayer))
+			if (key == ResourceManager::ShortResourcePath(
+						   terrain->terrainLayers[j].baseColorPath, ResourceManager::ResourceType::TerrainLayer))
 			{
 				activeIndex = j;
 				break;
 			}
 
 		ImGui::PushID(static_cast<int>(i));
+
 		const bool selected = activeIndex >= 0 && activeIndex == currentTerrainLayerIndex;
 		if (selected)
 		{
@@ -746,7 +717,7 @@ void VstgEditorScene::DrawTerrainLayerGUI()
 			ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.35f, 0.65f, 1.0f, 1.0f));
 			ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.15f, 0.45f, 0.85f, 1.0f));
 		}
-		if (ImGui::ImageButton("terrain layer", layer.texture->GetShaderResourceView().Get(), ImVec2(size, size)))
+		if (ImGui::ImageButton("terrain layer", layer.texture->Get_shaderResourceView().Get(), ImVec2(size, size)))
 		{
 			if (activeIndex >= 0) currentTerrainLayerIndex = activeIndex;
 			else
@@ -756,8 +727,9 @@ void VstgEditorScene::DrawTerrainLayerGUI()
 				{
 					const int newCount = terrain->GetTerrainLayerCount();
 
-					// レイヤー追加後も既存のペイントが同じ番号を指すよう値を換算する。
+					// レイヤー追加後も既存のペイントが同じ番号を指すよう値を換算する
 					const float scale = static_cast<float>(std::max(oldCount - 1, 0)) / std::max(newCount - 1, 1);
+
 					for (auto& pixel : terrain->terrainPixels) pixel.y *= scale;
 					terrain->terrainTextureDirty = true;
 					terrain->terrainEditHashDirty = true;
@@ -772,6 +744,7 @@ void VstgEditorScene::DrawTerrainLayerGUI()
 		ImGui::PopID();
 		if (i + 1 < terrainLayerImages.size()) ImGui::SameLine();
 	}
+
 	ImGui::EndChild();
 	ImGui::TreePop();
 }

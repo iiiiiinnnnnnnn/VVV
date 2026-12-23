@@ -1,16 +1,14 @@
-#include <ProfileKit/ProfileKit.h>
-#include <ImGuiToolKit/Drag.h>
-#include "Core/Foundation/Logger.h"
 #include "CharacterController.h"
+#include "Gameplay/Stage/Stage.h"
+
+#include <ProfileKit/ProfileKit.h>
+#include <extensions/PxShapeExt.h>
+
 #include "Gameplay/Actor/Actor.h"
 #include "Rendering/Core/Graphics.h"
 #include "Application/Time/GameTime.h"
 #include "IconsFontAwesome5.h"
 #include "Application/SettingsAndDebug/PhysicsLayerManager.h"
-
-#include <extensions/PxShapeExt.h>
-#include <cmath>
-#include <limits>
 
 namespace
 {
@@ -22,6 +20,7 @@ namespace
     bool IsUsableControllerPosition(const PxExtendedVec3& value)
     {
         constexpr double limit = static_cast<double>(std::numeric_limits<float>::max()) * 0.25;
+
         return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z) &&
             std::abs(value.x) < limit && std::abs(value.y) < limit && std::abs(value.z) < limit;
     }
@@ -42,7 +41,7 @@ void CharacterController::OnAwake()
     PxCapsuleControllerDesc desc;
     desc.radius = radius;
     desc.height = height;
-    desc.material = PhysicsManager::Instance().GetDefaultMaterial();
+    desc.material = PhysicsManager::Instance().Get_gDefaultMaterial();
     desc.position = PxExtendedVec3(
         actor->transform.position.x,
         actor->transform.position.y,
@@ -56,10 +55,11 @@ void CharacterController::OnAwake()
     desc.reportCallback = hitReport;
 
     controller = PhysicsManager::Instance()
-        .GetSceneContext().GetControllerManager()->createController(desc);
+        .GetSceneContext().Get_controllerManager()->createController(desc);
     if (!controller)
     {
-        Log("CharacterController: failed to create PhysX controller.\n");
+        Console::Log("CharacterController: PhysXコントローラーの作成に失敗しました\n");
+
         return;
     }
     SetPosition(actor->transform.position);
@@ -82,6 +82,7 @@ CharacterController::~CharacterController()
 void CharacterController::ReleaseController()
 {
     if (!controller) return;
+
     controller->release();
     controller = nullptr;
 }
@@ -96,6 +97,7 @@ void CharacterController::Update()
 void CharacterController::ApplyGravity()
 {
     if (!useGravity) return;
+
     if (!controller) return;
 
     if (grounded)
@@ -113,6 +115,7 @@ void CharacterController::SyncOwnerTransform()
 
     PxExtendedVec3 pos = controller->getPosition();
     if (!IsUsableControllerPosition(pos)) return;
+
     if (ownerAnchorAtCenter)
     {
         actor->transform.position = Vector3(
@@ -132,6 +135,7 @@ void CharacterController::SyncOwnerTransform()
 void CharacterController::Render(const RenderContext& rc)
 {
 	if (!showDebug) return;
+
 	if (!controller) return;
 
     PxExtendedVec3 controllerPosition = controller->getPosition();
@@ -160,6 +164,7 @@ void CharacterController::DrawGUI()
     if (!controller)
     {
         ImGui::TextDisabled("PhysX controller is not available.");
+
         return;
     }
 
@@ -233,12 +238,13 @@ struct CCShapeFilterCallback : public PxQueryFilterCallback
         const PxRigidActor* rigidActor, PxHitFlags&) override
     {
         if (rigidActor && rigidActor->userData == owner) return PxQueryHitType::eNONE;
+
         if (targetActor && rigidActor && rigidActor->userData == targetActor) return PxQueryHitType::eNONE;
 		if (shape->getFlags() & PxShapeFlag::eTRIGGER_SHAPE) return PxQueryHitType::eNONE;
 
         int layer = (int)shape->getSimulationFilterData().word1;
         auto* otherCollider = static_cast<PhysicsComponent*>(shape->userData);
-        if (targetActor && PhysicsComponent::IsLive(otherCollider) && otherCollider->GetOwner() == targetActor)
+        if (targetActor && PhysicsComponent::IsLive(otherCollider) && otherCollider->Get_owner() == targetActor)
             return PxQueryHitType::eNONE;
         if (CharacterController* characterController = owner->GetComponent<CharacterController>();
             characterController &&
@@ -247,6 +253,7 @@ struct CCShapeFilterCallback : public PxQueryFilterCallback
               characterController->IgnoresCollider(*otherCollider))))
             return PxQueryHitType::eNONE;
         if (!PhysicsLayerManager::Instance().Collides(ownerLayer, layer)) return PxQueryHitType::eNONE;
+
         return PxQueryHitType::eBLOCK;
     }
     PxQueryHitType::Enum postFilter(const PxFilterData&, const PxQueryHit&, const PxShape*, const PxRigidActor*) override
@@ -256,6 +263,7 @@ struct CCShapeFilterCallback : public PxQueryFilterCallback
 
 private:
     Actor* owner = nullptr;
+
     int ownerLayer = 0;
     const Actor* targetActor = nullptr;
 };
@@ -263,6 +271,7 @@ private:
 bool CharacterController::IsPathBlocked(const Vector3& destination, const Actor* targetActor) const
 {
     if (!controller) return true;
+
     Actor* actor = dynamic_cast<Actor*>(owner);
     if (!actor) return true;
 
@@ -270,13 +279,16 @@ bool CharacterController::IsPathBlocked(const Vector3& destination, const Actor*
     // NavMeshの範囲は参照しないため、相手が範囲外でも障害物と混同しない。
     Vector3 movement = destination - actor->transform.position;
     movement.y = 0.0f;
+
     const float distance = movement.Length();
     if (distance <= eps) return false;
+
     movement /= distance;
 
     PxRigidDynamic* body = controller->getActor();
     PxShape* shape = nullptr;
     if (!body->getShapes(&shape, 1)) return true;
+
     const PxGeometryHolder geometry = shape->getGeometry();
     const PxTransform pose = PxShapeExt::getGlobalPose(*shape, *body);
 
@@ -285,7 +297,8 @@ bool CharacterController::IsPathBlocked(const Vector3& destination, const Actor*
     filterData.flags = PxQueryFlag::eSTATIC | PxQueryFlag::eDYNAMIC | PxQueryFlag::ePREFILTER;
     PxSweepBuffer hit;
     const PxVec3 direction(movement.x, movement.y, movement.z);
-    return PhysicsManager::Instance().GetSceneContext().GetScene()->sweep(
+
+    return PhysicsManager::Instance().GetSceneContext().Get_scene()->sweep(
         geometry.any(), pose, direction, distance, hit, PxHitFlag::eDEFAULT, filterData, &filter);
 }
 
@@ -297,7 +310,7 @@ void CharacterController::Move(const Vector3& velocity)
 
     static CCFilterCallback      ccFilter;
     Actor* actor = dynamic_cast<Actor*>(owner);
-    if (!actor || !actor->IsActive() || actor->IsPendingDestroy()) return;
+    if (!actor || !actor->Is_active() || actor->IsPendingDestroy()) return;
 
     const float elapsedTime = Game::Time::deltaTime;
     if (!std::isfinite(elapsedTime) || elapsedTime <= 0.0f ||
@@ -338,9 +351,10 @@ void CharacterController::LateUpdate()
 void CharacterController::SetPosition(const Vector3& position)
 {
     if (!IsFinite(position)) return;
+
     if (!controller)
     {
-        if (auto* transform = owner->GetTransform()) transform->position = position;
+        if (auto* transform = dynamic_cast<Actor*>(owner)->Get_transform()) transform->position = position;
         return;
     }
 
@@ -352,6 +366,7 @@ void CharacterController::SetPosition(const Vector3& position)
             position.z));
         verticalVelocity = 0.0f;
         SyncOwnerTransform();
+
         return;
     }
 
@@ -367,9 +382,10 @@ void CharacterController::SetPosition(const Vector3& position)
 void CharacterController::SetFootPosition(const Vector3& position)
 {
     if (!IsFinite(position)) return;
+
     if (!controller)
     {
-        if (auto* transform = owner->GetTransform())
+        if (auto* transform = dynamic_cast<Actor*>(owner)->Get_transform())
             transform->position = position + Vector3(0.0f,
                 ownerAnchorAtCenter ? GetFootToControllerCenter() - ownerAnchorOffsetY : ownerAnchorOffsetY,
                 0.0f);
@@ -430,6 +446,7 @@ void CharacterController::SetActorTagIgnored(const std::string& tag, bool ignore
     if (ignored)
     {
         ignoredActorTag = tag;
+
         return;
     }
 
@@ -439,14 +456,16 @@ void CharacterController::SetActorTagIgnored(const std::string& tag, bool ignore
 bool CharacterController::IgnoresCollider(const PhysicsComponent& other) const
 {
     if (PhysicsComponent::IgnoresCollider(other)) return true;
-    return !ignoredActorTag.empty() && other.GetOwner() &&
-        other.GetOwner()->CompareTag(ignoredActorTag);
+
+    return !ignoredActorTag.empty() && other.Get_owner() &&
+        other.Get_owner()->CompareTag(ignoredActorTag);
 }
 
 void CharacterController::SetStepOffset(float value)
 {
     stepOffset = std::max(value, 0.0f);
     if (!controller) return;
+
     controller->setStepOffset(stepOffset);
 }
 
@@ -454,13 +473,15 @@ void CharacterController::SetSlopeLimitDeg(float value)
 {
     slopeLimitDeg = std::clamp(value, 0.0f, 89.0f);
     if (!controller) return;
+
     controller->setSlopeLimit(cosf(RAD(slopeLimitDeg)));
 }
 
-void CharacterController::SetContactOffset(float value)
+void CharacterController::Set_contactOffset(float value)
 {
     contactOffset = std::max(value, 0.001f);
     if (!controller) return;
+
     Actor* actor = dynamic_cast<Actor*>(owner);
     const Vector3 anchorPosition = actor->transform.position;
     controller->setContactOffset(contactOffset);

@@ -1,12 +1,10 @@
 #pragma once
 
-#include "Application/Time/Timer.h"
+#include "Core/Foundation/Property.h"
+
+#include "Application/Time/Clock.h"
 #include "WidgetGroup.h"
 #include "SpriteWidget.h"
-
-#include <functional>
-#include <memory>
-#include <vector>
 
 class LabelButton;
 class ButtonBarWidget;
@@ -22,8 +20,7 @@ public:
 	PauseMenuWidget(const std::string& name, PauseChangedCallback pauseChanged, ReturnToTitleCallback returnToTitle);
 
 	void SetPaused(bool value);
-	bool IsPaused() const { return paused; }
-	void SetCanPause(bool value) { canPause = value; }
+	IS(paused)
 
 protected:
 	void OnUpdate() override;
@@ -44,7 +41,7 @@ private:
 	std::vector<std::shared_ptr<LabelButton>> mainButtons;
 	std::shared_ptr<ButtonBarWidget> buttonBar;
 	float transition = 0.0f;
-	Game::Timer inputDelay{0.0f};
+	Countdown inputDelay{0.0f};
 	bool paused = false;
 	bool canPause = true;
 
@@ -52,4 +49,7 @@ private:
 	std::shared_ptr<ControlPage> controlPage;
 
 	Page currentPage{Page::Main};
+
+public:
+	SETTER(canPause)
 };

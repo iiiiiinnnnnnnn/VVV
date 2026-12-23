@@ -1,13 +1,15 @@
-#include "Application/SettingsAndDebug/DebugUtil.h"
 #include "Graphics.h"
-#include "Resource/Texture.h"
-#include "Rendering/Lighting/LightManager.h"
-#include "Rendering/Shader/CommonBufferSlots.h"
-#include "Rendering/Shader/FogData.h"
-#include "Rendering/Shader/TimeData.h"
+#include "Core/Foundation/Console.h"
 
 #include <d3d11_4.h>
-#include <stdexcept>
+
+#include "Resource/Texture.h"
+#include "Resource/ResourcePath.h"
+#include "Rendering/Lighting/LightManager.h"
+#include "CommonBufferSlots.h"
+#include "Rendering/Shader/FogData.h"
+#include "Rendering/Shader/TimeData.h"
+#include "Rendering/Core/MaterialManager.h"
 
 namespace Game
 {
@@ -18,6 +20,7 @@ namespace Game
 	{
 		const float width = std::max(ScreenWidth, 1.0f);
 		const float height = std::max(ScreenHeight, 1.0f);
+
 		return {
 			mouseX / width * 2.0f - 1.0f,
 			1.0f - mouseY / height * 2.0f};
@@ -28,6 +31,7 @@ namespace Game
 		this->hWnd = hWnd;
 		RECT rc;
 		GetClientRect(hWnd, &rc);
+
 		UINT screenWidth  = rc.right - rc.left;
 		UINT screenHeight = rc.bottom - rc.top;
 
@@ -84,16 +88,16 @@ namespace Game
 				&featureLevel,
 				immediateContext.GetAddressOf()
 			);
-			_ASSERT_EXPR(SUCCEEDED(hr), HRTrace(hr));
+			if (FAILED(hr)) Console::LogThrow("D3D11デバイスの作成に失敗しました");
 			if (FAILED(hr) || !immediateContext)
-				throw std::runtime_error("D3D11 device creation failed.");
+				Console::LogThrow("D3D11デバイスの作成に失敗しました");
 
 			// マルチスレッド保護の有効化
 			Microsoft::WRL::ComPtr<ID3D11Multithread> multithread;
 			hr = immediateContext.As(&multithread);
 			if (FAILED(hr) || !multithread)
-				throw std::runtime_error(
-					"D3D11 immediate context does not support multithread protection.");
+				Console::LogThrow(
+					"D3D11コンテキストがマルチスレッド保護に対応していません");
 			multithread->SetMultithreadProtected(TRUE);
 		}
 
@@ -105,11 +109,10 @@ namespace Game
 		fogConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device.Get(), sizeof(FogData));
 		timeConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device.Get(), sizeof(TimeData));
 		skinningConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device.Get(), sizeof(SkinningData));
+		shadowConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device.Get(), sizeof(ShadowData));
 
 		const SkinningData skinningData{};
 		UpdateSkinningData(skinningData);
-		RenderContext commonContext{};
-		UpdateCommonBuffers(commonContext);
 
 		// 各レンダラー生成
 		// 共通ステート
@@ -132,11 +135,13 @@ namespace Game
 		LinearWrapSamplerState = std::make_unique<Gpu::SamplerState>(device.Get(), D3D11_FILTER_MIN_MAG_MIP_LINEAR, D3D11_TEXTURE_ADDRESS_WRAP);
 		LinearClampSamplerState = std::make_unique<Gpu::SamplerState>(device.Get(), D3D11_FILTER_MIN_MAG_MIP_LINEAR, D3D11_TEXTURE_ADDRESS_CLAMP);
 		AnisotropicWrapSamplerState = std::make_unique<Gpu::SamplerState>(device.Get(), D3D11_FILTER_ANISOTROPIC, D3D11_TEXTURE_ADDRESS_WRAP, 16);
+		RenderContext commonContext{};
+		UpdateCommonBuffers(commonContext);
 		primitiveRenderer = std::make_unique<PrimitiveRenderer>(device.Get());
 		debugSolidRenderer = std::make_unique<DebugSolidRenderer>(device.Get());
 		trailRenderer	  = std::make_unique<TrailRenderer>(device.Get());
 		shapeRenderer     = std::make_unique<ShapeRenderer>(device.Get());
-		modelRenderer     = std::make_unique<ModelRenderer>(device.Get());
+		modelRenderer     = std::make_unique<ModelRenderer>();
 		spriteRenderer    = std::make_unique<SpriteRenderer>(device.Get());
 		shadowMapRenderer = std::make_unique<ShadowMapRenderer>(device.Get());
 		skyBoxRenderer    = std::make_unique<SkyBoxRenderer>(device.Get());
@@ -153,8 +158,10 @@ namespace Game
 			lightConstantBuffer->Get(),
 			fogConstantBuffer->Get(),
 			timeConstantBuffer->Get(),
-			skinningConstantBuffer->Get()
+			skinningConstantBuffer->Get(),
+			shadowConstantBuffer->Get()
 		};
+
 		auto* dc = immediateContext.Get();
 		dc->VSSetConstantBuffers(COMMON_CAMERA_SLOT, _countof(buffers), buffers);
 		dc->HSSetConstantBuffers(COMMON_CAMERA_SLOT, _countof(buffers), buffers);
@@ -164,12 +171,46 @@ namespace Game
 		dc->CSSetConstantBuffers(COMMON_CAMERA_SLOT, _countof(buffers), buffers);
 	}
 
+	ID3D11SamplerState* Graphics::GetMaterialSampler(MaterialSampler sampler) const
+	{
+		switch (sampler)
+		{
+		case MaterialSampler::LinearWrap: return LinearWrapSamplerState->Get();
+		case MaterialSampler::LinearClamp: return LinearClampSamplerState->Get();
+		case MaterialSampler::PointWrap: return PointWrapSamplerState->Get();
+		case MaterialSampler::PointClamp: return PointClampSamplerState->Get();
+		case MaterialSampler::AnisotropicWrap: return AnisotropicWrapSamplerState->Get();
+		case MaterialSampler::PointWrapBaseLevel: return PointWrapBaseLevelSamplerState->Get();
+		default: Console::LogThrow("マテリアルのサンプラーが不正です");
+		}
+	}
+
+	void Graphics::BindCommonSamplers(ID3D11DeviceContext* context) const
+	{
+		ID3D11SamplerState* samplers[CommonSamplerCount] = {
+			GetMaterialSampler(MaterialSampler::LinearWrap),
+			GetMaterialSampler(MaterialSampler::LinearClamp),
+			GetMaterialSampler(MaterialSampler::PointWrap),
+			GetMaterialSampler(MaterialSampler::PointClamp),
+			GetMaterialSampler(MaterialSampler::AnisotropicWrap)
+		};
+
+		context->VSSetSamplers(0, CommonSamplerCount, samplers);
+		context->PSSetSamplers(0, CommonSamplerCount, samplers);
+		context->GSSetSamplers(0, CommonSamplerCount, samplers);
+		context->HSSetSamplers(0, CommonSamplerCount, samplers);
+		context->DSSetSamplers(0, CommonSamplerCount, samplers);
+		context->CSSetSamplers(0, CommonSamplerCount, samplers);
+	}
+
 	void Graphics::UpdateCommonBuffers(const RenderContext& rc) const
 	{
+		auto* dc = immediateContext.Get();
+
 		CameraData cameraData{};
 		if (rc.camera)
 		{
-			cameraData.viewProjection = rc.camera->GetView() * rc.camera->GetProjection();
+			cameraData.viewProjection = rc.camera->GetView() * rc.camera->Get_projection();
 			cameraData.viewPosition = rc.camera->GetEye();
 		}
 		cameraData.previewShadingMode = static_cast<float>(rc.renderSettings.shadingMode);
@@ -188,12 +229,16 @@ namespace Game
 
 		// タイム
 		const TimeData timeData = TimeData::createFromGameTime();
-		auto* dc = immediateContext.Get();
 
 		// 全更新
 		lightConstantBuffer->Update(dc, &lightData);
+		MaterialManager::Instance().SetCommonBuffer(COMMON_LIGHT_SLOT, &lightData, sizeof(lightData));
 		fogConstantBuffer->Update(dc, &fogData);
+		MaterialManager::Instance().SetCommonBuffer(COMMON_FOG_SLOT, &fogData, sizeof(fogData));
 		timeConstantBuffer->Update(dc, &timeData);
+		MaterialManager::Instance().SetCommonBuffer(COMMON_TIME_SLOT, &timeData, sizeof(timeData));
+
+		UpdateShadowData(rc);
 
 		// 共通cbufferバインド
 		BindCommonBuffers();
@@ -201,12 +246,28 @@ namespace Game
 
 	void Graphics::UpdateCameraData(const CameraData& data) const
 	{
+		MaterialManager::Instance().SetCommonBuffer(COMMON_CAMERA_SLOT, &data, sizeof(data));
 		cameraConstantBuffer->Update(immediateContext.Get(), &data);
 	}
 
 	void Graphics::UpdateSkinningData(const SkinningData& data) const
 	{
+		MaterialManager::Instance().SetCommonBuffer(COMMON_SKINNING_SLOT, &data, sizeof(data));
 		skinningConstantBuffer->Update(immediateContext.Get(), &data);
+	}
+
+	void Graphics::UpdateShadowData(const RenderContext& rc) const
+	{
+		ShadowData data{};
+		data.lightViewProjections = rc.shadowMapData.lightViewProjections;
+		data.cascadeSplits = rc.shadowMapData.cascadeSplits;
+		const Vector3 front = rc.camera ? rc.camera->GetFront() : Vector3::Zero;
+		data.cameraFront = Vector4(front.x, front.y, front.z, 0.0f);
+		data.shadowColor = rc.shadowMapData.shadowColor;
+		data.shadowBias = rc.shadowMapData.shadowBias;
+		data.pcfKernelSize = rc.shadowMapData.pcfKernelSize;
+		shadowConstantBuffer->Update(immediateContext.Get(), &data);
+		MaterialManager::Instance().SetCommonBuffer(COMMON_SHADOW_SLOT, &data, sizeof(data));
 	}
 
 	void Graphics::Present(UINT syncInterval)
@@ -292,6 +353,7 @@ namespace Game
 
 		RECT rc{};
 		GetClientRect(hWnd, &rc);
+
 		const UINT width = static_cast<UINT>(rc.right - rc.left);
 		const UINT height = static_cast<UINT>(rc.bottom - rc.top);
 		if (ScreenWidth != width || ScreenHeight != height) Resize(width, height);
@@ -318,7 +380,7 @@ namespace Game
 			height,
 			DXGI_FORMAT_UNKNOWN,
 			0);
-		_ASSERT_EXPR(SUCCEEDED(hr), HRTrace(hr));
+		if (FAILED(hr)) Console::LogThrow("スワップチェーンのサイズ変更に失敗しました");
 
 		RecreateFrameBuffers(width, height);
 		BindCommonBuffers();
@@ -401,9 +463,9 @@ namespace Game
 			return false;
 
 		const std::filesystem::path skyDir = "Resources/Sky";
-		const std::filesystem::path lutPath = skyDir / (name + "_lut_ggx.dds");
-		const std::filesystem::path specularPath = skyDir / (name + "_specular_pmrem.dds");
-		const std::filesystem::path diffusePath = skyDir / (name + "_diffuse_iem.dds");
+		const std::filesystem::path lutPath = skyDir / ResourcePath::Path(name + "_lut_ggx.dds");
+		const std::filesystem::path specularPath = skyDir / ResourcePath::Path(name + "_specular_pmrem.dds");
+		const std::filesystem::path diffusePath = skyDir / ResourcePath::Path(name + "_diffuse_iem.dds");
 
 		if (!std::filesystem::exists(lutPath) ||
 			!std::filesystem::exists(specularPath) ||
@@ -426,11 +488,11 @@ namespace Game
 		Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> newSpecularPMREM;
 		Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> newDiffuseIEM;
 
-		newGGXLUT = Texture(device.Get(), lutPath.generic_string().c_str(), true).GetShaderResourceView();
+		newGGXLUT = Texture(device.Get(), ResourcePath::Text(lutPath).c_str(), true).Get_shaderResourceView();
 
-		newSpecularPMREM = Texture(device.Get(), specularPath.generic_string().c_str(), true).GetShaderResourceView();
+		newSpecularPMREM = Texture(device.Get(), ResourcePath::Text(specularPath).c_str(), true).Get_shaderResourceView();
 
-		newDiffuseIEM = Texture(device.Get(), diffusePath.generic_string().c_str(), true).GetShaderResourceView();
+		newDiffuseIEM = Texture(device.Get(), ResourcePath::Text(diffusePath).c_str(), true).Get_shaderResourceView();
 
 		iblGGXLUT = newGGXLUT;
 		iblSpecularPMREM = newSpecularPMREM;
@@ -438,6 +500,7 @@ namespace Game
 		skyMapName = name;
 		skyMapUpdated = updated;
 		skyMapSizes = sizes;
+
 		return true;
 	}
 
@@ -464,7 +527,7 @@ namespace Game
 				continue;
 			}
 
-			const std::string filename = path.filename().generic_string();
+			const std::string filename = ResourcePath::Text(path.filename());
 			const std::string suffix = "_specular_pmrem.dds";
 			if (filename.size() <= suffix.size() ||
 				filename.compare(filename.size() - suffix.size(), suffix.size(), suffix) != 0)
@@ -473,8 +536,8 @@ namespace Game
 			}
 
 			const std::string name = filename.substr(0, filename.size() - suffix.size());
-			if (std::filesystem::exists(skyDir / (name + "_lut_ggx.dds")) &&
-				std::filesystem::exists(skyDir / (name + "_diffuse_iem.dds")))
+			if (std::filesystem::exists(skyDir / ResourcePath::Path(name + "_lut_ggx.dds")) &&
+				std::filesystem::exists(skyDir / ResourcePath::Path(name + "_diffuse_iem.dds")))
 			{
 				skyMapNames.push_back(name);
 			}
@@ -493,6 +556,7 @@ namespace Game
 		if (skyMapNames.empty())
 		{
 			ImGui::TextDisabled("No complete sky map set found.");
+
 			return;
 		}
 

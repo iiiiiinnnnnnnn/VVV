@@ -1,23 +1,22 @@
-// FootIK.cpp
 #include "FootIK.h"
-#include <ImGuiToolKit/Drag.h>
+
 #include "Gameplay/Actor/Actor.h"
 #include "Rendering/Core/Graphics.h"
 #include "Application/Time/GameTime.h"
 #include "Physics/Core/PhysicsManager.h"
 
-FootIK::FootIK(Object* owner, LayerId layerId, VMDLModel* model, const char* thighName,
-	const char* calfName, const char* footName, const char* ballName)
+FootIK::FootIK(Object* owner, LayerId layerId, VMDLModel* model, const char* thighName, const char* calfName,
+	const char* footName, const char* ballName)
 	: PhysicsComponent(owner, layerId), model(model)
 {
-	chain.root = &model->GetNodes().at(model->GetNodeIndex(thighName));
-	chain.mid = &model->GetNodes().at(model->GetNodeIndex(calfName));
-	chain.tip = &model->GetNodes().at(model->GetNodeIndex(footName));
+	chain.root = &model->Get_nodes().at(model->GetNodeIndex(thighName));
+	chain.mid = &model->Get_nodes().at(model->GetNodeIndex(calfName));
+	chain.tip = &model->Get_nodes().at(model->GetNodeIndex(footName));
 
-	// 接地位置にはつま先を使う。指定がなければ足首を接地点として扱う。
+	// 接地位置にはつま先を使う指定がなければ足首を接地点として扱う
 	if (ballName)
 	{
-		chain.contact = &model->GetNodes().at(model->GetNodeIndex(ballName));
+		chain.contact = &model->Get_nodes().at(model->GetNodeIndex(ballName));
 	}
 	else
 	{
@@ -30,8 +29,8 @@ FootIK::FootIK(Object* owner, LayerId layerId, VMDLModel* model, const char* thi
 	}
 }
 
-bool FootIK::UpdateGroundTarget(const Vector3& rayStartOffset, float rayLength, float contactOffset,
-	const Vector3& syncOffset)
+bool FootIK::UpdateGroundTarget(
+	const Vector3& rayStartOffset, float rayLength, float contactOffset, const Vector3& syncOffset)
 {
 	correctingGroundPenetration = false;
 	if (!chain.enabled)
@@ -40,7 +39,9 @@ bool FootIK::UpdateGroundTarget(const Vector3& rayStartOffset, float rayLength, 
 	}
 
 	if (chain.root == nullptr) return false;
+
 	if (chain.mid == nullptr) return false;
+
 	if (chain.tip == nullptr) return false;
 
 	InitializeFromCurrentPose(0.5f);
@@ -48,13 +49,13 @@ bool FootIK::UpdateGroundTarget(const Vector3& rayStartOffset, float rayLength, 
 
 	Vector3 currentContactPosition = GetContactWorldPosition();
 
-	// ボーンとの位置関係を保ったまま接地レイだけを移動する。
-	const Vector3 worldSyncOffset =
-		Vector3::TransformNormal(syncOffset, GetScaledModelOwnerWorldTransform());
+	// ボーンとの位置関係を保ったまま接地レイだけを移動する
+	const Vector3 worldSyncOffset = Vector3::TransformNormal(syncOffset, GetScaledModelOwnerWorldTransform());
 	rayStart = currentContactPosition + rayStartOffset + worldSyncOffset;
 	rayEnd = rayStart - Vector3(0.0f, std::max(0.01f, rayLength), 0.0f);
 
 	Vector3 direction = rayEnd - rayStart;
+
 	float distance = direction.Length();
 
 	if (distance < 0.001f)
@@ -71,14 +72,14 @@ bool FootIK::UpdateGroundTarget(const Vector3& rayStartOffset, float rayLength, 
 	hasRawGroundHit = false;
 	lastHitNormalY = 0.0f;
 
-	// IK対象レイヤーだけを先に調べる。失敗時の全レイヤーRaycastはデバッグ情報の記録にだけ使う。
-	if (!PhysicsManager::Instance().Raycast(
-			rayStart, direction, distance, hit, layerId, dynamic_cast<Actor*>(owner)))
+	// IK対象レイヤーだけを先に調べる失敗時の全レイヤーRaycastはデバッグ情報の記録にだけ使う
+	if (!PhysicsManager::Instance().Raycast(rayStart, direction, distance, hit, layerId, dynamic_cast<Actor*>(owner)))
 	{
-		hasRawGroundHit = PhysicsManager::Instance().Raycast(
-			rayStart, direction, distance, rawHit, -1, dynamic_cast<Actor*>(owner));
+		hasRawGroundHit =
+			PhysicsManager::Instance().Raycast(rayStart, direction, distance, rawHit, -1, dynamic_cast<Actor*>(owner));
 		lastRawHitLayerId = hasRawGroundHit ? rawHit.layerId : InvalidLayerId;
 		KeepPreviousGroundTarget();
+
 		return false;
 	}
 
@@ -88,22 +89,25 @@ bool FootIK::UpdateGroundTarget(const Vector3& rayStartOffset, float rayLength, 
 	if (hit.normal.y < 0.35f)
 	{
 		KeepPreviousGroundTarget();
+
 		return false;
 	}
 
-	// 横方向のレイ移動をボーンへ加算しない。高さは実際の接地面から求める。
+	// 横方向のレイ移動をボーンへ加算しない高さは実際の接地面から求める
 	const Vector3 horizontalSyncOffset(worldSyncOffset.x, 0.0f, worldSyncOffset.z);
 	Vector3 targetContactPosition = hit.position + hit.normal * contactOffset - horizontalSyncOffset;
+
 	float targetGroundOffsetY = targetContactPosition.y - currentContactPosition.y;
 	float targetWeight = 1.0f;
 
-	// 下方向は脚が伸び切らない範囲へ制限し、制限量に応じてIKウェイトも下げる。
-	// 上方向も同様に補正量を抑え、急な段差で足が跳ね上がるのを防ぐ。
+	// 下方向は脚が伸び切らない範囲へ制限し、制限量に応じてIKウェイトも下げる
+	// 上方向も同様に補正量を抑え、急な段差で足が跳ね上がるのを防ぐ
 	if (targetGroundOffsetY < -0.001f)
 	{
 		if (liftOnly || downwardWeight <= 0.001f)
 		{
 			ResetGroundState();
+
 			return false;
 		}
 
@@ -113,8 +117,7 @@ bool FootIK::UpdateGroundTarget(const Vector3& rayStartOffset, float rayLength, 
 			limitedGroundOffsetY = -maxDownCorrection;
 		}
 
-		targetWeight =
-			(targetGroundOffsetY != 0.0f) ? limitedGroundOffsetY / targetGroundOffsetY : 0.0f;
+		targetWeight = (targetGroundOffsetY != 0.0f) ? limitedGroundOffsetY / targetGroundOffsetY : 0.0f;
 		targetWeight *= downwardWeight;
 		targetWeight = std::clamp(targetWeight, 0.0f, 1.0f);
 		targetGroundOffsetY *= targetWeight;
@@ -131,8 +134,7 @@ bool FootIK::UpdateGroundTarget(const Vector3& rayStartOffset, float rayLength, 
 	if (targetWeight < 0.999f)
 	{
 		const Vector3 currentTipPosition = GetScaledNodeWorldPosition(*chain.tip);
-		chain.targetPosition =
-			Vector3::Lerp(currentTipPosition, chain.targetPosition, targetWeight);
+		chain.targetPosition = Vector3::Lerp(currentTipPosition, chain.targetPosition, targetWeight);
 	}
 
 	const Vector3 groundTargetPosition = chain.targetPosition;
@@ -140,13 +142,14 @@ bool FootIK::UpdateGroundTarget(const Vector3& rayStartOffset, float rayLength, 
 	correctingGroundPenetration = preventGroundPenetration && targetGroundOffsetY > 0.001f;
 	if (correctingGroundPenetration)
 	{
-		// Upward correction must not lag below the ground during a turn.
+		// 旋回中も足が地面に埋まらないようにする
 		smoothedTargetPosition.y = std::max(smoothedTargetPosition.y, groundTargetPosition.y);
 		chain.targetPosition = smoothedTargetPosition;
 	}
 
 	hasGroundContact = true;
 	lostGroundFrameCount = 0;
+
 	return true;
 }
 
@@ -155,23 +158,23 @@ void FootIK::Render(const RenderContext& rc)
 	if (!showDebug) return;
 
 	if (!chain.enabled) return;
+
 	if (chain.root == nullptr) return;
+
 	if (chain.mid == nullptr) return;
+
 	if (chain.tip == nullptr) return;
 
 	{
 		Vector3 targetPosition = chain.targetPosition;
-		Game::Graphics::Instance().GetShapeRenderer()->DrawSphere(
-			targetPosition, 0.05f, {1, 1, 0, 1});
+		Game::Graphics::Instance().GetShapeRenderer()->DrawSphere(targetPosition, 0.05f, {1, 1, 0, 1});
 	}
 	{
 		Vector3 polePosition = chain.polePosition;
-		Game::Graphics::Instance().GetShapeRenderer()->DrawSphere(
-			polePosition, 0.05f, {0, 1, 1, 1});
+		Game::Graphics::Instance().GetShapeRenderer()->DrawSphere(polePosition, 0.05f, {0, 1, 1, 1});
 	}
 	{
-		Game::Graphics::Instance().GetPrimitiveRenderer()->DrawLine(
-			rayStart, rayEnd, {1, 0, 0, 1}, {1, 0, 0, 1});
+		Game::Graphics::Instance().GetPrimitiveRenderer()->DrawLine(rayStart, rayEnd, {1, 0, 0, 1}, {1, 0, 0, 1});
 	}
 }
 
@@ -186,8 +189,11 @@ void FootIK::DrawGUI()
 void FootIK::InitializeFromCurrentPose(float poleDistance)
 {
 	if (chain.poleInitialized) return;
+
 	if (chain.root == nullptr) return;
+
 	if (chain.mid == nullptr) return;
+
 	if (chain.tip == nullptr) return;
 
 	Matrix rootWorldTransform = GetScaledNodeWorldTransform(*chain.root);
@@ -208,8 +214,7 @@ void FootIK::InitializeFromCurrentPose(float poleDistance)
 		Vector3 rootToTipDirection = rootToTip;
 		rootToTipDirection.Normalize();
 
-		Vector3 projectedMidPosition =
-			rootPosition + rootToTipDirection * rootToMid.Dot(rootToTipDirection);
+		Vector3 projectedMidPosition = rootPosition + rootToTipDirection * rootToMid.Dot(rootToTipDirection);
 
 		poleDirection = midPosition - projectedMidPosition;
 	}
@@ -221,23 +226,15 @@ void FootIK::InitializeFromCurrentPose(float poleDistance)
 
 	poleDirection.Normalize();
 
-	const Vector3 scaledPoleOffset =
-		model ? model->GetScaledAttachmentVector(Vector3(poleDistance, poleLiftY, 0.0f))
-			  : Vector3(poleDistance, poleLiftY, 0.0f);
-	chain.polePosition =
-		midPosition + poleDirection * scaledPoleOffset.x + Vector3::Up * scaledPoleOffset.y;
+	const Vector3 scaledPoleOffset = model ? model->GetScaledAttachmentVector(Vector3(poleDistance, poleLiftY, 0.0f))
+										   : Vector3(poleDistance, poleLiftY, 0.0f);
+	chain.polePosition = midPosition + poleDirection * scaledPoleOffset.x + Vector3::Up * scaledPoleOffset.y;
 	chain.targetPosition = tipPosition;
 	chain.poleInitialized = true;
 	SyncPoleLocalPosition();
 }
 
-void FootIK::SetTarget(const Vector3& targetPosition)
-{
-	chain.targetPosition = targetPosition;
-}
-
-void FootIK::SetTargetFromContact(
-	const Vector3& contactPosition, const Vector3& contactNormal, float contactOffset)
+void FootIK::SetTargetFromContact(const Vector3& contactPosition, const Vector3& contactNormal, float contactOffset)
 {
 	if (chain.tip == nullptr) return;
 
@@ -294,17 +291,20 @@ void FootIK::ResetGroundState()
 
 void FootIK::KeepPreviousGroundTarget()
 {
-	if (model && model->GetVmdlMultiLegIKSettings().interpolationEasing < 0)
+	if (model && model->Get_vmdlMultiLegIKSettings().interpolationEasing < 0)
 	{
 		ResetGroundState();
+
 		return;
 	}
+
 	lostGroundFrameCount++;
 	if (lostGroundFrameCount <= maxLostGroundFrames && hasSmoothedTarget)
 	{
 		chain.targetPosition = smoothedTargetPosition;
 		groundOffsetY = smoothedGroundOffsetY;
 		hasGroundContact = true;
+
 		return;
 	}
 
@@ -320,12 +320,13 @@ void FootIK::SetSmoothedTarget(const Vector3& targetPosition, float targetGround
 	if (!hasSmoothedTarget)
 	{
 		if (!chain.tip) return;
+
 		smoothedTargetPosition = GetScaledNodeWorldPosition(*chain.tip);
 		smoothedGroundOffsetY = 0.0f;
 		hasSmoothedTarget = true;
 	}
 
-	const auto& interpolation = model->GetVmdlMultiLegIKSettings();
+	const auto& interpolation = model->Get_vmdlMultiLegIKSettings();
 	float targetRate = interpolation.InterpolationRate(targetSmoothSpeed, Game::Time::deltaTime);
 	float offsetRate = interpolation.InterpolationRate(groundOffsetSmoothSpeed, Game::Time::deltaTime);
 
@@ -342,10 +343,10 @@ void FootIK::SetSmoothedTarget(const Vector3& targetPosition, float targetGround
 void FootIK::SyncPoleWorldPosition()
 {
 	if (!model) return;
+
 	if (!chain.poleInitialized) return;
 
-	chain.polePosition =
-		Vector3::Transform(chain.poleLocalPosition, GetScaledModelOwnerWorldTransform());
+	chain.polePosition = Vector3::Transform(chain.poleLocalPosition, GetScaledModelOwnerWorldTransform());
 }
 
 void FootIK::SyncPoleLocalPosition()
@@ -360,12 +361,13 @@ Matrix FootIK::GetModelOwnerWorldTransform() const
 {
 	if (!model) return Matrix::Identity;
 
-	for (const VMDLModel::Node& node : model->GetNodes())
+	for (const VMDLModel::Node& node : model->Get_nodes())
 	{
 		if (node.parent) continue;
 
 		Matrix rootGlobalTransform = node.globalTransform;
 		Matrix rootWorldTransform = node.worldTransform;
+
 		return rootGlobalTransform.Invert() * rootWorldTransform;
 	}
 
@@ -375,28 +377,20 @@ Matrix FootIK::GetModelOwnerWorldTransform() const
 Matrix FootIK::GetScaledModelOwnerWorldTransform() const
 {
 	const Matrix ownerWorldTransform = GetModelOwnerWorldTransform();
+
 	return model ? model->GetScaledAttachmentTransform(ownerWorldTransform) : ownerWorldTransform;
 }
 
 Matrix FootIK::GetScaledNodeWorldTransform(const VMDLModel::Node& node) const
 {
 	const Matrix nodeWorldTransform = node.worldTransform;
+
 	return model ? model->GetScaledAttachmentTransform(nodeWorldTransform) : nodeWorldTransform;
 }
 
 Vector3 FootIK::GetScaledNodeWorldPosition(const VMDLModel::Node& node) const
 {
 	return GetScaledNodeWorldTransform(node).Translation();
-}
-
-Vector3 FootIK::GetPoleWorldPosition() const
-{
-	return chain.polePosition;
-}
-
-Vector3 FootIK::GetTargetPosition() const
-{
-	return chain.targetPosition;
 }
 
 Vector3 FootIK::GetContactWorldPosition() const
@@ -421,15 +415,18 @@ void FootIK::SolveIK(const DirectX::XMFLOAT4X4& modelWorldTransform)
 	const Matrix ownerWorldTransform = GetModelOwnerWorldTransform();
 
 	float targetWeight = hasGroundContact ? (correctingGroundPenetration ? 1.0f : ikWeight) : 0.0f;
-	float blendRate = model->GetVmdlMultiLegIKSettings().InterpolationRate(
-		ikBlendSpeed, Game::Time::deltaTime);
+	float blendRate = model->Get_vmdlMultiLegIKSettings().InterpolationRate(ikBlendSpeed, Game::Time::deltaTime);
 	blendRate = std::clamp(blendRate, 0.0f, 1.0f);
 	chain.weight += (targetWeight - chain.weight) * blendRate;
 	if (correctingGroundPenetration) chain.weight = targetWeight;
 	if (chain.weight <= 0.001f) return;
+
 	if (chain.root == nullptr) return;
+
 	if (chain.mid == nullptr) return;
+
 	if (chain.tip == nullptr) return;
+
 	if (!chain.poleInitialized) return;
 
 	VMDLModel::Node& rootBone = *chain.root;
@@ -438,6 +435,7 @@ void FootIK::SolveIK(const DirectX::XMFLOAT4X4& modelWorldTransform)
 
 	Quaternion originalRootRotation = rootBone.rotation;
 	Quaternion originalMidRotation = midBone.rotation;
+
 	auto restoreOriginalPose = [&]() {
 		rootBone.rotation = originalRootRotation;
 		midBone.rotation = originalMidRotation;
@@ -470,16 +468,19 @@ void FootIK::SolveIK(const DirectX::XMFLOAT4X4& modelWorldTransform)
 	if (rootTargetLength < 0.001f)
 	{
 		restoreOriginalPose();
+
 		return;
 	}
 	if (rootMidLength < 0.001f)
 	{
 		restoreOriginalPose();
+
 		return;
 	}
 	if (midTipLength < 0.001f)
 	{
 		restoreOriginalPose();
+
 		return;
 	}
 
@@ -518,8 +519,7 @@ void FootIK::SolveIK(const DirectX::XMFLOAT4X4& modelWorldTransform)
 					RootPoleDirection.Normalize();
 
 					RootPoleDirection =
-						RootPoleDirection -
-						RootTargetDirection * RootPoleDirection.Dot(RootTargetDirection);
+						RootPoleDirection - RootTargetDirection * RootPoleDirection.Dot(RootTargetDirection);
 
 					if (RootPoleDirection.Length() > 0.001f)
 					{

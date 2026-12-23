@@ -1,14 +1,15 @@
 #pragma once
 
-#include "DissolveWidget.h"
-#include "EffectWidget.h"
+#include "WidgetGroup.h"
 
 class Player;
 class Camera;
+class DissolveWidget;
+class EffectWidget;
 
-class CmdActionWidget : public DissolveWidget
+class CmdActionWidget : public WidgetGroup
 {
-public:
+  public:
 	enum class ActionBtns
 	{
 		A,
@@ -16,34 +17,42 @@ public:
 		X,
 		Y
 	};
-	CmdActionWidget(
-		const std::string& name, const std::string& maskPath, ActionBtns btn, Player* player, Camera* camera, const Vector2& defaultSize = {80, 80});
-	// 消去中・非表示中も、状態とディゾルブを更新する
-	void Update() override;
+
+	CmdActionWidget(const std::string& name, const std::string& maskPath, ActionBtns btn, Player* player,
+		Camera* camera, const Vector2& defaultSize = {80, 80});
+
 	void OnDrawGUI() override;
+
 	void SetExternalPrompt(float remaining, float duration);
 	void PlaySuccess();
 	void ResetPrompt();
 
-protected:
+  protected:
 	void OnAwake() override;
+	void OnUpdate() override;
 
-private:
+  private:
 	bool UpdateScreenPosition();
 	void UpdateVisibility(bool visible, float deltaTime, float revealDuration);
+	void UpdatePulse();
+	void UpdatePrompt(bool onScreen, bool skillActive, float remaining);
 	void HideImmediately();
 
 	ActionBtns button;
+	std::string maskPath;
 	Player* player = nullptr;
 	Camera* camera = nullptr;
 	Vector2 defaultSize = {80.0f, 80.0f};
 
-	std::unique_ptr<EffectWidget> effectW;
+	std::shared_ptr<DissolveWidget> buttonWidget;
+	std::shared_ptr<EffectWidget> successEffect;
+
 	bool externalControl = false;
 	Vector2 screenPositionRatio = {0.5f, 0.7f};
 	bool externalSuccess = false;
 	float externalRemaining = 0.0f;
 	float externalDuration = 0.0f;
+
 	bool showing = false;
 	bool wasSkillActive = false;
 	bool wasContinuationQueued = false;

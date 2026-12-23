@@ -1,14 +1,9 @@
-#include "Resource/ResourceManager.h"
-#include <Dx11Kit/Dx11Kit.h>
-#include "Rendering/Core/Graphics.h"
-#include <ProfileKit/ProfileKit.h>
 #include "TerrainGrassRenderer.h"
 
-#include <algorithm>
-#include <cmath>
-#include <vector>
+#include <ProfileKit/ProfileKit.h>
 
-#include "Core/Foundation/Random.h"
+#include "Resource/ResourceManager.h"
+#include "Rendering/Core/Graphics.h"
 #include "Gameplay/Camera/Camera.h"
 #include "Terrain.h"
 #include "Rendering/Core/RenderContext.h"
@@ -25,18 +20,18 @@ TerrainGrassRenderer::TerrainGrassRenderer(ID3D11Device* device) : device(device
 	// VS
 	vertexShader =std::make_unique<Gpu::VertexShader>(
 		device, ResourceManager::Instance().ResolveShaderPath(
-		"TerrainGrassVS").c_str(),
+		"System/TerrainGrassVS.cso").c_str(),
 		elements);
 
 	// GS
 	geometryShader = std::make_unique<Gpu::GeometryShader>(
 		device, ResourceManager::Instance().ResolveShaderPath(
-		"TerrainGrassGS").c_str());
+		"System/TerrainGrassGS.cso").c_str());
 
 	// PS
 	pixelShader = std::make_unique<Gpu::PixelShader>(
 		device, ResourceManager::Instance().ResolveShaderPath(
-		"TerrainGrassPS").c_str());
+		"System/TerrainGrassPS.cso").c_str());
 
 	// CB
 	constantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(Constants));
@@ -50,9 +45,10 @@ void TerrainGrassRenderer::Rebuild(const Terrain& terrain, const Settings& setti
 	tuftCount = 0;
 	
 	if (!device) return;
+
 	if (settings.density <= 0.0f) return;
 
-	const float terrainSize = terrain.GetTerrainSize();
+	const float terrainSize = terrain.Get_terrainSize();
 	const float terrainArea = terrainSize * terrainSize;
 
 	// UIの密度値を1平方メートル当たりの株数へ変換する
@@ -106,6 +102,7 @@ void TerrainGrassRenderer::Rebuild(const Terrain& terrain, const Settings& setti
 	desc.ByteWidth = static_cast<UINT>(vertices.size() * sizeof(Vertex));
 	desc.Usage = D3D11_USAGE_IMMUTABLE;
 	desc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
+
 	D3D11_SUBRESOURCE_DATA data{};
 	data.pSysMem = vertices.data();
 	try
@@ -123,13 +120,15 @@ void TerrainGrassRenderer::Render(
 	PROFILE_FUNCTION();
 
 	if (tuftCount <= 0) return;
+
 	if (!vertexBuffer || !constantBuffer) return;
+
 	if (!rc.camera || !rc.deviceContext || !rc.graphics) return;
 	
 	Constants constants{};
 	constants.world = world;
 	const Matrix view = rc.camera->GetView();
-	const Matrix projection = rc.camera->GetProjection();
+	const Matrix projection = rc.camera->Get_projection();
 	constants.viewProjection = view * projection;
 	const Vector3 eye = rc.camera->GetEye();
 	constants.cameraPosition = eye;
@@ -149,6 +148,7 @@ void TerrainGrassRenderer::Render(
 	rc.graphics->DepthWriteState->Bind(rc.deviceContext);
 	rc.graphics->SolidRasterizerState->Bind(rc.deviceContext);
 	Gpu::VertexBuffer::SetTopology(rc.deviceContext, D3D11_PRIMITIVE_TOPOLOGY_POINTLIST);
+
 	UINT stride = sizeof(Vertex);
 	UINT offset = 0;
 	vertexBuffer->Bind(rc.deviceContext, stride, 0, offset);
@@ -160,10 +160,9 @@ void TerrainGrassRenderer::Render(
 	constantBuffer->BindGS(rc.deviceContext, 0);
 	constantBuffer->BindPS(rc.deviceContext, 0);
 	Gpu::GeometryShader::SetShaderResources(rc.deviceContext, 0, terrainDataView);
-	rc.graphics->PointClampSamplerState->BindGS(rc.deviceContext, 0);
+	rc.graphics->BindCommonSamplers(rc.deviceContext);
 	vertexBuffer->Draw(rc.deviceContext, tuftCount);
 
 	Gpu::GeometryShader::UnbindShaderResources(rc.deviceContext, 0);
-	Gpu::SamplerState::UnbindGS(rc.deviceContext, 0);
 	Gpu::GeometryShader::Unbind(rc.deviceContext);
 }

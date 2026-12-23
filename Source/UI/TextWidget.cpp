@@ -1,15 +1,9 @@
 #include "TextWidget.h"
-#include <imgui.h>
-#include <imgui_stdlib.h>
-#include <ImGuiToolKit/Drag.h>
-#include <ImGuiToolKit/Color.h>
-#include <filesystem>
 
 TextWidget::TextWidget(const std::string& name, const std::string& text, float fontSize,
 	const std::string& fontPath)
 	: Widget(name), text(text), fontSize(fontSize), fontPath(fontPath)
 {
-	SetAffectedByPostProcess(false);
 }
 
 void TextWidget::OnAwake()
@@ -23,12 +17,15 @@ bool TextWidget::SetFont(const std::string& path)
 	{
 		font.reset();
 		fontPath.clear();
+
 		return true;
 	}
 	auto loaded = UIFont::Load(path);
 	if (!loaded) return false;
+
 	font = std::move(loaded);
 	fontPath = path;
+
 	return true;
 }
 
@@ -80,6 +77,7 @@ void TextWidget::OnDrawGUI()
 	ImGui::DragFloat("文字角度 (度)", &textAngle, 0.1f);
 	ImGuiToolKit::ColorPicker4("色", &color.x);
 	const char* alignmentLabels[] = {"左", "中", "右"};
+
 	int selectedAlignment = static_cast<int>(alignment);
 	if (ImGui::Combo("アライン", &selectedAlignment, alignmentLabels, IM_ARRAYSIZE(alignmentLabels)))
 		alignment = static_cast<UITextAlignment>(selectedAlignment);

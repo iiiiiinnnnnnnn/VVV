@@ -1,14 +1,10 @@
 #pragma once
-#include "Rendering/Renderer/FullScreenRenderer.h"
-#include <Dx11Kit/Dx11Kit.h>
 
-#include <memory>
-#include <d3d11.h>
-#include <wrl.h>
-
+#include "Core/Foundation/Property.h"
 #include <PostProcess.h>
+
+#include "Rendering/Renderer/FullScreenRenderer.h"
 #include "Rendering/Core/RenderContext.h"
-#include "Core/Foundation/Json.h"
 
 class RenderTarget;
 
@@ -46,18 +42,17 @@ namespace Game
 			RenderTarget* workBufferA,
 			RenderTarget* workBufferB,
 			RenderTarget* outputBuffer);
-		bool IsBloomExtractEnabled() const { return enableBloomExtract; }
-		bool IsBloomBlurEnabled() const { return enableBloomBlur; }
-		bool IsDualEffectEnabled() const { return enableDualEffect; }
-		bool IsSSAOEnabled() const { return enableSSAO; }
-		bool IsToneMappingEnabled() const { return enableToneMapping; }
-		bool IsColorFilterEnabled() const { return enableColorFilter; }
-		void SetColorFilterEnabled(bool value) { enableColorFilter = value; }
-		bool IsRadialBlurEnabled() const { return enableRadialBlur; }
-		bool IsVignetteEnabled() const { return enableVignette; }
-		bool IsChromaticAberrationEnabled() const { return enableChromaticAberration; }
-		bool IsBasicEffectEnabled() const { return enableBasicEffect; }
-		bool IsFXAAEnabled() const { return enableFXAA; }
+		IS(enableBloomExtract)
+		IS(enableBloomBlur)
+		IS(enableDualEffect)
+		IS(enableSSAO)
+		IS(enableToneMapping)
+		IS(enableColorFilter)
+		IS(enableRadialBlur)
+		IS(enableVignette)
+		IS(enableChromaticAberration)
+		IS(enableBasicEffect)
+		IS(enableFXAA)
 		void DrawGUI();
 
 		void ClearRuntimeEffects();
@@ -66,7 +61,7 @@ namespace Game
 		void AddRuntimeChromaticAberration(float intensity);
 		void AddRuntimeVignette(float intensity, const Color& color);
 		void AddRuntimeColorTint(float intensity, const Color& color);
-		const Color& GetUnderwaterColor() const { return underwaterColor; }
+		GETTER(underwaterColor)
 
 	public:
 		// 下水
@@ -224,7 +219,7 @@ namespace Game
 			float DUMMY[2];
 			Color tintColor;
 			float tintIntensity;
-			float spriteMode;
+			float widgetMode;
 			float decodeSrgb;
 			float DUMMY2;
 		};
@@ -295,5 +290,8 @@ namespace Game
 		Color runtimeVignetteColor = {0.0f, 0.0f, 0.0f, 1.0f}; // 色付けたりするとき
 		float runtimeColorTintIntensity = 0.0f;
 		Color runtimeColorTint = {1.0f, 1.0f, 1.0f, 1.0f};
+
+	public:
+		SETTER(enableColorFilter)
 	};
 }

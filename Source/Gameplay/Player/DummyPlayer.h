@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Core/Foundation/Property.h"
+
 #include "Animation/Animator.h"
 #include "Gameplay/Actor/Entity.h"
 #include "Rendering/Component/VMDL.h"
@@ -14,10 +16,10 @@ class VMDLColliderComponent;
 class DummyPlayer : public Entity
 {
   public:
-	DummyPlayer();
+	DummyPlayer(const Transform& transform = {});
 	~DummyPlayer() override;
 
-	Animator* GetAnimator() const { return anim; }
+	GETTER(anim)
 
   protected:
 	void OnAwake() override;

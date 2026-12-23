@@ -1,9 +1,6 @@
 #pragma once
-#include <Dx11Kit/Dx11Kit.h>
 
-#include <d3d11.h>
-#include <memory>
-#include <wrl.h>
+#include "Core/Foundation/Property.h"
 
 #include "Core/Object/Component.h"
 
@@ -32,8 +29,7 @@ public:
 	void ApplyUnderwaterContext(RenderContext& rc) const;
 	const char* GetDebugName() const override { return ICON_FA_WATER " 水面描画"; }
 
-	void SetSettings(const Settings& value) { settings = value; }
-	const Settings& GetSettings() const { return settings; }
+	GETTER(settings)
 
 private:
 	struct Vertex
@@ -76,4 +72,7 @@ private:
 	std::shared_ptr<Texture> heightTexture;
 	std::shared_ptr<Texture> foamTexture;
 	UINT vertexCount = 0;
+
+public:
+	SETTER(settings)
 };

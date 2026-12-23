@@ -1,11 +1,10 @@
 // SkyBoxRenderer.h
 #pragma once
-#include <memory>
-#include <Dx11Kit/Dx11Kit.h>
-#include <d3d11.h>
-#include <wrl.h>
+
+#include "Core/Foundation/Property.h"
 
 #include "Gameplay/Camera/Camera.h"
+
 namespace Game { class Graphics; }
 
 struct RenderSettings;
@@ -29,12 +28,7 @@ public:
 
     void DrawGUI();
 
-    float GetIntensity() const { return skyboxData.skyIntensity; }
-
-    void SetIntensity(float intensity)
-    {
-        skyboxData.skyIntensity = intensity;
-	}
+    GETTER_NAMED(skyboxData.skyIntensity, intensity)
 
 private:
     struct CbSkyBox
@@ -57,4 +51,7 @@ private:
 
     std::unique_ptr<Gpu::DepthStencilState> depthStencilState; // TestOnly (z=1)
     std::unique_ptr<Gpu::RasterizerState> rasterizerState;   // CullNone
+
+public:
+    SETTER_NAMED(skyboxData.skyIntensity, intensity, value)
 };

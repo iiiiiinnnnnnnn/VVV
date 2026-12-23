@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Core/Foundation/Property.h"
+
 #include "Physics/Core/CollidersDef.h"
 
 class SphereCollider : public PhysicsComponent {
@@ -11,8 +13,8 @@ public:
     void DrawGUI() override;
     const char* GetDebugName() const override { return ICON_FA_SHAPES " 球コライダー"; }
 
-    const float GetRadius() const { return radius; }
-    const Vector3& GetLocalPosition() const { return localPosition; }
+    GETTER(radius)
+    GETTER(localPosition)
 private:
     PxTransform MakeLocalPose() const;
     void UpdateShape();

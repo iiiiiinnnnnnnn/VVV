@@ -18,7 +18,7 @@ public:
 		auto* actor = GetRigidActor();
 		if (!actor) return;
 
-		auto* scene = PhysicsManager::Instance().GetSceneContext().GetScene();
+		auto* scene = PhysicsManager::Instance().GetSceneContext().Get_scene();
 		if (enabled && !actor->getScene()) scene->addActor(*actor);
 		if (!enabled && actor->getScene()) scene->removeActor(*actor);
 	}

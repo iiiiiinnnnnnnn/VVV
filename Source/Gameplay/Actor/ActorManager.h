@@ -1,25 +1,20 @@
 #pragma once
-#include <ProfileKit/ProfileKit.h>
-#include <cstddef>
 
-#include <algorithm>
-#include <memory>
-#include <vector>
+#include "Core/Foundation/Property.h"
+#include <ProfileKit/ProfileKit.h>
 
 #include "Actor.h"
 
 class ActorManager
 {
-public:
-	ActorManager() { active = this; }
+  public:
+	ActorManager() = default;
 	~ActorManager()
 	{
 		Clear();
-		if (active == this)
-			active = nullptr;
 	}
 
-	static ActorManager* GetActive() { return active; }
+	static ActorManager* GetActive();
 
 	void Register(std::shared_ptr<Actor> actor)
 	{
@@ -41,8 +36,7 @@ public:
 		selectedActor = nullptr;
 	}
 
-	void SetSelectedActor(Actor* actor) { selectedActor = actor; }
-	Actor* GetSelectedActor() const { return selectedActor; }
+	GETTER(selectedActor)
 	bool Contains(const Actor* actor) const
 	{
 		if (!actor) return false;
@@ -90,17 +84,13 @@ public:
 			data[i]->LateUpdate();
 		}
 
-		data.erase(
-			std::remove_if(
-			data.begin(),
-			data.end(),
-			[this](const std::shared_ptr<Actor>& actor)
-			{
-				const bool remove = !actor || actor->IsPendingDestroy();
-				if (remove && actor.get() == selectedActor) selectedActor = nullptr;
-				if (remove && actor) actor->Uninit();
-				return remove;
-			}),
+		data.erase(std::remove_if(data.begin(), data.end(),
+					   [this](const std::shared_ptr<Actor>& actor) {
+						   const bool remove = !actor || actor->IsPendingDestroy();
+						   if (remove && actor.get() == selectedActor) selectedActor = nullptr;
+						   if (remove && actor) actor->Uninit();
+						   return remove;
+					   }),
 			data.end());
 
 		FlushPendingActors();
@@ -117,7 +107,7 @@ public:
 
 			if (data[i]->IsPendingDestroy()) continue;
 
-			if (data[i]->IsAutoRenderFunctionCutOff()) continue;
+			if (data[i]->Is_cutOffAutoRenderFunction()) continue;
 
 			data[i]->Render(rc);
 		}
@@ -154,38 +144,14 @@ public:
 		return result;
 	}
 
-	std::vector<Actor*> GetActorsByTag(const std::string& tag) const
-	{
-		std::vector<Actor*> result;
-		for (const auto& actor : data)
-		{
-			if (!actor || !actor->CompareTag(tag)) continue;
-			result.push_back(actor.get());
-		}
-		return result;
-	}
+  private:
+	friend class Actor;
+	std::vector<Actor*> GetSearchTargets() const;
 
-	std::vector<Actor*> GetActorsByName(const std::string& name) const
-	{
-		std::vector<Actor*> result;
-		for (const auto& actor : data)
-		{
-			if (!actor || actor->GetName() != name) continue;
-			result.push_back(actor.get());
-		}
-		return result;
-	}
-
-	Actor* FindActorByTag(const std::string& tag) const
-	{
-		for (const auto& actor : data)
-			if (actor && actor->CompareTag(tag)) return actor.get();
-		return nullptr;
-	}
-
-private:
-	inline static ActorManager* active = nullptr;
 	std::vector<std::shared_ptr<Actor>> data;
 	std::vector<std::shared_ptr<Actor>> pendingActors;
 	Actor* selectedActor = nullptr;
+
+  public:
+	SETTER(selectedActor)
 };

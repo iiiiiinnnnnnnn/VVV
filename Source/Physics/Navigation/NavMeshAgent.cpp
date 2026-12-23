@@ -1,30 +1,26 @@
-#include <ProfileKit/ProfileKit.h>
-#include <ImGuiToolKit/Drag.h>
 #include "NavMeshAgent.h"
+#include "Gameplay/Stage/Stage.h"
+
+#include <ProfileKit/ProfileKit.h>
 
 #include "Gameplay/Actor/Actor.h"
-#include "Gameplay/Actor/ActorManager.h"
 #include "Physics/Collider/CharacterController.h"
 #include "Application/Time/GameTime.h"
 #include "NavMeshActor.h"
-
-#include "imgui.h"
-
-#include <cmath>
 
 static bool IsFinite(const Vector3& value)
 {
 	return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
 }
 
-NavMeshAgent::NavMeshAgent(Object* owner)
-	: Component(owner)
+NavMeshAgent::NavMeshAgent(Object* owner) : Component(owner)
 {
 }
 
 void NavMeshAgent::Update()
 {
 	if (manualUpdate) return;
+
 	UpdateMovement();
 }
 
@@ -36,12 +32,12 @@ void NavMeshAgent::UpdateMovement()
 	Actor* actor = dynamic_cast<Actor*>(owner);
 	if (!actor) return;
 
-	if (!characterController)
-		characterController = actor->GetComponent<CharacterController>();
+	if (!characterController) characterController = actor->GetComponent<CharacterController>();
 
 	if (!characterController)
 	{
-		statusMessage = "CharacterController not found.";
+		statusMessage = "CharacterControllerが見つかりません";
+
 		return;
 	}
 
@@ -58,12 +54,12 @@ void NavMeshAgent::UpdateMovement()
 	}
 
 	Actor* targetActor = target;
-	if (chaseTargetTag)
-		targetActor = FindTargetByTag();
+	if (chaseTargetTag) targetActor = FindTargetByTag();
 
 	if (!targetActor)
 	{
-		statusMessage = "Target not found.";
+		statusMessage = "Targetが見つかりません";
+
 		return;
 	}
 
@@ -77,18 +73,19 @@ void NavMeshAgent::MoveToTarget(Actor* targetActor)
 	Actor* actor = dynamic_cast<Actor*>(owner);
 	if (!actor) return;
 
-	if (!characterController)
-		characterController = actor->GetComponent<CharacterController>();
+	if (!characterController) characterController = actor->GetComponent<CharacterController>();
 
 	if (!characterController)
 	{
-		statusMessage = "CharacterController not found.";
+		statusMessage = "CharacterControllerが見つかりません";
+
 		return;
 	}
 
 	if (!targetActor)
 	{
-		statusMessage = "Target not found.";
+		statusMessage = "Targetが見つかりません";
+
 		return;
 	}
 
@@ -99,7 +96,7 @@ void NavMeshAgent::MoveToPosition(const Vector3& targetPosition)
 {
 	if (chargeMovement)
 	{
-		chargeDirection = targetPosition - owner->GetTransform()->position;
+		chargeDirection = targetPosition - dynamic_cast<Actor*>(owner)->Get_transform()->position;
 		chargeDirection.y = 0.0f;
 		if (chargeDirection.LengthSquared() > eps) chargeDirection.Normalize();
 	}
@@ -115,24 +112,23 @@ bool NavMeshAgent::MoveToRandomPosition(float minDistance, float maxDistance)
 	if (!actor)
 	{
 		statusMessage = "Owner is not Actor.";
+
 		return false;
 	}
 
-	NavMeshActor* navMeshActor = NavMeshActor::GetActive();
+	NavMeshActor* navMeshActor = NavMeshActor::Get_active();
 	if (!navMeshActor)
 	{
-		statusMessage = "NavMeshActor not found.";
+		statusMessage = "NavMeshActorが見つかりません";
+
 		return false;
 	}
 
 	Vector3 randomPoint;
-	if (!navMeshActor->FindRandomPoint(
-		actor->transform.position,
-		minDistance,
-		maxDistance,
-		randomPoint))
+	if (!navMeshActor->FindRandomPoint(actor->transform.position, minDistance, maxDistance, randomPoint))
 	{
-		statusMessage = "Random point not found.";
+		statusMessage = "Random pointが見つかりません";
+
 		return false;
 	}
 
@@ -140,6 +136,7 @@ bool NavMeshAgent::MoveToRandomPosition(float minDistance, float maxDistance)
 	hasDestination = true;
 	autoMove = true;
 	statusMessage = "Random destination selected.";
+
 	return true;
 }
 
@@ -156,17 +153,7 @@ void NavMeshAgent::Stop()
 
 Actor* NavMeshAgent::FindTargetByTag()
 {
-	ActorManager* actorManager = ActorManager::GetActive();
-	if (!actorManager) return nullptr;
-
-	for (Actor* targetActor : actorManager->GetActors())
-	{
-		if (!targetActor || targetActor->IsPendingDestroy()) continue;
-		if (!targetActor->CompareTag(targetTag)) continue;
-		return targetActor;
-	}
-
-	return nullptr;
+	return Actor::FindByTag(targetTag);
 }
 
 bool NavMeshAgent::MoveToPosition(Actor* actor, const Vector3& targetPosition)
@@ -178,6 +165,7 @@ bool NavMeshAgent::MoveToPosition(Actor* actor, const Vector3& targetPosition)
 	{
 		statusMessage = "Movement stopped: Position is invalid.";
 		currentSpeed = 0.0f;
+
 		return false;
 	}
 
@@ -186,9 +174,10 @@ bool NavMeshAgent::MoveToPosition(Actor* actor, const Vector3& targetPosition)
 	flatToTarget.y = 0.0f;
 
 	Vector3 nextPoint = targetPosition;
+
 	bool directMove = chargeMovement || directMovement;
 	bool recovering = false;
-	NavMeshActor* navMeshActor = NavMeshActor::GetActive();
+	NavMeshActor* navMeshActor = NavMeshActor::Get_active();
 
 	if (!directMove)
 	{
@@ -196,16 +185,19 @@ bool NavMeshAgent::MoveToPosition(Actor* actor, const Vector3& targetPosition)
 		{
 			currentSpeed = 0.0f;
 			statusMessage = "NavMesh unavailable.";
+
 			return false;
 		}
 
 		const bool outside = !navMeshActor || navMeshActor->IsOutsideOrNearBoundary(actor->transform.position, 0.0f);
 		if (stayOnNavMesh && outside)
 		{
-			if (!navMeshActor->FindRecoveryPoint(actor->transform.position, characterController->GetRadius(), nextPoint))
+			if (!navMeshActor->FindRecoveryPoint(
+					actor->transform.position, characterController->Get_radius(), nextPoint))
 			{
 				currentSpeed = 0.0f;
-				statusMessage = "NavMesh recovery point not found.";
+				statusMessage = "NavMesh recovery pointが見つかりません";
+
 				return false;
 			}
 			recovering = true;
@@ -214,10 +206,11 @@ bool NavMeshAgent::MoveToPosition(Actor* actor, const Vector3& targetPosition)
 		{
 			const float goalSearchDistance = stayOnNavMesh ? flatToTarget.Length() : 0.0f;
 			if (!navMeshActor->FindNextPoint(
-				actor->transform.position, targetPosition, nextPoint, nullptr, goalSearchDistance))
+					actor->transform.position, targetPosition, nextPoint, nullptr, goalSearchDistance))
 			{
 				currentSpeed = 0.0f;
-				statusMessage = "NavMesh path not found.";
+				statusMessage = "NavMesh pathが見つかりません";
+
 				return false;
 			}
 		}
@@ -232,6 +225,7 @@ bool NavMeshAgent::MoveToPosition(Actor* actor, const Vector3& targetPosition)
 	{
 		statusMessage = "Arrived.";
 		currentSpeed = 0.0f;
+
 		return true;
 	}
 
@@ -243,6 +237,7 @@ bool NavMeshAgent::MoveToPosition(Actor* actor, const Vector3& targetPosition)
 	{
 		statusMessage = "NavMesh path end reached.";
 		currentSpeed = 0.0f;
+
 		return false;
 	}
 
@@ -251,6 +246,7 @@ bool NavMeshAgent::MoveToPosition(Actor* actor, const Vector3& targetPosition)
 	{
 		statusMessage = "Movement stopped: NavMesh returned an invalid direction.";
 		currentSpeed = 0.0f;
+
 		return false;
 	}
 	direction /= nextPointDistance;
@@ -262,13 +258,13 @@ bool NavMeshAgent::MoveToPosition(Actor* actor, const Vector3& targetPosition)
 	{
 		currentSpeed = 0.0f;
 		statusMessage = "Turning.";
+
 		return false;
 	}
 
 	currentSpeed = speed;
-	const float moveDistance = std::min(
-		speed * Game::Time::deltaTime,
-		nextPointDistance);
+
+	const float moveDistance = std::min(speed * Game::Time::deltaTime, nextPointDistance);
 	lastMoveDelta = direction * moveDistance;
 
 	// 通常歩行は歩行面内に収め、復帰中だけは最寄りの内側へ物理移動する。
@@ -283,6 +279,7 @@ bool NavMeshAgent::MoveToPosition(Actor* actor, const Vector3& targetPosition)
 		{
 			currentSpeed = 0.0f;
 			lastMoveDelta = Vector3::Zero;
+
 			return false;
 		}
 
@@ -295,16 +292,17 @@ bool NavMeshAgent::MoveToPosition(Actor* actor, const Vector3& targetPosition)
 		statusMessage = "Movement stopped: Movement delta is invalid.";
 		currentSpeed = 0.0f;
 		lastMoveDelta = Vector3::Zero;
+
 		return false;
 	}
 
 	// 突進は迂回せず直進し、崖や接触した障害物で終了する。
 	if (chargeMovement && navMeshActor &&
-		navMeshActor->IsCliffAlongSegment(actor->transform.position,
-			actor->transform.position + lastMoveDelta, 45.0f))
+		navMeshActor->IsCliffAlongSegment(actor->transform.position, actor->transform.position + lastMoveDelta, 45.0f))
 	{
 		Stop();
 		statusMessage = "Charge stopped: Cliff.";
+
 		return true;
 	}
 
@@ -313,11 +311,11 @@ bool NavMeshAgent::MoveToPosition(Actor* actor, const Vector3& targetPosition)
 	{
 		Stop();
 		statusMessage = "Charge stopped: Collision.";
+
 		return true;
 	}
 
-	statusMessage = directMove ? "Direct move."
-		: recovering ? "Recovering to NavMesh." : "NavMesh move.";
+	statusMessage = directMove ? "Direct move." : recovering ? "Recovering to NavMesh." : "NavMesh move.";
 
 	return false;
 }
@@ -332,6 +330,7 @@ void NavMeshAgent::RotateTowards(Actor* actor, const Vector3& direction)
 
 	const float targetYaw = atan2f(direction.x, direction.z);
 	const Quaternion targetRotation = Quaternion::CreateFromYawPitchRoll(targetYaw, 0.0f, 0.0f);
+
 	float rate;
 	if (angularSpeed > 0.0f)
 	{
@@ -369,10 +368,12 @@ bool NavMeshAgent::FacePosition(const Vector3& position)
 	Vector3 direction = position - actor->transform.position;
 	direction.y = 0.0f;
 	if (direction.LengthSquared() <= eps) return true;
+
 	direction.Normalize();
 	RotateTowards(actor, direction);
 	turning = std::abs(currentTurnAngle) > turnThreshold;
 	statusMessage = turning ? "Turning." : "Facing target.";
+
 	return !turning;
 }
 
@@ -388,7 +389,6 @@ void NavMeshAgent::DrawGUI()
 	ImGuiToolKit::DragSpeedFloat("Turn Speed", &turnSpeed, 0.1f, 0.0f, 30.0f);
 	ImGui::DragFloat("Random Min Distance", &randomMinDistance, 0.1f, 0.0f, 100.0f);
 	ImGui::DragFloat("Random Max Distance", &randomMaxDistance, 0.1f, 0.0f, 100.0f);
-	if (ImGui::Button("Move To Random Position"))
-		MoveToRandomPosition(randomMinDistance, randomMaxDistance);
+	if (ImGui::Button("Move To Random Position")) MoveToRandomPosition(randomMinDistance, randomMaxDistance);
 	ImGui::Text("%s", statusMessage.c_str());
 }

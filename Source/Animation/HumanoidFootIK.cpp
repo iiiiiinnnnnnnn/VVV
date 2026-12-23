@@ -1,8 +1,6 @@
-// HumanoidFootIK.cpp
 #include "HumanoidFootIK.h"
-#include <ImGuiToolKit/Drag.h>
-#include "Gameplay/Component/ActorHitstopComponent.h"
 
+#include "Gameplay/Component/ActorHitstopComponent.h"
 #include "Animator.h"
 #include "Application/Time/GameTime.h"
 #include "Core/Object/Object.h"
@@ -11,13 +9,12 @@ using std::max;
 using std::min;
 
 HumanoidFootIK::HumanoidFootIK(Object* owner, LayerId layerId, VMDLModel* model, Animator* animator,
-	const char* activeStateName, const char* pelvisName, const char* thighLName,
-	const char* calfLName, const char* footLName, const char* ballLName, const char* thighRName,
-	const char* calfRName, const char* footRName, const char* ballRName)
+	const char* activeStateName, const char* pelvisName, const char* thighLName, const char* calfLName,
+	const char* footLName, const char* ballLName, const char* thighRName, const char* calfRName, const char* footRName,
+	const char* ballRName)
 	: Component(owner), layerId(layerId),
-	  legNames{thighLName ? thighLName : "", calfLName ? calfLName : "",
-		  footLName ? footLName : "", ballLName ? ballLName : "",
-		  thighRName ? thighRName : "", calfRName ? calfRName : "",
+	  legNames{thighLName ? thighLName : "", calfLName ? calfLName : "", footLName ? footLName : "",
+		  ballLName ? ballLName : "", thighRName ? thighRName : "", calfRName ? calfRName : "",
 		  footRName ? footRName : "", ballRName ? ballRName : ""},
 	  model(model), animator(animator)
 {
@@ -36,54 +33,57 @@ void HumanoidFootIK::OnAwake()
 {
 	if (owner && model)
 	{
-		footIK_L = owner->AddComponent<FootIK>(
-			layerId, model, legNames[0].c_str(), legNames[1].c_str(),
+		footIK_L = owner->AddComponent<FootIK>(layerId, model, legNames[0].c_str(), legNames[1].c_str(),
 			legNames[2].c_str(), legNames[3].empty() ? nullptr : legNames[3].c_str());
 
-		footIK_R = owner->AddComponent<FootIK>(
-			layerId, model, legNames[4].c_str(), legNames[5].c_str(),
+		footIK_R = owner->AddComponent<FootIK>(layerId, model, legNames[4].c_str(), legNames[5].c_str(),
 			legNames[6].c_str(), legNames[7].empty() ? nullptr : legNames[7].c_str());
 
-		const auto& poles = model->GetVmdlIKPoles();
-		if (footIK_L && !poles.empty() && poles[0].custom)
-			footIK_L->SetPoleLocalPosition(poles[0].position);
-		if (footIK_R && poles.size() > 1 && poles[1].custom)
-			footIK_R->SetPoleLocalPosition(poles[1].position);
+		footIK_L->Set_inspectorParent(this);
+		footIK_R->Set_inspectorParent(this);
+
+		const auto& poles = model->Get_vmdlIKPoles();
+		if (footIK_L && !poles.empty() && poles[0].custom) footIK_L->SetPoleLocalPosition(poles[0].position);
+		if (footIK_R && poles.size() > 1 && poles[1].custom) footIK_R->SetPoleLocalPosition(poles[1].position);
 	}
 }
 
 void HumanoidFootIK::LateUpdate()
 {
 	if (ActorHitstopComponent::IsModelStopping(owner, model)) return;
+
 	if (!model) return;
 
 	Vector3 baseHipLocalPosition = Vector3::Zero;
 	if (hipNodeIndex >= 0)
 	{
-		baseHipLocalPosition = model->GetNodes()[hipNodeIndex].position;
+		baseHipLocalPosition = model->Get_nodes()[hipNodeIndex].position;
 	}
-	if (footIK_L) footIK_L->SetWeight(GetVmdlFootWeight(0));
-	if (footIK_R) footIK_R->SetWeight(GetVmdlFootWeight(1));
+	if (footIK_L) footIK_L->Set_ikWeight(GetVmdlFootWeight(0));
+	if (footIK_R) footIK_R->Set_ikWeight(GetVmdlFootWeight(1));
 
 	if (!ShouldUseIK())
 	{
 		ResetHipOffset(baseHipLocalPosition);
+
 		return;
 	}
 
-	if (footIK_L && footIK_L->IsIKEnabled())
+	if (footIK_L && footIK_L->Is_ikEnabled())
 	{
 		Vector3 startOffset;
 		Vector3 syncOffset;
+
 		float length = 0.0f;
 		GetRaySettings(0, startOffset, length, syncOffset);
 		footIK_L->UpdateGroundTarget(startOffset, length, contactOffset, syncOffset);
 	}
 
-	if (footIK_R && footIK_R->IsIKEnabled())
+	if (footIK_R && footIK_R->Is_ikEnabled())
 	{
 		Vector3 startOffset;
 		Vector3 syncOffset;
+
 		float length = 0.0f;
 		GetRaySettings(1, startOffset, length, syncOffset);
 		footIK_R->UpdateGroundTarget(startOffset, length, contactOffset, syncOffset);
@@ -91,14 +91,14 @@ void HumanoidFootIK::LateUpdate()
 
 	ApplyHipOffset(baseHipLocalPosition);
 
-	if (footIK_L && footIK_L->IsIKEnabled())
+	if (footIK_L && footIK_L->Is_ikEnabled())
 	{
-		footIK_L->SolveIK(model->GetWorldTransform());
+		footIK_L->SolveIK(model->Get_worldTransform());
 	}
 
-	if (footIK_R && footIK_R->IsIKEnabled())
+	if (footIK_R && footIK_R->Is_ikEnabled())
 	{
-		footIK_R->SolveIK(model->GetWorldTransform());
+		footIK_R->SolveIK(model->Get_worldTransform());
 	}
 }
 
@@ -128,7 +128,8 @@ void HumanoidFootIK::SetHipOffsetLimit(float minOffsetY, float maxOffsetY)
 bool HumanoidFootIK::ShouldUseIK() const
 {
 	if (!animator) return true;
-	if (model && model->GetVmdlIKSettings().type == 1)
+
+	if (model && model->Get_vmdlIKSettings().type == 1)
 		return GetVmdlFootWeight(0) > 0.001f || GetVmdlFootWeight(1) > 0.001f;
 	return animator->GetCurrentStateName(0) == activeStateName;
 }
@@ -136,7 +137,9 @@ bool HumanoidFootIK::ShouldUseIK() const
 float HumanoidFootIK::GetVmdlFootWeight(int footIndex) const
 {
 	if (!model || !animator) return 1.0f;
-	if (model->GetVmdlIKSettings().type != 1) return 1.0f;
+
+	if (model->Get_vmdlIKSettings().type != 1) return 1.0f;
+
 	return model->EvaluateFootIKWeight(
 		animator->GetCurrentAnimationIndex(), animator->GetCurrentAnimationTime(), footIndex);
 }
@@ -147,10 +150,13 @@ void HumanoidFootIK::GetRaySettings(int footIndex, Vector3& startOffset, float& 
 	length = rayUp + rayDown;
 	syncOffset = Vector3::Zero;
 	if (!model) return;
-	const auto& settings = model->GetVmdlIKRaySettings();
+
+	const auto& settings = model->Get_vmdlIKRaySettings();
 	if (footIndex < 0 || footIndex >= static_cast<int>(settings.size())) return;
+
 	const auto& ray = settings[footIndex];
 	if (!ray.custom) return;
+
 	startOffset = ray.startOffset;
 	length = ray.length;
 	syncOffset = ray.syncOffset;
@@ -161,17 +167,17 @@ void HumanoidFootIK::ApplyHipOffset(const Vector3& baseHipLocalPosition)
 	float targetOffsetY = 0.0f;
 	float highestFootOffsetY = 0.0f;
 
-	if (footIK_L && footIK_L->IsIKEnabled() && footIK_L->HasGroundContact())
+	if (footIK_L && footIK_L->Is_ikEnabled() && footIK_L->HasGroundContact())
 	{
-		const float footOffsetY = footIK_L->GetGroundOffsetY();
+		const float footOffsetY = footIK_L->Get_groundOffsetY();
 
 		targetOffsetY = min(targetOffsetY, footOffsetY);
 		highestFootOffsetY = max(highestFootOffsetY, footOffsetY);
 	}
 
-	if (footIK_R && footIK_R->IsIKEnabled() && footIK_R->HasGroundContact())
+	if (footIK_R && footIK_R->Is_ikEnabled() && footIK_R->HasGroundContact())
 	{
-		const float footOffsetY = footIK_R->GetGroundOffsetY();
+		const float footOffsetY = footIK_R->Get_groundOffsetY();
 
 		targetOffsetY = min(targetOffsetY, footOffsetY);
 		highestFootOffsetY = max(highestFootOffsetY, footOffsetY);
@@ -184,19 +190,17 @@ void HumanoidFootIK::ApplyHipOffset(const Vector3& baseHipLocalPosition)
 
 	targetOffsetY = std::clamp(targetOffsetY, minHipOffsetY, maxHipOffsetY);
 
-	const float t = model->GetVmdlMultiLegIKSettings().InterpolationRate(
-		14.0f, Game::Time::deltaTime);
+	const float t = model->Get_vmdlMultiLegIKSettings().InterpolationRate(14.0f, Game::Time::deltaTime);
 
 	visualHipOffsetY += (targetOffsetY - visualHipOffsetY) * t;
 
 	if (hipNodeIndex >= 0)
 	{
-		const Vector3 localHipOffset =
-			model->GetUnscaledAttachmentVector(Vector3(0.0f, visualHipOffsetY, 0.0f));
-		model->GetNodes()[hipNodeIndex].position = baseHipLocalPosition + localHipOffset;
+		const Vector3 localHipOffset = model->GetUnscaledAttachmentVector(Vector3(0.0f, visualHipOffsetY, 0.0f));
+		model->Get_nodes()[hipNodeIndex].position = baseHipLocalPosition + localHipOffset;
 	}
 
-	model->UpdateTransform(model->GetWorldTransform());
+	model->UpdateTransform(model->Get_worldTransform());
 }
 
 void HumanoidFootIK::ResetHipOffset(const Vector3& baseHipLocalPosition)
@@ -205,8 +209,8 @@ void HumanoidFootIK::ResetHipOffset(const Vector3& baseHipLocalPosition)
 
 	if (hipNodeIndex >= 0)
 	{
-		model->GetNodes()[hipNodeIndex].position = baseHipLocalPosition;
+		model->Get_nodes()[hipNodeIndex].position = baseHipLocalPosition;
 	}
 
-	model->UpdateTransform(model->GetWorldTransform());
+	model->UpdateTransform(model->Get_worldTransform());
 }

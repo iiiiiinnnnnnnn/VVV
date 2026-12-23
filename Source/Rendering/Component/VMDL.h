@@ -1,7 +1,7 @@
 #pragma once
 
-#include <memory>
-#include <string>
+#include "Core/Foundation/Property.h"
+
 
 #include "Application/SettingsAndDebug/PhysicsLayerManager.h"
 #include "Core/Object/Component.h"
@@ -23,18 +23,18 @@ class VMDL : public Component
 	const char* GetDebugName() const override { return ICON_FA_CUBES " VMDLモデル"; }
 	void OnDrawGUI() override;
 
-	const std::string& GetPath() const { return path; }
-	const std::shared_ptr<VMDLModel>& GetSharedModel() const { return model; }
-	VMDLModel* GetModel() const { return model.get(); }
-	VMDLModelComponent* GetRenderer() const { return renderer; }
+	GETTER(path)
+	GETTER_NAMED(model, sharedModel)
+	GETTER_PTR(model)
+	GETTER(renderer)
 	// 呼び出し側で追加したAnimatorを使い、VMDLの設定からFootIKを構築する。
 	void BuildFootIK(Animator* animator);
-	HumanoidFootIK* GetHumanFootIK() const { return humanFootIK; }
-	MultiLegFootIK* GetMultiLegFootIK() const { return multiLegFootIK; }
+	GETTER(humanFootIK)
+	GETTER(multiLegFootIK)
 	PhysicsComponent* GetCollider(const std::string& name) const;
 	VMDLModel::VmdlSoundSource* GetSoundSource(const std::string& name);
 	const VMDLModel::VmdlSoundSource* GetSoundSource(const std::string& name) const;
-	void SetAutoUpdateTransform(bool value);
+	void Set_autoUpdateTransform(bool value);
 	void SetModelYawOffset(float radians)
 	{
 		if (renderer) renderer->SetModelYawOffset(radians);

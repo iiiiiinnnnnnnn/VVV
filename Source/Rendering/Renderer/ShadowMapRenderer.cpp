@@ -1,15 +1,11 @@
-#include "Resource/ResourceManager.h"
-#include <imgui.h>
-#include <imgui_stdlib.h>
-#include <Dx11Kit/Dx11Kit.h>
-#include <ProfileKit/ProfileKit.h>
-#include "Rendering/Core/Graphics.h"
 #include "ShadowMapRenderer.h"
-#include "Application/SettingsAndDebug/DebugUtil.h"
-#include "Rendering/Component/Terrain.h"
 
+#include <ProfileKit/ProfileKit.h>
 #include <cfloat>
-#include <cmath>
+
+#include "Resource/ResourceManager.h"
+#include "Rendering/Core/Graphics.h"
+#include "Rendering/Component/Terrain.h"
 
 ShadowMapRenderer::ShadowMapRenderer(ID3D11Device* device, UINT shadowMapSize)
     : shadowMapSize(shadowMapSize)
@@ -18,8 +14,8 @@ ShadowMapRenderer::ShadowMapRenderer(ID3D11Device* device, UINT shadowMapSize)
         target = std::make_unique<DepthTarget>(device, shadowMapSize, shadowMapSize,
             DXGI_FORMAT_R32_TYPELESS, DXGI_FORMAT_D32_FLOAT, DXGI_FORMAT_R32_FLOAT);
 
-    vertexShader = std::make_unique<Gpu::VertexShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/ShadowMapCasterVS.cso").c_str(),
-		ModelShader::InputLayout);
+    vertexShader = std::make_unique<Gpu::VertexShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/ShadowMapCasterVS.cso").c_str(),
+		ShaderInputLayout::Model);
 
     vibrationConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(CbVibration));
 
@@ -39,7 +35,7 @@ ShadowMapRenderer::ShadowMapRenderer(ID3D11Device* device, UINT shadowMapSize)
 
 void ShadowMapRenderer::Draw(VMDLModel* model, const PBRRenderParams* params)
 {
-	if (model) Draw(model, &model->GetMeshes(), params);
+	if (model) Draw(model, &model->Get_meshes(), params);
 }
 
 void ShadowMapRenderer::Draw(
@@ -48,6 +44,7 @@ void ShadowMapRenderer::Draw(
 	const PBRRenderParams* params)
 {
 	if (!skeleton || !meshes) return;
+
 	CbVibration vibration{};
 	vibration.direction = params ? params->vibrationDirection : Vector3::Zero;
 	vibration.power = params ? params->vibrationPower : 0.0f;
@@ -69,6 +66,7 @@ void ShadowMapRenderer::Render(const RenderContext& rc,
     {
         drawList.clear();
         terrainDrawList.clear();
+
         return;
     }
 
@@ -102,8 +100,10 @@ void ShadowMapRenderer::CreateRasterizerStates(ID3D11Device* device)
 	desc.DepthBias = depthBias;
 	desc.SlopeScaledDepthBias = slopeScaledDepthBias;
 	desc.DepthClipEnable = true;
+
 	auto modelState = std::make_unique<Gpu::RasterizerState>(device, desc);
 	desc.CullMode = D3D11_CULL_NONE;
+
 	auto terrainState = std::make_unique<Gpu::RasterizerState>(device, desc);
 	rasterizerState = std::move(modelState);
 	terrainRasterizerState = std::move(terrainState);
@@ -123,7 +123,8 @@ void ShadowMapRenderer::CalculateCascadeMatrices(
     const Vector3& lightDir,
     float shadowDistance)
 {
-    const Matrix& projection = camera.GetProjection();
+    const Matrix& projection = camera.Get_projection();
+
     const float fovY = 2.0f * std::atan(1.0f / projection._22);
     const float aspect = projection._22 / projection._11;
     const float nearClip = -projection._43 / projection._33;
@@ -139,6 +140,7 @@ void ShadowMapRenderer::CalculateCascadeMatrices(
     cascadeSplits = Vector4(splits[0], splits[1], splits[2], splits[3]);
 
     Vector3 normalizedLightDir = lightDir;
+
     const float lightLengthSquared = normalizedLightDir.LengthSquared();
     if (!std::isfinite(lightLengthSquared) || lightLengthSquared <= 0.000001f)
         normalizedLightDir = Vector3::UnitZ;
@@ -185,6 +187,7 @@ void ShadowMapRenderer::CalculateCascadeMatrices(
         radius = std::ceil(radius * 16.0f) / 16.0f;
 
         //const float depthPadding = radius;
+
         const float depthPadding =
             std::max(radius * 2.0f, 200.0f);
         const Vector3 lightPosition = center - normalizedLightDir * (radius + depthPadding);
@@ -265,7 +268,7 @@ void ShadowMapRenderer::RenderCascade(ID3D11DeviceContext* dc, int cascadeIndex)
 		const Matrix renderScaleTransform = drawInfo.skeleton->GetRenderScaleTransform();
 		for (const VMDLModel::Mesh& mesh : *drawInfo.meshes)
         {
-            if (!mesh.isDraw || !mesh.vertexBuffer || !mesh.indexBuffer || mesh.indexCount == 0)
+            if (!mesh.isDraw || !mesh.geometry || mesh.indexCount == 0)
                 continue;
 
             // スケルトン定数バッファ更新
@@ -288,11 +291,11 @@ void ShadowMapRenderer::RenderCascade(ID3D11DeviceContext* dc, int cascadeIndex)
             // 頂点バッファ・インデックスバッファ設定
             UINT stride = sizeof(VMDLModel::Vertex);
             UINT offset = 0;
-            mesh.vertexBuffer->Bind(dc, stride, 0, offset);
-            mesh.indexBuffer->Bind(dc, DXGI_FORMAT_R32_UINT, 0);
+            mesh.geometry->vertexBuffer->Bind(dc, stride, 0, offset);
+            mesh.geometry->indexBuffer->Bind(dc, DXGI_FORMAT_R32_UINT, 0);
             Gpu::VertexBuffer::SetTopology(dc, D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-			mesh.indexBuffer->Draw(dc, mesh.indexCount);
+			mesh.geometry->indexBuffer->Draw(dc, mesh.indexCount);
         }
     }
     terrainRasterizerState->Bind(dc);
@@ -303,7 +306,7 @@ void ShadowMapRenderer::RenderCascade(ID3D11DeviceContext* dc, int cascadeIndex)
     }
 
     // ----- 後始末 -----
-    // SRVとしてPBRShaderで参照するため、DSVからは外しておく（同一リソースの同時バインド禁止）
+    // SRVとしてモデル描画で参照するため、DSVからは外しておく（同一リソースの同時バインド禁止）
     {
         RenderOutput::Bind(dc, nullptr, nullptr, false);
     }

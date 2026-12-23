@@ -1,10 +1,6 @@
 #pragma once
 
-#include <d3d11.h>
-#include <wrl.h>
-
-#include "Application/Time/HighResolutionTimer.h"
-#include "Gameplay/Scene/Scene.h"
+#include "Application/Time/Clock.h"
 
 class Framework
 {
@@ -22,5 +18,5 @@ class Framework
 
   private:
 	const HWND hWnd;
-	HighResolutionTimer timer;
+	Stopwatch timer;
 };

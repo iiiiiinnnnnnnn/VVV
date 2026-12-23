@@ -1,11 +1,9 @@
 ﻿#pragma once
 
-#include <filesystem>
-#include <memory>
-#include <string>
-#include <vector>
+#include "Core/Foundation/Property.h"
 
 #include "CameraController.h"
+#include "Core/Object/Transform.h"
 #include "Audio/SoundSystem.h"
 #include "Core/Foundation/Easing.h"
 #include "Resource/VMDLModel.h"
@@ -19,13 +17,18 @@ class VMDLModelComponent;
 
 class MovieCameraController : public CameraController
 {
-public:
-	enum class QteResult { None, Success, Failed };
+  public:
+	enum class QteResult
+	{
+		None,
+		Success,
+		Failed
+	};
 	struct CameraKey
 	{
 		float time = 0.0f;
-		Vector3 eye = { 8, 5, -12 };
-		Vector3 focus = { 0, 2, -3 };
+		Vector3 eye = {8, 5, -12};
+		Vector3 focus = {0, 2, -3};
 		float fov = 55.0f;
 		int easing = static_cast<int>(Easing::Type::InOutSine);
 		bool cut = false;
@@ -108,24 +111,27 @@ public:
 
 	MovieCameraController(Object* owner);
 	~MovieCameraController() override;
-	const char* GetDebugName() const override { return ICON_FA_VIDEO "演出カメラ制御"; }
+	const char* GetDebugName() const override
+	{
+		return ICON_FA_VIDEO "演出カメラ制御";
+	}
 	void SyncCameraToController(const Camera& camera) override;
 	void SyncControllerToCamera(Camera& camera) override;
 	bool Begin(Stage& stage, Actor& player, Actor* boss, Game::PostProcess& postProcess);
 	bool BeginPlayback(Stage& stage, Actor& player, Actor& boss, Game::PostProcess& postProcess);
 	void End(bool keepActorPositions = false);
-	bool IsPlayback() const { return runtimePlayback; }
-	int GetPlaybackResult() const { return playbackResult; }
+	IS(runtimePlayback)
+	GETTER(playbackResult)
 	void Tick(bool qtePressed = false);
 	QteResult ConsumeQteResult();
 	float GetQteRemaining() const;
 	float GetQteDuration() const;
 	void DrawEditor();
 	void ApplyPostEffects(Game::PostProcess& postProcess) const;
-	bool IsEditing() const { return editing; }
-	const std::string& GetLastError() const { return lastError; }
+	IS(editing)
+	GETTER(lastError)
 
-private:
+  private:
 	struct ActorState
 	{
 		Actor* actor = nullptr;
@@ -134,9 +140,21 @@ private:
 		bool active = true;
 		std::vector<VMDLModel::NodePose> pose;
 	};
-	struct VisibilityState { Actor* actor; bool active; };
-	struct CameraState { Camera* camera; int priority; };
-	struct ControllerState { CameraController* controller; bool active; };
+	struct VisibilityState
+	{
+		Actor* actor;
+		bool active;
+	};
+	struct CameraState
+	{
+		Camera* camera;
+		int priority;
+	};
+	struct ControllerState
+	{
+		CameraController* controller;
+		bool active;
+	};
 
 	struct ParticlePlayback
 	{
@@ -166,8 +184,7 @@ private:
 	void SeedSequence();
 	void Seek(float time);
 	void Evaluate();
-	void EvaluateActor(ActorState& actor, const std::vector<ActorKey>& keys,
-		const std::vector<MotionKey>& motions);
+	void EvaluateActor(ActorState& actor, const std::vector<ActorKey>& keys, const std::vector<MotionKey>& motions);
 	void DrawTimeline();
 	void DrawInspector();
 	void RegisterKey();

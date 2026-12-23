@@ -1,5 +1,5 @@
-﻿#include "Rendering/Component/TrailRenderComponent.h"
-#include <ImGuiToolKit/Color.h>
+﻿#include "TrailRenderComponent.h"
+
 #include "Rendering/Core/Graphics.h"
 #include "Application/Time/GameTime.h"
 #include "IconsFontAwesome5.h"
@@ -62,20 +62,22 @@ void TrailRenderComponent::LateUpdate()
     {
 		// 古い点ほど刃先を根元へ縮め、残像の終端が自然に細くなるよう二乗イージングする。
         p.age.Advance(dt);
-        float t = p.age.GetElapsed() / lifeTime;
+
+        float t = p.age.Get_elapsed() / lifeTime;
         float easedT = t * t;  // EaseIn
         p.tip = Vector3::Lerp(p.tipFull, p.root, easedT * tipRatio);
     }
 
-    while (!points.empty() && points.back().age.GetElapsed() >= lifeTime)
+    while (!points.empty() && points.back().age.Get_elapsed() >= lifeTime)
         points.pop_back();
 
-    if (!IsActive() || stopping) return;
+    if (!Is_active() || stopping) return;
 
     if (!sampleTimer.Update(dt)) return;
+
     sampleTimer.Reset();
 
-	const VMDLModel::Node& node = model->GetNodes()[nodeIndex];
+	const VMDLModel::Node& node = model->Get_nodes()[nodeIndex];
 	const Matrix offsetRotation = Matrix::CreateFromYawPitchRoll(
 		RAD(offsetAngle.y), RAD(offsetAngle.x), RAD(offsetAngle.z));
 	const Matrix rootMat = model->GetScaledAttachmentTransform(
@@ -107,6 +109,7 @@ void TrailRenderComponent::BuildTrailVertices()
 
     const int splineSegment = 50;
     TrailRenderer* trailRenderer = Game::Graphics::Instance().GetTrailRenderer();
+
     int count = (int)points.size();
 
     for (int i = 0; i < count - 1; ++i)
@@ -125,8 +128,8 @@ void TrailRenderComponent::BuildTrailVertices()
             Vector3 interpolatedRoot = Vector3::CatmullRom(p0root, points[i].root, points[i + 1].root, p3root, t);
             Vector3 interpolatedTip  = Vector3::CatmullRom(p0tip,  points[i].tip,  points[i + 1].tip,  p3tip,  t);
 
-            float age0 = points[i].age.GetElapsed();
-            float age1 = points[i + 1].age.GetElapsed();
+            float age0 = points[i].age.Get_elapsed();
+            float age1 = points[i + 1].age.Get_elapsed();
             float uvY  = std::lerp(age0, age1, t) / lifeTime;
 
             trailRenderer->AddPoint(interpolatedRoot, interpolatedTip, uvY);
@@ -153,7 +156,7 @@ void TrailRenderComponent::RenderTrail(const RenderContext& rc)
     graphicsResources->DepthReadState->Bind(dc);
     graphicsResources->SolidRasterizerState->Bind(dc);
 
-    graphics.GetTrailRenderer()->Render(dc, rc.camera->GetView(), rc.camera->GetProjection(), color);
+    graphics.GetTrailRenderer()->Render(dc, rc.camera->GetView(), rc.camera->Get_projection(), color);
 
     graphicsResources->OpaqueBlendState->Bind(dc);
     graphicsResources->DepthWriteState->Bind(dc);

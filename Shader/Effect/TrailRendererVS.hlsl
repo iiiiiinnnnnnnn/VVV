@@ -1,6 +1,7 @@
-// TrailRendererVS.hlsl
+#ifndef SHADER_EFFECT_TRAILRENDERERVS_HLSL
+#define SHADER_EFFECT_TRAILRENDERERVS_HLSL
 
-#include "TrailRenderer.hlsli"
+#include "Common/TrailRenderer.hlsli"
 
 VS_OUT main(VS_IN vin)
 {
@@ -10,3 +11,5 @@ VS_OUT main(VS_IN vin)
 
 	return vout;
 }
+
+#endif

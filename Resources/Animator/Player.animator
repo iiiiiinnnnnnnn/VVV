@@ -1133,6 +1133,25 @@
                     "speed": 1,
                     "transitions": [
                         {
+                            "canInterrupt": true,
+                            "conditions": [
+                                {
+                                    "mode": 6,
+                                    "paramName": "Attack",
+                                    "threshold": 0
+                                }
+                            ],
+                            "excludedFromStateIndices": [],
+                            "exitTime": 1,
+                            "hasExitTime": false,
+                            "isAny": false,
+                            "priority": 3,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0.30000001192092896,
+                            "toStateIndex": 4,
+                            "transitionDuration": 0.10000000149011612
+                        },
+                        {
                             "canInterrupt": false,
                             "conditions": [
                                 {
@@ -1223,6 +1242,25 @@
                     "playbackStart": 0,
                     "speed": 1,
                     "transitions": [
+                        {
+                            "canInterrupt": true,
+                            "conditions": [
+                                {
+                                    "mode": 6,
+                                    "paramName": "Attack",
+                                    "threshold": 0
+                                }
+                            ],
+                            "excludedFromStateIndices": [],
+                            "exitTime": 1,
+                            "hasExitTime": false,
+                            "isAny": false,
+                            "priority": 3,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0.30000001192092896,
+                            "toStateIndex": 4,
+                            "transitionDuration": 0.10000000149011612
+                        },
                         {
                             "canInterrupt": false,
                             "conditions": [
@@ -1315,6 +1353,25 @@
                     "speed": 1,
                     "transitions": [
                         {
+                            "canInterrupt": true,
+                            "conditions": [
+                                {
+                                    "mode": 6,
+                                    "paramName": "Attack",
+                                    "threshold": 0
+                                }
+                            ],
+                            "excludedFromStateIndices": [],
+                            "exitTime": 1,
+                            "hasExitTime": false,
+                            "isAny": false,
+                            "priority": 3,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0.30000001192092896,
+                            "toStateIndex": 4,
+                            "transitionDuration": 0.10000000149011612
+                        },
+                        {
                             "canInterrupt": false,
                             "conditions": [
                                 {
@@ -1405,6 +1462,25 @@
                     "playbackStart": 0,
                     "speed": 1,
                     "transitions": [
+                        {
+                            "canInterrupt": true,
+                            "conditions": [
+                                {
+                                    "mode": 6,
+                                    "paramName": "Attack",
+                                    "threshold": 0
+                                }
+                            ],
+                            "excludedFromStateIndices": [],
+                            "exitTime": 1,
+                            "hasExitTime": false,
+                            "isAny": false,
+                            "priority": 3,
+                            "sourceProgressMax": 1,
+                            "sourceProgressMin": 0.30000001192092896,
+                            "toStateIndex": 4,
+                            "transitionDuration": 0.10000000149011612
+                        },
                         {
                             "canInterrupt": false,
                             "conditions": [

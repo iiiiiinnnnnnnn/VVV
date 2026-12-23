@@ -1,6 +1,185 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003" ToolsVersion="4.0">
   <ItemGroup>
+    <Filter Include="External\Dx11Kit">
+      <UniqueIdentifier>{e8c0e705-3096-4104-a4ee-e5df7afb92e3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="External\Dx11Kit\Include">
+      <UniqueIdentifier>{3577c4e9-2231-49d3-ab18-65e36c7f1bfd}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="External\ImGuiToolKit">
+      <UniqueIdentifier>{4eb6501f-d5d6-473a-b931-6c80007f7b4b}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="External\ImGuiToolKit\Source">
+      <UniqueIdentifier>{9f3eb8d5-95dc-45c2-b26b-f78ee8dc3a62}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="External\ImGuiToolKit\Include">
+      <UniqueIdentifier>{851f185c-0f37-4121-aeb6-ca8d3a437d86}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="External\InputKit">
+      <UniqueIdentifier>{dc3aacf6-9929-4226-b039-7bd0c13c7c6c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="External\InputKit\Source">
+      <UniqueIdentifier>{052c1c45-89c1-4b48-bf21-164f3bfbc9b6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="External\InputKit\Include">
+      <UniqueIdentifier>{0832740b-fd73-468d-b3b1-1cf369c16da2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="External\ProfileKit">
+      <UniqueIdentifier>{cbc80833-576b-435a-bf5b-8c2fb341a3ff}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="External\ProfileKit\Source">
+      <UniqueIdentifier>{f68ce1cc-efc2-4c72-b5ca-3b052f781901}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="External\ProfileKit\Include">
+      <UniqueIdentifier>{c0ce9c9a-7d9f-4055-88fa-a81f6b54ea81}</UniqueIdentifier>
+    </Filter>
+    <ClInclude Include="External\Dx11Kit\Include\Dx11Kit\BlendState.h">
+      <Filter>External\Dx11Kit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\Dx11Kit\Include\Dx11Kit\Buffer.h">
+      <Filter>External\Dx11Kit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\Dx11Kit\Include\Dx11Kit\Common.h">
+      <Filter>External\Dx11Kit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\Dx11Kit\Include\Dx11Kit\ComputeShader.h">
+      <Filter>External\Dx11Kit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\Dx11Kit\Include\Dx11Kit\ConstantBuffer.h">
+      <Filter>External\Dx11Kit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\Dx11Kit\Include\Dx11Kit\DepthStencilState.h">
+      <Filter>External\Dx11Kit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\Dx11Kit\Include\Dx11Kit\DepthTarget.h">
+      <Filter>External\Dx11Kit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\Dx11Kit\Include\Dx11Kit\DirectXSerialization.h">
+      <Filter>External\Dx11Kit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\Dx11Kit\Include\Dx11Kit\DirectXTexConverts.h">
+      <Filter>External\Dx11Kit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\Dx11Kit\Include\Dx11Kit\DomainShader.h">
+      <Filter>External\Dx11Kit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\Dx11Kit\Include\Dx11Kit\Dx11Kit.h">
+      <Filter>External\Dx11Kit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\Dx11Kit\Include\Dx11Kit\GeometryShader.h">
+      <Filter>External\Dx11Kit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\Dx11Kit\Include\Dx11Kit\HullShader.h">
+      <Filter>External\Dx11Kit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\Dx11Kit\Include\Dx11Kit\IndexBuffer.h">
+      <Filter>External\Dx11Kit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\Dx11Kit\Include\Dx11Kit\PixelShader.h">
+      <Filter>External\Dx11Kit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\Dx11Kit\Include\Dx11Kit\RasterizerState.h">
+      <Filter>External\Dx11Kit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\Dx11Kit\Include\Dx11Kit\RenderOutput.h">
+      <Filter>External\Dx11Kit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\Dx11Kit\Include\Dx11Kit\RenderTarget.h">
+      <Filter>External\Dx11Kit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\Dx11Kit\Include\Dx11Kit\SamplerState.h">
+      <Filter>External\Dx11Kit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\Dx11Kit\Include\Dx11Kit\ShaderBytecode.h">
+      <Filter>External\Dx11Kit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\Dx11Kit\Include\Dx11Kit\VertexBuffer.h">
+      <Filter>External\Dx11Kit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\Dx11Kit\Include\Dx11Kit\VertexShader.h">
+      <Filter>External\Dx11Kit\Include</Filter>
+    </ClInclude>
+    <ClCompile Include="External\ImGuiToolKit\Source\Alert.cpp">
+      <Filter>External\ImGuiToolKit\Source</Filter>
+    </ClCompile>
+    <ClInclude Include="External\ImGuiToolKit\Include\ImGuiToolKit\Alert.h">
+      <Filter>External\ImGuiToolKit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\ImGuiToolKit\Include\ImGuiToolKit\Color.h">
+      <Filter>External\ImGuiToolKit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\ImGuiToolKit\Include\ImGuiToolKit\Drag.h">
+      <Filter>External\ImGuiToolKit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\ImGuiToolKit\Include\ImGuiToolKit\ImGuiToolKit.h">
+      <Filter>External\ImGuiToolKit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\ImGuiToolKit\Include\ImGuiToolKit\Path.h">
+      <Filter>External\ImGuiToolKit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\ImGuiToolKit\Include\ImGuiToolKit\Theme.h">
+      <Filter>External\ImGuiToolKit\Include</Filter>
+    </ClInclude>
+    <ClCompile Include="External\InputKit\Source\GamePad.cpp">
+      <Filter>External\InputKit\Source</Filter>
+    </ClCompile>
+    <ClCompile Include="External\InputKit\Source\InputSystem.cpp">
+      <Filter>External\InputKit\Source</Filter>
+    </ClCompile>
+    <ClCompile Include="External\InputKit\Source\Mouse.cpp">
+      <Filter>External\InputKit\Source</Filter>
+    </ClCompile>
+    <ClCompile Include="External\InputKit\Source\InputSystemGUI.cpp">
+      <Filter>External\InputKit\Source</Filter>
+    </ClCompile>
+    <ClCompile Include="External\InputKit\Source\InputSystemIO.cpp">
+      <Filter>External\InputKit\Source</Filter>
+    </ClCompile>
+    <ClInclude Include="External\InputKit\Include\InputKit\GamePad.h">
+      <Filter>External\InputKit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\InputKit\Include\InputKit\InputActions.h">
+      <Filter>External\InputKit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\InputKit\Include\InputKit\InputKit.h">
+      <Filter>External\InputKit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\InputKit\Include\InputKit\InputSystem.h">
+      <Filter>External\InputKit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\InputKit\Include\InputKit\InputSystemGUI.h">
+      <Filter>External\InputKit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\InputKit\Include\InputKit\Mouse.h">
+      <Filter>External\InputKit\Include</Filter>
+    </ClInclude>
+    <ClCompile Include="External\ProfileKit\Source\Profiler.cpp">
+      <Filter>External\ProfileKit\Source</Filter>
+    </ClCompile>
+    <ClCompile Include="External\ProfileKit\Source\ProfilerImGui.cpp">
+      <Filter>External\ProfileKit\Source</Filter>
+    </ClCompile>
+    <ClCompile Include="External\ProfileKit\Source\ProfileScope.cpp">
+      <Filter>External\ProfileKit\Source</Filter>
+    </ClCompile>
+    <ClInclude Include="External\ProfileKit\Include\ProfileKit\ProfileKit.h">
+      <Filter>External\ProfileKit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\ProfileKit\Include\ProfileKit\Profiler.h">
+      <Filter>External\ProfileKit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\ProfileKit\Include\ProfileKit\ProfilerTimeline.h">
+      <Filter>External\ProfileKit\Include</Filter>
+    </ClInclude>
+    <ClInclude Include="External\ProfileKit\Include\ProfileKit\ProfileScope.h">
+      <Filter>External\ProfileKit\Include</Filter>
+    </ClInclude>
+
+    <ClCompile Include="Source\Core\Foundation\Console.cpp">
+      <Filter>Source\Core\Foundation</Filter>
+    </ClCompile>
+
     <Filter Include="Embedded">
       <UniqueIdentifier>{4a5f4c70-6142-4d04-b5d9-dc70c09e6816}</UniqueIdentifier>
     </Filter>
@@ -18,33 +197,6 @@
     </Filter>
     <Filter Include="Resources\AI">
       <UniqueIdentifier>{817a4349-52b3-4abc-ad42-187c579f255a}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Shader\CBuffers">
-      <UniqueIdentifier>{a8e90ad9-2bd9-45cb-8c19-2fac504fec71}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Shader\PostEffect">
-      <UniqueIdentifier>{6accc194-54df-4609-ad56-067c396c1f7a}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Shader\2D">
-      <UniqueIdentifier>{a07e826d-512c-45a2-bd2f-77dfb29a3ed0}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Shader\3D">
-      <UniqueIdentifier>{64c1825b-c5af-4727-9ff7-4e0ae2b07600}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Shader\Effect">
-      <UniqueIdentifier>{4e331ed7-f8a0-4b67-8eea-2f5b0f1cd7e4}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Shader\Other">
-      <UniqueIdentifier>{446f2690-8800-4a80-8257-e76b75144683}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Shader">
-      <UniqueIdentifier>{8f4cb465-e01d-4069-a5d3-509cd13e0468}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Shader\Effect\EffekseerOverride">
-      <UniqueIdentifier>{c9519595-11ff-4df2-a4d8-0e978359114c}</UniqueIdentifier>
-    </Filter>
-    <Filter Include="Shader\Effect\EffekseerOverride\Original">
-      <UniqueIdentifier>{8daeeb82-8e59-47b9-b07b-3b12106a3fa9}</UniqueIdentifier>
     </Filter>
     <Filter Include="Source">
       <UniqueIdentifier>{9a43748a-8966-4cbb-81f6-df4b49b84f9f}</UniqueIdentifier>
@@ -130,6 +282,9 @@
     <Filter Include="Source\Rendering\Component">
       <UniqueIdentifier>{10b05170-849e-42ee-82b0-5e241aa1d1a9}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source\Rendering\Memory">
+      <UniqueIdentifier>{9053175b-33b3-4309-ab8c-e464c9bf4fe6}</UniqueIdentifier>
+    </Filter>
     <Filter Include="Source\Rendering\Core">
       <UniqueIdentifier>{f35fae61-1a4e-4e8f-b8b0-d9455a4cd74d}</UniqueIdentifier>
     </Filter>
@@ -151,11 +306,26 @@
     <Filter Include="Source\UI">
       <UniqueIdentifier>{42937a5a-3445-4c58-9c3f-583f3b9c8953}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Source\Rendering\Renderer\Shader">
-      <UniqueIdentifier>{574f8a51-8984-4fe7-9926-3d19c9888220}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Source\Rendering\Lighting">
       <UniqueIdentifier>{2c026f67-313c-45ef-8d45-9e775d2796ec}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="External\ImBynder">
+      <UniqueIdentifier>{eaf93a3d-b3e0-4db0-82af-ee0eb11d37da}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Resources\Material">
+      <UniqueIdentifier>{fe4a1ea2-1093-4410-a62d-6eda2fd97cef}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Resources\Shader">
+      <UniqueIdentifier>{75b6557b-d25a-42e2-b809-b961b560f2ba}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Rendering\Shader\CommonBuffers">
+      <UniqueIdentifier>{a7ff300a-69c8-4d05-a549-f0b1b8219e2c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Rendering\Shader\Passes">
+      <UniqueIdentifier>{67dd5907-8046-48ba-aba6-ad01104667b3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source\Rendering\Shader\Reflection">
+      <UniqueIdentifier>{64eae9ba-d943-4b04-8298-94f8aed7ff00}</UniqueIdentifier>
     </Filter>
   </ItemGroup>
   <ItemGroup>
@@ -222,9 +392,6 @@
     <ClCompile Include="Source\Gameplay\AI\LuaScript.cpp">
       <Filter>Source\Gameplay\AI</Filter>
     </ClCompile>
-    <ClCompile Include="Source\Rendering\Shader\FunkyShader.cpp">
-      <Filter>Source\Rendering\Shader</Filter>
-    </ClCompile>
     <ClCompile Include="Source\Resource\CacheBuilder.cpp">
       <Filter>Source\Resource</Filter>
     </ClCompile>
@@ -236,9 +403,6 @@
     </ClCompile>
     <ClCompile Include="Source\Audio\SoundSystem.cpp">
       <Filter>Source\Audio</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\Application\SettingsAndDebug\ProfilerTimelineDemo.cpp">
-      <Filter>Source\Application\SettingsAndDebug</Filter>
     </ClCompile>
     <ClCompile Include="External\TimelineProfiler\Profiler.cpp">
       <Filter>External\TimelineProfiler</Filter>
@@ -321,6 +485,9 @@
     <ClCompile Include="Source\Gameplay\Actor\Actor.cpp">
       <Filter>Source\Gameplay\Actor</Filter>
     </ClCompile>
+    <ClCompile Include="Source\Gameplay\Actor\ActorManager.cpp">
+      <Filter>Source\Gameplay\Actor</Filter>
+    </ClCompile>
     <ClCompile Include="Source\Animation\Animator.cpp">
       <Filter>Source\Animation</Filter>
     </ClCompile>
@@ -330,23 +497,8 @@
     <ClCompile Include="Source\Animation\AnimatorSerialization.cpp">
       <Filter>Source\Animation</Filter>
     </ClCompile>
-    <ClCompile Include="Source\Rendering\Shader\PBRShader.cpp">
-      <Filter>Source\Rendering\Shader</Filter>
-    </ClCompile>
     <ClCompile Include="Source\Animation\BoneFollower.cpp">
       <Filter>Source\Animation</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\Rendering\Shader\DissolveSpriteShader.cpp">
-      <Filter>Source\Rendering\Shader</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\Rendering\Shader\BaseSpriteShader.cpp">
-      <Filter>Source\Rendering\Shader</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\Rendering\Shader\WaveSpriteShader.cpp">
-      <Filter>Source\Rendering\Shader</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\Rendering\Shader\VignetteSpriteShader.cpp">
-      <Filter>Source\Rendering\Shader</Filter>
     </ClCompile>
     <ClCompile Include="Source\Gameplay\Actor\Aracore.cpp">
       <Filter>Source\Gameplay\Actor</Filter>
@@ -417,9 +569,6 @@
     <ClCompile Include="Source\Gameplay\Camera\FreeCameraController.cpp">
       <Filter>Source\Gameplay\Camera</Filter>
     </ClCompile>
-    <ClCompile Include="Source\Rendering\Shader\GaussianFilterShader.cpp">
-      <Filter>Source\Rendering\Shader</Filter>
-    </ClCompile>
     <ClCompile Include="Source\Resource\GLTFImporter.cpp">
       <Filter>Source\Resource</Filter>
     </ClCompile>
@@ -478,7 +627,7 @@
       <Filter>Source\Physics\Navigation</Filter>
     </ClCompile>
     <ClCompile Include="Source\Rendering\Shader\GamePostProcess.cpp">
-      <Filter>Source\Rendering\Shader</Filter>
+      <Filter>Source\Rendering\Shader\Passes</Filter>
     </ClCompile>
     <ClCompile Include="Source\Gameplay\Stage\Stage01.cpp">
       <Filter>Source\Gameplay\Stage</Filter>
@@ -526,7 +675,7 @@
       <Filter>Source\Gameplay\Scene</Filter>
     </ClCompile>
     <ClCompile Include="Source\Rendering\Shader\Shader.cpp">
-      <Filter>Source\Rendering\Shader</Filter>
+      <Filter>Source\Rendering\Shader\Reflection</Filter>
     </ClCompile>
     <ClCompile Include="Source\Rendering\Renderer\ShadowMapRenderer.cpp">
       <Filter>Source\Rendering\Renderer</Filter>
@@ -556,9 +705,6 @@
       <Filter>Source\UI</Filter>
     </ClCompile>
     <ClCompile Include="Source\UI\CmdActionWidget.cpp">
-      <Filter>Source\UI</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\UI\TitleLogoWidget.cpp">
       <Filter>Source\UI</Filter>
     </ClCompile>
     <ClCompile Include="Source\UI\ButtonBarWidget.cpp">
@@ -594,6 +740,9 @@
     <ClCompile Include="Source\UI\WidgetGroup.cpp">
       <Filter>Source\UI</Filter>
     </ClCompile>
+    <ClCompile Include="Source\UI\WidgetManager.cpp">
+      <Filter>Source\UI</Filter>
+    </ClCompile>
     <ClCompile Include="Source\UI\XboxControllerWidget.cpp">
       <Filter>Source\UI</Filter>
     </ClCompile>
@@ -610,12 +759,6 @@
       <Filter>Source\UI</Filter>
     </ClCompile>
     <ClCompile Include="Source\UI\TextWidget.cpp">
-      <Filter>Source\UI</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\UI\MenuButtonWidget.cpp">
-      <Filter>Source\UI</Filter>
-    </ClCompile>
-    <ClCompile Include="Source\UI\DevelopMenuButtonWidget.cpp">
       <Filter>Source\UI</Filter>
     </ClCompile>
     <ClCompile Include="Source\UI\WidgetShadow.cpp">
@@ -707,9 +850,6 @@
     <ClInclude Include="Source\Gameplay\Player\PlayerInput.h">
       <Filter>Source\Gameplay\Player</Filter>
     </ClInclude>
-    <ClInclude Include="Source\Rendering\Shader\FunkyShader.h">
-      <Filter>Source\Rendering\Shader</Filter>
-    </ClInclude>
     <ClInclude Include="Source\Resource\EmbeddedResources.h">
       <Filter>Source\Resource</Filter>
     </ClInclude>
@@ -728,16 +868,7 @@
     <ClInclude Include="Source\Audio\VSoundFormat.h">
       <Filter>Source\Audio</Filter>
     </ClInclude>
-    <ClInclude Include="Source\Rendering\Shader\VignetteSpriteShader.h">
-      <Filter>Source\Rendering\Shader</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\Application\SettingsAndDebug\ProfilerTimelineDemo.h">
-      <Filter>Source\Application\SettingsAndDebug</Filter>
-    </ClInclude>
     <ClInclude Include="External\TimelineProfiler\Profiler.h">
-      <Filter>External\TimelineProfiler</Filter>
-    </ClInclude>
-    <ClInclude Include="External\TimelineProfiler\IconsFontAwesome4.h">
       <Filter>External\TimelineProfiler</Filter>
     </ClInclude>
     <ClInclude Include="Source\Core\Foundation\Json.h">
@@ -754,9 +885,6 @@
     </ClInclude>
     <ClInclude Include="Source\Gameplay\Scene\VstgEditorScene.h">
       <Filter>Source\Gameplay\Scene</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\Application\SettingsAndDebug\Benchmark.h">
-      <Filter>Source\Application\SettingsAndDebug</Filter>
     </ClInclude>
     <ClInclude Include="Source\Physics\Collider\BoneBoxCollider.h">
       <Filter>Source\Physics\Collider</Filter>
@@ -787,9 +915,6 @@
     </ClInclude>
     <ClInclude Include="Source\Core\Foundation\Random.h">
       <Filter>Source\Core\Foundation</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\Application\SettingsAndDebug\DebugUtil.h">
-      <Filter>Source\Application\SettingsAndDebug</Filter>
     </ClInclude>
     <ClInclude Include="Source\Core\Foundation\Easing.h">
       <Filter>Source\Core\Foundation</Filter>
@@ -833,20 +958,8 @@
     <ClInclude Include="Source\Animation\Animator.h">
       <Filter>Source\Animation</Filter>
     </ClInclude>
-    <ClInclude Include="Source\Rendering\Shader\PBRShader.h">
-      <Filter>Source\Rendering\Shader</Filter>
-    </ClInclude>
     <ClInclude Include="Source\Animation\BoneFollower.h">
       <Filter>Source\Animation</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\Rendering\Shader\DissolveSpriteShader.h">
-      <Filter>Source\Rendering\Shader</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\Rendering\Shader\BaseSpriteShader.h">
-      <Filter>Source\Rendering\Shader</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\Rendering\Shader\WaveSpriteShader.h">
-      <Filter>Source\Rendering\Shader</Filter>
     </ClInclude>
     <ClInclude Include="Source\Gameplay\Actor\Aracore.h">
       <Filter>Source\Gameplay\Actor</Filter>
@@ -926,9 +1039,6 @@
     <ClInclude Include="Source\Gameplay\Camera\MovieCameraController.h">
       <Filter>Source\Gameplay\Camera</Filter>
     </ClInclude>
-    <ClInclude Include="Source\Rendering\Shader\GaussianFilterShader.h">
-      <Filter>Source\Rendering\Shader</Filter>
-    </ClInclude>
     <ClInclude Include="Source\Resource\GLTFImporter.h">
       <Filter>Source\Resource</Filter>
     </ClInclude>
@@ -937,9 +1047,6 @@
     </ClInclude>
     <ClInclude Include="Source\Rendering\Core\Graphics.h">
       <Filter>Source\Rendering\Core</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\Application\Time\HighResolutionTimer.h">
-      <Filter>Source\Application\Time</Filter>
     </ClInclude>
     <ClInclude Include="Source\Rendering\Renderer\ImGuiRenderer.h">
       <Filter>Source\Rendering\Renderer</Filter>
@@ -984,7 +1091,7 @@
       <Filter>Source\Physics\Navigation</Filter>
     </ClInclude>
     <ClInclude Include="Source\Rendering\Shader\GamePostProcess.h">
-      <Filter>Source\Rendering\Shader</Filter>
+      <Filter>Source\Rendering\Shader\Passes</Filter>
     </ClInclude>
     <ClInclude Include="Source\Gameplay\Stage\Stage.h">
       <Filter>Source\Gameplay\Stage</Filter>
@@ -1040,7 +1147,7 @@
     <ClInclude Include="Source\Rendering\Core\RenderContext.h">
       <Filter>Source\Rendering\Core</Filter>
     </ClInclude>
-    <ClInclude Include="Source\Rendering\Core\SpriteRenderParams.h">
+    <ClInclude Include="Source\Rendering\Core\WidgetRenderParams.h">
       <Filter>Source\Rendering\Core</Filter>
     </ClInclude>
     <ClInclude Include="Source\Rendering\Core\ModelShaderId.h">
@@ -1049,17 +1156,20 @@
     <ClInclude Include="Source\Rendering\Core\PBRRenderParams.h">
       <Filter>Source\Rendering\Core</Filter>
     </ClInclude>
-    <ClInclude Include="Source\Rendering\Core\MaterialMap.h">
+    <ClInclude Include="Source\Rendering\Core\Material.h">
       <Filter>Source\Rendering\Core</Filter>
     </ClInclude>
-    <ClInclude Include="Source\Rendering\Shader\ModelMaterialParameters.h">
-      <Filter>Source\Rendering\Shader</Filter>
+    <ClCompile Include="Source\Rendering\Core\MaterialMap.cpp">
+      <Filter>Source\Rendering\Core</Filter>
+    </ClCompile>
+    <ClInclude Include="Source\Rendering\Core\MaterialMap.h">
+      <Filter>Source\Rendering\Core</Filter>
     </ClInclude>
     <ClInclude Include="Source\Gameplay\Scene\Scene.h">
       <Filter>Source\Gameplay\Scene</Filter>
     </ClInclude>
     <ClInclude Include="Source\Rendering\Shader\Shader.h">
-      <Filter>Source\Rendering\Shader</Filter>
+      <Filter>Source\Rendering\Shader\Reflection</Filter>
     </ClInclude>
     <ClInclude Include="Source\Rendering\Renderer\ShadowMapRenderer.h">
       <Filter>Source\Rendering\Renderer</Filter>
@@ -1088,9 +1198,6 @@
     <ClInclude Include="Source\UI\CmdActionWidget.h">
       <Filter>Source\UI</Filter>
     </ClInclude>
-    <ClInclude Include="Source\UI\TitleLogoWidget.h">
-      <Filter>Source\UI</Filter>
-    </ClInclude>
     <ClInclude Include="Source\UI\ButtonBarWidget.h">
       <Filter>Source\UI</Filter>
     </ClInclude>
@@ -1110,9 +1217,6 @@
       <Filter>Source\UI</Filter>
     </ClInclude>
     <ClInclude Include="Source\UI\EventTrigger.h">
-      <Filter>Source\UI</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\UI\UILayout.h">
       <Filter>Source\UI</Filter>
     </ClInclude>
     <ClInclude Include="Source\UI\UIEventSystem.h">
@@ -1145,12 +1249,6 @@
     <ClInclude Include="Source\UI\TextWidget.h">
       <Filter>Source\UI</Filter>
     </ClInclude>
-    <ClInclude Include="Source\UI\MenuButtonWidget.h">
-      <Filter>Source\UI</Filter>
-    </ClInclude>
-    <ClInclude Include="Source\UI\DevelopMenuButtonWidget.h">
-      <Filter>Source\UI</Filter>
-    </ClInclude>
     <ClInclude Include="Source\UI\WidgetShadow.h">
       <Filter>Source\UI</Filter>
     </ClInclude>
@@ -1163,10 +1261,16 @@
     <ClInclude Include="Source\Resource\ImageData.h">
       <Filter>Source\Resource</Filter>
     </ClInclude>
+    <ClInclude Include="Source\Rendering\Memory\MeshGeometry.h">
+      <Filter>Source\Rendering\Memory</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Rendering\Memory\GPUMemoryManager.h">
+      <Filter>Source\Rendering\Memory</Filter>
+    </ClInclude>
     <ClInclude Include="Source\Resource\Texture.h">
       <Filter>Source\Resource</Filter>
     </ClInclude>
-    <ClInclude Include="Source\Application\Time\Timer.h">
+    <ClInclude Include="Source\Application\Time\Clock.h">
       <Filter>Source\Application\Time</Filter>
     </ClInclude>
     <ClInclude Include="Source\Application\Time\GameTime.h">
@@ -1193,8 +1297,8 @@
     <ClInclude Include="Source\UI\WidgetManager.h">
       <Filter>Source\UI</Filter>
     </ClInclude>
-    <ClInclude Include="Shader\PostEffect\DepthOfField.hlsli">
-      <Filter>Shader\PostEffect</Filter>
+    <ClInclude Include="Shader\Screen\DepthOfField.hlsli">
+      <Filter>Shader\Screen</Filter>
     </ClInclude>
     <ClInclude Include="Source\Rendering\Effect\EffekseerOverride\Shader.h">
       <Filter>Source\Rendering\Effect\EffekseerOverride</Filter>
@@ -1214,29 +1318,29 @@
     <ClInclude Include="Source\Core\Foundation\BinaryFile.h">
       <Filter>Source\Core\Foundation</Filter>
     </ClInclude>
-    <ClInclude Include="Source\Core\Foundation\StrUtils.h">
+    <ClInclude Include="Source\Core\Foundation\StringUtil.h">
       <Filter>Source\Core\Foundation</Filter>
     </ClInclude>
     <ClInclude Include="Source\Gameplay\Camera\CameraMoveSpeedOverlay.h">
       <Filter>Source\Gameplay\Camera</Filter>
     </ClInclude>
-    <ClInclude Include="Source\Core\Foundation\Logger.h">
+    <ClInclude Include="Source\Core\Foundation\Console.h">
       <Filter>Source\Core\Foundation</Filter>
     </ClInclude>
     <ClInclude Include="Source\Rendering\Shader\FogData.h">
-      <Filter>Source\Rendering\Renderer\Shader</Filter>
+      <Filter>Source\Rendering\Shader\CommonBuffers</Filter>
     </ClInclude>
     <ClInclude Include="Source\Rendering\Shader\TimeData.h">
-      <Filter>Source\Rendering\Renderer\Shader</Filter>
+      <Filter>Source\Rendering\Shader\CommonBuffers</Filter>
     </ClInclude>
-    <ClInclude Include="Source\Rendering\Shader\CommonBufferSlots.h">
-      <Filter>Source\Rendering\Shader</Filter>
+    <ClInclude Include="Shader\Common\CommonBufferSlots.h">
+      <Filter>Shader\Common</Filter>
     </ClInclude>
     <ClInclude Include="Source\Rendering\Shader\SkinningData.h">
-      <Filter>Source\Rendering\Shader</Filter>
+      <Filter>Source\Rendering\Shader\CommonBuffers</Filter>
     </ClInclude>
     <ClInclude Include="Source\Rendering\Shader\CameraData.h">
-      <Filter>Source\Rendering\Renderer\Shader</Filter>
+      <Filter>Source\Rendering\Shader\CommonBuffers</Filter>
     </ClInclude>
     <ClInclude Include="Source\Rendering\Lighting\Light.h">
       <Filter>Source\Rendering\Lighting</Filter>
@@ -1245,30 +1349,45 @@
       <Filter>Source\Rendering\Lighting</Filter>
     </ClInclude>
     <ClInclude Include="Source\Rendering\Shader\LightData.h">
-      <Filter>Source\Rendering\Renderer\Shader</Filter>
+      <Filter>Source\Rendering\Shader\CommonBuffers</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Core\Foundation\Property.h">
+      <Filter>Source\Core\Foundation</Filter>
+    </ClInclude>
+    <ClInclude Include="External\ImBynder\ImBynder.h">
+      <Filter>External\ImBynder</Filter>
+    </ClInclude>
+    <ClInclude Include="External\ImBynder\ImBynderDraw.h">
+      <Filter>External\ImBynder</Filter>
+    </ClInclude>
+    <ClInclude Include="External\ImBynder\ImBynderJson.h">
+      <Filter>External\ImBynder</Filter>
+    </ClInclude>
+    <ClInclude Include="External\ImBynder\ImBynderManager.h">
+      <Filter>External\ImBynder</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
-    <FxCompile Include="Shader\PostEffect\DepthOfFieldPS.hlsl">
-      <Filter>Shader\PostEffect</Filter>
+    <FxCompile Include="Shader\Screen\DepthOfFieldPS.hlsl">
+      <Filter>Shader\Screen</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\PostEffect\DepthOfFieldBlurPS.hlsl">
-      <Filter>Shader\PostEffect</Filter>
+    <FxCompile Include="Shader\Screen\DepthOfFieldBlurPS.hlsl">
+      <Filter>Shader\Screen</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\3D\FunkyPS.hlsl">
-      <Filter>Shader\3D</Filter>
+    <FxCompile Include="Shader\Model\FunkyPS.hlsl">
+      <Filter>Shader\Model</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\PostEffect\UnderwaterPS.hlsl">
-      <Filter>Shader\PostEffect</Filter>
+    <FxCompile Include="Shader\Screen\UnderwaterPS.hlsl">
+      <Filter>Shader\Screen</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\PostEffect\ColorFilterPS.hlsl">
-      <Filter>Shader\PostEffect</Filter>
+    <FxCompile Include="Shader\Screen\ColorFilterPS.hlsl">
+      <Filter>Shader\Screen</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\PostEffect\ChromaticAberrationPS.hlsl">
-      <Filter>Shader\PostEffect</Filter>
+    <FxCompile Include="Shader\Screen\ChromaticAberrationPS.hlsl">
+      <Filter>Shader\Screen</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\PostEffect\FXAAPS.hlsl">
-      <Filter>Shader\PostEffect</Filter>
+    <FxCompile Include="Shader\Screen\FXAAPS.hlsl">
+      <Filter>Shader\Screen</Filter>
     </FxCompile>
     <FxCompile Include="Shader\Effect\GeometryParticleGS.hlsl">
       <Filter>Shader\Effect</Filter>
@@ -1279,92 +1398,92 @@
     <FxCompile Include="Shader\Effect\GeometryParticleVS.hlsl">
       <Filter>Shader\Effect</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\3D\TerrainGrassGS.hlsl">
-      <Filter>Shader\3D</Filter>
+    <FxCompile Include="Shader\Model\TerrainGrassGS.hlsl">
+      <Filter>Shader\Model</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\3D\TerrainGrassPS.hlsl">
-      <Filter>Shader\3D</Filter>
+    <FxCompile Include="Shader\Model\TerrainGrassPS.hlsl">
+      <Filter>Shader\Model</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\3D\TerrainGrassVS.hlsl">
-      <Filter>Shader\3D</Filter>
+    <FxCompile Include="Shader\Model\TerrainGrassVS.hlsl">
+      <Filter>Shader\Model</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\PostEffect\SSAOCompositePS.hlsl">
-      <Filter>Shader\PostEffect</Filter>
+    <FxCompile Include="Shader\Screen\SSAOCompositePS.hlsl">
+      <Filter>Shader\Screen</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\PostEffect\SSAOPS.hlsl">
-      <Filter>Shader\PostEffect</Filter>
+    <FxCompile Include="Shader\Screen\SSAOPS.hlsl">
+      <Filter>Shader\Screen</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\PostEffect\FullScreenQuadVS.hlsl">
-      <Filter>Shader\PostEffect</Filter>
+    <FxCompile Include="Shader\Screen\ScreenVS.hlsl">
+      <Filter>Shader\Screen</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\PostEffect\GaussianFilteringPS.hlsl">
-      <Filter>Shader\PostEffect</Filter>
+    <FxCompile Include="Shader\Screen\GaussianFilteringPS.hlsl">
+      <Filter>Shader\Screen</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\3D\PBRPS.hlsl">
-      <Filter>Shader\3D</Filter>
+    <FxCompile Include="Shader\Model\PBRPS.hlsl">
+      <Filter>Shader\Model</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\3D\JustDodgeUnlit.hlsl">
-      <Filter>Shader\3D</Filter>
+    <FxCompile Include="Shader\Model\JustDodgeUnlit.hlsl">
+      <Filter>Shader\Model</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\3D\UnlitPS.hlsl">
-      <Filter>Shader\3D</Filter>
+    <FxCompile Include="Shader\Model\UnlitPS.hlsl">
+      <Filter>Shader\Model</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\3D\PBRGS.hlsl">
-      <Filter>Shader\3D</Filter>
+    <FxCompile Include="Shader\Model\PBRGS.hlsl">
+      <Filter>Shader\Model</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\3D\PBRVS.hlsl">
-      <Filter>Shader\3D</Filter>
+    <FxCompile Include="Shader\Model\PBRVS.hlsl">
+      <Filter>Shader\Model</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\3D\PrimitiveRendererPS.hlsl">
-      <Filter>Shader\3D</Filter>
+    <FxCompile Include="Shader\Model\PrimitiveRendererPS.hlsl">
+      <Filter>Shader\Model</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\3D\PrimitiveRendererVS.hlsl">
-      <Filter>Shader\3D</Filter>
+    <FxCompile Include="Shader\Model\PrimitiveRendererVS.hlsl">
+      <Filter>Shader\Model</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\3D\ShadowmapCasterVS.hlsl">
-      <Filter>Shader\3D</Filter>
+    <FxCompile Include="Shader\Model\ShadowmapCasterVS.hlsl">
+      <Filter>Shader\Model</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\3D\ShapeRendererPS.hlsl">
-      <Filter>Shader\3D</Filter>
+    <FxCompile Include="Shader\Model\ShapeRendererPS.hlsl">
+      <Filter>Shader\Model</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\3D\ShapeRendererVS.hlsl">
-      <Filter>Shader\3D</Filter>
+    <FxCompile Include="Shader\Model\ShapeRendererVS.hlsl">
+      <Filter>Shader\Model</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\2D\WavePS.hlsl">
-      <Filter>Shader\2D</Filter>
+    <FxCompile Include="Shader\Widget\WavePS.hlsl">
+      <Filter>Shader\Widget</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\2D\DissolveSpritePS.hlsl">
-      <Filter>Shader\2D</Filter>
+    <FxCompile Include="Shader\Widget\DissolveWidgetPS.hlsl">
+      <Filter>Shader\Widget</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\2D\BaseSpritePS.hlsl">
-      <Filter>Shader\2D</Filter>
+    <FxCompile Include="Shader\Widget\BaseWidgetPS.hlsl">
+      <Filter>Shader\Widget</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\2D\BaseSpriteVS.hlsl">
-      <Filter>Shader\2D</Filter>
+    <FxCompile Include="Shader\Widget\BaseWidgetVS.hlsl">
+      <Filter>Shader\Widget</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\3D\SkyBoxPS.hlsl">
-      <Filter>Shader\3D</Filter>
+    <FxCompile Include="Shader\Model\SkyBoxPS.hlsl">
+      <Filter>Shader\Model</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\3D\SkyBoxVS.hlsl">
-      <Filter>Shader\3D</Filter>
+    <FxCompile Include="Shader\Model\SkyBoxVS.hlsl">
+      <Filter>Shader\Model</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\3D\TerrainPrimitiveDS.hlsl">
-      <Filter>Shader\3D</Filter>
+    <FxCompile Include="Shader\Model\TerrainPrimitiveDS.hlsl">
+      <Filter>Shader\Model</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\3D\TerrainPrimitiveHS.hlsl">
-      <Filter>Shader\3D</Filter>
+    <FxCompile Include="Shader\Model\TerrainPrimitiveHS.hlsl">
+      <Filter>Shader\Model</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\3D\TerrainPrimitivePS.hlsl">
-      <Filter>Shader\3D</Filter>
+    <FxCompile Include="Shader\Model\TerrainPrimitivePS.hlsl">
+      <Filter>Shader\Model</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\3D\TerrainPrimitiveMeshVS.hlsl">
-      <Filter>Shader\3D</Filter>
+    <FxCompile Include="Shader\Model\TerrainPrimitiveMeshVS.hlsl">
+      <Filter>Shader\Model</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\3D\TerrainPrimitiveVS.hlsl">
-      <Filter>Shader\3D</Filter>
+    <FxCompile Include="Shader\Model\TerrainPrimitiveVS.hlsl">
+      <Filter>Shader\Model</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\3D\TerrainColliderBuildCS.hlsl">
-      <Filter>Shader\3D</Filter>
+    <FxCompile Include="Shader\Model\TerrainColliderBuildCS.hlsl">
+      <Filter>Shader\Model</Filter>
     </FxCompile>
     <FxCompile Include="Shader\Effect\TrailRendererPS.hlsl">
       <Filter>Shader\Effect</Filter>
@@ -1372,17 +1491,17 @@
     <FxCompile Include="Shader\Effect\TrailRendererVS.hlsl">
       <Filter>Shader\Effect</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\3D\WaterSurfacePS.hlsl">
-      <Filter>Shader\3D</Filter>
+    <FxCompile Include="Shader\Model\WaterSurfacePS.hlsl">
+      <Filter>Shader\Model</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\3D\WaterSurfaceVS.hlsl">
-      <Filter>Shader\3D</Filter>
+    <FxCompile Include="Shader\Model\WaterSurfaceVS.hlsl">
+      <Filter>Shader\Model</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\PostEffect\VignettePS.hlsl">
-      <Filter>Shader\PostEffect</Filter>
+    <FxCompile Include="Shader\Screen\VignettePS.hlsl">
+      <Filter>Shader\Screen</Filter>
     </FxCompile>
-    <FxCompile Include="Shader\PostEffect\RadialBlurPS.hlsl">
-      <Filter>Shader\PostEffect</Filter>
+    <FxCompile Include="Shader\Screen\RadialBlurPS.hlsl">
+      <Filter>Shader\Screen</Filter>
     </FxCompile>
     <FxCompile Include="Shader\Effect\EffekseerOverride\EffekseerUnlitVS.hlsl">
       <Filter>Shader\Effect\EffekseerOverride</Filter>
@@ -1429,56 +1548,53 @@
     <None Include="Resources\AI\Deer.lua">
       <Filter>Resources\AI</Filter>
     </None>
-    <None Include="Shader\Other\filter_functions.hlsli">
-      <Filter>Shader\Other</Filter>
+    <None Include="Shader\Common\Math.hlsli">
+      <Filter>Shader\Common</Filter>
     </None>
-    <None Include="Shader\Effect\GeometryParticle.hlsli">
-      <Filter>Shader\Effect</Filter>
+    <None Include="Shader\Effect\Common\GeometryParticle.hlsli">
+      <Filter>Shader\Effect\Common</Filter>
     </None>
-    <None Include="Shader\3D\TerrainGrass.hlsli">
-      <Filter>Shader\3D</Filter>
+    <None Include="Shader\Model\Common\TerrainGrass.hlsli">
+      <Filter>Shader\Model\Common</Filter>
     </None>
-    <None Include="Shader\3D\PBR.hlsli">
-      <Filter>Shader\3D</Filter>
+    <None Include="Shader\Model\Common\PBR.hlsli">
+      <Filter>Shader\Model\Common</Filter>
     </None>
-    <None Include="Shader\CBuffers\Vibration.hlsli">
-      <Filter>Shader\CBuffers</Filter>
+    <None Include="Shader\Model\Common\Vibration.hlsli">
+      <Filter>Shader\Model\Common</Filter>
     </None>
-    <None Include="Shader\3D\PBRFunctions.hlsli">
-      <Filter>Shader\3D</Filter>
+    <None Include="Shader\Model\Common\PBRFunctions.hlsli">
+      <Filter>Shader\Model\Common</Filter>
     </None>
-    <None Include="Shader\PostEffect\FullScreenQuad.hlsli">
-      <Filter>Shader\PostEffect</Filter>
+    <None Include="Shader\Screen\Common\Screen.hlsli">
+      <Filter>Shader\Screen\Common</Filter>
     </None>
-    <None Include="Shader\3D\PrimitiveRenderer.hlsli">
-      <Filter>Shader\3D</Filter>
+    <None Include="Shader\Model\Common\PrimitiveRenderer.hlsli">
+      <Filter>Shader\Model\Common</Filter>
     </None>
-    <None Include="Shader\CBuffers\CameraData.hlsli">
-      <Filter>Shader\CBuffers</Filter>
+    <None Include="Shader\Common\CameraData.hlsli">
+      <Filter>Shader\Common</Filter>
     </None>
-    <None Include="Shader\CBuffers\Scene.hlsli">
-      <Filter>Shader\CBuffers</Filter>
+    <None Include="Shader\Common\Gamma.hlsli">
+      <Filter>Shader\Common</Filter>
     </None>
-    <None Include="Shader\Other\ShadingFunctions.hlsli">
-      <Filter>Shader\Other</Filter>
+    <None Include="Shader\Model\Common\ShadowmapCaster.hlsli">
+      <Filter>Shader\Model\Common</Filter>
     </None>
-    <None Include="Shader\3D\ShadowmapCaster.hlsli">
-      <Filter>Shader\3D</Filter>
+    <None Include="Shader\Model\Common\ShapeRenderer.hlsli">
+      <Filter>Shader\Model\Common</Filter>
     </None>
-    <None Include="Shader\3D\ShapeRenderer.hlsli">
-      <Filter>Shader\3D</Filter>
+    <None Include="Shader\Model\Common\SkinningData.hlsli">
+      <Filter>Shader\Model\Common</Filter>
     </None>
-    <None Include="Shader\CBuffers\SkinningData.hlsli">
-      <Filter>Shader\CBuffers</Filter>
+    <None Include="Shader\Widget\Common\Widget.hlsli">
+      <Filter>Shader\Widget\Common</Filter>
     </None>
-    <None Include="Shader\2D\BaseSprite.hlsli">
-      <Filter>Shader\2D</Filter>
+    <None Include="Shader\Model\Common\TerrainPrimitive.hlsli">
+      <Filter>Shader\Model\Common</Filter>
     </None>
-    <None Include="Shader\3D\TerrainPrimitive.hlsli">
-      <Filter>Shader\3D</Filter>
-    </None>
-    <None Include="Shader\Effect\TrailRenderer.hlsli">
-      <Filter>Shader\Effect</Filter>
+    <None Include="Shader\Effect\Common\TrailRenderer.hlsli">
+      <Filter>Shader\Effect\Common</Filter>
     </None>
     <None Include="Source\Core\Object\Object.inl">
       <Filter>Source\Core\Object</Filter>
@@ -1567,19 +1683,117 @@
     <None Include="Source\Rendering\Effect\EffekseerOverride\README.md">
       <Filter>Source\Rendering\Effect\EffekseerOverride</Filter>
     </None>
-    <None Include="Shader\CBuffers\LightData.hlsli">
-      <Filter>Shader\CBuffers</Filter>
+    <None Include="Shader\Common\LightData.hlsli">
+      <Filter>Shader\Common</Filter>
     </None>
-    <None Include="Shader\CBuffers\TimeData.hlsli">
-      <Filter>Shader\CBuffers</Filter>
+    <None Include="Shader\Common\TimeData.hlsli">
+      <Filter>Shader\Common</Filter>
     </None>
-    <None Include="Shader\CBuffers\FogData.hlsli">
-      <Filter>Shader\CBuffers</Filter>
+    <None Include="Shader\Common\FogData.hlsli">
+      <Filter>Shader\Common</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="Embedded\EmbeddedResources.rc">
       <Filter>Embedded</Filter>
     </ResourceCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="Source\Rendering\Core\Material.cpp">
+      <Filter>Source\Rendering\Core</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Rendering\Core\MaterialManager.cpp">
+      <Filter>Source\Rendering\Core</Filter>
+    </ClCompile>
+    <ClInclude Include="Source\Rendering\Core\MaterialManager.h">
+      <Filter>Source\Rendering\Core</Filter>
+    </ClInclude>
+    <ClCompile Include="Source\Rendering\Shader\ShaderReflection.cpp">
+      <Filter>Source\Rendering\Shader\Reflection</Filter>
+    </ClCompile>
+    <ClInclude Include="Source\Rendering\Shader\ShaderReflection.h">
+      <Filter>Source\Rendering\Shader\Reflection</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Resources\Shader\MaterialPipelines.json">
+      <Filter>Resources\Shader</Filter>
+    </None>
+    <None Include="Resources\Material\PBR.vmat">
+      <Filter>Resources\Material</Filter>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Shader\Common\Samplers.hlsli">
+      <Filter>Shader\Common</Filter>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Shader\Model\Common\ShadowmapFunctions.hlsli">
+      <Filter>Shader\Model\Common</Filter>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Shader\Model\Common\Model.hlsli">
+      <Filter>Shader\Model\Common</Filter>
+    </None>
+    <None Include="Shader\Common\SpriteVertex.hlsli">
+      <Filter>Shader\Common</Filter>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Shader\Common\Dissolve.hlsli">
+      <Filter>Shader\Common</Filter>
+    </None>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Shader\Model\Common\ShadowData.hlsli">
+      <Filter>Shader\Model\Common</Filter>
+    </None>
+    <ClInclude Include="Source\Rendering\Shader\ShadowData.h">
+      <Filter>Source\Rendering\Shader</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="Shader">
+      <UniqueIdentifier>{AE9A30B3-2EF4-5F80-843B-DD99F6F21A3E}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shader\Screen">
+      <UniqueIdentifier>{b6cc16c3-8383-4e75-8d16-ea3d76e64636}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shader\Screen\Common">
+      <UniqueIdentifier>{5dc4f6bc-0d30-4f44-9258-dc24815d276d}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shader\Widget">
+      <UniqueIdentifier>{B3B266FC-7271-530C-A8C0-FC17C28236AE}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shader\Widget\Common">
+      <UniqueIdentifier>{BFB9E99E-80D1-50E8-B0DC-5A6AC8FC2D1C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shader\Effect">
+      <UniqueIdentifier>{698D53CA-8A52-5F9C-9D4F-D9BCBC6A2B6D}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shader\Effect\EffekseerOverride">
+      <UniqueIdentifier>{EBD522B9-E396-57C0-9092-018A2EAA8F27}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shader\Effect\EffekseerOverride\Original">
+      <UniqueIdentifier>{D56F57DD-956E-59C3-AAD0-2FF601568D9B}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shader\Effect\Common">
+      <UniqueIdentifier>{1C5D78D2-ED19-5DA4-A049-DCB61E70234E}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shader\Model">
+      <UniqueIdentifier>{9C005D29-923E-5B1E-B0D7-CABDD955357C}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shader\Model\Common">
+      <UniqueIdentifier>{E4D51059-EC82-51E4-BD66-38D3384E1074}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Shader\Common">
+      <UniqueIdentifier>{EB57AF01-AF67-51B5-844E-0E8D44A2CBEE}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
   </ItemGroup>
 </Project>

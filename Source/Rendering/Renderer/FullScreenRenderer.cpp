@@ -1,7 +1,6 @@
-#include "Resource/ResourceManager.h"
 #include "FullScreenRenderer.h"
-#include <Dx11Kit/Dx11Kit.h>
-#include <cstddef>
+
+#include "Resource/ResourceManager.h"
 
 FullScreenRenderer::FullScreenRenderer(ID3D11Device* device)
 {
@@ -20,7 +19,7 @@ FullScreenRenderer::FullScreenRenderer(ID3D11Device* device)
 	};
 
 	vertexBuffer = std::make_unique<Gpu::VertexBuffer>(device, vertices, static_cast<UINT>(sizeof(vertices)));
-	vertexShader = std::make_unique<Gpu::VertexShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/FullScreenQuadVS.cso").c_str(), layout);
+	vertexShader = std::make_unique<Gpu::VertexShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/ScreenVS.cso").c_str(), layout);
 }
 
 void FullScreenRenderer::Draw(ID3D11DeviceContext* context) const

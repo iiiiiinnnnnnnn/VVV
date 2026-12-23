@@ -1,15 +1,7 @@
 ﻿#pragma once
-#include <memory>
-#include <Dx11Kit/Dx11Kit.h>
 
-#include "Application/Time/Timer.h"
-
-
-#include <vector>
-
+#include "Application/Time/Clock.h"
 #include "Resource/Texture.h"
-#include "Rendering/Shader/Shader.h"
-
 #include "Core/Object/Component.h"
 #include "Rendering/Core/RenderContext.h"
 
@@ -35,7 +27,7 @@ private:
 		float fadeInDuration;
 		float fadeOutDuration;
 		Color color;
-		Game::Timer lifetime{0.0f};
+		Countdown lifetime{0.0f};
 		float type;
 
 		bool anime;

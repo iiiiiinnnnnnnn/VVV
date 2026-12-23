@@ -1,30 +1,21 @@
-#include <ProfileKit/ProfileKit.h>
 #include "SoundSystem.h"
-#include "Core/Foundation/BinaryFile.h"
+#include "Core/Foundation/Console.h"
+
+#include <ProfileKit/ProfileKit.h>
+#include <xaudio2fx.h>
+#include <compressapi.h>
+#include <cstring>
+#include <random>
+#include <mmdeviceapi.h>
+#include <wrl/client.h>
+
 #include "SoundPaths.h"
 #include "VSoundFormat.h"
-
 #include "Resource/ResourceManager.h"
+#include "Resource/ResourcePath.h"
 #include "Gameplay/Actor/Actor.h"
 #include "Gameplay/Camera/Camera.h"
 #include "Gameplay/Scene/SceneManager.h"
-
-#include <xaudio2fx.h>
-#include <compressapi.h>
-
-#include <algorithm>
-#include <array>
-#include <cctype>
-#include <chrono>
-#include <cmath>
-#include <cstring>
-#include <fstream>
-#include <limits>
-#include <random>
-#include <stdexcept>
-#include <windows.h>
-#include <mmdeviceapi.h>
-#include <wrl/client.h>
 
 namespace
 {
@@ -35,17 +26,24 @@ bool HasActiveOutputDevice()
 	struct ComScope
 	{
 		HRESULT result = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-		~ComScope() { if (SUCCEEDED(result)) CoUninitialize(); }
+		~ComScope()
+		{
+			if (SUCCEEDED(result)) CoUninitialize();
+		}
 	};
 	thread_local const ComScope com;
 	if (FAILED(com.result) && com.result != RPC_E_CHANGED_MODE) return false;
+
 	Microsoft::WRL::ComPtr<IMMDeviceEnumerator> enumerator;
-	HRESULT result = CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_INPROC_SERVER,
-		IID_PPV_ARGS(enumerator.GetAddressOf()));
+	HRESULT result = CoCreateInstance(
+		__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(enumerator.GetAddressOf()));
 	if (FAILED(result)) return false;
+
 	Microsoft::WRL::ComPtr<IMMDevice> device;
 	if (FAILED(enumerator->GetDefaultAudioEndpoint(eRender, eConsole, device.GetAddressOf()))) return false;
+
 	DWORD state = 0;
+
 	return SUCCEEDED(device->GetState(&state)) && (state & DEVICE_STATE_ACTIVE);
 }
 
@@ -55,30 +53,34 @@ const Camera* listenerOverride = nullptr;
 const Camera* GetListenerCamera()
 {
 	if (listenerOverride) return listenerOverride;
+
 	Scene* scene = SceneManager::Instance().GetCurrentScene();
 	Stage* stage = scene ? scene->GetCurrentStage() : nullptr;
 	const Camera* camera = stage ? stage->GetActiveCamera() : nullptr;
-	return camera && camera->IsActive() ? camera : nullptr;
+
+	return camera && camera->Is_active() ? camera : nullptr;
 }
 
 // 不正な3D設定を除外
 bool IsValidSpatialOptions(const SoundSystem::SpatialOptions& options)
 {
-	return std::isfinite(options.volume) && options.volume > 0.0f &&
-		std::isfinite(options.pitch) && options.pitch > 0.0f &&
-		std::isfinite(options.minDistance) && options.minDistance >= 0.0f &&
-		std::isfinite(options.maxDistance) && options.maxDistance > options.minDistance &&
-		std::isfinite(options.lowPassHz) && options.lowPassHz > 0.0f &&
-		std::isfinite(options.farLowPassHz) && options.farLowPassHz > 0.0f &&
-		std::isfinite(options.reverbMix) && options.reverbMix >= 0.0f && options.reverbMix <= 1.0f;
+	return std::isfinite(options.volume) && options.volume > 0.0f && std::isfinite(options.pitch) &&
+		   options.pitch > 0.0f && std::isfinite(options.minDistance) && options.minDistance >= 0.0f &&
+		   std::isfinite(options.maxDistance) && options.maxDistance > options.minDistance &&
+		   std::isfinite(options.lowPassHz) && options.lowPassHz > 0.0f && std::isfinite(options.farLowPassHz) &&
+		   options.farLowPassHz > 0.0f && std::isfinite(options.reverbMix) && options.reverbMix >= 0.0f &&
+		   options.reverbMix <= 1.0f;
 }
 
 // 可聴範囲の境界で滑らかに減衰
 float GetDistanceGain(float distance, const SoundSystem::SpatialOptions& options)
 {
 	if (!std::isfinite(distance) || distance >= options.maxDistance) return 0.0f;
+
 	if (distance <= options.minDistance) return 1.0f;
+
 	const float t = (distance - options.minDistance) / (options.maxDistance - options.minDistance);
+
 	return (1.0f - t) * (1.0f - t) * (1.0f + 2.0f * t);
 }
 
@@ -98,12 +100,12 @@ bool IsFourCC(const std::array<char, 4>& value, const char (&expected)[5])
 // キャッシュ用にパスを正規化
 std::string MakeSoundKey(const std::filesystem::path& path)
 {
-	std::string key = path.lexically_normal().generic_string();
+	std::string key = ResourcePath::Text(path.lexically_normal());
 	std::transform(key.begin(), key.end(), key.begin(),
 		[](unsigned char value) { return static_cast<char>(std::tolower(value)); });
 	return key;
 }
-} // 無名名前空間
+} // namespace
 
 struct SoundSystem::SoundData
 {
@@ -111,10 +113,11 @@ struct SoundSystem::SoundData
 	std::vector<uint8_t> samples;
 };
 
-// ソースボイスを停止・破棄
+// ソースボイスを停止・削除
 SoundSystem::ActiveVoice::~ActiveVoice()
 {
 	if (!source) return;
+
 	source->Stop(0);
 	source->FlushSourceBuffers();
 	source->DestroyVoice();
@@ -130,58 +133,75 @@ SoundSystem::~SoundSystem()
 bool SoundSystem::Initialize()
 {
 	PROFILE_FUNCTION();
+
 	const auto now = std::chrono::steady_clock::now();
 	if (now < nextDeviceCheck) return IsInitialized();
+
 	nextDeviceCheck = now + std::chrono::seconds(1);
 	if (!HasActiveOutputDevice())
 	{
 		if (xaudio || masteringVoice) ReleaseDevice();
+
 		return false;
 	}
 	if (IsInitialized()) return true;
+
 	ReleaseDevice();
 
 	HRESULT result = XAudio2Create(&xaudio, 0, XAUDIO2_DEFAULT_PROCESSOR);
 	if (FAILED(result))
 	{
 		xaudio = nullptr;
-		Log("XAudio2Create failed: " + std::to_string(result));
+		Console::Log("XAudio2Createに失敗しました: " + std::to_string(result));
+
 		return false;
 	}
 
 	result = xaudio->RegisterForCallbacks(&engineCallback);
 	if (FAILED(result))
 	{
-		Log("RegisterForCallbacks failed: " + std::to_string(result));
+		Console::Log("RegisterForCallbacksに失敗しました: " + std::to_string(result));
 		ReleaseDevice();
+
 		return false;
 	}
+
 	engineCallbackRegistered = true;
 	result = xaudio->CreateMasteringVoice(&masteringVoice);
 	if (FAILED(result))
 	{
-		Log("CreateMasteringVoice failed: " + std::to_string(result));
+		Console::Log("CreateMasteringVoiceに失敗しました: " + std::to_string(result));
 		ReleaseDevice();
+
 		return false;
 	}
 
 	XAUDIO2_VOICE_DETAILS details{};
 	masteringVoice->GetVoiceDetails(&details);
 	outputChannels = details.InputChannels;
+
 	DWORD channelMask = 0;
 	result = masteringVoice->GetChannelMask(&channelMask);
 	if (SUCCEEDED(result)) result = X3DAudioInitialize(channelMask, X3DAUDIO_SPEED_OF_SOUND, spatialHandle);
 	if (FAILED(result))
 	{
-		Log("X3DAudioInitialize failed: " + std::to_string(result));
+		Console::Log("X3DAudioInitializeに失敗しました: " + std::to_string(result));
 		ReleaseDevice();
+
 		return false;
 	}
+
 	ApplyMasterVolume();
+
 	return true;
 }
 
 // 音声リソースを解放
+void SoundSystem::Set_listenerOverride(const Camera* camera)
+{
+	listenerOverride = camera;
+}
+
 void SoundSystem::Finalize()
 {
 	ReleaseDevice();
@@ -203,10 +223,11 @@ void SoundSystem::ReleaseDevice()
 		xaudio->Release();
 		xaudio = nullptr;
 	}
+
 	engineCallbackRegistered = false;
 	engineCallback.deviceInvalidated.store(false);
 	outputChannels = 0;
-	// 再接続前のVoiceIdが、新しい別の音を指さないよう連番は維持する。
+	// 再接続前のVoiceIdが、新しい別の音を指さないよう連番は維持する
 }
 
 // 位置・音量の更新と終了音の解放
@@ -214,11 +235,15 @@ void SoundSystem::Update()
 {
 	PROFILE_FUNCTION();
 	if (!Initialize()) return;
+
 	const Camera* listener = nullptr;
+
 	bool listenerResolved = false;
+
 	for (auto it = voices.begin(); it != voices.end();)
 	{
 		ActiveVoice& voice = *it->second;
+
 		bool remove = voice.callback->finished.load();
 		if (!remove && voice.isSpatial)
 		{
@@ -228,12 +253,11 @@ void SoundSystem::Update()
 				listenerResolved = true;
 			}
 			if (!listener) remove = true;
-			else if (voice.usesFixedPosition)
-				remove = !ApplySpatial(voice, voice.fixedPosition, *listener);
+			else if (voice.usesFixedPosition) remove = !ApplySpatial(voice, voice.fixedPosition, *listener);
 			else
 			{
 				const auto emitter = voice.emitter.lock();
-				remove = !emitter || !emitter->IsActive() || emitter->IsPendingDestroy();
+				remove = !emitter || !emitter->Is_active() || emitter->IsPendingDestroy();
 				if (!remove) remove = !ApplySpatial(voice, emitter->transform.position, *listener);
 			}
 		}
@@ -242,48 +266,54 @@ void SoundSystem::Update()
 	}
 }
 
-// パスで再生する。enum登録やソースの再コンパイルは不要。
+// パスで再生するenum登録やソースの再コンパイルは不要
 SoundSystem::VoiceId SoundSystem::Play(const std::string& path, const PlayOptions& options, int variant)
 {
 	PROFILE_FUNCTION();
 	if (!Initialize()) return InvalidVoiceId;
+
 	auto sound = LoadPathSound(path, variant);
+
 	return sound ? StartVoiceData(path, std::move(sound), options, nullptr, nullptr, nullptr) : InvalidVoiceId;
 }
 
-SoundSystem::VoiceId SoundSystem::Play3D(const std::string& path, Actor* emitter,
-	const SpatialOptions& options, int variant)
+SoundSystem::VoiceId SoundSystem::Play3D(
+	const std::string& path, Actor* emitter, const SpatialOptions& options, int variant)
 {
 	if (!Initialize()) return InvalidVoiceId;
-	if (!emitter || !emitter->IsActive() || emitter->IsPendingDestroy() ||
-		!IsValidSpatialOptions(options)) return InvalidVoiceId;
+
+	if (!emitter || !emitter->Is_active() || emitter->IsPendingDestroy() || !IsValidSpatialOptions(options))
+		return InvalidVoiceId;
 	if (emitter->weak_from_this().expired())
 	{
-		Log("Play3D requires a shared_ptr-managed Actor");
+		Console::Log("Play3Dにはshared_ptrで管理されたActorが必要です");
+
 		return InvalidVoiceId;
 	}
+
 	const Camera* listener = GetListenerCamera();
-	if (!listener || GetDistanceGain(Vector3::Distance(emitter->transform.position, listener->GetEye()), options) <= 0.0f)
+	if (!listener ||
+		GetDistanceGain(Vector3::Distance(emitter->transform.position, listener->GetEye()), options) <= 0.0f)
 		return InvalidVoiceId;
 	auto sound = LoadPathSound(path, variant);
+
 	return sound ? StartVoiceData(path, std::move(sound), options, emitter, &options, listener) : InvalidVoiceId;
 }
 
-SoundSystem::VoiceId SoundSystem::Play3DAt(const std::string& path, const Vector3& position,
-	const SpatialOptions& options, int variant)
+SoundSystem::VoiceId SoundSystem::Play3DAt(
+	const std::string& path, const Vector3& position, const SpatialOptions& options, int variant)
 {
 	if (!Initialize()) return InvalidVoiceId;
+
 	if (!IsValidSpatialOptions(options)) return InvalidVoiceId;
+
 	const Camera* listener = GetListenerCamera();
 	if (!listener || GetDistanceGain(Vector3::Distance(position, listener->GetEye()), options) <= 0.0f)
 		return InvalidVoiceId;
 	auto sound = LoadPathSound(path, variant);
-	return sound ? StartVoiceData(path, std::move(sound), options, nullptr, &options, listener, &position) : InvalidVoiceId;
-}
 
-void SoundSystem::SetListenerOverride(const Camera* camera)
-{
-	listenerOverride = camera;
+	return sound ? StartVoiceData(path, std::move(sound), options, nullptr, &options, listener, &position)
+				 : InvalidVoiceId;
 }
 
 std::vector<std::string> SoundSystem::GetSoundPaths()
@@ -292,28 +322,37 @@ std::vector<std::string> SoundSystem::GetSoundPaths()
 	root /= "Sound";
 	std::vector<std::string> paths;
 	std::error_code error;
-	for (std::filesystem::recursive_directory_iterator iterator(root, error), end;
-		!error && iterator != end; iterator.increment(error))
+
+	for (std::filesystem::recursive_directory_iterator iterator(root, error), end; !error && iterator != end;
+		iterator.increment(error))
 	{
 		if (!iterator->is_regular_file()) continue;
+
 		const auto extension = SoundPaths::Lower(ResourcePath::Text(iterator->path().extension()));
 		if (extension != ".wav" && extension != ".vsnd") continue;
+
 		auto relative = iterator->path().lexically_relative(root);
-		paths.push_back(ResourceManager::ShortResourcePath(ResourcePath::Text(relative), ResourceManager::ResourceType::Sound));
+		paths.push_back(
+			ResourceManager::ShortResourcePath(ResourcePath::Text(relative), ResourceManager::ResourceType::Sound));
 		if (SoundPaths::Variant(relative) >= 0)
-			paths.push_back(ResourceManager::ShortResourcePath(ResourcePath::Text(SoundPaths::Group(relative)), ResourceManager::ResourceType::Sound));
+			paths.push_back(ResourceManager::ShortResourcePath(
+				ResourcePath::Text(SoundPaths::Group(relative)), ResourceManager::ResourceType::Sound));
 	}
+
 	std::sort(paths.begin(), paths.end());
 	paths.erase(std::unique(paths.begin(), paths.end()), paths.end());
+
 	return paths;
 }
 
-SoundSystem::VoiceId SoundSystem::StartVoiceData(const std::string& name,
-	std::shared_ptr<SoundData> sound, const PlayOptions& options, Actor* emitter,
-	const SpatialOptions* spatial, const Camera* listener, const Vector3* fixedPosition)
+SoundSystem::VoiceId SoundSystem::StartVoiceData(const std::string& name, std::shared_ptr<SoundData> sound,
+	const PlayOptions& options, Actor* emitter, const SpatialOptions* spatial, const Camera* listener,
+	const Vector3* fixedPosition)
 {
 	if (!Initialize()) return InvalidVoiceId;
+
 	if (spatial && !InitializeReverb()) return InvalidVoiceId;
+
 	if (!sound) return InvalidVoiceId;
 
 	auto active = std::make_unique<ActiveVoice>();
@@ -333,14 +372,15 @@ SoundSystem::VoiceId SoundSystem::StartVoiceData(const std::string& name,
 		active->reverbMatrix.resize(channels, spatial->reverbMix / channels);
 	}
 
-	XAUDIO2_SEND_DESCRIPTOR sends[] = {{0, spatial ? static_cast<IXAudio2Voice*>(spatialVoice) : masteringVoice},
-		{0, reverbVoice}};
+	XAUDIO2_SEND_DESCRIPTOR sends[] = {
+		{0, spatial ? static_cast<IXAudio2Voice*>(spatialVoice) : masteringVoice}, {0, reverbVoice}};
 	const XAUDIO2_VOICE_SENDS sendList = {spatial && spatial->reverbMix > 0.0f ? 2u : 1u, sends};
 	HRESULT result = xaudio->CreateSourceVoice(&active->source, &sound->format.Format,
 		spatial ? XAUDIO2_VOICE_USEFILTER : 0, XAUDIO2_MAX_FREQ_RATIO, active->callback.get(), &sendList);
 	if (FAILED(result))
 	{
-		Log("CreateSourceVoice failed: " + name);
+		Console::Log("CreateSourceVoiceに失敗しました: " + name);
+
 		return InvalidVoiceId;
 	}
 
@@ -352,18 +392,20 @@ SoundSystem::VoiceId SoundSystem::StartVoiceData(const std::string& name,
 	result = active->source->SubmitSourceBuffer(&buffer);
 	if (FAILED(result))
 	{
-		Log("SubmitSourceBuffer failed: " + name);
+		Console::Log("SubmitSourceBufferに失敗しました: " + name);
+
 		return InvalidVoiceId;
 	}
 
-	active->source->SetFrequencyRatio(
-		std::clamp(options.pitch, XAUDIO2_MIN_FREQ_RATIO, XAUDIO2_MAX_FREQ_RATIO));
+	active->source->SetFrequencyRatio(std::clamp(options.pitch, XAUDIO2_MIN_FREQ_RATIO, XAUDIO2_MAX_FREQ_RATIO));
 	if (spatial)
 	{
 		const Vector3 emitterPosition = fixedPosition ? *fixedPosition : emitter->transform.position;
 		if (!ApplySpatial(*active, emitterPosition, *listener)) return InvalidVoiceId;
+
 		if (spatial->reverbMix > 0.0f && FAILED(active->source->SetOutputMatrix(reverbVoice,
-			sound->format.Format.nChannels, 1, active->reverbMatrix.data()))) return InvalidVoiceId;
+											 sound->format.Format.nChannels, 1, active->reverbMatrix.data())))
+			return InvalidVoiceId;
 	}
 	else
 	{
@@ -374,13 +416,15 @@ SoundSystem::VoiceId SoundSystem::StartVoiceData(const std::string& name,
 	result = active->source->Start(0);
 	if (FAILED(result))
 	{
-		Log("SourceVoice Start failed: " + name);
+		Console::Log("SourceVoice Startに失敗しました: " + name);
+
 		return InvalidVoiceId;
 	}
 
 	VoiceId voiceId = nextVoiceId++;
 	if (voiceId == InvalidVoiceId) voiceId = nextVoiceId++;
 	voices.emplace(voiceId, std::move(active));
+
 	return voiceId;
 }
 
@@ -411,10 +455,13 @@ bool SoundSystem::UpdateSpatialVoice(ActiveVoice& voice)
 {
 	const Camera* listener = GetListenerCamera();
 	if (!listener) return false;
+
 	if (voice.usesFixedPosition) return ApplySpatial(voice, voice.fixedPosition, *listener);
+
 	const auto emitter = voice.emitter.lock();
-	return emitter && emitter->IsActive() && !emitter->IsPendingDestroy() &&
-		ApplySpatial(voice, emitter->transform.position, *listener);
+
+	return emitter && emitter->Is_active() && !emitter->IsPendingDestroy() &&
+		   ApplySpatial(voice, emitter->transform.position, *listener);
 }
 
 // 未使用の音声キャッシュを削除
@@ -431,32 +478,38 @@ void SoundSystem::ClearCache()
 std::shared_ptr<SoundSystem::SoundData> SoundSystem::LoadSound(const std::string& path)
 {
 	PROFILE_FUNCTION();
+
 	const auto& resources = ResourceManager::Instance();
-	const std::filesystem::path resolved = resources.ResolvePath(
-		resources.ResolveResourcePath(path, ResourceManager::ResourceType::Sound));
+	const std::filesystem::path resolved =
+		resources.ResolvePath(resources.ResolveResourcePath(path, ResourceManager::ResourceType::Sound));
 	std::error_code error;
+
 	const auto writeTime = std::filesystem::last_write_time(resolved, error);
 	if (error)
 	{
-		Log("WAV was not found: " + path);
+		Console::Log("WAVが見つかりません: " + path);
+
 		return nullptr;
 	}
+
 	const std::string key = MakeSoundKey(resolved) + "#" + std::to_string(writeTime.time_since_epoch().count());
 	if (const auto found = sounds.find(key); found != sounds.end()) return found->second;
 
 	try
 	{
 		const auto file = BinaryFile::Read(resolved);
-		if (!file.IsValid() || !file.GetSize()) throw std::runtime_error("WAV file read failed or empty");
-		const auto& bytes = file.GetData();
-		auto sound = DecodeWave(bytes.data(), bytes.size(), resolved.generic_string());
+		if (!file.Is_valid() || !file.Get_size()) Console::LogThrow("WAVファイルの読み込みに失敗したかデータが空です");
+
+		const auto& bytes = file.Get_data();
+		auto sound = DecodeWave(bytes.data(), bytes.size(), ResourcePath::Text(resolved));
 		sounds.emplace(key, sound);
+
 		return sound;
 	}
 	catch (const std::exception& exception)
 	{
-		Log("WAV load failed: " + resolved.generic_string() + " (" +
-			exception.what() + ")");
+		Console::Log("WAVの読み込みに失敗しました: " + ResourcePath::Text(resolved) + " (" + exception.what() + ")");
+
 		return nullptr;
 	}
 }
@@ -465,13 +518,16 @@ std::shared_ptr<SoundSystem::SoundData> SoundSystem::LoadPathSound(const std::st
 {
 	PROFILE_FUNCTION();
 	if (path.empty()) return nullptr;
-	const auto requested = ResourcePath::Path(ResourceManager::Instance().ResolveResourcePath(path, ResourceManager::ResourceType::Sound));
+
+	const auto requested =
+		ResourcePath::Path(ResourceManager::Instance().ResolveResourcePath(path, ResourceManager::ResourceType::Sound));
 	const int pathVariant = SoundPaths::Variant(requested);
 	if (pathVariant >= 0) variant = pathVariant;
 
-	// 編集元と実行用の選択はResourceManagerに任せる。
+	// 編集元と実行用の選択はResourceManagerに任せる
 	auto source = ResourceManager::ResolveSourcePath(requested);
 	source.replace_extension(".wav");
+
 	const auto waves = SoundPaths::Waves(source);
 	if (!waves.empty())
 	{
@@ -479,39 +535,45 @@ std::shared_ptr<SoundSystem::SoundData> SoundSystem::LoadPathSound(const std::st
 		{
 			for (const auto& [index, wave] : waves)
 				if (index == variant) return LoadSound(ResourcePath::Text(wave));
-			Log("Sound variant was not found: " + path);
+			Console::Log("Sound variantが見つかりません: " + path);
+
 			return nullptr;
 		}
+
 		static thread_local std::mt19937 random(std::random_device{}());
 		std::uniform_int_distribution<size_t> distribution(0, waves.size() - 1);
+
 		return LoadSound(ResourcePath::Text(waves[distribution(random)].second));
 	}
-#if defined(_DEBUG) || defined(VVV_DEVELOPMENT)
+#if defined(_DEV)
 	auto runtimeWave = requested;
 	runtimeWave.replace_extension(".wav");
 	if (source != std::filesystem::weakly_canonical(std::filesystem::absolute(runtimeWave)))
 	{
-		Log("Source WAV was not found: " + path);
+		Console::Log("Source WAVが見つかりません: " + path);
+
 		return nullptr;
 	}
 #endif
 	return LoadCachedSound(path, variant);
 }
 
-std::shared_ptr<SoundSystem::SoundData> SoundSystem::LoadCachedSound(
-	const std::string& path, int variant)
+std::shared_ptr<SoundSystem::SoundData> SoundSystem::LoadCachedSound(const std::string& path, int variant)
 {
 	PROFILE_FUNCTION();
-	std::filesystem::path cachePath = SoundPaths::Group(ResourcePath::Path(ResourceManager::Instance().ResolveResourcePath(path, ResourceManager::ResourceType::Sound)));
+	std::filesystem::path cachePath = SoundPaths::Group(ResourcePath::Path(
+		ResourceManager::Instance().ResolveResourcePath(path, ResourceManager::ResourceType::Sound)));
 	cachePath.replace_extension(VSound::Extension);
 	const std::string logicalPath = ResourcePath::Text(cachePath);
 	const std::filesystem::path resolved = ResourceManager::Instance().ResolvePath(logicalPath);
 	try
 	{
 		std::ifstream input(resolved, std::ios::binary | std::ios::ate);
-		if (!input) throw std::runtime_error("sound cache was not found");
+		if (!input) Console::LogThrow("sound cache wasが見つかりません");
+
 		const auto fileSizeValue = input.tellg();
-		if (fileSizeValue < 12) throw std::runtime_error("truncated VSND header");
+		if (fileSizeValue < 12) Console::LogThrow("VSNDヘッダーが途中で切れています");
+
 		const uint64_t fileSize = static_cast<uint64_t>(fileSizeValue);
 		input.seekg(0);
 		uint32_t magic = 0, version = 0, count = 0;
@@ -519,17 +581,18 @@ std::shared_ptr<SoundSystem::SoundData> SoundSystem::LoadCachedSound(
 		input.read(reinterpret_cast<char*>(&version), sizeof(version));
 		input.read(reinterpret_cast<char*>(&count), sizeof(count));
 		if (!input || magic != VSound::Magic || version != VSound::Version || count == 0 || count > 4096)
-			throw std::runtime_error("invalid VSND header");
+			Console::LogThrow("VSNDのヘッダーが不正です");
 		std::vector<VSound::Entry> entries(count);
+
 		for (auto& entry : entries)
 		{
 			input.read(reinterpret_cast<char*>(&entry.variant), sizeof(entry.variant));
 			input.read(reinterpret_cast<char*>(&entry.uncompressedSize), sizeof(entry.uncompressedSize));
 			input.read(reinterpret_cast<char*>(&entry.compressedSize), sizeof(entry.compressedSize));
 			input.read(reinterpret_cast<char*>(&entry.offset), sizeof(entry.offset));
-			if (!input || entry.uncompressedSize == 0 || entry.compressedSize == 0 ||
-				entry.offset > fileSize || entry.compressedSize > fileSize - entry.offset)
-				throw std::runtime_error("invalid VSND entry");
+			if (!input || entry.uncompressedSize == 0 || entry.compressedSize == 0 || entry.offset > fileSize ||
+				entry.compressedSize > fileSize - entry.offset)
+				Console::LogThrow("VSNDの項目が不正です");
 		}
 
 		const VSound::Entry* selected = nullptr;
@@ -537,7 +600,8 @@ std::shared_ptr<SoundSystem::SoundData> SoundSystem::LoadCachedSound(
 		{
 			const auto found = std::find_if(entries.begin(), entries.end(),
 				[variant](const VSound::Entry& entry) { return entry.variant == variant; });
-			if (found == entries.end()) throw std::runtime_error("sound variant was not found");
+			if (found == entries.end()) Console::LogThrow("sound variant wasが見つかりません");
+
 			selected = &*found;
 		}
 		else
@@ -548,36 +612,40 @@ std::shared_ptr<SoundSystem::SoundData> SoundSystem::LoadCachedSound(
 		}
 
 		const auto updated = std::filesystem::last_write_time(resolved).time_since_epoch().count();
-		const std::string key = MakeSoundKey(resolved) + "#" +
-			std::to_string(selected->variant) + "#" + std::to_string(updated);
+		const std::string key =
+			MakeSoundKey(resolved) + "#" + std::to_string(selected->variant) + "#" + std::to_string(updated);
 		if (const auto found = sounds.find(key); found != sounds.end()) return found->second;
+
 		std::vector<uint8_t> compressed(selected->compressedSize);
 		input.seekg(static_cast<std::streamoff>(selected->offset));
 		if (!input.read(reinterpret_cast<char*>(compressed.data()), compressed.size()))
-			throw std::runtime_error("truncated VSND data");
+			Console::LogThrow("VSNDデータが途中で切れています");
 
 		DECOMPRESSOR_HANDLE decompressor = nullptr;
 		if (!CreateDecompressor(COMPRESS_ALGORITHM_XPRESS_HUFF, nullptr, &decompressor))
-			throw std::runtime_error("decompressor initialization failed");
+			Console::LogThrow("展開器の初期化に失敗しました");
 		struct DecompressorScope
 		{
 			DECOMPRESSOR_HANDLE value;
-			~DecompressorScope() { if (value) CloseDecompressor(value); }
+			~DecompressorScope()
+			{
+				if (value) CloseDecompressor(value);
+			}
 		} scope{decompressor};
 		std::vector<uint8_t> wave(selected->uncompressedSize);
 		SIZE_T written = 0;
-		if (!Decompress(decompressor, compressed.data(), compressed.size(),
-			wave.data(), wave.size(), &written) || written != wave.size())
-			throw std::runtime_error("VSND decompression failed");
-		auto sound = DecodeWave(wave.data(), wave.size(),
-			logicalPath + "[" + std::to_string(selected->variant) + "]");
+		if (!Decompress(decompressor, compressed.data(), compressed.size(), wave.data(), wave.size(), &written) ||
+			written != wave.size())
+			Console::LogThrow("VSNDの展開に失敗しました");
+		auto sound = DecodeWave(wave.data(), wave.size(), logicalPath + "[" + std::to_string(selected->variant) + "]");
 		sounds.emplace(key, sound);
+
 		return sound;
 	}
 	catch (const std::exception& exception)
 	{
-		Log("VSND load failed: " + resolved.generic_string() + " (" +
-			exception.what() + ")");
+		Console::Log("VSNDの読み込みに失敗しました: " + ResourcePath::Text(resolved) + " (" + exception.what() + ")");
+
 		return nullptr;
 	}
 }
@@ -586,43 +654,46 @@ std::shared_ptr<SoundSystem::SoundData> SoundSystem::DecodeWave(
 	const uint8_t* bytes, size_t size, const std::string& name) const
 {
 	PROFILE_FUNCTION();
-	if (!bytes || size < 12 || std::memcmp(bytes, "RIFF", 4) != 0 ||
-		std::memcmp(bytes + 8, "WAVE", 4) != 0)
-		throw std::runtime_error("invalid RIFF/WAVE header: " + name);
+	if (!bytes || size < 12 || std::memcmp(bytes, "RIFF", 4) != 0 || std::memcmp(bytes + 8, "WAVE", 4) != 0)
+		Console::LogThrow("RIFF/WAVEヘッダーが不正です: " + name);
 	auto sound = std::make_shared<SoundData>();
 	bool hasFormat = false;
 	bool hasSamples = false;
 	size_t offset = 12;
+
 	while (offset + 8 <= size && (!hasFormat || !hasSamples))
 	{
 		const uint8_t* chunkId = bytes + offset;
 		uint32_t chunkSize = 0;
 		std::memcpy(&chunkSize, bytes + offset + 4, sizeof(chunkSize));
 		offset += 8;
-		if (chunkSize > size - offset) throw std::runtime_error("truncated WAV chunk: " + name);
+		if (chunkSize > size - offset) Console::LogThrow("WAVチャンクが途中で切れています: " + name);
+
 		if (std::memcmp(chunkId, "fmt ", 4) == 0)
 		{
 			if (chunkSize < 16 || chunkSize > sizeof(WAVEFORMATEXTENSIBLE))
-				throw std::runtime_error("unsupported WAV format chunk: " + name);
+				Console::LogThrow("非対応のWAV形式チャンクです: " + name);
 			std::memcpy(&sound->format, bytes + offset, chunkSize);
 			if (chunkSize == 16) sound->format.Format.cbSize = 0;
 			hasFormat = true;
 		}
 		else if (std::memcmp(chunkId, "data", 4) == 0)
 		{
-			if (chunkSize == 0) throw std::runtime_error("invalid WAV sample size: " + name);
+			if (chunkSize == 0) Console::LogThrow("WAVサンプルサイズが不正です: " + name);
+
 			sound->samples.assign(bytes + offset, bytes + offset + chunkSize);
 			hasSamples = true;
 		}
+
 		offset += chunkSize + (chunkSize & 1u);
 	}
+
 	const WAVEFORMATEX& format = sound->format.Format;
-	if (!hasFormat || !hasSamples || format.nChannels == 0 || format.nSamplesPerSec == 0 ||
-		format.nBlockAlign == 0)
-		throw std::runtime_error("WAV is missing required data: " + name);
+	if (!hasFormat || !hasSamples || format.nChannels == 0 || format.nSamplesPerSec == 0 || format.nBlockAlign == 0)
+		Console::LogThrow("WAVに必要なデータがありません: " + name);
 	if (format.wFormatTag != WAVE_FORMAT_PCM && format.wFormatTag != WAVE_FORMAT_IEEE_FLOAT &&
 		format.wFormatTag != WAVE_FORMAT_EXTENSIBLE)
-		throw std::runtime_error("only PCM/float WAV is supported: " + name);
+		Console::LogThrow("PCMまたは浮動小数点WAVのみ対応しています: " + name);
 	return sound;
 }
 
@@ -639,6 +710,7 @@ bool SoundSystem::ApplyPan(ActiveVoice& voice, float pan)
 			voice.pan <= 0.0f ? 1.0f : 1.0f - voice.pan,
 			voice.pan >= 0.0f ? 1.0f : 1.0f + voice.pan,
 		};
+
 		return SUCCEEDED(voice.source->SetOutputMatrix(masteringVoice, 1, 2, matrix));
 	}
 	if (sourceChannels == 2)
@@ -646,8 +718,10 @@ bool SoundSystem::ApplyPan(ActiveVoice& voice, float pan)
 		const float left = voice.pan <= 0.0f ? 1.0f : 1.0f - voice.pan;
 		const float right = voice.pan >= 0.0f ? 1.0f : 1.0f + voice.pan;
 		const float matrix[4] = {left, 0.0f, 0.0f, right};
+
 		return SUCCEEDED(voice.source->SetOutputMatrix(masteringVoice, 2, 2, matrix));
 	}
+
 	return false;
 }
 
@@ -655,11 +729,13 @@ bool SoundSystem::ApplyPan(ActiveVoice& voice, float pan)
 bool SoundSystem::InitializeReverb()
 {
 	if (reverbVoice) return true;
+
 	IUnknown* reverb = nullptr;
 	HRESULT result = XAudio2CreateReverb(&reverb);
 	if (FAILED(result))
 	{
-		Log("XAudio2CreateReverb failed: " + std::to_string(result));
+		Console::Log("XAudio2CreateReverbに失敗しました: " + std::to_string(result));
+
 		return false;
 	}
 
@@ -680,17 +756,18 @@ bool SoundSystem::InitializeReverb()
 		result = reverbVoice->SetEffectParameters(0, &parameters, sizeof(parameters));
 	}
 	if (SUCCEEDED(result)) return true;
-	Log("Cave reverb initialization failed: " + std::to_string(result));
+
+	Console::Log("洞窟リバーブの初期化に失敗しました: " + std::to_string(result));
 	if (reverbVoice) reverbVoice->DestroyVoice();
 	if (spatialVoice) spatialVoice->DestroyVoice();
 	reverbVoice = nullptr;
 	spatialVoice = nullptr;
+
 	return false;
 }
 
 // 距離減衰・定位・こもりを更新
-bool SoundSystem::ApplySpatial(
-	ActiveVoice& voice, const Vector3& emitterPosition, const Camera& camera)
+bool SoundSystem::ApplySpatial(ActiveVoice& voice, const Vector3& emitterPosition, const Camera& camera)
 {
 	const float distance = Vector3::Distance(emitterPosition, camera.GetEye());
 	const float gain = GetDistanceGain(distance, voice.spatial);
@@ -699,10 +776,12 @@ bool SoundSystem::ApplySpatial(
 	Vector3 front = camera.GetFront();
 	Vector3 up = camera.GetUp();
 	if (!std::isfinite(front.LengthSquared()) || front.LengthSquared() < 0.000001f ||
-		!std::isfinite(up.LengthSquared()) || up.LengthSquared() < 0.000001f) return false;
+		!std::isfinite(up.LengthSquared()) || up.LengthSquared() < 0.000001f)
+		return false;
 	front.Normalize();
 	up -= front * front.Dot(up);
 	if (up.LengthSquared() < 0.000001f) return false;
+
 	up.Normalize();
 
 	X3DAUDIO_LISTENER listener{};
@@ -728,6 +807,7 @@ bool SoundSystem::ApplySpatial(
 
 	// 複数チャンネルの素材も一点の音源として配置
 	const uint32_t channels = voice.sound->format.Format.nChannels;
+
 	for (uint32_t output = 0; output < outputChannels; ++output)
 		for (uint32_t input = 0; input < channels; ++input)
 			voice.matrix[output * channels + input] = voice.monoMatrix[output] / channels;
@@ -735,11 +815,12 @@ bool SoundSystem::ApplySpatial(
 		return false;
 	if (FAILED(voice.source->SetVolume(voice.volume * gain))) return false;
 
-	const float t = std::clamp((distance - voice.spatial.minDistance) /
-		(voice.spatial.maxDistance - voice.spatial.minDistance), 0.0f, 1.0f);
+	const float t = std::clamp(
+		(distance - voice.spatial.minDistance) / (voice.spatial.maxDistance - voice.spatial.minDistance), 0.0f, 1.0f);
 	const float cutoff = std::lerp(voice.spatial.lowPassHz, voice.spatial.farLowPassHz, t);
 	// フィルターは変換後の48kHzで動作
 	const float frequency = 2.0f * std::sin(DirectX::XM_PI * std::min(cutoff / SpatialSampleRate, 1.0f / 6.0f));
 	const XAUDIO2_FILTER_PARAMETERS filter = {LowPassFilter, std::min(frequency, 1.0f), 1.0f};
+
 	return SUCCEEDED(voice.source->SetFilterParameters(&filter));
 }

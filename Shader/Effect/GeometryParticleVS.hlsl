@@ -1,10 +1,12 @@
-// GeometryParticleVS.hlsl
+#ifndef SHADER_EFFECT_GEOMETRYPARTICLEVS_HLSL
+#define SHADER_EFFECT_GEOMETRYPARTICLEVS_HLSL
 
-#include "GeometryParticle.hlsli"
+#include "Common/GeometryParticle.hlsli"
 
 GS_IN main(VS_IN vin)
 {
     GS_IN output = (GS_IN) 0;
+    
     //  頂点情報をそのまま送る
     output.position = vin.position;
     output.color = vin.color;
@@ -12,3 +14,5 @@ GS_IN main(VS_IN vin)
     output.param = vin.param;
     return output;
 }
+
+#endif

@@ -1,20 +1,15 @@
-// Player.h
 #pragma once
 
-#include "Application/Time/Timer.h"
+#include <ImBynder/ImBynder.h>
+
+#include "Application/Time/Clock.h"
 #include "Animation/Animator.h"
-
-#include <memory>
-#include <unordered_map>
-#include <unordered_set>
-
+#include "Animation/LookAt.h"
 #include "Gameplay/Actor/Entity.h"
-
-#include "PlayerInput.h"
 #include "Physics/Collider/CharacterController.h"
 #include "Rendering/Component/VMDL.h"
 #include "Rendering/Component/TrailRenderComponent.h"
-#include "Animation/LookAt.h"
+#include "PlayerInput.h"
 
 class ThirdPersonCameraController;
 class CharacterMotorComponent;
@@ -33,154 +28,219 @@ class Player : public Entity
 	void OnLateUpdate() override;
 	void OnDrawGUI() override;
 
+	void OnHeal(float amount) override;
 	void OnDamaged(const DamageData& damageData) override;
 	void OnDead(const DamageData& damageData) override;
-	void OnHeal(float amount) override;
 	void TakeDamage(const DamageData& damageData) override;
-	bool IsDodgeInvincible() const { return dodgeInvincible; }
-	bool IsJustDodging() const { return justDodgeTriggered; }
-	float GetJustDodgeInputRemaining() const;
-	bool CanContinueJustDodgeSkill() const;
-	float GetJustDodgeSkillInputRemaining() const;
-	bool IsJustDodgeSkillContinuationQueued() const { return anim && anim->GetBool("SkillContinue"); }
-	bool IsUsingJustDodgeSkill() const { return justDodgeSkillActive; }
-	bool IsSprinting() const { return sprinting; }
-	// ワールド座標の方向へ回避する。forceでクールダウンを無視する（遷移可否はAnimatorで判定）。
-	void QuickShift(const Vector3& direction, bool force = false);
-
-	void OnTriggerEnter(PhysicsComponent* self, PhysicsComponent* other, const Vector3& point,
-		const Vector3& normal) override;
-	void OnTriggerExit(PhysicsComponent* self, PhysicsComponent* other, const Vector3& point,
-		const Vector3& normal) override;
-
-	PlayerInput* GetPlayerInput() const { return GetComponent<PlayerInput>(); }
-	ThirdPersonCameraController* GetCameraController() const { return cameraController; }
-
-	VMDLModel* GetModel() const { return model.get(); }
-
-	void SetSpineAngleX(float angleX) { spineAngleX = angleX; }
-	float GetSpinAngleX() const { return spineAngleX; }
-
-	void SetFirstPerson(bool firstPerson) { isFirstPerson = firstPerson; }
-	bool IsFirstPerson() const { return isFirstPerson; }
-
 	void DeathOfFall() override;
 
-	bool IsInBattle() const { return inBattleTimer.GetRemaining() > 0.0f; }
+	void OnTriggerEnter(
+		PhysicsComponent* self, PhysicsComponent* other, const Vector3& point, const Vector3& normal) override;
+	void OnTriggerExit(
+		PhysicsComponent* self, PhysicsComponent* other, const Vector3& point, const Vector3& normal) override;
 
-	// ThirdPersonCameraController をセットすることでカメラ基準移動が有効になる
-	void SetCameraController(ThirdPersonCameraController* cam) { cameraController = cam; }
+	// キャラクターコントローラーの初期設定
+	ImGui::bynder_ptr<float> ccRadius = ImGui::make_bynder(this, "CC/半径", 0.25f, false);
+	ImGui::bynder_ptr<float> ccTotalHeight = ImGui::make_bynder(this, "CC/全高", 1.7f, false);
+	ImGui::bynder_ptr<float> ccStepOffset = ImGui::make_bynder(this, "CC/段差許容高さ", 0.15f, false);
+	ImGui::bynder_ptr<float> ccSlopeLimitDeg = ImGui::make_bynder(this, "CC/登坂角度", 70.0f, false);
+	ImGui::bynder_ptr<float> ccContactOffset = ImGui::make_bynder(this, "CC/接触オフセット", 0.05f, false);
+
+	// 役職・武器
+	enum class Role
+	{
+		Null,
+		Sword,
+		Axe
+	};
+
+	ImGui::bynder_ptr<Role> role = ImGui::make_bynder(this, "状態/役職/現在", Role::Sword, false);
+	ImGui::bynder_ptr<Role> prevRole = ImGui::make_bynder(this, "状態/役職/前回", Role::Sword, false);
+
+	GETTER(role)
+	void UpdateRole();
+
+	// 外部からの操作
 	void SetSpawnTransform(const Transform& spawnTransform);
 	void FinishMovie();
 
+	// ワールド座標の方向へ回避する、forceでクールダウンを無視する
+	void QuickShift(const Vector3& direction, bool force = false);
+
+	// コンポーネント・描画情報
+	PlayerInput* GetPlayerInput() const
+	{
+		return GetComponent<PlayerInput>();
+	}
+	VMDLModel* Get_model() const
+	{
+		return model.get();
+	}
 	Vector3 GetHPGaugePosition() const;
 
-	void SetTutorial(bool enabled) { isTutorial = enabled; }
-	bool IsTutorial() const {return isTutorial;}
+	// タイマーやAnimatorから計算する状態
+	bool IsInBattle() const
+	{
+		return inBattleTimer.Get_remaining() > 0.0f;
+	}
+	float GetJustDodgeInputRemaining() const;
+	bool CanContinueJustDodgeSkill() const;
+	float GetJustDodgeSkillInputRemaining() const;
+	bool IsJustDodgeSkillContinuationQueued() const
+	{
+		return anim && anim->GetBool("SkillContinue");
+	}
+
+	// チュートリアル状態はシーン側が制御するため、GUIでは閲覧のみ
+	PROPERTY(
+		ImGui::bynder_ptr<bool>, tutorial, SETTER, IS, ImGui::make_bynder(this, "状態/チュートリアル", false, false))
+
+  protected:
+	void OnAwake() override;
+	void OnUninit() override;
+
+	// モデル・描画・アニメーション
+	std::shared_ptr<VMDLModel> model = nullptr;
+	VMDL* vmdl = nullptr;
+	Animator* anim = nullptr;
+	TrailRenderComponent* trail = nullptr;
+	AfterimageComponent* afterimage = nullptr;
+	std::shared_ptr<Effect> attackHitEffect;
+	int hpGaugeNodeIndex = -1;
+
+	// カメラ
+	ThirdPersonCameraController* cameraController = nullptr;
+	ImGui::bynder_ptr<bool> isFirstPerson = ImGui::make_bynder(this, "状態/カメラ/一人称", false, false);
+	ImGui::bynder_ptr<float> spineAngleX = ImGui::make_bynder(this, "状態/カメラ/上半身角度", 0.0f, false);
+
+	// 移動・ロックオン
+	CharacterController* cc = nullptr;
+	CharacterMotorComponent* motor = nullptr;
+	LockOnComponent* lockOnComponent = nullptr;
+	float speed = 5.0f; // 現行Player.cppでは未使用
+
+	ImGui::bynder_ptr<float> crouchRootMotionScale = ImGui::make_bynder(this, "調整/移動/しゃがみ移動倍率", 0.75f);
+	ImGui::bynder_ptr<float> waterMoveSpeedScale = ImGui::make_bynder(this, "調整/移動/水中移動倍率", 0.6f);
+
+	ImGui::bynder_ptr<bool> sprinting = ImGui::make_bynder(this, "状態/移動/走り中", false, false);
+	ImGui::bynder_ptr<bool> crouching = ImGui::make_bynder(this, "状態/移動/しゃがみ中", false, false);
+
+	// 回避・ジャスト回避
+	ImGui::bynder_ptr<float> dodgeCooldownDuration = ImGui::make_bynder(this, "調整/回避/クールダウン時間", 0.05f);
+	Countdown dodgeCooldownTimer{0.0f};
+
+	ImGui::bynder_ptr<bool> dodgeInvincible = ImGui::make_bynder(this, "状態/回避/無敵中", false, false);
+	ImGui::bynder_ptr<bool> justDodgeTriggered = ImGui::make_bynder(this, "状態/回避/ジャスト回避", false, false);
+	ImGui::bynder_ptr<bool> justDodgeSkillActive =
+		ImGui::make_bynder(this, "状態/回避/ジャスト回避スキル使用中", false, false);
+
+	ImGui::bynder_ptr<bool> justDodgeWindowActive =
+		ImGui::make_bynder(this, "状態/回避/ジャスト回避受付中", false, false);
+	ImGui::bynder_ptr<bool> dodgeWasActive = ImGui::make_bynder(this, "状態/回避/回避入力処理中", false, false);
+	Actor* justDodgeAttacker = nullptr;
+	std::weak_ptr<Actor> justDodgeSkillTarget;
+
+	// 先行入力
+	ImGui::bynder_ptr<float> savedInputDuration = ImGui::make_bynder(this, "調整/先行入力/受付時間", 0.25f);
+	ImGui::bynder_ptr<Vector3> savedInputDodgeDirection =
+		ImGui::make_bynder(this, "状態/先行入力/回避方向", Vector3::Zero, false);
+	Countdown savedInputDodgeTimer{0.0f};
+	Countdown savedInputAttackTimer{0.0f};
+
+	// 戦闘状態
+	ImGui::bynder_ptr<float> BattleTimerDuration = ImGui::make_bynder(this, "調整/戦闘/戦闘状態の継続時間", 10.0f);
+	Countdown inBattleTimer{0.0f};
+
+	// 水中ダメージ
+	ImGui::bynder_ptr<float> damageWaterAmount = ImGui::make_bynder(this, "調整/水中/ダメージ量", 3.0f);
+	static constexpr float DamageLowerHeightDuration = 2.0f;
+	Stopwatch damageLowerHeightTimer;
+	ImGui::bynder_ptr<bool> isInWater = ImGui::make_bynder(this, "状態/移動/水中", false, false);
+
+	// 非戦闘時の自然回復
+	ImGui::bynder_ptr<float> healthRecoveryAmount = ImGui::make_bynder(this, "調整/回復/回復量", 5.0f);
+	IntervalTimer healthRecoveryTimer{2.0f};
+
+	// 死亡演出・シーン再読み込み
+	ImGui::bynder_ptr<float> deathVignetteDuration = ImGui::make_bynder(this, "調整/死亡演出/継続時間", 5.0f);
+	Stopwatch deathSequenceTimer;
+	ImGui::bynder_ptr<bool> deathSequenceActive = ImGui::make_bynder(this, "状態/死亡/死亡シーケンス中", false, false);
+	ImGui::bynder_ptr<bool> deathReloadRequested =
+		ImGui::make_bynder(this, "状態/死亡/再読み込み要求済み", false, false);
+
+	// 足音・地形変形デバッグ
+	VMDLModel::VmdlSoundSource* footSound = nullptr;
+	ImGui::bynder_ptr<bool> terrainDeformKeyHeld = ImGui::make_bynder(this, "状態/地形/変形キー押下中", false, false);
+
+  public:
+	// アクセサ
+	GETTER(cameraController)
+	IS(isFirstPerson)
+	GETTER(spineAngleX)
+	IS(dodgeInvincible)
+	IS(justDodgeTriggered)
+	IS(justDodgeSkillActive)
+	IS(sprinting)
 
   private:
-	enum class InputMode { Movement, Action, Dodge, Skill };
+	enum class InputMode
+	{
+		Movement,
+		Action,
+		Dodge,
+		Skill
+	};
 
-	void InitializeModel();
-	void InitializeMovement();
-	void RemapQuickshiftWindTracks(VMDLModel& model);
-	void RegisterAnimationCallbacks();
-	void UpdateAttackContacts();
-	bool RegisterAttackContact(PhysicsComponent* attack, PhysicsComponent* other, Actor* target);
-	void ResolveAttackHit(
-		VMDLColliderComponent* attack, Actor* target, Vector3& hitPosition, Vector3& hitNormal);
-	float GetAttackDamage(const Entity* target, bool skillAttack, bool kick) const;
-	void HandleAttackContact(PhysicsComponent* self, PhysicsComponent* other, const Vector3& point,
-		const Vector3& normal);
-	void UpdateTerrainDeformInput();
-	void UpdateDodgeState(InputMode mode);
-	Vector3 GetCameraRelativeDirection(float inputX, float inputZ) const;
-	void UpdateMoveDirection(
-		const InputContext& input, float inputLength, InputMode mode);
-	void UpdateMovementAnimation(
-		const InputContext& input, float inputLength, InputMode mode);
-	Actor* GetJustDodgeTarget() const;
-	void HandleAttackInput(const InputContext& input);
-	void StartJustDodgeSkill(Actor* target);
-	void ActivateJustDodgeSkill();
-
+	// 同じ攻撃コライダーと対象の接触中はダメージを重複させない
 	struct AttackContact
 	{
 		std::weak_ptr<Actor> target;
 		std::unordered_set<PhysicsComponent*> colliders;
 	};
 	std::unordered_map<PhysicsComponent*, std::unordered_map<Actor*, AttackContact>> attackContacts;
-	void UpdateWaterDamage();
+
+	// 入力・移動
 	void UpdateInput(InputMode mode);
-	Vector3 GetDodgeInputDirection(const InputContext& input) const;
-	void UpdateDodgeInputBuffer(const Vector3& direction);
+	Vector3 GetCameraRelativeDirection(float inputX, float inputZ) const;
+	void UpdateMoveDirection(const InputContext& input, float inputLength, InputMode mode);
+	void UpdateMovementAnimation(const InputContext& input, float inputLength, InputMode mode);
 	void UpdateLocomotionInput(const InputContext& input, float inputLength, InputMode mode, bool dodgePressed);
+	void HandleAttackInput(const InputContext& input);
+
+	// 先行入力
+	void UpdateSavedInputDodge(const Vector3& direction);
+
+	// 回避・ジャスト回避
+	void UpdateDodgeState(InputMode mode);
+	Vector3 GetDodgeInputDirection(const InputContext& input) const;
+	Actor* GetJustDodgeTarget() const;
+	void TriggerJustDodge(Actor* attacker);
+	void StartJustDodgeSkill(Actor* target);
+	void ActivateJustDodgeSkill();
+
+	// 攻撃判定・戦闘
+	void UpdateAttackContacts();
+	bool RegisterAttackContact(PhysicsComponent* attack, PhysicsComponent* other, Actor* target);
+	void ResolveAttackHit(VMDLColliderComponent* attack, Actor* target, Vector3& hitPosition, Vector3& hitNormal);
+	float GetAttackDamage(const Entity* target, bool skillAttack, bool kick) const;
+	void HandleAttackContact(
+		PhysicsComponent* self, PhysicsComponent* other, const Vector3& point, const Vector3& normal);
+	bool IsEnemyAttackActive(const Actor* enemy, const PhysicsComponent* collider) const;
+	void PlayAttackHitEffect(const Vector3& position);
+	void UpdateBattleStatus();
+
+	// 水中・回復・死亡演出
+	void UpdateWaterDamage();
 	void UpdateHealth();
 	void UpdateDeathSequence();
+
+	// 足音・地形変形デバッグ
 	void UpdateFootSound();
-	void UpdateBattleStatus();
-	bool IsEnemyAttackActive(const Actor* enemy, const PhysicsComponent* collider) const;
-	void TriggerJustDodge(Actor* attacker);
-	void PlayAttackHitEffect(const Vector3& position);
+	void UpdateTerrainDeformInput();
 
-  protected:
-	void OnAwake() override;
-	void OnUninit() override;
-	std::shared_ptr<VMDLModel> model = nullptr;
-
-	Animator* anim = nullptr;
-	VMDL* vmdl = nullptr;
-
-	ThirdPersonCameraController* cameraController = nullptr;
-	bool isFirstPerson = false;
-	float spineAngleX = 0.0f;
-	TrailRenderComponent* trail = nullptr;
-	AfterimageComponent* afterimage = nullptr;
-	std::shared_ptr<Effect> attackHitEffect;
-	bool dodgeInvincible = false;
-	bool justDodgeTriggered = false;
-	bool justDodgeWindowActive = false;
-	Actor* justDodgeAttacker = nullptr;
-	bool justDodgeSkillActive = false;
-	std::weak_ptr<Actor> justDodgeSkillTarget;
-	Game::Timer dodgeCooldownTimer{0.0f};
-	float dodgeCooldownDuration = 0.05f;
-	bool dodgeWasActive = false;
-
-	bool isTutorial = false;
-	const float BattleTimerDuration = 10.0f;
-	Game::Timer inBattleTimer{0.0f};
-
-	// 先行入力系
-	Game::Timer savedInputDodgeTimer{0.0f};
-	const float savedInputDuration = 0.25f;
-	Vector3 savedInputDodge = Vector3::Zero;
-	Game::Timer savedInputAttackTimer{0.0f};
-
-	// 水系処理
-	const float damageWaterAmount = 3.0f;
-	Game::Timer damageLowerHeightTimer{2.0f};
-	bool isInWater = false;
-
-	// 移動
-	CharacterController* cc = nullptr;
-	CharacterMotorComponent* motor = nullptr;
-	LockOnComponent* lockOnComponent = nullptr;
-	float speed = 5.0f;
-	bool sprinting = false;
-	bool crouching = false;
-	float crouchRootMotionScale = 0.75f;
-	float waterMoveSpeedScale = 0.6f; // 水中の歩行・走行速度の倍率（1.0で通常速度）
-	bool terrainDeformKeyHeld = false;
-	Game::Timer healthRecoveryTimer{2.0f};
-	float healthRecoveryAmount = 5.0f;
-	bool deathSequenceActive = false;
-	bool deathReloadRequested = false;
-	Game::Timer deathSequenceTimer{0.0f};
-	float deathVignetteDuration = 5.0f;
-
-	// サウンド
-	VMDLModel::VmdlSoundSource* footSound = nullptr;
-
-	int hpGaugeNodeIndex = -1;
+  public:
+	SETTER(role)
+	SETTER(cameraController)
+	SETTER(isFirstPerson)
+	SETTER(spineAngleX)
 };

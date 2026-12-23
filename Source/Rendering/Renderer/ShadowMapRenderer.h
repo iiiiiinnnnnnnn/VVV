@@ -1,14 +1,11 @@
 #pragma once
-#include <memory>
-#include <Dx11Kit/Dx11Kit.h>
-#include <d3d11.h>
-#include <wrl.h>
 
-#include <array>
-#include <vector>
+#include "Core/Foundation/Property.h"
+
 
 #include "Resource/VMDLModel.h"
 #include "Rendering/Shader/Shader.h"
+#include "Rendering/Core/PBRRenderParams.h"
 
 class Terrain;
 
@@ -39,10 +36,15 @@ public:
     {
         return lightViewProjections.at(cascadeIndex);
     }
-    const Vector4& GetCascadeSplits() const { return cascadeSplits; }
-    float GetShadowBias() const { return comparisonBias; }
+    GETTER(cascadeSplits)
+    GETTER(comparisonBias)
 
 private:
+	struct CbVibration
+	{
+		Vector3 direction;
+		float power;
+	};
     void CreateRasterizerStates(ID3D11Device* device);
     void CalculateCascadeMatrices(
         const Camera& camera,

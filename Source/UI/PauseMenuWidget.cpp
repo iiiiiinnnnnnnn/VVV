@@ -1,17 +1,13 @@
 #include "PauseMenuWidget.h"
 
-#include <algorithm>
-#include <cmath>
-#include <utility>
-
+#include "Audio/SoundSystem.h"
 #include <InputKit/InputKit.h>
+
 #include "Application/Time/GameTime.h"
 #include "ColorWidget.h"
 #include "Rendering/Core/Graphics.h"
 #include "EventTrigger.h"
-#include "UILayout.h"
 #include "ControlPage.h"
-#include "MenuButtonWidget.h"
 #include "BuildingButtonBuilder.h"
 #include "ButtonBarWidget.h"
 
@@ -26,26 +22,25 @@ void PauseMenuWidget::OnAwake()
 	WidgetGroup::OnAwake();
 
 	dimmer = AddChild(std::make_shared<ColorWidget>(
-		"Background Dimmer", SpriteShaderId::Base, Color(0.01f, 0.02f, 0.04f, 0.74f)));
-	dimmer->SetAffectedByPostProcess(false);
+		"Background Dimmer", WidgetShaderId::Base, Color(0.01f, 0.02f, 0.04f, 0.74f)));
 	buttonBar = AddChild(std::make_shared<ButtonBarWidget>("ButtonBarWidget"));
 	mainPage = AddChild(std::make_shared<WidgetGroup>("MainPage"));
 
 	const BuildingButtonBuilder buttons(mainPage.get(), {
 		{"RESUME", [this] {
 			SetPaused(false);
-			MenuButtonWidget::PlayClickSound();
+			SoundSystem::Instance().Play("SE/UI/ButtonClick");
 		}},
 		{"CONTROL", [this] {
 			SetPage(Page::Control);
-			MenuButtonWidget::PlayClickSound();
+			SoundSystem::Instance().Play("SE/UI/ButtonClick");
 		}},
 		{"RETURN TO TITLE", [this] {
 			if (returnToTitle) returnToTitle();
-			MenuButtonWidget::PlayClickSound();
+			SoundSystem::Instance().Play("SE/UI/ButtonClick");
 		}}
 	}, buttonBar);
-	mainButtons = buttons.GetButtons();
+	mainButtons = buttons.Get_buttons();
 
 	UpdateLayout();
 	SetChildrenActive(false);
@@ -57,37 +52,47 @@ void PauseMenuWidget::SetPaused(bool value)
 
 	paused = value;
 	transition = 0.0f;
-	dimmer->SetActive(paused);
+	dimmer->Set_active(paused);
 	SetPage(Page::Main);
+
 	if (paused)
 	{
 		UpdateLayout();
 		buttonBar->SetScreenPosition(mainButtons.front()->GetWorldCenter());
 		buttonBar->Follow(*mainButtons.front());
 	}
+
 	if (pauseChanged) pauseChanged(paused);
 }
 
 void PauseMenuWidget::SetPage(Page page)
 {
 	currentPage = page;
+
 	const bool mainActive = paused && page == Page::Main;
 	const bool controlActive = paused && page == Page::Control;
-	mainPage->SetActive(mainActive);
+
+	mainPage->Set_active(mainActive);
+
 	if (controlPage)
 	{
 		controlPage->Destroy();
 		controlPage.reset();
 	}
+
 	if (controlActive)
+	{
 		controlPage = AddChild(std::make_shared<ControlPage>(
 			"ControlPage", [this] { SetPage(Page::Main); }, buttonBar));
-	buttonBar->SetActive(paused);
+	}
+
+	buttonBar->Set_active(paused);
 	inputDelay.Reset(paused ? 0.12f : 0.0f);
+
 	for (const auto& button : mainButtons)
 	{
 		auto* trigger = button->GetComponent<EventTrigger>();
-		trigger->SetInteractable(mainActive);
+		trigger->Set_interactable(mainActive);
 		if (mainActive) trigger->SetInputDelay(0.12f);
 	}
 	if (mainActive)
@@ -105,15 +110,15 @@ void PauseMenuWidget::OnUpdate()
 	if (input.IsDown("PlayerInput/Pause"))
 	{
 		if (!paused) SetPaused(true);
-		else if (currentPage == Page::Main && !inputDelay.IsRunning()) SetPaused(false);
+		else if (currentPage == Page::Main && !inputDelay.Is_running()) SetPaused(false);
 	}
 	if (paused)
 	{
 		inputDelay.Update(Game::Time::unscaledDeltaTime);
-		if (currentPage == Page::Main && !inputDelay.IsRunning() && input.IsDown("UIInput/Cancel"))
+		if (currentPage == Page::Main && !inputDelay.Is_running() && input.IsDown("UIInput/Cancel"))
 		{
 			SetPaused(false);
-			MenuButtonWidget::PlayCancelSound();
+			SoundSystem::Instance().Play("SE/UI/ButtonCancel");
 		}
 	}
 	if (paused)
@@ -128,10 +133,14 @@ void PauseMenuWidget::UpdateLayout()
 {
 	const float width = Game::Graphics::ScreenWidth;
 	if (width <= 0.0f || Game::Graphics::ScreenHeight <= 0.0f) return;
+
 	const Vector2 offset(std::pow(1.0f - transition, 3.0f) * width * 0.05f, 0);
 
-	UILayout::Apply(dimmer, {0, 0}, {1, 1});
-	dimmer->SetColor(Color(0.01f, 0.02f, 0.04f, 0.74f * transition));
+	dimmer->rect.position = Vector2::Zero;
+	dimmer->rect.size = {width, Game::Graphics::ScreenHeight};
+	dimmer->rect.anchor = Vector2::Zero;
+	dimmer->rect.angle = 0.0f;
+	dimmer->Set_color(Color(0.01f, 0.02f, 0.04f, 0.74f * transition));
 
 	const float centerY = Game::Graphics::ScreenHeight * 0.5f;
 	const float halfRows = static_cast<float>(mainButtons.size() - 1) * 0.5f;

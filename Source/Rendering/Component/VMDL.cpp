@@ -1,5 +1,7 @@
-#include <ProfileKit/ProfileKit.h>
 #include "VMDL.h"
+#include "Core/Foundation/Console.h"
+
+#include <ProfileKit/ProfileKit.h>
 
 #include "Animation/HumanoidFootIK.h"
 #include "Animation/MultiLegFootIK.h"
@@ -18,7 +20,7 @@ VMDL::VMDL(Object* owner, const std::string& path, bool buildEmbeddedColliders)
 VMDL::VMDL(Object* owner, std::shared_ptr<VMDLModel> model)
 	: Component(owner), model(std::move(model))
 {
-	if (!this->model) throw std::runtime_error("VMDL requires a model.");
+	if (!this->model) Console::LogThrow("VMDLにはモデルが必要です");
 }
 
 void VMDL::OnAwake()
@@ -27,9 +29,9 @@ void VMDL::OnAwake()
 	if (!model)
 	{
 		if (!SetPreloadResourceFiles({ResourceManager::Instance().ResolveResourcePath(path, ResourceManager::ResourceType::Model)}))
-			throw std::runtime_error("VMDL preload failed: " + path);
+			Console::LogThrow("VMDLの先読みに失敗しました: " + path);
 		model = ResourceManager::Instance().LoadModel(path, true);
-		if (!model) throw std::runtime_error("VMDL could not be loaded: " + path);
+		if (!model) Console::LogThrow("VMDLを読み込めません: " + path);
 	}
 	BuildModelComponents(buildEmbeddedColliders);
 }
@@ -39,7 +41,8 @@ void VMDL::BuildModelComponents(bool buildEmbeddedColliders)
 	PROFILE_FUNCTION();
 	renderer = owner->AddComponent<VMDLModelComponent>(
 		model, ModelShaderId::PBR, PBRRenderParams{}, buildEmbeddedColliders);
-	renderer->SetAttachmentLayerId(GetAttachmentLayer());
+	renderer->Set_inspectorParent(this);
+	renderer->Set_attachmentLayerId(GetAttachmentLayer());
 	renderer->Awake();
 
 	model->ApplyInitialMorphs();
@@ -60,7 +63,8 @@ PhysicsComponent* VMDL::GetCollider(const std::string& name) const
 VMDLModel::VmdlSoundSource* VMDL::GetSoundSource(const std::string& name)
 {
 	if (!model) return nullptr;
-	for (auto& source : model->GetVmdlSoundData().sources)
+
+	for (auto& source : model->Get_vmdlSoundData().sources)
 	{
 		if (source.name == name) return &source;
 	}
@@ -71,16 +75,17 @@ VMDLModel::VmdlSoundSource* VMDL::GetSoundSource(const std::string& name)
 const VMDLModel::VmdlSoundSource* VMDL::GetSoundSource(const std::string& name) const
 {
 	if (!model) return nullptr;
-	for (const auto& source : model->GetVmdlSoundData().sources)
+
+	for (const auto& source : model->Get_vmdlSoundData().sources)
 	{
 		if (source.name == name) return &source;
 	}
 	return nullptr;
 }
 
-void VMDL::SetAutoUpdateTransform(bool value)
+void VMDL::Set_autoUpdateTransform(bool value)
 {
-	if (renderer) renderer->SetAutoUpdateTransform(value);
+	if (renderer) renderer->Set_autoUpdateTransform(value);
 }
 
 bool VMDL::ApplyMorph(const std::string& morphName)
@@ -92,7 +97,7 @@ bool VMDL::EquipMeshCache(
 	const std::string& slot, const std::string& path, const std::string& fallbackNodeName)
 {
 	// 装備ファイルも事前読込一覧へ追加
-	std::vector<std::string> files = GetPreloadResourceFiles();
+	std::vector<std::string> files = Get_preloadResourceFiles();
 	const std::string modelPath = ResourceManager::Instance().ResolveResourcePath(path, ResourceManager::ResourceType::Model);
 	if (std::find(files.begin(), files.end(), modelPath) == files.end())
 	{
@@ -110,15 +115,19 @@ void VMDL::UnequipMeshCache(const std::string& slot)
 LayerId VMDL::GetAttachmentLayer() const
 {
 	if (owner->CompareTag("Player")) return Layers::Get("PlayerAtk");
+
 	if (owner->CompareTag("Enemy")) return Layers::Get("EnemyAtk");
+
 	if (owner->CompareTag("Prop")) return Layers::Get("Prop");
+
 	return 0;
 }
 
 void VMDL::BuildFootIK(Animator* animator)
 {
 	if (!animator || humanFootIK || multiLegFootIK) return;
-	const auto& settings = model->GetVmdlIKSettings();
+
+	const auto& settings = model->Get_vmdlIKSettings();
 	if (settings.type == 0) return;
 
 	const auto isValidLeg = [this](const VMDLModel::VmdlIKLeg& leg) {
@@ -139,10 +148,13 @@ void VMDL::BuildFootIK(Animator* animator)
 			left.tip.c_str(), left.contact.empty() ? nullptr : left.contact.c_str(),
 			right.root.c_str(), right.mid.c_str(), right.tip.c_str(),
 			right.contact.empty() ? nullptr : right.contact.c_str());
+		humanFootIK->Set_inspectorParent(this);
+
 		return;
 	}
 
 	multiLegFootIK =
 		owner->AddComponent<MultiLegFootIK>(Layers::Get("Foot"), model.get(), animator);
+	multiLegFootIK->Set_inspectorParent(this);
 	multiLegFootIK->AddLegsFromVmdlSettings();
 }

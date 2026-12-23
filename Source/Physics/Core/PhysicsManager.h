@@ -1,14 +1,10 @@
 #pragma once
-#include <algorithm>
-#include <map>
-#include <memory>
-#include <vector>
-#include <utility>
 
+#include "Core/Foundation/Property.h"
+#include <map>
 #include <set>
 
 // px
-#include "PxPhysicsAPI.h"
 
 // core
 #include "foundation/PxFoundation.h"
@@ -214,9 +210,9 @@ class PhysicsSceneContext
 		const PxTransform& startPose, const PxTransform& endPose, LayerId layerId,
 		const PxRigidActor* ignoreActor);
 
-	PxScene* GetScene() const { return scene; }
-	PxControllerManager* GetControllerManager() const { return controllerManager; }
-	CollisionEventCallback& GetEventCallback() { return eventCallback; }
+	GETTER(scene)
+	GETTER(controllerManager)
+	GETTER_MUTABLE(eventCallback)
 	void ClearCollisionEvents() { eventCallback.ClearPairs(); }
 
   private:
@@ -304,15 +300,11 @@ class PhysicsManager
 
     // 非同期ロードスレッドだけが使用するPhysXシーンを指定する。
     // nullptrを渡すと通常のカレントシーンへ戻る。
-    void SetThreadSceneContext(PhysicsSceneContext* context)
-    {
-        threadSceneContext = context;
-    }
 
-    PxPhysics* GetPhysics() { return gPhysics; }
-    PxCookingParams* GetCooking() { return gCookingParams; }
-    PxMaterial* GetDefaultMaterial() { return gDefaultMaterial; }
-    PxDefaultCpuDispatcher* GetDispatcher() { return gDispatcher; }
+    GETTER(gPhysics)
+    GETTER(gCookingParams)
+    GETTER(gDefaultMaterial)
+    GETTER(gDispatcher)
 
     PxRigidStatic* CreateStatic(Matrix transform) {
         PxTransform t;
@@ -363,4 +355,7 @@ private:
 
     PxDefaultAllocator      gAllocator;
     PxDefaultErrorCallback  gErrorCallback;
+
+public:
+    SETTER(threadSceneContext)
 };

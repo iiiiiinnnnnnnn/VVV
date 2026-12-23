@@ -1,3 +1,6 @@
+#ifndef SHADER_EFFECT_EFFEKSEEROVERRIDE_EFFEKSEERFOG_HLSLI
+#define SHADER_EFFECT_EFFEKSEEROVERRIDE_EFFEKSEERFOG_HLSLI
+
 cbuffer EffectFogConstants : register(b13)
 {
 	row_major float4x4 effectInverseViewProjection;
@@ -20,3 +23,5 @@ float4 ApplyEffectFog(float4 color, float4 position)
 	color.a *= 1.0f - fog;
 	return color;
 }
+
+#endif

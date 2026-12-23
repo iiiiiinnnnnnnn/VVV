@@ -1,7 +1,4 @@
-// VMDLParticleEmitterComponent.cpp
 #include "VMDLParticleEmitterComponent.h"
-#include <imgui.h>
-#include <imgui_stdlib.h>
 
 #include "Gameplay/Camera/Camera.h"
 #include "Rendering/Core/RenderContext.h"
@@ -28,13 +25,14 @@ VMDLParticleEmitterComponent::~VMDLParticleEmitterComponent()
 	playbacks.clear();
 }
 
-void VMDLParticleEmitterComponent::SetSettings(const VMDLModel::VmdlParticleEmitter& value)
+void VMDLParticleEmitterComponent::Set_settings(const VMDLModel::VmdlParticleEmitter& value)
 {
 	const bool restart = emitting;
 	Stop();
 	settings = value;
 	effect.reset();
 	if (!isAwake) return;
+
 	if (!settings.effectName.empty())
 		effect = EffectManager::Instance().LoadEffect(settings.effectName);
 	if (restart) Play();
@@ -43,42 +41,50 @@ void VMDLParticleEmitterComponent::SetSettings(const VMDLModel::VmdlParticleEmit
 void VMDLParticleEmitterComponent::SetEmitting(bool value)
 {
 	if (emitting == value) return;
+
 	emitting = value;
 	if (!isAwake) return;
+
 	if (emitting) Play();
 	else Stop();
 }
 
 void VMDLParticleEmitterComponent::Play(bool detached)
 {
-	if (!effect || !effect->IsValid()) return;
-	const Matrix transform = GetWorldTransform();
+	if (!effect || !effect->Is_valid()) return;
+
+	const Matrix transform = Get_worldTransform();
 	if (detached)
 	{
 		EffectManager::Instance().PlayDetached(effect, transform, settings.billboard);
+
 		return;
 	}
 	const Effekseer::Handle handle = settings.modelDerived
 		? effect->Play(Vector3::Zero)
 		: EffectManager::Instance().PlayDetached(effect, transform);
 	if (handle < 0) return;
+
 	if (settings.modelDerived) effect->SetTransform(handle, transform);
 	playbacks.push_back({handle, transform});
 }
 
-Matrix VMDLParticleEmitterComponent::GetWorldTransform() const
+Matrix VMDLParticleEmitterComponent::Get_worldTransform() const
 {
 	Matrix transform = settings.transform.ToMatrix();
 	if (!model || settings.nodeIndex < 0 ||
-		settings.nodeIndex >= static_cast<int>(model->GetNodes().size()))
+		settings.nodeIndex >= static_cast<int>(model->Get_nodes().size()))
 		return transform;
+
 	return model->GetScaledAttachmentTransform(
-		transform * model->GetNodes()[settings.nodeIndex].worldTransform);
+		transform * model->Get_nodes()[settings.nodeIndex].worldTransform) *
+		Matrix::CreateTranslation(worldPositionOffset);
 }
 
 void VMDLParticleEmitterComponent::Stop()
 {
 	if (!effect) return;
+
 	for (const Playback& playback : playbacks)
 		effect->StopRoot(playback.handle);
 	playbacks.clear();
@@ -86,13 +92,14 @@ void VMDLParticleEmitterComponent::Stop()
 
 void VMDLParticleEmitterComponent::OnLateUpdate()
 {
-	auto manager = EffectManager::Instance().GetEffekseerManager();
+	auto manager = EffectManager::Instance().Get_effekseerManager();
 	std::erase_if(playbacks, [&manager](const Playback& playback)
 	{
 		return !manager->Exists(playback.handle);
 	});
 	if (!settings.modelDerived || !effect) return;
-	const Matrix transform = GetWorldTransform();
+
+	const Matrix transform = Get_worldTransform();
 	for (const Playback& playback : playbacks)
 		effect->SetTransform(playback.handle, transform);
 }
@@ -100,7 +107,8 @@ void VMDLParticleEmitterComponent::OnLateUpdate()
 void VMDLParticleEmitterComponent::RenderParticles(const RenderContext& rc)
 {
 	if (!settings.billboard || !effect || !rc.camera) return;
-	const Matrix modelTransform = settings.modelDerived ? GetWorldTransform() : Matrix::Identity;
+
+	const Matrix modelTransform = settings.modelDerived ? Get_worldTransform() : Matrix::Identity;
 	for (const Playback& playback : playbacks)
 	{
 		const Matrix& transform = settings.modelDerived ? modelTransform : playback.initialTransform;
@@ -114,6 +122,7 @@ void VMDLParticleEmitterComponent::OnDrawGUI()
 {
 	ImGui::Text("Effect: %s", settings.name.c_str());
 	ImGui::Text("Effect: %s", settings.effectName.c_str());
+
 	bool active = emitting;
 	if (ImGui::Checkbox("再生中", &active)) SetEmitting(active);
 	if (ImGui::Button("再生")) Play();

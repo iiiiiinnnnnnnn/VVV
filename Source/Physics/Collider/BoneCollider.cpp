@@ -1,5 +1,5 @@
-﻿#include "Physics/Collider/BoneCollider.h"
-#include <ImGuiToolKit/Drag.h>
+﻿#include "BoneCollider.h"
+
 #include "Rendering/Core/RenderContext.h"
 #include "Physics/RigidBody/Rigidbody.h"
 #include "Rendering/Core/Graphics.h"
@@ -18,15 +18,15 @@ BoneCollider::BoneCollider(
 void BoneCollider::OnAwake()
 {
 
-    this->material = material ? material : PhysicsManager::Instance().GetDefaultMaterial();
+    this->material = material ? material : PhysicsManager::Instance().Get_gDefaultMaterial();
 
-    PxPhysics* physics = PhysicsManager::Instance().GetPhysics();
+    PxPhysics* physics = PhysicsManager::Instance().Get_gPhysics();
 
     _ASSERT_EXPR(model != nullptr, L"BoneCollider requires model.");
     _ASSERT_EXPR(nodeIndex >= 0, L"BoneCollider invalid nodeIndex.");
-    _ASSERT_EXPR(nodeIndex < static_cast<int>(model->GetNodes().size()), L"BoneCollider nodeIndex out of range.");
+    _ASSERT_EXPR(nodeIndex < static_cast<int>(model->Get_nodes().size()), L"BoneCollider nodeIndex out of range.");
 
-    Matrix boneWorld = model->GetNodes()[nodeIndex].worldTransform;
+    Matrix boneWorld = model->Get_nodes()[nodeIndex].worldTransform;
     Matrix world = MakeBoneOffsetWorld(boneWorld, offset);
 
 	// PhysXはボーンを直接参照できないため、追従専用のKinematic Actorを用意する。
@@ -78,12 +78,14 @@ BoneCollider::~BoneCollider()
 void BoneCollider::OnEnabled()
 {
     if (!ghostActor || ghostActor->getScene()) return;
-    PhysicsManager::Instance().GetSceneContext().GetScene()->addActor(*ghostActor);
+
+    PhysicsManager::Instance().GetSceneContext().Get_scene()->addActor(*ghostActor);
 }
 
 void BoneCollider::OnDisabled()
 {
     if (!ghostActor) return;
+
     if (PxScene* scene = ghostActor->getScene()) scene->removeActor(*ghostActor);
 }
 
@@ -98,7 +100,7 @@ void BoneCollider::InitializeShape()
         shape = nullptr;
     }
 
-    PxPhysics* physics = PhysicsManager::Instance().GetPhysics();
+    PxPhysics* physics = PhysicsManager::Instance().Get_gPhysics();
 
     shape = CreateShape(physics, material);
     shape->userData = this;
@@ -111,9 +113,9 @@ void BoneCollider::InitializeShape()
 
     ghostActor->attachShape(*shape);
 
-    if (IsActive() && !ghostActor->getScene())
+    if (Is_active() && !ghostActor->getScene())
     {
-        PhysicsManager::Instance().GetSceneContext().GetScene()->addActor(*ghostActor);
+        PhysicsManager::Instance().GetSceneContext().Get_scene()->addActor(*ghostActor);
     }
 }
 
@@ -126,7 +128,7 @@ void BoneCollider::UpdateShape()
 {
     if (!ghostActor || !model || nodeIndex < 0) return;
 
-    const auto& nodes = model->GetNodes();
+    const auto& nodes = model->Get_nodes();
     if (nodeIndex >= static_cast<int>(nodes.size())) return;
 
     Matrix boneWorld = nodes[nodeIndex].worldTransform;
@@ -160,6 +162,7 @@ Vector3 BoneCollider::GetWorldPosition() const
     }
 
     const PxTransform pose = ghostActor->getGlobalPose();
+
     return Vector3(pose.p.x, pose.p.y, pose.p.z);
 }
 
@@ -170,9 +173,10 @@ Actor* BoneCollider::FindOverlapActorByTag(const std::string& tag) const
     PxGeometryHolder geometry = shape->getGeometry();
     PxTransform pose = PxShapeExt::getGlobalPose(*shape, *ghostActor);
     PxOverlapBuffer hit;
+
     bool hitAny = PhysicsManager::Instance()
         .GetSceneContext()
-        .GetScene()
+        .Get_scene()
         ->overlap(geometry.any(), pose, hit);
     if (!hitAny) return nullptr;
 
@@ -185,7 +189,7 @@ Actor* BoneCollider::FindOverlapActorByTag(const std::string& tag) const
         PhysicsComponent* collider = static_cast<PhysicsComponent*>(hitShape->userData);
         if (!collider) continue;
 
-        Actor* actor = dynamic_cast<Actor*>(collider->GetOwner());
+        Actor* actor = dynamic_cast<Actor*>(collider->Get_owner());
         if (!actor) continue;
         if (actor == dynamic_cast<Actor*>(owner)) continue;
         if (actor->CompareTag(tag)) return actor;

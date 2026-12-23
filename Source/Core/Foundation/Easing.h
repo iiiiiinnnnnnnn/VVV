@@ -1,11 +1,7 @@
 #pragma once
 
-#include <algorithm>
-#include <cmath>
-
-class Easing
+namespace Easing
 {
-public:
 	enum class Type
 	{
 		Linear,
@@ -24,7 +20,11 @@ public:
 
 		Count
 	};
-	static inline float Evaluate(float t, Type type)
+
+	/// <summary>
+	/// 進行度を0～1に収め、指定した曲線で補間した値を返す
+	/// </summary>
+	inline float Evaluate(float t, Type type)
 	{
 		t = std::clamp(t, 0.0f, 1.0f);
 
@@ -85,4 +85,4 @@ public:
 
 		return t;
 	}
-};
+}

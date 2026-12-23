@@ -1,6 +1,6 @@
 #pragma once
 
-#include <string>
+#include "Core/Foundation/Property.h"
 
 #include "Core/Object/Component.h"
 
@@ -9,33 +9,30 @@ class CharacterController;
 
 class CharacterMotorComponent : public Component
 {
-public:
+  public:
 	void OnAwake() override;
-	CharacterMotorComponent(
-		Object* owner,
-		Animator* animator,
-		CharacterController* characterController);
+	CharacterMotorComponent(Object* owner, Animator* animator, CharacterController* characterController);
 
 	void OnUpdate() override;
 	void OnDrawGUI() override;
-	const char* GetDebugName() const override { return ICON_FA_COG " キャラクターモーター"; }
+	const char* GetDebugName() const override
+	{
+		return ICON_FA_COG " キャラクターモーター";
+	}
 
 	void SetRootMotionNode(const std::string& nodeName);
-	void SetExternalVelocity(const Vector3& velocity) { externalVelocity = velocity; }
-	void SetRootMotionScale(float value) { rootMotionScale = (std::max)(value, 0.0f); }
-	void SetUseRootMotion(bool value) { useRootMotion = value; }
-	void SetGravity(float value) { gravity = value; }
-	void SetUseGravity(bool value) { useGravity = value; }
-	void SetUseGroundSnap(bool value) { useGroundSnap = value; }
 	void SetGroundSnapDistance(float upDistance, float downDistance);
 
-	const Vector3& GetRootMotionDelta() const { return rootMotionDelta; }
-	const Vector3& GetLastMoveDelta() const { return lastMoveDelta; }
-	float GetVerticalVelocity() const { return verticalVelocity; }
-	bool IsGrounded() const { return grounded; }
+	GETTER(rootMotionDelta)
+	GETTER(lastMoveDelta)
+	GETTER(verticalVelocity)
+	IS(grounded)
 
-private:
-	int GetUpdateOrder() const override { return 150; }
+  private:
+	int GetUpdateOrder() const override
+	{
+		return 150;
+	}
 	bool RaycastGround(Vector3& position, Vector3& normal) const;
 	void UpdateGravity();
 	void SnapToGroundIfNeeded();
@@ -56,4 +53,12 @@ private:
 	bool useRootMotion = true;
 	bool useGroundSnap = true;
 	bool grounded = false;
+
+  public:
+	SETTER(externalVelocity)
+	SETTER(useRootMotion)
+	SETTER(gravity)
+	SETTER(useGravity)
+	SETTER(useGroundSnap)
+	SETTER_VALUE(rootMotionScale, (std::max)(value, 0.0f))
 };

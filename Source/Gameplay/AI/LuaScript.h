@@ -3,9 +3,6 @@
 
 #include <sol/sol.hpp>
 
-#include <memory>
-#include <string>
-
 #include "Core/Object/Component.h"
 #include "LuaManager.h"
 
@@ -13,7 +10,7 @@ class LuaScript : public Component
 {
   public:
 	void OnAwake() override;
-	explicit LuaScript(Object* owner);
+	LuaScript(Object* owner);
 	~LuaScript() override;
 
 	// Resources/AI...
@@ -23,19 +20,28 @@ class LuaScript : public Component
 	void OnStart() override;
 	void OnUpdate() override;
 
-	const char* GetDebugName() const override { return "スクリプト"; }
+	const char* GetDebugName() const override
+	{
+		return "スクリプト";
+	}
 
   protected:
-	bool HasScriptPath() const { return !scriptPath.empty(); }
-	virtual void BindEnvironment(sol::environment&) {}
-	virtual void UpdateSensors() {}
+	bool HasScriptPath() const
+	{
+		return !scriptPath.empty();
+	}
+	virtual void BindEnvironment(sol::environment&)
+	{
+	}
+	virtual void UpdateSensors()
+	{
+	}
 	void CallScript(const char* name);
 
   private:
 	bool ApplyScript(std::shared_ptr<const LuaManager::ScriptSource> source);
-	bool CreateEnvironment(const LuaManager::ScriptSource& source,
-		sol::environment& environment, sol::protected_function& start,
-		sol::protected_function& update);
+	bool CreateEnvironment(const LuaManager::ScriptSource& source, sol::environment& environment,
+		sol::protected_function& start, sol::protected_function& update);
 
 	void CheckHotReload();
 

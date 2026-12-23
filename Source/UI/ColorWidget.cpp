@@ -1,7 +1,8 @@
 #include "ColorWidget.h"
+
 #include "Rendering/Core/Graphics.h"
 
-ColorWidget::ColorWidget(const std::string& name, SpriteShaderId shaderId, const Color& color)
+ColorWidget::ColorWidget(const std::string& name, WidgetShaderId shaderId, const Color& color)
 	: SpriteWidget(name, std::filesystem::path{}, shaderId, color)
 {
 }
@@ -9,6 +10,7 @@ ColorWidget::ColorWidget(const std::string& name, SpriteShaderId shaderId, const
 void ColorWidget::OnAwake()
 {
 	if (!GetTexture())
-		SetTexture(std::make_shared<Texture>(Game::Graphics::Instance().GetDevice(), Color(1, 1, 1, 1)));
+		Set_texture(std::make_shared<Texture>(Game::Graphics::Instance().GetDevice(), Color(1, 1, 1, 1)));
+
 	SpriteWidget::OnAwake();
 }

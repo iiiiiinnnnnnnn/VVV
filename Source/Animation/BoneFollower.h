@@ -1,5 +1,6 @@
 ﻿#pragma once
-#include <string>
+
+#include "Core/Foundation/Property.h"
 
 #include "Core/Object/Component.h"
 #include "Resource/VMDLModel.h"
@@ -10,33 +11,27 @@ class Actor;
 
 class BoneFollower : public Component
 {
-public:
+  public:
 	BoneFollower(
-		Object* owner,
-		VMDLModel* targetModel,
-		const std::string& targetNodeName,
-		const Transform& offset = {});
+		Object* owner, VMDLModel* targetModel, const std::string& targetNodeName, const Transform& offset = {});
 
-	BoneFollower(
-		Object* owner,
-		VMDLModel* targetModel,
-		int targetNodeIndex,
-		const Transform& offset = {});
+	BoneFollower(Object* owner, VMDLModel* targetModel, int targetNodeIndex, const Transform& offset = {});
 
 	void OnAwake() override;
 	void OnUpdate() override;
 	void OnDrawGUI() override;
-	const char* GetDebugName() const override { return ICON_FA_BONE " ボーン追従"; }
+	const char* GetDebugName() const override
+	{
+		return ICON_FA_BONE " ボーン追従";
+	}
 
-	void SetTarget(VMDLModel* targetModel, const std::string& targetNodeName);
-	void SetTarget(VMDLModel* targetModel, int targetNodeIndex);
-	void SetOffset(const Transform& offset);
-	void SetOffset(
-		const Vector3& position,
-		const Quaternion& rotation = Quaternion::Identity,
+	void Set_target(VMDLModel* targetModel, const std::string& targetNodeName);
+	void Set_target(VMDLModel* targetModel, int targetNodeIndex);
+
+	void Set_offset(const Vector3& position, const Quaternion& rotation = Quaternion::Identity,
 		const Vector3& scale = Vector3::One);
 
-private:
+  private:
 	void ApplyFollow();
 	void SyncRigidbody(Actor* ownerActor);
 
@@ -44,4 +39,7 @@ private:
 	int targetNodeIndex = -1;
 	std::string targetNodeName;
 	Transform offset;
+
+  public:
+	SETTER(offset)
 };

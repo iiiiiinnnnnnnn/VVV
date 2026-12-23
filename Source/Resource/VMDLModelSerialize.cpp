@@ -1,34 +1,40 @@
-// VMDLModelSerialize.cpp
-#include "VMDLModel.h"
-#include "Rendering/Shader/ModelMaterialParameters.h"
 #include <cereal/cereal.hpp>
 #include <cereal/archives/binary.hpp>
 #include <cereal/types/string.hpp>
 #include <cereal/types/vector.hpp>
 #include <cereal/types/utility.hpp>
 
+#include "VMDLModel.h"
+
 template <class Archive> void VMDLModel::Node::serialize(Archive& archive)
 {
-	archive(CEREAL_NVP(name), CEREAL_NVP(parentIndex), CEREAL_NVP(position), CEREAL_NVP(rotation),
-		CEREAL_NVP(scale));
+	archive(CEREAL_NVP(name), CEREAL_NVP(parentIndex), CEREAL_NVP(position), CEREAL_NVP(rotation), CEREAL_NVP(scale));
 }
 
-template <class Archive> void VMDLModel::Material::serialize(Archive& archive)
+template <class Archive> void Material::serialize(Archive& archive)
 {
-	// geometry と旧 MeshCache のバイナリ配置は維持する。
-	auto& baseColor = parameters.Get(PBRParameters::BaseColor);
-	auto& emissiveColor = parameters.Get(PBRParameters::EmissiveColor);
-	auto& metalness = parameters.Get(PBRParameters::Metalness);
-	auto& roughness = parameters.Get(PBRParameters::Roughness);
-	auto& occlusionStrength = parameters.Get(PBRParameters::OcclusionStrength);
+	auto& baseTextureFileName = parameters.GetTexture("baseMap").fileName;
+	auto& baseTextureDDS = parameters.GetTexture("baseMap").dds;
+	auto& normalTextureFileName = parameters.GetTexture("normalMap").fileName;
+	auto& normalTextureDDS = parameters.GetTexture("normalMap").dds;
+	auto& emissiveTextureFileName = parameters.GetTexture("emissiveMap").fileName;
+	auto& emissiveTextureDDS = parameters.GetTexture("emissiveMap").dds;
+	auto& occlusionTextureFileName = parameters.GetTexture("occlusionMap").fileName;
+	auto& occlusionTextureDDS = parameters.GetTexture("occlusionMap").dds;
+	auto& metalnessRoughnessTextureFileName = parameters.GetTexture("metalnessRoughnessMap").fileName;
+	auto& metalnessRoughnessTextureDDS = parameters.GetTexture("metalnessRoughnessMap").dds;
+	// geometry と旧 MeshCache のバイナリ配置は維持する
+	auto& baseColor = parameters.Get<Color>("PBR", "baseColor", Color(1, 1, 1, 1));
+	auto& emissiveColor = parameters.Get<Color>("PBR", "emissiveColor", Color(0, 0, 0, 1));
+	auto& metalness = parameters.Get<float>("PBR", "metalness", 0.0f);
+	auto& roughness = parameters.Get<float>("PBR", "roughness", 0.0f);
+	auto& occlusionStrength = parameters.Get<float>("PBR", "occlusionStrength", 0.0f);
 	archive(CEREAL_NVP(name), CEREAL_NVP(baseTextureFileName), CEREAL_NVP(normalTextureFileName),
 		CEREAL_NVP(emissiveTextureFileName), CEREAL_NVP(occlusionTextureFileName),
-		CEREAL_NVP(metalnessRoughnessTextureFileName), CEREAL_NVP(baseTextureDDS),
-		CEREAL_NVP(normalTextureDDS), CEREAL_NVP(emissiveTextureDDS),
-		CEREAL_NVP(occlusionTextureDDS), CEREAL_NVP(metalnessRoughnessTextureDDS),
-		CEREAL_NVP(baseColor), CEREAL_NVP(emissiveColor), CEREAL_NVP(metalness),
-		CEREAL_NVP(roughness), CEREAL_NVP(occlusionStrength), CEREAL_NVP(alphaCutoff),
-		CEREAL_NVP(alphaMode));
+		CEREAL_NVP(metalnessRoughnessTextureFileName), CEREAL_NVP(baseTextureDDS), CEREAL_NVP(normalTextureDDS),
+		CEREAL_NVP(emissiveTextureDDS), CEREAL_NVP(occlusionTextureDDS), CEREAL_NVP(metalnessRoughnessTextureDDS),
+		CEREAL_NVP(baseColor), CEREAL_NVP(emissiveColor), CEREAL_NVP(metalness), CEREAL_NVP(roughness),
+		CEREAL_NVP(occlusionStrength), CEREAL_NVP(alphaCutoff), CEREAL_NVP(alphaMode));
 }
 
 template <class Archive> void VMDLModel::MaterialPbrSettings::serialize(Archive& archive)
@@ -38,21 +44,21 @@ template <class Archive> void VMDLModel::MaterialPbrSettings::serialize(Archive&
 
 template <class Archive> void VMDLModel::MaterialVMatSettings::serialize(Archive& archive)
 {
-	archive(CEREAL_NVP(fresnelColor), CEREAL_NVP(fresnelPower), CEREAL_NVP(fresnelStrength),
-		CEREAL_NVP(isFlatShading));
+	archive(CEREAL_NVP(fresnelColor), CEREAL_NVP(fresnelPower), CEREAL_NVP(fresnelStrength), CEREAL_NVP(isFlatShading));
 }
 
 template <class Archive> void VMDLModel::VmdlMaterialData::serialize(Archive& archive)
 {
+	if constexpr (IsSerialArchive<Archive>) archive(CEREAL_NVP(shaderPath), CEREAL_NVP(assetPath));
 	archive(CEREAL_NVP(name), CEREAL_NVP(parameters), CEREAL_NVP(alphaCutoff), CEREAL_NVP(alphaMode),
-		CEREAL_NVP(metalnessTextureFileName), CEREAL_NVP(roughnessTextureFileName),
-		CEREAL_NVP(metalnessTextureDDS), CEREAL_NVP(roughnessTextureDDS), CEREAL_NVP(shaderId));
+		CEREAL_NVP(metalnessTextureFileName), CEREAL_NVP(roughnessTextureFileName), CEREAL_NVP(metalnessTextureDDS),
+		CEREAL_NVP(roughnessTextureDDS), CEREAL_NVP(shaderId));
 }
 
 template <class Archive> void VMDLModel::Vertex::serialize(Archive& archive)
 {
-	archive(CEREAL_NVP(position), CEREAL_NVP(boneWeight), CEREAL_NVP(boneIndex),
-		CEREAL_NVP(texcoord), CEREAL_NVP(normal), CEREAL_NVP(tangent));
+	archive(CEREAL_NVP(position), CEREAL_NVP(boneWeight), CEREAL_NVP(boneIndex), CEREAL_NVP(texcoord),
+		CEREAL_NVP(normal), CEREAL_NVP(tangent));
 }
 
 template <class Archive> void VMDLModel::Bone::serialize(Archive& archive)
@@ -62,8 +68,8 @@ template <class Archive> void VMDLModel::Bone::serialize(Archive& archive)
 
 template <class Archive> void VMDLModel::Mesh::serialize(Archive& archive)
 {
-	archive(CEREAL_NVP(vertices), CEREAL_NVP(indices), CEREAL_NVP(bones), CEREAL_NVP(nodeIndex),
-		CEREAL_NVP(materialIndex));
+	archive(
+		CEREAL_NVP(vertices), CEREAL_NVP(indices), CEREAL_NVP(bones), CEREAL_NVP(nodeIndex), CEREAL_NVP(materialIndex));
 }
 
 template <class Archive> void VMDLModel::VectorKeyframe::serialize(Archive& archive)
@@ -78,56 +84,51 @@ template <class Archive> void VMDLModel::QuaternionKeyframe::serialize(Archive& 
 
 template <class Archive> void VMDLModel::FootIKRange::serialize(Archive& archive)
 {
-	archive(CEREAL_NVP(name), CEREAL_NVP(footIndex), CEREAL_NVP(startRatio), CEREAL_NVP(endRatio),
-		CEREAL_NVP(weight), CEREAL_NVP(fadeInRatio), CEREAL_NVP(fadeOutRatio));
+	archive(CEREAL_NVP(name), CEREAL_NVP(footIndex), CEREAL_NVP(startRatio), CEREAL_NVP(endRatio), CEREAL_NVP(weight),
+		CEREAL_NVP(fadeInRatio), CEREAL_NVP(fadeOutRatio));
 }
 
 template <class Archive> void VMDLModel::NodeAnim::serialize(Archive& archive)
 {
-	archive(
-		CEREAL_NVP(positionKeyframes), CEREAL_NVP(rotationKeyframes), CEREAL_NVP(scaleKeyframes));
+	archive(CEREAL_NVP(positionKeyframes), CEREAL_NVP(rotationKeyframes), CEREAL_NVP(scaleKeyframes));
 }
 
 template <class Archive> void VMDLModel::Animation::serialize(Archive& archive)
 {
-	archive(CEREAL_NVP(name), CEREAL_NVP(secondsLength), CEREAL_NVP(nodeAnims),
-		CEREAL_NVP(footIKRanges));
+	archive(CEREAL_NVP(name), CEREAL_NVP(secondsLength), CEREAL_NVP(nodeAnims), CEREAL_NVP(footIKRanges));
 }
 
 template <class Archive> void VMDLModel::VmdlRigidBody::serialize(Archive& archive)
 {
-	archive(CEREAL_NVP(name), CEREAL_NVP(nodeIndex), CEREAL_NVP(offsetPosition),
-		CEREAL_NVP(offsetRotation), CEREAL_NVP(mass), CEREAL_NVP(kinematic));
+	archive(CEREAL_NVP(name), CEREAL_NVP(nodeIndex), CEREAL_NVP(offsetPosition), CEREAL_NVP(offsetRotation),
+		CEREAL_NVP(mass), CEREAL_NVP(kinematic));
 
-	if constexpr (IsSerialArchive<Archive>)
-		archive(CEREAL_NVP(transform));
+	if constexpr (IsSerialArchive<Archive>) archive(CEREAL_NVP(transform));
 }
 
 template <class Archive> void VMDLModel::VmdlCollider::serialize(Archive& archive)
 {
-	archive(CEREAL_NVP(name), CEREAL_NVP(layer), CEREAL_NVP(nodeIndex), CEREAL_NVP(shape),
-		CEREAL_NVP(center), CEREAL_NVP(rotation), CEREAL_NVP(size), CEREAL_NVP(trigger));
+	archive(CEREAL_NVP(name), CEREAL_NVP(layer), CEREAL_NVP(nodeIndex), CEREAL_NVP(shape), CEREAL_NVP(center),
+		CEREAL_NVP(rotation), CEREAL_NVP(size), CEREAL_NVP(trigger));
 
-	if constexpr (IsSerialArchive<Archive>)
-		archive(CEREAL_NVP(transform));
+	if constexpr (IsSerialArchive<Archive>) archive(CEREAL_NVP(transform));
 }
 
 template <class Archive> void VMDLModel::VmdlSpring::serialize(Archive& archive)
 {
-	archive(CEREAL_NVP(name), CEREAL_NVP(nodeIndex), CEREAL_NVP(offsetPosition),
-		CEREAL_NVP(offsetRotation), CEREAL_NVP(stiffness), CEREAL_NVP(drag));
+	archive(CEREAL_NVP(name), CEREAL_NVP(nodeIndex), CEREAL_NVP(offsetPosition), CEREAL_NVP(offsetRotation),
+		CEREAL_NVP(stiffness), CEREAL_NVP(drag));
 
 	if constexpr (IsSerialArchive<Archive>)
-		archive(CEREAL_NVP(transform), CEREAL_NVP(maxAngleDegrees), CEREAL_NVP(minAnglesDegrees), CEREAL_NVP(maxAnglesDegrees));
+		archive(CEREAL_NVP(transform), CEREAL_NVP(maxAngleDegrees), CEREAL_NVP(minAnglesDegrees),
+			CEREAL_NVP(maxAnglesDegrees));
 }
 
 template <class Archive> void VMDLModel::VmdlSpringCollider::serialize(Archive& archive)
 {
-	archive(
-		CEREAL_NVP(name), CEREAL_NVP(nodeIndex), CEREAL_NVP(offsetPosition), CEREAL_NVP(radius));
+	archive(CEREAL_NVP(name), CEREAL_NVP(nodeIndex), CEREAL_NVP(offsetPosition), CEREAL_NVP(radius));
 
-	if constexpr (IsSerialArchive<Archive>)
-		archive(CEREAL_NVP(transform));
+	if constexpr (IsSerialArchive<Archive>) archive(CEREAL_NVP(transform));
 }
 
 template <class Archive> void VMDLModel::VmdlMorph::serialize(Archive& archive)
@@ -137,24 +138,21 @@ template <class Archive> void VMDLModel::VmdlMorph::serialize(Archive& archive)
 
 template <class Archive> void VMDLModel::VmdlTrail::serialize(Archive& archive)
 {
-	archive(CEREAL_NVP(name), CEREAL_NVP(nodeIndex), CEREAL_NVP(rootOffset), CEREAL_NVP(tipOffset),
-		CEREAL_NVP(color), CEREAL_NVP(tipRatio), CEREAL_NVP(lifeTime), CEREAL_NVP(maxPoints),
-		CEREAL_NVP(offsetAngle));
+	archive(CEREAL_NVP(name), CEREAL_NVP(nodeIndex), CEREAL_NVP(rootOffset), CEREAL_NVP(tipOffset), CEREAL_NVP(color),
+		CEREAL_NVP(tipRatio), CEREAL_NVP(lifeTime), CEREAL_NVP(maxPoints), CEREAL_NVP(offsetAngle));
 
-	if constexpr (IsSerialArchive<Archive>)
-		archive(CEREAL_NVP(transform));
+	if constexpr (IsSerialArchive<Archive>) archive(CEREAL_NVP(transform));
 }
 
 template <class Archive> void VMDLModel::VmdlExtensionData::serialize(Archive& archive)
 {
-	archive(CEREAL_NVP(rootOffset), CEREAL_NVP(rigidBodies), CEREAL_NVP(colliders),
-		CEREAL_NVP(springs), CEREAL_NVP(springColliders), CEREAL_NVP(morphs));
+	archive(CEREAL_NVP(rootOffset), CEREAL_NVP(rigidBodies), CEREAL_NVP(colliders), CEREAL_NVP(springs),
+		CEREAL_NVP(springColliders), CEREAL_NVP(morphs));
 }
 
 template <class Archive> void VMDLModel::VmdlIKLeg::serialize(Archive& archive)
 {
-	archive(
-		CEREAL_NVP(name), CEREAL_NVP(root), CEREAL_NVP(mid), CEREAL_NVP(tip), CEREAL_NVP(contact));
+	archive(CEREAL_NVP(name), CEREAL_NVP(root), CEREAL_NVP(mid), CEREAL_NVP(tip), CEREAL_NVP(contact));
 }
 
 template <class Archive> void VMDLModel::VmdlIKSettings::serialize(Archive& archive)
@@ -171,8 +169,7 @@ template <class Archive> void VMDLModel::VmdlIKRaySettings::serialize(Archive& a
 {
 	archive(CEREAL_NVP(custom), CEREAL_NVP(startOffset), CEREAL_NVP(length));
 
-	if constexpr (IsSerialArchive<Archive>)
-		archive(CEREAL_NVP(syncOffset));
+	if constexpr (IsSerialArchive<Archive>) archive(CEREAL_NVP(syncOffset));
 }
 
 template <class Archive> void VMDLModel::VmdlComponentTransform::serialize(Archive& archive)
@@ -182,26 +179,24 @@ template <class Archive> void VMDLModel::VmdlComponentTransform::serialize(Archi
 
 template <class Archive> void VMDLModel::VmdlComponentTransformData::serialize(Archive& archive)
 {
-	archive(CEREAL_NVP(rigidBodies), CEREAL_NVP(colliders), CEREAL_NVP(springs),
-		CEREAL_NVP(springColliders), CEREAL_NVP(trails), CEREAL_NVP(particles),
-		CEREAL_NVP(sounds), CEREAL_NVP(cameraShakes), CEREAL_NVP(radialBlurs));
+	archive(CEREAL_NVP(rigidBodies), CEREAL_NVP(colliders), CEREAL_NVP(springs), CEREAL_NVP(springColliders),
+		CEREAL_NVP(trails), CEREAL_NVP(particles), CEREAL_NVP(sounds), CEREAL_NVP(cameraShakes),
+		CEREAL_NVP(radialBlurs));
 }
 
 template <class Archive> void VMDLModel::ExternalMeshGroup::serialize(Archive& archive)
 {
 	archive(CEREAL_NVP(path), CEREAL_NVP(meshIndices), CEREAL_NVP(initialVisibility));
 
-	if constexpr (IsSerialArchive<Archive>)
-		archive(CEREAL_NVP(meshKeys), CEREAL_NVP(cacheMeshIndices));
+	if constexpr (IsSerialArchive<Archive>) archive(CEREAL_NVP(meshKeys), CEREAL_NVP(cacheMeshIndices));
 }
 
 template <class Archive> void VMDLModel::VmdlMultiLegIKSettings::serialize(Archive& archive)
 {
-	archive(CEREAL_NVP(bodyHeightOffset), CEREAL_NVP(contactOffset),
-		CEREAL_NVP(maxUpCorrection), CEREAL_NVP(maxDownCorrection));
+	archive(CEREAL_NVP(bodyHeightOffset), CEREAL_NVP(contactOffset), CEREAL_NVP(maxUpCorrection),
+		CEREAL_NVP(maxDownCorrection));
 
-	if constexpr (IsSerialArchive<Archive>)
-		archive(CEREAL_NVP(interpolationEasing));
+	if constexpr (IsSerialArchive<Archive>) archive(CEREAL_NVP(interpolationEasing));
 }
 
 template <class Archive> void VMDLModel::VmdlFootWeightTrack::serialize(Archive& archive)
@@ -213,8 +208,7 @@ template <class Archive> void VMDLModel::VmdlAnimationEditorData::serialize(Arch
 {
 	archive(CEREAL_NVP(footWeightTracks));
 
-	if constexpr (IsSerialArchive<Archive>)
-		archive(CEREAL_NVP(ikContactOffsetTracks));
+	if constexpr (IsSerialArchive<Archive>) archive(CEREAL_NVP(ikContactOffsetTracks));
 }
 
 template <class Archive> void VMDLModel::VmdlBoolKeyframe::serialize(Archive& archive)
@@ -249,17 +243,18 @@ template <class Archive> void VMDLModel::VmdlTrailData::serialize(Archive& archi
 
 template <class Archive> void VMDLModel::VmdlParticleEmitter::serialize(Archive& archive)
 {
-	archive(CEREAL_NVP(name), CEREAL_NVP(nodeIndex), CEREAL_NVP(texturePath),
-		CEREAL_NVP(columns), CEREAL_NVP(rows), CEREAL_NVP(frame), CEREAL_NVP(animated),
-		CEREAL_NVP(animationSpeed), CEREAL_NVP(capacity), CEREAL_NVP(offset),
-		CEREAL_NVP(spawnExtents), CEREAL_NVP(velocityMin), CEREAL_NVP(velocityMax),
-		CEREAL_NVP(acceleration), CEREAL_NVP(emissionRate), CEREAL_NVP(burstCount),
-		CEREAL_NVP(lifetimeMin), CEREAL_NVP(lifetimeMax), CEREAL_NVP(sizeMin),
-		CEREAL_NVP(sizeMax), CEREAL_NVP(color), CEREAL_NVP(fadeInDuration),
+	archive(CEREAL_NVP(name), CEREAL_NVP(nodeIndex), CEREAL_NVP(texturePath), CEREAL_NVP(columns), CEREAL_NVP(rows),
+		CEREAL_NVP(frame), CEREAL_NVP(animated), CEREAL_NVP(animationSpeed), CEREAL_NVP(capacity), CEREAL_NVP(offset),
+		CEREAL_NVP(spawnExtents), CEREAL_NVP(velocityMin), CEREAL_NVP(velocityMax), CEREAL_NVP(acceleration),
+		CEREAL_NVP(emissionRate), CEREAL_NVP(burstCount), CEREAL_NVP(lifetimeMin), CEREAL_NVP(lifetimeMax),
+		CEREAL_NVP(sizeMin), CEREAL_NVP(sizeMax), CEREAL_NVP(color), CEREAL_NVP(fadeInDuration),
 		CEREAL_NVP(fadeOutDuration), CEREAL_NVP(localVelocity), CEREAL_NVP(additive));
 
 	if constexpr (IsSerialArchive<Archive>)
-		archive(CEREAL_NVP(transform), CEREAL_NVP(effectName), CEREAL_NVP(modelDerived), CEREAL_NVP(billboard), CEREAL_NVP(rendererType), CEREAL_NVP(parentEmitterIndex), CEREAL_NVP(ribbonRootOffset), CEREAL_NVP(ribbonTipOffset), CEREAL_NVP(ribbonLifetime), CEREAL_NVP(ribbonMaxPoints), CEREAL_NVP(ribbonTipRatio), CEREAL_NVP(ribbonSampleInterval), CEREAL_NVP(ribbonEndColor));
+		archive(CEREAL_NVP(transform), CEREAL_NVP(effectName), CEREAL_NVP(modelDerived), CEREAL_NVP(billboard),
+			CEREAL_NVP(rendererType), CEREAL_NVP(parentEmitterIndex), CEREAL_NVP(ribbonRootOffset),
+			CEREAL_NVP(ribbonTipOffset), CEREAL_NVP(ribbonLifetime), CEREAL_NVP(ribbonMaxPoints),
+			CEREAL_NVP(ribbonTipRatio), CEREAL_NVP(ribbonSampleInterval), CEREAL_NVP(ribbonEndColor));
 }
 
 template <class Archive> void VMDLModel::VmdlParticleAnimationTrack::serialize(Archive& archive)
@@ -279,12 +274,12 @@ template <class Archive> void VMDLModel::VmdlAnimationControlData::serialize(Arc
 
 template <class Archive> void VMDLModel::VmdlSoundSource::serialize(Archive& archive)
 {
-	archive(CEREAL_NVP(name), CEREAL_NVP(nodeIndex), CEREAL_NVP(spatial), CEREAL_NVP(volume),
-		CEREAL_NVP(minDistance), CEREAL_NVP(maxDistance), CEREAL_NVP(lowPassHz),
-		CEREAL_NVP(farLowPassHz), CEREAL_NVP(reverbMix));
+	archive(CEREAL_NVP(name), CEREAL_NVP(nodeIndex), CEREAL_NVP(spatial), CEREAL_NVP(volume), CEREAL_NVP(minDistance),
+		CEREAL_NVP(maxDistance), CEREAL_NVP(lowPassHz), CEREAL_NVP(farLowPassHz), CEREAL_NVP(reverbMix));
 
 	if constexpr (IsSerialArchive<Archive>)
-		archive(CEREAL_NVP(transform), CEREAL_NVP(soundPath), CEREAL_NVP(variant), CEREAL_NVP(pitchMin), CEREAL_NVP(pitchMax));
+		archive(CEREAL_NVP(transform), CEREAL_NVP(soundPath), CEREAL_NVP(variant), CEREAL_NVP(pitchMin),
+			CEREAL_NVP(pitchMax));
 }
 
 template <class Archive> void VMDLModel::VmdlSoundSourceBinding::serialize(Archive& archive)
@@ -294,8 +289,8 @@ template <class Archive> void VMDLModel::VmdlSoundSourceBinding::serialize(Archi
 
 template <class Archive> void VMDLModel::VmdlSoundKeyframe::serialize(Archive& archive)
 {
-	archive(CEREAL_NVP(seconds), CEREAL_NVP(sourceIndex), CEREAL_NVP(variant),
-		CEREAL_NVP(volume), CEREAL_NVP(pitchMin), CEREAL_NVP(pitchMax));
+	archive(CEREAL_NVP(seconds), CEREAL_NVP(sourceIndex), CEREAL_NVP(variant), CEREAL_NVP(volume), CEREAL_NVP(pitchMin),
+		CEREAL_NVP(pitchMax));
 }
 
 template <class Archive> void VMDLModel::VmdlSoundAnimationTrack::serialize(Archive& archive)
@@ -310,11 +305,10 @@ template <class Archive> void VMDLModel::VmdlSoundData::serialize(Archive& archi
 
 template <class Archive> void VMDLModel::VmdlPointLight::serialize(Archive& archive)
 {
-	archive(CEREAL_NVP(name), CEREAL_NVP(nodeIndex), CEREAL_NVP(color), CEREAL_NVP(intensity),
-		CEREAL_NVP(range), CEREAL_NVP(active), CEREAL_NVP(transform));
+	archive(CEREAL_NVP(name), CEREAL_NVP(nodeIndex), CEREAL_NVP(color), CEREAL_NVP(intensity), CEREAL_NVP(range),
+		CEREAL_NVP(active), CEREAL_NVP(transform));
 
-	if constexpr (IsSerialArchive<Archive>)
-		archive(CEREAL_NVP(transform));
+	if constexpr (IsSerialArchive<Archive>) archive(CEREAL_NVP(transform));
 }
 
 template <class Archive> void VMDLModel::VmdlLightData::serialize(Archive& archive)
@@ -322,193 +316,112 @@ template <class Archive> void VMDLModel::VmdlLightData::serialize(Archive& archi
 	archive(CEREAL_NVP(pointLights));
 }
 
-
 template void VMDLModel::Node::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
 template void VMDLModel::Node::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlComponentTransform::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::VmdlComponentTransform::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlComponentTransformData::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
+template void VMDLModel::VmdlComponentTransform::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::VmdlComponentTransform::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::VmdlComponentTransformData::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
 template void VMDLModel::VmdlComponentTransformData::serialize<cereal::BinaryOutputArchive>(
 	cereal::BinaryOutputArchive&);
-template void VMDLModel::Material::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::Material::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::MaterialPbrSettings::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::MaterialPbrSettings::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::MaterialVMatSettings::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::MaterialVMatSettings::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
+template void Material::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void Material::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::MaterialPbrSettings::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::MaterialPbrSettings::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::MaterialVMatSettings::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::MaterialVMatSettings::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
 template void VMDLModel::Vertex::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
-template void VMDLModel::Vertex::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
+template void VMDLModel::Vertex::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
 template void VMDLModel::Bone::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
 template void VMDLModel::Bone::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
 template void VMDLModel::Mesh::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
 template void VMDLModel::Mesh::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
-template void VMDLModel::VectorKeyframe::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::VectorKeyframe::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::QuaternionKeyframe::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::QuaternionKeyframe::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::FootIKRange::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::FootIKRange::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::NodeAnim::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::NodeAnim::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::Animation::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::Animation::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlRigidBody::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::VmdlRigidBody::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlCollider::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::VmdlCollider::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlSpring::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::VmdlSpring::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlSpringCollider::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::VmdlSpringCollider::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlMorph::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::VmdlMorph::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::ExternalMeshGroup::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::ExternalMeshGroup::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlTrail::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::VmdlTrail::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlExtensionData::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::VmdlExtensionData::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlIKLeg::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::VmdlIKLeg::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlIKSettings::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::VmdlIKSettings::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlIKPole::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::VmdlIKPole::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlIKRaySettings::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::VmdlIKRaySettings::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlMultiLegIKSettings::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::VmdlMultiLegIKSettings::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlFootWeightTrack::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::VmdlFootWeightTrack::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlAnimationEditorData::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::VmdlAnimationEditorData::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlBoolKeyframe::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::VmdlBoolKeyframe::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlColliderAnimationTrack::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
+template void VMDLModel::VectorKeyframe::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::VectorKeyframe::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::QuaternionKeyframe::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::QuaternionKeyframe::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::FootIKRange::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::FootIKRange::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::NodeAnim::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::NodeAnim::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::Animation::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::Animation::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::VmdlRigidBody::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::VmdlRigidBody::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::VmdlCollider::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::VmdlCollider::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::VmdlSpring::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::VmdlSpring::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::VmdlSpringCollider::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::VmdlSpringCollider::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::VmdlMorph::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::VmdlMorph::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::ExternalMeshGroup::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::ExternalMeshGroup::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::VmdlTrail::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::VmdlTrail::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::VmdlExtensionData::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::VmdlExtensionData::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::VmdlIKLeg::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::VmdlIKLeg::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::VmdlIKSettings::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::VmdlIKSettings::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::VmdlIKPole::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::VmdlIKPole::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::VmdlIKRaySettings::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::VmdlIKRaySettings::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::VmdlMultiLegIKSettings::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::VmdlMultiLegIKSettings::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::VmdlFootWeightTrack::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::VmdlFootWeightTrack::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::VmdlAnimationEditorData::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::VmdlAnimationEditorData::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::VmdlBoolKeyframe::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::VmdlBoolKeyframe::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::VmdlColliderAnimationTrack::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
 template void VMDLModel::VmdlColliderAnimationTrack::serialize<cereal::BinaryOutputArchive>(
 	cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlMorphKeyframe::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::VmdlMorphKeyframe::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlMorphAnimationTrack::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::VmdlMorphAnimationTrack::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlTrailAnimationTrack::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::VmdlTrailAnimationTrack::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlTrailData::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::VmdlTrailData::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlParticleEmitter::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::VmdlParticleEmitter::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlParticleAnimationTrack::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
+template void VMDLModel::VmdlMorphKeyframe::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::VmdlMorphKeyframe::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::VmdlMorphAnimationTrack::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::VmdlMorphAnimationTrack::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::VmdlTrailAnimationTrack::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::VmdlTrailAnimationTrack::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::VmdlTrailData::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::VmdlTrailData::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::VmdlParticleEmitter::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::VmdlParticleEmitter::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::VmdlParticleAnimationTrack::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
 template void VMDLModel::VmdlParticleAnimationTrack::serialize<cereal::BinaryOutputArchive>(
 	cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlParticleData::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::VmdlParticleData::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlAnimationControlData::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::VmdlAnimationControlData::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlSoundSource::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::VmdlSoundSource::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlSoundSourceBinding::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::VmdlSoundSourceBinding::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlSoundKeyframe::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::VmdlSoundKeyframe::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlSoundAnimationTrack::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::VmdlSoundAnimationTrack::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlSoundData::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::VmdlSoundData::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlPointLight::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::VmdlPointLight::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
-template void VMDLModel::VmdlLightData::serialize<cereal::BinaryInputArchive>(
-	cereal::BinaryInputArchive&);
-template void VMDLModel::VmdlLightData::serialize<cereal::BinaryOutputArchive>(
-	cereal::BinaryOutputArchive&);
+template void VMDLModel::VmdlParticleData::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::VmdlParticleData::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::VmdlAnimationControlData::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::VmdlAnimationControlData::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::VmdlSoundSource::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::VmdlSoundSource::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::VmdlSoundSourceBinding::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::VmdlSoundSourceBinding::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::VmdlSoundKeyframe::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::VmdlSoundKeyframe::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::VmdlSoundAnimationTrack::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::VmdlSoundAnimationTrack::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::VmdlSoundData::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::VmdlSoundData::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::VmdlPointLight::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::VmdlPointLight::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
+template void VMDLModel::VmdlLightData::serialize<cereal::BinaryInputArchive>(cereal::BinaryInputArchive&);
+template void VMDLModel::VmdlLightData::serialize<cereal::BinaryOutputArchive>(cereal::BinaryOutputArchive&);
 
 template <class Archive> void VMDLModel::VmdlCameraShake::serialize(Archive& archive)
 {
-	archive(CEREAL_NVP(name), CEREAL_NVP(nodeIndex), CEREAL_NVP(range), CEREAL_NVP(distanceAttenuation), CEREAL_NVP(duration), CEREAL_NVP(intensity), CEREAL_NVP(transform));
+	archive(CEREAL_NVP(name), CEREAL_NVP(nodeIndex), CEREAL_NVP(range), CEREAL_NVP(distanceAttenuation),
+		CEREAL_NVP(duration), CEREAL_NVP(intensity), CEREAL_NVP(transform));
 }
 
 template <class Archive> void VMDLModel::VmdlRadialBlur::serialize(Archive& archive)
 {
-	archive(CEREAL_NVP(name), CEREAL_NVP(nodeIndex), CEREAL_NVP(range), CEREAL_NVP(distanceAttenuation), CEREAL_NVP(duration), CEREAL_NVP(power), CEREAL_NVP(attackRate), CEREAL_NVP(transform));
+	archive(CEREAL_NVP(name), CEREAL_NVP(nodeIndex), CEREAL_NVP(range), CEREAL_NVP(distanceAttenuation),
+		CEREAL_NVP(duration), CEREAL_NVP(power), CEREAL_NVP(attackRate), CEREAL_NVP(transform));
 }
 
 template <class Archive> void VMDLModel::VmdlPresentationKeyframe::serialize(Archive& archive)
@@ -523,7 +436,8 @@ template <class Archive> void VMDLModel::VmdlPresentationAnimationTrack::seriali
 
 template <class Archive> void VMDLModel::VmdlPresentationData::serialize(Archive& archive)
 {
-	archive(CEREAL_NVP(cameraShakes), CEREAL_NVP(radialBlurs), CEREAL_NVP(cameraShakeTracks), CEREAL_NVP(radialBlurTracks));
+	archive(
+		CEREAL_NVP(cameraShakes), CEREAL_NVP(radialBlurs), CEREAL_NVP(cameraShakeTracks), CEREAL_NVP(radialBlurTracks));
 }
 
 template void VMDLModel::Node::serialize<SerialInputArchive>(SerialInputArchive&);
@@ -538,9 +452,9 @@ template void VMDLModel::VmdlComponentTransformData::serialize<SerialInputArchiv
 
 template void VMDLModel::VmdlComponentTransformData::serialize<SerialOutputArchive>(SerialOutputArchive&);
 
-template void VMDLModel::Material::serialize<SerialInputArchive>(SerialInputArchive&);
+template void Material::serialize<SerialInputArchive>(SerialInputArchive&);
 
-template void VMDLModel::Material::serialize<SerialOutputArchive>(SerialOutputArchive&);
+template void Material::serialize<SerialOutputArchive>(SerialOutputArchive&);
 
 template void VMDLModel::MaterialPbrSettings::serialize<SerialInputArchive>(SerialInputArchive&);
 

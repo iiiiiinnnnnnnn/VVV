@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Application/Time/GameTime.h"
-#include <cstdint>
 
 struct TimeData
 {
@@ -9,6 +8,7 @@ struct TimeData
 	float time;				 // 起動してからの経過時間
 	float unscaledTime;
 	float deltaTime;		 // 前フレームからの経過時間
+
 	float unscaledDeltaTime; // 時間スケールの影響を受けない経過時間
 	std::uint32_t paused;
 	float padding[2];

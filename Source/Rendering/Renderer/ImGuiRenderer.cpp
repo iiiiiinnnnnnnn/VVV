@@ -1,15 +1,12 @@
-#include <ImGuiToolKit/ImGuiToolKit.h>
+#include "ImGuiRenderer.h"
+
 #include <ProfileKit/ProfileKit.h>
 #include <imgui_impl_win32.h>
 #include <imgui_impl_dx11.h>
 #include <imgui_internal.h>
-#include "ImGuiRenderer.h"
+
 #include "Resource/EmbeddedResources.h"
 #include "Resource/ResourceManager.h"
-#include <filesystem>
-#include <array>
-#include <cmath>
-#include <vector>
 
 // 再起動時に元のUI読み込み
 namespace
@@ -29,22 +26,30 @@ void RegisterGameEditorSettingsHandler()
 	};
 	handler.ReadOpenFn = [](ImGuiContext*, ImGuiSettingsHandler* value, const char* name) -> void* {
 		if (std::string_view(name) != "Layout") return nullptr;
+
 		auto* settings = static_cast<GameEditorLayoutSettings*>(value->UserData);
 		settings->loaded = true;
+
 		return settings;
 	};
 	handler.ReadLineFn = [](ImGuiContext*, ImGuiSettingsHandler*, void* entry, const char* line) {
 		auto* settings = static_cast<GameEditorLayoutSettings*>(entry);
 		if (sscanf_s(line, "LeftWidth=%f", &settings->leftWidth) == 1) return;
+
 		if (sscanf_s(line, "RightWidth=%f", &settings->rightWidth) == 1) return;
+
 		if (sscanf_s(line, "PanelHeight=%f", &settings->panelHeight) == 1) return;
+
 		if (sscanf_s(line, "HierarchyTab=%d", &settings->hierarchyTab) == 1) return;
+
 		if (sscanf_s(line, "InspectorTab=%d", &settings->inspectorTab) == 1) return;
+
 		sscanf_s(line, "SceneSettingsPage=%d", &settings->sceneSettingsPage);
 	};
 	handler.WriteAllFn = [](ImGuiContext*, ImGuiSettingsHandler* value, ImGuiTextBuffer* output) {
 		const auto* settings = static_cast<GameEditorLayoutSettings*>(value->UserData);
 		if (!settings->loaded) return;
+
 		output->append("[GameEditor][Layout]\n");
 		output->appendf("LeftWidth=%.3f\nRightWidth=%.3f\nPanelHeight=%.3f\n",
 			settings->leftWidth, settings->rightWidth, settings->panelHeight);
@@ -65,14 +70,18 @@ void RegisterVstgEditorSettingsHandler()
 	};
 	handler.ReadOpenFn = [](ImGuiContext*, ImGuiSettingsHandler* value, const char* name) -> void* {
 		if (std::string_view(name) != "Settings") return nullptr;
+
 		auto* settings = static_cast<VstgEditorSettings*>(value->UserData);
 		settings->loaded = true;
+
 		return settings;
 	};
 	handler.ReadLineFn = [](ImGuiContext*, ImGuiSettingsHandler*, void* entry, const char* line) {
 		auto* settings = static_cast<VstgEditorSettings*>(entry);
 		if (sscanf_s(line, "InspectorWidth=%f", &settings->inspectorWidth) == 1) return;
+
 		if (sscanf_s(line, "HierarchyWidth=%f", &settings->hierarchyWidth) == 1) return;
+
 		constexpr std::string_view prefix = "RecentStagePath=";
 		if (std::string_view(line).starts_with(prefix))
 			static_cast<VstgEditorSettings*>(entry)->recentStagePath = line + prefix.size();
@@ -80,6 +89,7 @@ void RegisterVstgEditorSettingsHandler()
 	handler.WriteAllFn = [](ImGuiContext*, ImGuiSettingsHandler* value, ImGuiTextBuffer* output) {
 		const auto* settings = static_cast<VstgEditorSettings*>(value->UserData);
 		if (!settings->loaded) return;
+
 		output->append("[VstgEditor][Settings]\n");
 		output->appendf("InspectorWidth=%.3f\nHierarchyWidth=%.3f\n", settings->inspectorWidth, settings->hierarchyWidth);
 		output->appendf("RecentStagePath=%s\n\n", settings->recentStagePath.c_str());
@@ -98,20 +108,25 @@ void RegisterVmdlEditorSettingsHandler()
 	};
 	handler.ReadOpenFn = [](ImGuiContext*, ImGuiSettingsHandler* value, const char* name) -> void* {
 		if (std::string_view(name) != "Layout") return nullptr;
+
 		auto* settings = static_cast<VmdlEditorLayoutSettings*>(value->UserData);
 		settings->loaded = true;
+
 		return settings;
 	};
 	handler.ReadLineFn = [](ImGuiContext*, ImGuiSettingsHandler*, void* entry, const char* line) {
 		auto* settings = static_cast<VmdlEditorLayoutSettings*>(entry);
 		if (sscanf_s(line, "InspectorWidth=%f", &settings->inspectorWidth) == 1) return;
+
 		if (sscanf_s(line, "HierarchyWidth=%f", &settings->hierarchyWidth) == 1) return;
+
 		int maximized = 0;
 		if (sscanf_s(line, "Window=%d,%d,%d,%d,%d", &settings->windowX,
 				&settings->windowY, &settings->windowWidth, &settings->windowHeight,
 				&maximized) == 5)
 		{
 			settings->windowMaximized = maximized != 0;
+
 			return;
 		}
 		constexpr std::string_view prefix = "RecentModelPath=";
@@ -121,6 +136,7 @@ void RegisterVmdlEditorSettingsHandler()
 	handler.WriteAllFn = [](ImGuiContext*, ImGuiSettingsHandler* value, ImGuiTextBuffer* output) {
 		const auto* settings = static_cast<VmdlEditorLayoutSettings*>(value->UserData);
 		if (!settings->loaded) return;
+
 		output->append("[VmdlEditor][Layout]\n");
 		output->appendf("InspectorWidth=%.3f\nHierarchyWidth=%.3f\n", settings->inspectorWidth, settings->hierarchyWidth);
 		output->appendf("Window=%d,%d,%d,%d,%d\n", settings->windowX, settings->windowY,
@@ -140,6 +156,7 @@ void ImGuiRenderer::Initialize(HWND hWnd, ID3D11Device* device, ID3D11DeviceCont
 	// Setup Dear ImGui context
 	IMGUI_CHECKVERSION();
 	ImGui::CreateContext();
+
 	auto& io = ImGui::GetIO();
 	// シングルクリックでテキスト入力にフォーカスしないようにする
 	io.ConfigDragClickToInputText = false;
@@ -238,6 +255,7 @@ void ImGuiRenderer::Initialize(HWND hWnd, ID3D11Device* device, ID3D11DeviceCont
 	config.PixelSnapH = true;
 	config.GlyphMinAdvanceX = 16.0f;
 	config.FontDataOwnedByAtlas = false;
+
 	const auto data = ResourceManager::LoadEmbeddedResource(IDR_FONT_AWESOME);
 	io.Fonts->AddFontFromMemoryTTF(const_cast<uint8_t*>(data.data()),
 		static_cast<int>(data.size()), 18.0f, &config, icon_ranges);
@@ -284,6 +302,7 @@ static ImU32 SRGBCONV(ImU32 color)
 void ImGuiRenderer::Render(ID3D11DeviceContext* context)
 {
 	PROFILE_FUNCTION();
+
 	auto& io = ImGui::GetIO();
 	// 貯めたAlertを出す
 	ImGuiToolKit::DrawAlerts();
@@ -293,6 +312,7 @@ void ImGuiRenderer::Render(ID3D11DeviceContext* context)
 	ImDrawData* drawData = ImGui::GetDrawData();
 	Microsoft::WRL::ComPtr<ID3D11RenderTargetView> target;
 	context->OMGetRenderTargets(1, target.GetAddressOf(), nullptr);
+
 	bool linearOutput = false;
 	if (target)
 	{
@@ -355,6 +375,7 @@ GameEditorLayoutSettings& ImGuiRenderer::GetGameEditorLayoutSettings()
 void ImGuiRenderer::SaveSettings()
 {
 	if (!ImGui::GetCurrentContext()) return;
+
 	ImGui::MarkIniSettingsDirty();
 	if (const char* filename = ImGui::GetIO().IniFilename)
 		ImGui::SaveIniSettingsToDisk(filename);

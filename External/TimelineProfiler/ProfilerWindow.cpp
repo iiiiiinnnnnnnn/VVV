@@ -1,6 +1,7 @@
+// Simon Coenen氏のTimelineProfilerを改変して使用: https://github.com/simco50/TimelineProfiler
 #include "Profiler.h"
 
-#if WITH_PROFILING
+#if USE_PROFILER
 
 #include "juliettef/IconsFontAwesome5.h"
 #include <algorithm>
@@ -11,7 +12,6 @@
 
 namespace TimelineProfiler
 {
-
 void HandleAssertMessage(const char* pMessage)
 {
 	printf("%s", pMessage);
@@ -21,13 +21,12 @@ void HandleAssertMessage(const char* pMessage)
 class StringHash
 {
 private:
-	static constexpr uint32 val_const{ 0x811c9dc5 };
-	static constexpr uint32 prime_const{ 0x1000193 };
+	static constexpr uint32 val_const{0x811c9dc5};
+	static constexpr uint32 prime_const{0x1000193};
 
 	static inline constexpr uint32 Hash_Internal(const char* const str, const uint32 value) noexcept
 	{
-		if (!str)
-			return 0;
+		if (!str) return 0;
 		return (str[0] == '\0') ? value : Hash_Internal(&str[1], (value ^ uint64(str[0])) * prime_const);
 	}
 
@@ -38,12 +37,12 @@ public:
 	}
 
 	constexpr StringHash(uint32 value = 0) noexcept
-		: m_Hash(value)
+	    : m_Hash(value)
 	{
 	}
 
 	constexpr StringHash(const char* const pText) noexcept
-		: m_Hash(Hash_Internal(pText, val_const))
+	    : m_Hash(Hash_Internal(pText, val_const))
 	{
 	}
 
@@ -56,23 +55,23 @@ public:
 
 	inline bool operator==(const StringHash& rhs) const = default;
 	inline bool operator!=(const StringHash& rhs) const = default;
-	inline bool operator<(const StringHash& rhs) const	= default;
-	inline bool operator>(const StringHash& rhs) const	= default;
+	inline bool operator<(const StringHash& rhs) const = default;
+	inline bool operator>(const StringHash& rhs) const = default;
 
 	uint32 m_Hash;
 };
 
 struct StyleOptions
 {
-	int	  MaxDepth = 20;
-	float MaxTime  = 1000;
+	int MaxDepth = 20;
+	float MaxTime = 1000;
 
-	float BarHeight		= 1.5f;
-	float BarPadding	= 2;
+	float BarHeight = 1.5f;
+	float BarPadding = 2;
 	float ScrollBarSize = 15.0f;
 
-	ImVec4 BGTextColor		  = ImVec4(0.5f, 0.5f, 0.5f, 1.0f);
-	ImVec4 FGTextColor		  = ImVec4(0.9f, 0.9f, 0.9f, 1.0f);
+	ImVec4 BGTextColor = ImVec4(0.5f, 0.5f, 0.5f, 1.0f);
+	ImVec4 FGTextColor = ImVec4(0.9f, 0.9f, 0.9f, 1.0f);
 
 	bool DebugMode = false;
 
@@ -85,39 +84,37 @@ struct StyleOptions
 struct HUDContext
 {
 	StyleOptions Style;
-	ImFont*		 TextFont = nullptr;
-	ImFont*		 IconFont = nullptr;
 
-	float  TimelineScale  = 5.0f;
+	float TimelineScale = 5.0f;
 	ImVec2 TimelineOffset = ImVec2(0.0f, 0.0f);
 
-	bool  IsSelectingRange	  = false;
+	bool IsSelectingRange = false;
 	float RangeSelectionStart = 0.0f;
-	bool  IsPaused			 = false;
+	bool IsPaused = false;
 
 	struct SelectedStatData
 	{
-		StringHash Hash		  = {};
-		uint32	   NumSamples = 0;
+		StringHash Hash = {};
+		uint32 NumSamples = 0;
 
 		float MovingAverageTime = 0;
-		float MinTime			= FLT_MAX;
-		float MaxTime			= 0.0f;
+		float MinTime = FLT_MAX;
+		float MaxTime = 0.0f;
 
 		void Set(uint32 hash)
 		{
-			Hash			  = hash;
-			NumSamples		  = 0;
+			Hash = hash;
+			NumSamples = 0;
 			MovingAverageTime = 0;
-			MinTime			  = FLT_MAX;
-			MaxTime			  = 0.0f;
+			MinTime = FLT_MAX;
+			MaxTime = 0.0f;
 		}
 
 		void AddSample(float newSample)
 		{
 			++NumSamples;
-			MinTime			  = ImMin(newSample, MinTime);
-			MaxTime			  = ImMax(newSample, MaxTime);
+			MinTime = ImMin(newSample, MinTime);
+			MaxTime = ImMax(newSample, MaxTime);
 			MovingAverageTime = MovingAverageTime + (newSample - MovingAverageTime) / NumSamples;
 			NumSamples %= 4096;
 		}
@@ -125,11 +122,7 @@ struct HUDContext
 	} SelectedEvent;
 };
 
-static HUDContext  gHUDContext;
-static HUDContext& Context()
-{
-	return gHUDContext;
-}
+static HUDContext gHUDContext;
 
 static void EditStyle(StyleOptions& style)
 {
@@ -154,21 +147,10 @@ static StringHash GetEventHash(const ProfilerEvent& event)
 	return hash;
 }
 
-template <typename... Args>
-static std::string Sprintf(const char* pFormat, Args... args)
-{
-	static char buffer[1024];
-	sprintf_s(buffer, pFormat, std::forward<Args>(args)...);
-	return buffer; 
-}
-
 static void DrawProfilerTimeline(const ImVec2& size = ImVec2(0, 0))
 {
-
-
-	HUDContext&	  context = gHUDContext;
-	StyleOptions& style	  = context.Style;
-
+	HUDContext& context = gHUDContext;
+	StyleOptions& style = context.Style;
 
 	ImVec2 sizeActual = ImGui::CalcItemSize(size, ImGui::GetContentRegionAvail().x, ImGui::GetContentRegionAvail().y);
 
@@ -178,9 +160,9 @@ static void DrawProfilerTimeline(const ImVec2& size = ImVec2(0, 0))
 	// The current (scaled) size of the timeline
 	float timelineWidth = timelineRect.GetWidth() * context.TimelineScale;
 
-	ImVec2		cursor		= timelineRect.Min + context.TimelineOffset;
-	ImVec2		cursorStart = cursor;
-	ImDrawList* pDraw		= ImGui::GetWindowDrawList();
+	ImVec2 cursor = timelineRect.Min + context.TimelineOffset;
+	ImVec2 cursorStart = cursor;
+	ImDrawList* pDraw = ImGui::GetWindowDrawList();
 
 	ImGuiID timelineID = ImGui::GetID("Timeline");
 	timelineRect.Max -= ImVec2(style.ScrollBarSize, style.ScrollBarSize);
@@ -197,7 +179,7 @@ static void DrawProfilerTimeline(const ImVec2& size = ImVec2(0, 0))
 		// How many ticks are in the timeline
 		float ticksInTimeline = MsToTicks * style.MaxTime;
 
-		URange cpuRange	   = gProfiler.GetFrameRange();
+		URange cpuRange = gProfiler.GetFrameRange();
 		uint64 beginAnchor = gProfiler.GetFirstFrameAnchorTicks();
 
 		// How many pixels is one tick
@@ -205,22 +187,22 @@ static void DrawProfilerTimeline(const ImVec2& size = ImVec2(0, 0))
 
 		// Add vertical bars for each ms interval
 		/*
-			0	1	2	3
-			|	|	|	|
-			|	|	|	|
-			|	|	|	|
+		    0	1	2	3
+		    |	|	|	|
+		    |	|	|	|
+		    |	|	|	|
 		*/
 		pDraw->AddRectFilled(timelineRect.Min, ImVec2(timelineRect.Max.x, timelineRect.Min.y + style.GetBarHeight()), ImColor(0.0f, 0.0f, 0.0f, 0.1f));
 		pDraw->AddRect(timelineRect.Min - ImVec2(10, 0), ImVec2(timelineRect.Max.x + 10, timelineRect.Min.y + style.GetBarHeight()), ImColor(1.0f, 1.0f, 1.0f, 0.4f));
 
 		float minIntervalDistance = 80.0f;
-		float msWidth			  = 1.0f * MsToTicks * TicksToPixels;
-		float intervalSize		  = ceil(minIntervalDistance / msWidth * 2.0f) / 2.0f;
+		float msWidth = 1.0f * MsToTicks * TicksToPixels;
+		float intervalSize = ceil(minIntervalDistance / msWidth * 2.0f) / 2.0f;
 
 		int markerIdx = 0;
 		for (float intervalTime = 0; intervalTime < style.MaxTime; intervalTime += intervalSize, ++markerIdx)
 		{
-			float  x0	   = intervalTime * MsToTicks * TicksToPixels;
+			float x0 = intervalTime * MsToTicks * TicksToPixels;
 			ImVec2 tickPos = ImVec2(cursor.x + x0, timelineRect.Min.y);
 			pDraw->AddLine(tickPos + ImVec2(0, style.GetBarHeight() * 0.5f), tickPos + ImVec2(0, style.GetBarHeight()), ImColor(style.BGTextColor));
 
@@ -240,134 +222,133 @@ static void DrawProfilerTimeline(const ImVec2& size = ImVec2(0, 0))
 
 		// Draw the bars for a list of profiling events
 		/*
-			[=== SomeFunction (1.2 ms) ===]
+		    [=== SomeFunction (1.2 ms) ===]
 		*/
 		bool anyHovered = false;
-		auto DrawTrack	= [&](Span<const ProfilerEvent> events, uint32 frameIndex, uint32& outTrackDepth) {
-			 for (const ProfilerEvent& event : events)
-			 {
-				 // Skip events above the max depth
-				 if (!event.IsValid() || event.Depth >= (uint32)style.MaxDepth)
-					 continue;
+		auto DrawTrack = [&](Span<const ProfilerEvent> events, uint32 frameIndex, uint32& outTrackDepth) {
+			for (const ProfilerEvent& event : events)
+			{
+				// Skip events above the max depth
+				if (!event.IsValid() || event.Depth >= (uint32)style.MaxDepth)
+					continue;
 
-				 outTrackDepth = ImMax(outTrackDepth, (uint32)event.Depth + 1);
+				outTrackDepth = ImMax(outTrackDepth, (uint32)event.Depth + 1);
 
-				 bool hovered = false;
-				 bool clicked = false;
-				 if (event.TicksEnd > beginAnchor)
-				 {
-					 float	startPos = (event.TicksBegin < beginAnchor ? 0 : event.TicksBegin - beginAnchor) * TicksToPixels;
-					 float	endPos	 = (event.TicksEnd - beginAnchor) * TicksToPixels;
-					 float	y		 = event.Depth * style.GetBarHeight();
-					 ImRect itemRect = ImRect(cursor + ImVec2(startPos, y), cursor + ImVec2(endPos, y + style.GetBarHeight()));
+				bool hovered = false;
+				bool clicked = false;
+				if (event.TicksEnd > beginAnchor)
+				{
+					float startPos = (event.TicksBegin < beginAnchor ? 0 : event.TicksBegin - beginAnchor) * TicksToPixels;
+					float endPos = (event.TicksEnd - beginAnchor) * TicksToPixels;
+					float y = event.Depth * style.GetBarHeight();
+					ImRect itemRect = ImRect(cursor + ImVec2(startPos, y), cursor + ImVec2(endPos, y + style.GetBarHeight()));
 
-					 // Ensure a bar always has a width
-					 itemRect.Max.x = ImMax(itemRect.Max.x, itemRect.Min.x + 1);
+					// Ensure a bar always has a width
+					itemRect.Max.x = ImMax(itemRect.Max.x, itemRect.Min.x + 1);
 
-					 if (clipRect.Overlaps(itemRect))
-					 {
-						 float ms = TicksToMs * (float)(event.TicksEnd - event.TicksBegin);
+					if (clipRect.Overlaps(itemRect))
+					{
+						float ms = TicksToMs * (float)(event.TicksEnd - event.TicksBegin);
 
-						 ImColor color	   = ImColor(event.GetColor());
-						 ImColor textColor = style.FGTextColor;
-						 // Darken the bottom
-						 ImColor colorBottom = color.Value * ImVec4(0.8f, 0.8f, 0.8f, 1.0f);
+						ImColor color = ImColor(event.GetColor());
+						ImColor textColor = style.FGTextColor;
+						// Darken the bottom
+						ImColor colorBottom = color.Value * ImVec4(0.8f, 0.8f, 0.8f, 1.0f);
 
-						 if (!anyHovered && ImGui::IsMouseHoveringRect(itemRect.Min, itemRect.Max))
-						 {
-							 hovered	= true;
-							 anyHovered = true;
+						if (!anyHovered && ImGui::IsMouseHoveringRect(itemRect.Min, itemRect.Max))
+						{
+							hovered = true;
+							anyHovered = true;
 
-							 if (ImGui::IsMouseClicked(ImGuiMouseButton_Left))
-							 {
-								 clicked = true;
-							 }
+							if (ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+							{
+								clicked = true;
+							}
 
-							 // If the bar is double-clicked, zoom in to make the bar fill the entire window
-							 if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
-							 {
-								 // Zoom ration to make the bar fit the entire window
-								 float zoom			   = timelineWidth / itemRect.GetWidth();
-								 context.TimelineScale = zoom;
+							// If the bar is double-clicked, zoom in to make the bar fill the entire window
+							if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+							{
+								// Zoom ratio to make the bar fit the entire window
+								float zoom = timelineWidth / itemRect.GetWidth();
+								context.TimelineScale = zoom;
 
-								 // Recompute the timeline size with new zoom
-								 float newTimelineWidth = timelineRect.GetWidth() * context.TimelineScale;
-								 float newTickScale		= newTimelineWidth / ticksInTimeline;
-								 float newStartPos		= newTickScale * (event.TicksBegin - beginAnchor);
+								// Recompute the timeline size with new zoom
+								float newTimelineWidth = timelineRect.GetWidth() * context.TimelineScale;
+								float newTickScale = newTimelineWidth / ticksInTimeline;
+								float newStartPos = newTickScale * (event.TicksBegin - beginAnchor);
 
-								 context.TimelineOffset.x = -newStartPos;
-							 }
-						 }
+								context.TimelineOffset.x = -newStartPos;
+							}
+						}
 
-						 // Draw the bar rect and outline if hovered
+						// Draw the bar rect and outline if hovered
 
-						 // Only pad if bar is large enough
-						 float		  maxPaddingX = ImMax(itemRect.GetWidth() * 0.5f - 1.0f, 0.0f);
-						 const ImVec2 padding(ImMin(style.BarPadding, maxPaddingX), style.BarPadding);
-						 if (hovered)
-						 {
-							 ImColor highlightColor = color.Value * ImVec4(1.5f, 1.5f, 1.5f, 1.0f);
-							 color.Value			= color.Value * ImVec4(1.2f, 1.2f, 1.2f, 1.0f);
-							 colorBottom.Value		= colorBottom.Value * ImVec4(1.2f, 1.2f, 1.2f, 1.0f);
-							 pDraw->AddRectFilledMultiColor(itemRect.Min + padding, itemRect.Max - padding, color, color, colorBottom, colorBottom);
-							 pDraw->AddRect(itemRect.Min, itemRect.Max, highlightColor, 0.0f, ImDrawFlags_None, 3.0f);
-						 }
-						 else
-						 {
-							 pDraw->AddRectFilledMultiColor(itemRect.Min + padding, itemRect.Max - padding, color, color, colorBottom, colorBottom);
-						 }
+						// Only pad if bar is large enough
+						float maxPaddingX = ImMax(itemRect.GetWidth() * 0.5f - 1.0f, 0.0f);
+						const ImVec2 padding(ImMin(style.BarPadding, maxPaddingX), style.BarPadding);
+						if (hovered)
+						{
+							ImColor highlightColor = color.Value * ImVec4(1.5f, 1.5f, 1.5f, 1.0f);
+							color.Value = color.Value * ImVec4(1.2f, 1.2f, 1.2f, 1.0f);
+							colorBottom.Value = colorBottom.Value * ImVec4(1.2f, 1.2f, 1.2f, 1.0f);
+							pDraw->AddRectFilledMultiColor(itemRect.Min + padding, itemRect.Max - padding, color, color, colorBottom, colorBottom);
+							pDraw->AddRect(itemRect.Min, itemRect.Max, highlightColor, 0.0f, ImDrawFlags_None, 3.0f);
+						}
+						else
+						{
+							pDraw->AddRectFilledMultiColor(itemRect.Min + padding, itemRect.Max - padding, color, color, colorBottom, colorBottom);
+						}
 
-						 // If the bar size is large enough, draw the name of the bar on top
-						 if (itemRect.GetWidth() > 10.0f)
-						 {
-							 const char* pBarText = event.pName;
-							 ImVec2 textSize = ImGui::CalcTextSize(pBarText);
-							 if (textSize.x * 2 < itemRect.GetWidth())
-							 {
-								 ImFormatStringToTempBuffer(&pBarText, nullptr, "%s (%.2f ms)", event.pName, ms);
-								 textSize = ImGui::CalcTextSize(pBarText);
-							 }
+						// If the bar size is large enough, draw the name of the bar on top
+						if (itemRect.GetWidth() > 10.0f)
+						{
+							const char* pBarText = event.pName;
+							ImVec2 textSize = ImGui::CalcTextSize(pBarText);
+							if (textSize.x * 2 < itemRect.GetWidth())
+							{
+								ImFormatStringToTempBuffer(&pBarText, nullptr, "%s (%.2f ms)", event.pName, ms);
+								textSize = ImGui::CalcTextSize(pBarText);
+							}
 
-							 itemRect.Expand(ImVec2(-2.0f, 0.0f));
+							itemRect.Expand(ImVec2(-2.0f, 0.0f));
 
-							 ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.f, 0.f, 0.f, 0.5f));
-							 itemRect.Translate(ImVec2(2.0f, 2.0f));
-							 ImGui::RenderTextEllipsis(pDraw, itemRect.Min + ImMax(ImVec2(), ImVec2(itemRect.GetWidth(), style.GetBarHeight()) - textSize) * 0.5f, itemRect.Max, itemRect.Max.x, pBarText, nullptr, &textSize);
-							 ImGui::PopStyleColor();
+							ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.f, 0.f, 0.f, 0.5f));
+							itemRect.Translate(ImVec2(2.0f, 2.0f));
+							ImGui::RenderTextEllipsis(pDraw, itemRect.Min + ImMax(ImVec2(), ImVec2(itemRect.GetWidth(), style.GetBarHeight()) - textSize) * 0.5f, itemRect.Max, itemRect.Max.x, pBarText, nullptr, &textSize);
+							ImGui::PopStyleColor();
 
-							 itemRect.Translate(ImVec2(-2.0f, -2.0f));
-							 ImGui::RenderTextEllipsis(pDraw, itemRect.Min + ImMax(ImVec2(), ImVec2(itemRect.GetWidth(), style.GetBarHeight()) - textSize) * 0.5f, itemRect.Max, itemRect.Max.x, pBarText, nullptr, &textSize);
-						 }
-					 }
-				 }
+							itemRect.Translate(ImVec2(-2.0f, -2.0f));
+							ImGui::RenderTextEllipsis(pDraw, itemRect.Min + ImMax(ImVec2(), ImVec2(itemRect.GetWidth(), style.GetBarHeight()) - textSize) * 0.5f, itemRect.Max, itemRect.Max.x, pBarText, nullptr, &textSize);
+						}
+					}
+				}
 
-				 if (hovered)
-				 {
-					 if (ImGui::BeginTooltip())
-					 {
-						 ImGui::TextColored(ImVec4(1.0f, 0.7f, 0.4f, 1.0f), "%s | %.3f ms", event.pName, TicksToMs * (float)(event.TicksEnd - event.TicksBegin));
-						 ImGui::Text("Frame %d", frameIndex);
-						 if (event.pFilePath && *event.pFilePath != 0)
-							 ImGui::Text("%s:%d", event.pFilePath, event.LineNumber);
-						 ImGui::EndTooltip();
-					 }
-				 }
-				 if (clicked)
-				 {
-					 StringHash eventHash = GetEventHash(event);
-					 context.SelectedEvent.Set(GetEventHash(event));
-				 }
-			 }
+				if (hovered)
+				{
+					if (ImGui::BeginTooltip())
+					{
+						ImGui::TextColored(ImVec4(1.0f, 0.7f, 0.4f, 1.0f), "%s | %.3f ms", event.pName, TicksToMs * (float)(event.TicksEnd - event.TicksBegin));
+						ImGui::Text("Frame %d", frameIndex);
+						if (event.pFilePath && *event.pFilePath != 0)
+							ImGui::Text("%s:%d", event.pFilePath, event.LineNumber);
+						ImGui::EndTooltip();
+					}
+				}
+				if (clicked)
+				{
+					context.SelectedEvent.Set(GetEventHash(event));
+				}
+			}
 		};
 
 		// Add track name and expander
 		/*
-			(>) Main Thread [1234]
+		    (>) Main Thread [1234]
 		*/
 		auto TrackHeader = [&](const char* pName, uint32 id) {
 			pDraw->AddRectFilled(ImVec2(timelineRect.Min.x, cursor.y), ImVec2(timelineRect.Max.x, cursor.y + style.GetBarHeight()), ImColor(0.0f, 0.0f, 0.0f, 0.3f));
 
-			bool   isOpen		   = ImGui::GetCurrentWindow()->StateStorage.GetBool(id, true);
+			bool isOpen = ImGui::GetCurrentWindow()->StateStorage.GetBool(id, true);
 			ImVec2 trackTextCursor = ImVec2(timelineRect.Min.x, cursor.y);
 
 			float caretSize = ImGui::GetTextLineHeight();
@@ -393,17 +374,15 @@ static void DrawProfilerTimeline(const ImVec2& size = ImVec2(0, 0))
 		Span<const Profiler::EventTrack> tracks = gProfiler.GetTracks();
 
 		// Sort by track type
-		Array<const Profiler::EventTrack*> sorted_tracks;
+		Array<const Profiler::EventTrack*> sortedTracks;
 		for (const Profiler::EventTrack& track : tracks)
-			sorted_tracks.push_back(&track);
-		std::sort(sorted_tracks.begin(), sorted_tracks.end(), [](const Profiler::EventTrack* a, const Profiler::EventTrack* b) {
+			sortedTracks.push_back(&track);
+		std::sort(sortedTracks.begin(), sortedTracks.end(), [](const Profiler::EventTrack* a, const Profiler::EventTrack* b) {
 			return (int)a->Type > (int)b->Type;
 		});
 
-		for (const Profiler::EventTrack* pTrack : sorted_tracks)
+		for (const Profiler::EventTrack* pTrack : sortedTracks)
 		{
-
-
 			// Add thread name for track
 			const char* pHeaderText;
 			ImFormatStringToTempBuffer(&pHeaderText, nullptr, "%s [%d]", pTrack->Name, pTrack->ID);
@@ -414,8 +393,8 @@ static void DrawProfilerTimeline(const ImVec2& size = ImVec2(0, 0))
 
 				// Add a bar in the right place for each event
 				/*
-					|[=============]			|
-					|	[======]				|
+				    |[=============]			|
+				    |	[======]				|
 				*/
 				for (uint32 frameIndex = cpuRange.Begin; frameIndex < cpuRange.End; ++frameIndex)
 				{
@@ -440,7 +419,7 @@ static void DrawProfilerTimeline(const ImVec2& size = ImVec2(0, 0))
 				if (ImGui::IsMouseClicked(ImGuiMouseButton_Left))
 				{
 					context.RangeSelectionStart = ImGui::GetMousePos().x;
-					context.IsSelectingRange	= true;
+					context.IsSelectingRange = true;
 				}
 			}
 			else if (context.IsSelectingRange)
@@ -470,7 +449,7 @@ static void DrawProfilerTimeline(const ImVec2& size = ImVec2(0, 0))
 						ImColor measureColor = style.FGTextColor;
 						measureColor.Value.w *= opacity;
 						ImVec2 lineStart = ImVec2(context.RangeSelectionStart, ImGui::GetMousePos().y);
-						ImVec2 lineEnd	 = ImGui::GetMousePos();
+						ImVec2 lineEnd = ImGui::GetMousePos();
 						if (lineStart.x > lineEnd.x)
 							std::swap(lineStart.x, lineEnd.x);
 						pDraw->AddLine(lineStart, lineEnd, measureColor);
@@ -502,7 +481,7 @@ static void DrawProfilerTimeline(const ImVec2& size = ImVec2(0, 0))
 
 				float scaleFactor = newScale / context.TimelineScale;
 				context.TimelineScale *= scaleFactor;
-				ImVec2 mousePos			 = ImGui::GetMousePos() - timelineRect.Min;
+				ImVec2 mousePos = ImGui::GetMousePos() - timelineRect.Min;
 				context.TimelineOffset.x = mousePos.x - (mousePos.x - context.TimelineOffset.x) * scaleFactor;
 			}
 		}
@@ -514,7 +493,7 @@ static void DrawProfilerTimeline(const ImVec2& size = ImVec2(0, 0))
 			context.TimelineOffset += ImGui::GetIO().MouseDelta;
 
 		// Compute the new timeline size to correctly clamp the offset
-		timelineWidth		   = timelineRect.GetWidth() * context.TimelineScale;
+		timelineWidth = timelineRect.GetWidth() * context.TimelineScale;
 		context.TimelineOffset = ImClamp(context.TimelineOffset, ImMin(ImVec2(0.0f, 0.0f), timelineRect.GetSize() - ImVec2(timelineWidth, timelineHeight)), ImVec2(0.0f, 0.0f));
 
 		ImGui::PopClipRect();
@@ -537,9 +516,9 @@ static void DrawProfilerTimeline(const ImVec2& size = ImVec2(0, 0))
 		HUDContext::SelectedStatData& selectedEvent = context.SelectedEvent;
 		if ((uint32)selectedEvent.Hash != 0)
 		{
-			const char* pName	  = "";
-			float		eventTime = 0;
-			uint32		n		  = 0;
+			const char* pName = "";
+			float eventTime = 0;
+			uint32 n = 0;
 			for (uint32 i = cpuRange.Begin; i < cpuRange.End; ++i)
 			{
 				for (const Profiler::EventTrack& track : gProfiler.GetTracks())
@@ -551,14 +530,14 @@ static void DrawProfilerTimeline(const ImVec2& size = ImVec2(0, 0))
 						{
 							float time = TicksToMs * (float)(event.TicksEnd - event.TicksBegin);
 							selectedEvent.AddSample(time);
-							pName	  = event.pName;
+							pName = event.pName;
 							eventTime = time;
 							++n;
 						}
 					}
 				}
 			}
-			
+
 			if (eventTime)
 			{
 				ImGui::TextUnformatted(pName);
@@ -570,7 +549,7 @@ static void DrawProfilerTimeline(const ImVec2& size = ImVec2(0, 0))
 					ImGui::Text("%.2f ms", eventTime);
 
 					ImGui::TableNextColumn();
-					ImGui::Text("Occurances:");
+					ImGui::Text("Occurrences:");
 					ImGui::TableNextColumn();
 					ImGui::Text("%d", n);
 
@@ -602,15 +581,12 @@ static void DrawProfilerTimeline(const ImVec2& size = ImVec2(0, 0))
 	}
 }
 
-
 void DrawProfilerHUD()
 {
-	HUDContext&	  context = Context();
-	StyleOptions& style	  = context.Style;
+	HUDContext& context = gHUDContext;
+	StyleOptions& style = context.Style;
 
-	context.TextFont = ImGui::GetFont();
-
-	ImGui::PushFont(context.TextFont);
+	ImGui::PushFont(ImGui::GetFont());
 	ImGui::PushStyleColor(ImGuiCol_Text, style.FGTextColor);
 
 	if (gProfiler.IsPaused()) ImGui::TextUnformatted("一時停止中");
@@ -626,13 +602,11 @@ void DrawProfilerHUD()
 		ImGui::EndPopup();
 	}
 
-
 	if (ImGui::Button(context.IsPaused ? "再開" : "一時停止")) context.IsPaused = !context.IsPaused;
 	gProfiler.SetPaused(context.IsPaused);
 
 	if (ImGui::IsWindowHovered() && (ImGui::IsMouseClicked(ImGuiMouseButton_Right) || ImGui::IsMouseClicked(ImGuiMouseButton_Left)))
 		ImGui::SetWindowFocus();
-
 
 	DrawProfilerTimeline(ImVec2(0, 0));
 

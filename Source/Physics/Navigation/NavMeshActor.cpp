@@ -1,22 +1,17 @@
-#include "Core/Foundation/Random.h"
-#include <imgui.h>
-#include <imgui_stdlib.h>
-#include <ProfileKit/ProfileKit.h>
 #include "NavMeshActor.h"
+#include "Gameplay/Stage/Stage.h"
+
+#include <ProfileKit/ProfileKit.h>
+#include <format>
 
 #include "Gameplay/Actor/Actor.h"
 #include "Rendering/Core/Graphics.h"
 #include "Rendering/Renderer/PrimitiveRenderer.h"
 #include "Rendering/Core/RenderContext.h"
 #include "Rendering/Component/Terrain.h"
-#include "Core/Foundation/Json.h"
-
 #include "DetourAlloc.h"
 #include "NavMeshBuilder.h"
 #include "DetourStatus.h"
-
-#include <cmath>
-#include <format>
 
 NavMeshActor* NavMeshActor::active = nullptr;
 
@@ -66,6 +61,7 @@ void NavMeshActor::Update()
 	if (buildDelayFrames > 0)
 	{
 		--buildDelayFrames;
+
 		return;
 	}
 
@@ -74,6 +70,7 @@ void NavMeshActor::Update()
 		buildRequested = false;
 		regionBuildRequested = false;
 		Build();
+
 		return;
 	}
 
@@ -143,11 +140,13 @@ bool NavMeshActor::LoadSettingsJson(const std::string& text)
 		if (navMinY > navMaxY) std::swap(navMinY, navMaxY);
 
 		RequestBuild();
+
 		return true;
 	}
 	catch (const json::exception&)
 	{
 		statusMessage = "ナビメッシュ設定の読み込みに失敗しました（JSONが不正です）";
+
 		return false;
 	}
 }
@@ -163,6 +162,7 @@ void NavMeshActor::Build()
 	if (!terrain)
 	{
 		statusMessage = "地形がないためナビメッシュを生成できません";
+
 		return;
 	}
 
@@ -171,8 +171,8 @@ void NavMeshActor::Build()
 	buildMinY = std::min(navMinY, std::floor(buildMinY / 0.25f) * 0.25f - 0.25f);
 	buildMaxY = std::max(navMaxY, std::ceil(buildMaxY / 0.25f) * 0.25f + 0.25f);
 
-	const int grid = std::max(terrain->GetHeightMapWidth(), 2);
-	const float terrainSize = terrain->GetTerrainSize();
+	const int grid = std::max(terrain->Get_TerrainTextureWidth(), 2);
+	const float terrainSize = terrain->Get_terrainSize();
 	const float cellSize = terrainSize / static_cast<float>(grid);
 	const float halfTerrainSize = terrainSize * 0.5f;
 	tileCountX = (grid + CellsPerTile - 1) / CellsPerTile;
@@ -191,6 +191,7 @@ void NavMeshActor::Build()
 	if (!navMesh)
 	{
 		statusMessage = "ナビメッシュのメモリ確保に失敗しました";
+
 		return;
 	}
 
@@ -198,6 +199,7 @@ void NavMeshActor::Build()
 	{
 		Release();
 		statusMessage = "ナビメッシュの初期化に失敗しました";
+
 		return;
 	}
 
@@ -209,6 +211,7 @@ void NavMeshActor::Build()
 			if (!BuildTile(tileX, tileZ, *terrain))
 			{
 				Release();
+
 				return;
 			}
 		}
@@ -219,6 +222,7 @@ void NavMeshActor::Build()
 	{
 		Release();
 		statusMessage = "ナビメッシュ検索のメモリ確保に失敗しました";
+
 		return;
 	}
 
@@ -226,6 +230,7 @@ void NavMeshActor::Build()
 	{
 		Release();
 		statusMessage = "ナビメッシュ検索の初期化に失敗しました";
+
 		return;
 	}
 
@@ -238,8 +243,9 @@ void NavMeshActor::Build()
 bool NavMeshActor::BuildTile(int tileX, int tileZ, Terrain& terrain)
 {
 	PROFILE_FUNCTION();
-	const int grid = terrain.GetHeightMapWidth();
-	const float size = terrain.GetTerrainSize();
+
+	const int grid = terrain.Get_TerrainTextureWidth();
+	const float size = terrain.Get_terrainSize();
 	const float halfSize = size * 0.5f;
 	NavMeshBuilder::BuildSettings settings;
 	settings.cellSize = size / grid;
@@ -256,6 +262,7 @@ bool NavMeshActor::BuildTile(int tileX, int tileZ, Terrain& terrain)
 	buildTile.cellCount = CellsPerTile;
 	buildTile.minY = buildMinY;
 	buildTile.maxY = buildMaxY;
+
 	const int border = NavMeshBuilder::GetBorderSize();
 	const int minX = std::max(tileX * CellsPerTile - border, 0);
 	const int minZ = std::max(tileZ * CellsPerTile - border, 0);
@@ -300,9 +307,11 @@ bool NavMeshActor::BuildTile(int tileX, int tileZ, Terrain& terrain)
 	if (tile.reference)
 	{
 		if (dtStatusFailed(navMesh->removeTile(tile.reference, nullptr, nullptr))) return false;
+
 		tile.reference = 0;
 	}
 	if (!result.data) return true;
+
 	const dtStatus addStatus = navMesh->addTile(result.data.get(), result.size, DT_TILE_FREE_DATA, 0, &tile.reference);
 	if (dtStatusFailed(addStatus))
 	{
@@ -311,6 +320,7 @@ bool NavMeshActor::BuildTile(int tileX, int tileZ, Terrain& terrain)
 
 	// 登録に成功したデータだけ、Detourへ所有権を移す。
 	result.data.release();
+
 	return true;
 }
 
@@ -320,6 +330,7 @@ void NavMeshActor::RebuildRegion()
 	if (!built || !navMesh)
 	{
 		Build();
+
 		return;
 	}
 
@@ -327,6 +338,7 @@ void NavMeshActor::RebuildRegion()
 	if (!terrain)
 	{
 		statusMessage = "地形がないためナビメッシュを再生成できません";
+
 		return;
 	}
 
@@ -335,15 +347,17 @@ void NavMeshActor::RebuildRegion()
 	if (minimumHeight <= buildMinY || maximumHeight >= buildMaxY)
 	{
 		Build();
+
 		return;
 	}
 
-	const int grid = std::max(terrain->GetHeightMapWidth(), 2);
-	const float terrainSize = terrain->GetTerrainSize();
+	const int grid = std::max(terrain->Get_TerrainTextureWidth(), 2);
+	const float terrainSize = terrain->Get_terrainSize();
 	const float halfTerrainSize = terrainSize * 0.5f;
 	const float tileSize = terrainSize / static_cast<float>(grid) * CellsPerTile;
 	NavMeshBuilder::BuildSettings settings;
 	settings.cellSize = terrainSize / grid;
+
 	const float rebuildMargin = NavMeshBuilder::GetBorderSize() * settings.cellSize;
 	const int minTileX = std::clamp(static_cast<int>(floorf(
 		(rebuildRegionMin.x - rebuildMargin + halfTerrainSize) / tileSize)), 0, tileCountX - 1);
@@ -376,6 +390,7 @@ void NavMeshActor::RefreshDebugCells()
 {
 	debugCells.clear();
 	if (!navMesh) return;
+
 	int inputCells = 0;
 	int registeredPolygons = 0;
 	int externalLinks = 0;
@@ -427,6 +442,7 @@ bool NavMeshActor::FindNextPoint(
 	const float extents[] = {nearestPolyExtent, 20.0f, nearestPolyExtent};
 	const Vector3 navigationStart = ProjectTerrainPosition(start, true);
 	const Vector3 navigationGoal = ProjectTerrainPosition(goal, true);
+
 	const float startPos[] = {navigationStart.x, navigationStart.y, navigationStart.z};
 	const float goalPos[] = {navigationGoal.x, navigationGoal.y, navigationGoal.z};
 	float nearestStart[3] = {};
@@ -444,6 +460,7 @@ bool NavMeshActor::FindNextPoint(
 
 	// Detour標準の経路探索で、次に進む曲がり角だけを求める。
 	dtPolyRef path[maxPathPoints] = {};
+
 	int pathCount = 0;
 	if (dtStatusFailed(navQuery->findPath(startRef, goalRef,
 		nearestStart, nearestGoal, &filter, path, &pathCount, maxPathPoints)) || !pathCount) return false;
@@ -474,8 +491,10 @@ bool NavMeshActor::FindNextPoint(
 Vector3 NavMeshActor::ProjectTerrainPosition(const Vector3& position, bool navigationBase) const
 {
 	Terrain* terrain = owner ? owner->GetComponent<Terrain>() : nullptr;
-	if (!terrain || terrain->GetTerrainSize() <= 0.0f) return position;
-	const float size = terrain->GetTerrainSize();
+	if (!terrain || terrain->Get_terrainSize() <= 0.0f) return position;
+
+	const float size = terrain->Get_terrainSize();
+
 	return Vector3(position.x,
 		terrain->GetSurfaceHeightByUV(position.x / size + 0.5f, position.z / size + 0.5f, navigationBase),
 		position.z);
@@ -492,6 +511,7 @@ bool NavMeshActor::FindNearestPoint(const Vector3& position, Vector3& nearestPoi
 	const float horizontalExtent = nearestPolyExtent;
 	const float halfExtents[3] = {horizontalExtent, 20.0f, horizontalExtent};
 	const Vector3 navigationPosition = ProjectTerrainPosition(position, true);
+
 	const float queryPosition[3] = {navigationPosition.x, navigationPosition.y, navigationPosition.z};
 	float nearestPosition[3] = {};
 	dtPolyRef nearestRef = 0;
@@ -503,6 +523,7 @@ bool NavMeshActor::FindNearestPoint(const Vector3& position, Vector3& nearestPoi
 	}
 
 	nearestPoint = {nearestPosition[0], nearestPosition[1], nearestPosition[2]};
+
 	return true;
 }
 
@@ -512,9 +533,11 @@ bool NavMeshActor::IsOutsideOrNearBoundary(const Vector3& position, float distan
 
 	dtQueryFilter filter;
 	filter.setIncludeFlags(1);
+
 	const float extent = nearestPolyExtent;
 	const float halfExtents[] = {extent, 20.0f, extent};
 	const Vector3 navigationPosition = ProjectTerrainPosition(position, true);
+
 	const float queryPosition[] = {navigationPosition.x, navigationPosition.y, navigationPosition.z};
 	float nearestPosition[3] = {};
 	dtPolyRef reference = 0;
@@ -525,8 +548,10 @@ bool NavMeshActor::IsOutsideOrNearBoundary(const Vector3& position, float distan
 	const float dx = nearestPosition[0] - position.x;
 	const float dz = nearestPosition[2] - position.z;
 	if (dx * dx + dz * dz > 0.0001f) return true;
+
 	distance = std::max(distance, 0.0f);
 	if (distance <= 0.0f) return false;
+
 	float wallDistance = distance;
 	float wallPosition[3] = {};
 	float wallNormal[3] = {};
@@ -547,6 +572,7 @@ bool NavMeshActor::FindRecoveryPoint(
 	const float horizontalExtent = nearestPolyExtent;
 	const float halfExtents[3] = {horizontalExtent, 20.0f, horizontalExtent};
 	const Vector3 navigationPosition = ProjectTerrainPosition(position, true);
+
 	const float queryPosition[3] = {navigationPosition.x, navigationPosition.y, navigationPosition.z};
 	float nearestPosition[3] = {};
 	dtPolyRef nearestRef = 0;
@@ -578,6 +604,7 @@ bool NavMeshActor::FindRecoveryPoint(
 		const dtMeshTile* tile = nullptr;
 		const dtPoly* polygon = nullptr;
 		if (dtStatusFailed(navMesh->getTileAndPolyByRef(nearestRef, &tile, &polygon))) return false;
+
 		Vector3 center = Vector3::Zero;
 		for (int i = 0; i < polygon->vertCount; ++i)
 		{
@@ -590,15 +617,20 @@ bool NavMeshActor::FindRecoveryPoint(
 	}
 	inward.Normalize();
 	const Vector3 target = recoveryPoint + inward * (safeDistance - wallDistance);
+
 	const float end[] = {target.x, target.y, target.z};
 	float result[3] = {};
 	dtPolyRef visited[32] = {};
+
 	int visitedCount = 0;
 	if (dtStatusFailed(navQuery->moveAlongSurface(nearestRef, nearestPosition, end,
 		&filter, result, visited, &visitedCount, _countof(visited)))) return false;
 	if (!visitedCount) return false;
+
 	if (dtStatusFailed(navQuery->getPolyHeight(visited[visitedCount - 1], result, &result[1]))) return false;
+
 	recoveryPoint = Vector3(result[0], result[1], result[2]);
+
 	return true;
 }
 
@@ -619,6 +651,7 @@ bool NavMeshActor::FindRandomPoint(
 	const float horizontalExtent = nearestPolyExtent;
 	const float halfExtents[3] = {horizontalExtent, 20.0f, horizontalExtent};
 	const Vector3 navigationCenter = ProjectTerrainPosition(center, true);
+
 	const float centerPos[3] = {navigationCenter.x, navigationCenter.y, navigationCenter.z};
 	float nearestCenter[3] = {};
 	dtPolyRef centerRef = 0;
@@ -630,11 +663,13 @@ bool NavMeshActor::FindRandomPoint(
 	}
 
 	constexpr int maxAttempts = 64;
+
 	const float minDistanceSq = minDistance * minDistance;
 	const float maxDistanceSq = maxDistance * maxDistance;
 	for (int attempt = 0; attempt < maxAttempts; ++attempt)
 	{
 		dtPolyRef goalRef = 0;
+
 		float nearestGoal[3] = {};
 		const auto random = []() -> float
 		{
@@ -644,10 +679,12 @@ bool NavMeshActor::FindRandomPoint(
 			maxDistance, &filter, random, &goalRef, nearestGoal)) || !goalRef) continue;
 
 		const Vector3 offset(nearestGoal[0] - center.x, 0.0f, nearestGoal[2] - center.z);
+
 		const float distanceSq = offset.LengthSquared();
 		if (distanceSq < minDistanceSq || distanceSq > maxDistanceSq) continue;
 
 		randomPoint = Vector3(nearestGoal[0], nearestGoal[1], nearestGoal[2]);
+
 		return true;
 	}
 
@@ -660,17 +697,24 @@ bool NavMeshActor::IsCliffAlongSegment(
 {
 	Terrain* terrain = owner ? owner->GetComponent<Terrain>() : nullptr;
 	if (!terrain) return false;
-	const Transform* transform = owner->GetTransform();
+
+	auto* transformActor = dynamic_cast<Actor*>(owner);
+	auto* transformStage = dynamic_cast<Stage*>(owner);
+	const Transform* transform = transformActor ? transformActor->Get_transform()
+		: transformStage ? transformStage->Get_transform() : nullptr;
 	const Matrix world = transform ? transform->GetMatrix() : Matrix::Identity;
 	const Matrix inverse = world.Invert();
 	const Vector3 localStart = Vector3::Transform(start, inverse);
 	const Vector3 localGoal = Vector3::Transform(goal, inverse);
-	const float size = terrain->GetTerrainSize();
+
+	const float size = terrain->Get_terrainSize();
 	Vector3 delta = localGoal - localStart;
 	delta.y = 0.0f;
+
 	const float length = delta.Length();
 	if (length <= eps || size <= 0.0f) return false;
-	const float spacing = size / std::max(terrain->GetHeightMapWidth(), 1) * 0.5f;
+
+	const float spacing = size / std::max(terrain->Get_TerrainTextureWidth(), 1) * 0.5f;
 	const int samples = std::max(static_cast<int>(ceilf(length / spacing)), 1);
 	const float maxRise = tanf(RAD(std::clamp(maxSlope, 0.0f, 89.0f)));
 	Vector3 previous = localStart;
@@ -679,13 +723,17 @@ bool NavMeshActor::IsCliffAlongSegment(
 	for (int i = 1; i <= samples; ++i)
 	{
 		Vector3 point = localStart + delta * (static_cast<float>(i) / samples);
+
 		const float u = point.x / size + 0.5f;
 		const float v = point.z / size + 0.5f;
 		if (u < 0.0f || u > 1.0f || v < 0.0f || v > 1.0f) return true;
+
 		point.y = terrain->GetSurfaceHeightByUV(u, v, true);
 		point = Vector3::Transform(point, world);
+
 		const float horizontal = Vector2(point.x - previous.x, point.z - previous.z).Length();
 		if (point.y - previous.y > horizontal * maxRise + 0.0001f) return true;
+
 		previous = point;
 	}
 	return false;
@@ -700,10 +748,12 @@ bool NavMeshActor::MoveAlongSurface(
 	filter.setIncludeFlags(1);
 	const Vector3 navigationStart = ProjectTerrainPosition(start, true);
 	const Vector3 navigationEnd = ProjectTerrainPosition(end, true);
+
 	const float startPosition[] = {navigationStart.x, navigationStart.y, navigationStart.z};
 	const float endPosition[] = {navigationEnd.x, navigationEnd.y, navigationEnd.z};
 	const float extents[] = {nearestPolyExtent, 20.0f, nearestPolyExtent};
 	dtPolyRef startRef = 0;
+
 	float nearestStart[3] = {};
 	if (dtStatusFailed(navQuery->findNearestPoly(startPosition, extents, &filter,
 		&startRef, nearestStart)) || !startRef) return false;
@@ -711,18 +761,21 @@ bool NavMeshActor::MoveAlongSurface(
 	// 移動先を、開始ポリゴンから接続された歩行面の内側へ収める。
 	float result[3] = {};
 	dtPolyRef visited[32] = {};
+
 	int visitedCount = 0;
 	if (dtStatusFailed(navQuery->moveAlongSurface(startRef, nearestStart, endPosition,
 		&filter, result, visited, &visitedCount, _countof(visited))) || !visitedCount) return false;
 	if (dtStatusFailed(navQuery->getPolyHeight(visited[visitedCount - 1], result, &result[1]))) return false;
 
 	resultPosition = Vector3(result[0], result[1], result[2]);
+
 	return true;
 }
 
 void NavMeshActor::Render(const RenderContext& rc)
 {
 	Terrain* terrain = owner ? owner->GetComponent<Terrain>() : nullptr;
+
 	const auto* brushPreview = rc.renderSettings.terrainBrushPreview;
 	const bool preview = terrain && brushPreview && brushPreview->terrain == terrain && brushPreview->mode == 5;
 	if (!preview && (!rc.renderSettings.showDebug || !rc.renderSettings.showNavMeshDebug)) return;
@@ -731,7 +784,13 @@ void NavMeshActor::Render(const RenderContext& rc)
 	if (!renderer) return;
 
 	const Color walkableColor(0.0f, 0.75f, 1.0f, 0.30f);
-	const Matrix world = owner->GetTransform()->GetMatrix();
+	auto* transformActor = dynamic_cast<Actor*>(owner);
+	auto* transformStage = dynamic_cast<Stage*>(owner);
+	const Transform* transform = transformActor ? transformActor->Get_transform()
+		: transformStage ? transformStage->Get_transform() : nullptr;
+	if (!transform) return;
+
+	const Matrix world = transform->GetMatrix();
 	const Vector3 offset(0.0f, 0.03f, 0.0f);
 	const Color blockedColor(1.0f, 0.15f, 0.05f, 0.65f);
 
@@ -778,7 +837,7 @@ void NavMeshActor::DrawGUI()
 {
 	if (Terrain* terrain = owner ? owner->GetComponent<Terrain>() : nullptr)
 		ImGui::Text("入力：NavMesh範囲マップ %d × %d",
-			terrain->GetHeightMapWidth(), terrain->GetHeightMapHeight());
+			terrain->Get_TerrainTextureWidth(), terrain->Get_TerrainTextureHeight());
 
 	// キャラクターの通行条件はRecastの生成設定に統一する。
 	bool generationChanged = ImGui::DragFloat("エージェントの高さ", &agentHeight,

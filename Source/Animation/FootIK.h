@@ -1,7 +1,6 @@
-// FootIK.h
 #pragma once
-#include <algorithm>
-#include <cmath>
+
+#include "Core/Foundation/Property.h"
 #include <cfloat>
 
 #include "Resource/VMDLModel.h"
@@ -10,56 +9,57 @@
 class FootIK : public PhysicsComponent
 {
   public:
-	FootIK(Object* owner, LayerId layerId, VMDLModel* model, const char* thighName,
-		const char* calfName, const char* footName, const char* ballName = nullptr);
+	FootIK(Object* owner, LayerId layerId, VMDLModel* model, const char* thighName, const char* calfName,
+		const char* footName, const char* ballName = nullptr);
 
 	~FootIK() override = default;
 
 	void Render(const RenderContext& rc) override;
 	void DrawGUI() override;
-	const char* GetDebugName() const override { return ICON_FA_BONE " 足の接地補正"; }
+	const char* GetDebugName() const override
+	{
+		return ICON_FA_BONE " 足の接地補正";
+	}
 
-	int GetUpdateOrder() const override { return 200; }
+	int GetUpdateOrder() const override
+	{
+		return 200;
+	}
 
-	bool UpdateGroundTarget(
-		const Vector3& rayStartOffset, float rayLength, float contactOffset = 0.01f,
+	bool UpdateGroundTarget(const Vector3& rayStartOffset, float rayLength, float contactOffset = 0.01f,
 		const Vector3& syncOffset = Vector3::Zero);
 
 	void InitializeFromCurrentPose(float poleDistance = 0.5f);
-	void SetPoleLiftY(float liftY) { poleLiftY = liftY; }
-	void SetRootRotationOffset(const Quaternion& offset) { rootRotationOffset = offset; }
-	void SetLiftOnly(bool value) { liftOnly = value; }
-	void SetWeight(float weight) { ikWeight = std::clamp(weight, 0.0f, 1.0f); }
-	void SetDownwardWeight(float weight) { downwardWeight = std::clamp(weight, 0.0f, 1.0f); }
-	void SetMaxUpCorrection(float value) { maxUpCorrection = value; }
-	void SetMaxDownCorrection(float value) { maxDownCorrection = value; }
-	void SetPreventGroundPenetration(bool value) { preventGroundPenetration = value; }
 
-	void SetTarget(const Vector3& targetPosition);
 	void SetTargetFromContact(
 		const Vector3& contactPosition, const Vector3& contactNormal, float contactOffset = 0.01f);
 
 	void SetPoleWorldPosition(const Vector3& poleWorldPosition);
 	void SetPoleLocalPosition(const Vector3& poleLocalPosition);
 	void SetIKEnabled(bool enabled);
-	bool IsIKEnabled() const { return chain.enabled; }
+	IS_NAMED(chain.enabled, ikEnabled)
 	void SyncPoleWorldPosition();
 	void SyncPoleLocalPosition();
 
-	Vector3 GetPoleWorldPosition() const;
-	Vector3 GetPoleLocalPosition() const { return chain.poleLocalPosition; }
-	Vector3 GetTargetPosition() const;
+	GETTER_NAMED(chain.poleLocalPosition, poleLocalPosition)
+
 	Vector3 GetContactWorldPosition() const;
-	bool HasGroundContact() const { return hasGroundContact; }
-	float GetGroundOffsetY() const { return groundOffsetY; }
-	bool HasRawGroundHit() const { return hasRawGroundHit; }
-	LayerId GetLastHitLayerId() const { return lastHitLayerId; }
-	LayerId GetLastRawHitLayerId() const { return lastRawHitLayerId; }
-	float GetLastHitNormalY() const { return lastHitNormalY; }
+	bool HasGroundContact() const
+	{
+		return hasGroundContact;
+	}
+	GETTER(groundOffsetY)
+	bool HasRawGroundHit() const
+	{
+		return hasRawGroundHit;
+	}
+	GETTER(lastHitLayerId)
+	GETTER(lastRawHitLayerId)
+	GETTER(lastHitNormalY)
 
 	void SolveIK(const DirectX::XMFLOAT4X4& modelWorldTransform);
 
-	bool IsPoleInitialized() const { return chain.poleInitialized; }
+	IS_NAMED(chain.poleInitialized, poleInitialized)
 
   private:
 	struct Chain
@@ -67,7 +67,7 @@ class FootIK : public PhysicsComponent
 		VMDLModel::Node* root = nullptr;	// thigh
 		VMDLModel::Node* mid = nullptr;		// calf
 		VMDLModel::Node* tip = nullptr;		// foot
-		VMDLModel::Node* contact = nullptr; // ball。なければ foot
+		VMDLModel::Node* contact = nullptr; // ballなければ foot
 
 		Vector3 targetPosition = Vector3::Zero;
 		Vector3 polePosition = Vector3::Zero;
@@ -124,23 +124,19 @@ class FootIK : public PhysicsComponent
 		return false;
 	}
 
-	static void UpdateWorldTransforms(
-		VMDLModel::Node& node, const DirectX::XMFLOAT4X4& modelWorldTransform)
+	static void UpdateWorldTransforms(VMDLModel::Node& node, const DirectX::XMFLOAT4X4& modelWorldTransform)
 	{
 		DirectX::XMMATRIX S = DirectX::XMMatrixScaling(node.scale.x, node.scale.y, node.scale.z);
-		DirectX::XMMATRIX R =
-			DirectX::XMMatrixRotationQuaternion(DirectX::XMLoadFloat4(&node.rotation));
-		DirectX::XMMATRIX T =
-			DirectX::XMMatrixTranslation(node.position.x, node.position.y, node.position.z);
+		DirectX::XMMATRIX R = DirectX::XMMatrixRotationQuaternion(DirectX::XMLoadFloat4(&node.rotation));
+		DirectX::XMMATRIX T = DirectX::XMMatrixTranslation(node.position.x, node.position.y, node.position.z);
 		DirectX::XMMATRIX LocalTransform = S * R * T;
 
-		DirectX::XMMATRIX ParentGlobalTransform =
-			node.parent != nullptr ? DirectX::XMLoadFloat4x4(&node.parent->globalTransform)
-								   : DirectX::XMMatrixIdentity();
+		DirectX::XMMATRIX ParentGlobalTransform = node.parent != nullptr
+													  ? DirectX::XMLoadFloat4x4(&node.parent->globalTransform)
+													  : DirectX::XMMatrixIdentity();
 
 		DirectX::XMMATRIX GlobalTransform = LocalTransform * ParentGlobalTransform;
-		DirectX::XMMATRIX WorldTransform =
-			GlobalTransform * DirectX::XMLoadFloat4x4(&modelWorldTransform);
+		DirectX::XMMATRIX WorldTransform = GlobalTransform * DirectX::XMLoadFloat4x4(&modelWorldTransform);
 
 		DirectX::XMStoreFloat4x4(&node.localTransform, LocalTransform);
 		DirectX::XMStoreFloat4x4(&node.globalTransform, GlobalTransform);
@@ -152,8 +148,7 @@ class FootIK : public PhysicsComponent
 		}
 	}
 
-	static void RotateBone(
-		VMDLModel::Node& bone, const Vector3& direction1, const Vector3& direction2)
+	static void RotateBone(VMDLModel::Node& bone, const Vector3& direction1, const Vector3& direction2)
 	{
 		Vector3 dir1 = direction1;
 		Vector3 dir2 = direction2;
@@ -195,4 +190,17 @@ class FootIK : public PhysicsComponent
 		bone.rotation *= quat;
 		bone.rotation.Normalize();
 	}
+
+  public:
+	SETTER(poleLiftY)
+	SETTER(rootRotationOffset)
+	SETTER(liftOnly)
+	SETTER(maxUpCorrection)
+	SETTER(maxDownCorrection)
+	SETTER(preventGroundPenetration)
+	SETTER_VALUE(ikWeight, std::clamp(value, 0.0f, 1.0f))
+	SETTER_VALUE(downwardWeight, std::clamp(value, 0.0f, 1.0f))
+	SETTER_NAMED(chain.targetPosition, target, value)
+	GETTER_NAMED(chain.polePosition, poleWorldPosition)
+	GETTER_NAMED(chain.targetPosition, targetPosition)
 };

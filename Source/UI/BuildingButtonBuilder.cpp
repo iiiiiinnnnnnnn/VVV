@@ -1,4 +1,5 @@
 #include "BuildingButtonBuilder.h"
+
 #include "LabelButton.h"
 #include "EventTrigger.h"
 #include "WidgetShadow.h"
@@ -14,9 +15,9 @@ BuildingButtonBuilder::BuildingButtonBuilder(
 		auto button = std::make_shared<LabelButton>(label, label, 161.0f);
 		auto* trigger = button->AddComponent<EventTrigger>();
 
-		trigger->SetNavigation(UINavigation::Vertical);
-		trigger->SetWrapNavigation(true);
-		trigger->SetInteractable(false);
+		trigger->Set_navigation(UINavigation::Vertical);
+		trigger->Set_wrapNavigation(true);
+		trigger->Set_interactable(false);
 		trigger->AddActivationListener(callback);
 
 		if (buttonBar)
@@ -37,20 +38,20 @@ BuildingButtonBuilder::BuildingButtonBuilder(
 
 void BuildingButtonBuilder::LayoutMainButton(LabelButton& button, const Vector2& position)
 {
-	if (!button.GetAutoLayout()) return;
+
 	button.rect.position = position;
 	button.rect.angle = 0.0f;
 	button.rect.size = {1920.0f, 195.0f};
 	button.rect.scale = {0.2f, 0.2f};
 	button.rect.anchor = {0.5f, 0.5f};
-	button.SetFontSize(161.0f);
-	button.SetTextAngle(0.0f);
-	button.SetOffset(Vector2::Zero);
-	button.SetAlignment(UITextAlignment::Center);
+	button.Set_fontSize(161.0f);
+	button.Set_textAngle(0.0f);
+	button.Set_offset(Vector2::Zero);
+	button.Set_alignment(UITextAlignment::Center);
 }
 
 void BuildingButtonBuilder::LayoutBackButton(LabelButton& button, const Vector2& position)
 {
 	LayoutMainButton(button, position);
-	if (button.GetAutoLayout()) button.rect.size = {2000.0f, 350.0f};
+	button.rect.size = {2000.0f, 350.0f};
 }

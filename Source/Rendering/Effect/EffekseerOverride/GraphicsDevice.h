@@ -10,8 +10,6 @@
 #undef Log
 #include <EffekseerRendererCommon/EffekseerRenderer.CommonUtils.h>
 #pragma pop_macro("Log")
-#include <assert.h>
-#include <d3d11.h>
 #include <set>
 
 namespace EffekseerRendererDX11

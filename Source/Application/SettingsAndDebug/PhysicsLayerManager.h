@@ -1,10 +1,4 @@
-// エンジン内部の設定
-
 #pragma once
-
-#include <array>
-#include <cstdint>
-#include <string>
 
 using LayerId = uint8_t;
 
@@ -42,15 +36,13 @@ public:
 
 	void SetCollides(LayerId a, LayerId b, bool enabled);
 
-	LayerId GetLayerId(const char* name) const;
+	LayerId Get_layerId(const char* name) const;
 	const std::string& GetLayerName(LayerId id) const;
 	std::string GetLayerDisplayName(LayerId id) const;
 
 private:
 	PhysicsLayerManager() = default;
 	~PhysicsLayerManager() = default;
-
-	// 読み書き
 
 	bool Load(const std::string& path);
 	bool Save(const std::string& path);
@@ -62,13 +54,11 @@ private:
 	std::string fileStatus;
 };
 
-// ヘルパー
-
 namespace Layers
 {
 	inline LayerId Get(const char* name)
 	{
-		return PhysicsLayerManager::Instance().GetLayerId(name);
+		return PhysicsLayerManager::Instance().Get_layerId(name);
 	}
 	inline LayerId Everything()
 	{

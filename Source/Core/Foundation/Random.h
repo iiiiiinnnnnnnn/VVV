@@ -1,19 +1,16 @@
 #pragma once
 
-#include <cstdlib>
 #include <random>
-#include "Dx11Kit/Dx11Kit.h"
 
-class Random
+namespace Random
 {
-  public:
 	/// <summary>
 	/// ランダムな値をFloatで作成(".f"必要)
 	/// </summary>
 	/// <param name="min">最小</param>
 	/// <param name="max">最大</param>
 	/// <returns></returns>
-	static float Range(float min, float max)
+	inline float Range(float min, float max)
 	{
 		float t = static_cast<float>(rand()) / static_cast<float>(RAND_MAX);
 		return min + t * (max - min);
@@ -25,7 +22,7 @@ class Random
 	/// <param name="min">最小</param>
 	/// <param name="max">最大</param>
 	/// <returns></returns>
-	static int Range(int min, int max)
+	inline int Range(int min, int max)
 	{
 		return min + rand() % (max - min + 1);
 	}
@@ -36,7 +33,7 @@ class Random
 	/// <param name="min">最小</param>
 	/// <param name="max">最大</param>
 	/// <returns></returns>
-	static Vector3 RangeVector3(const Vector3& min, const Vector3& max)
+	inline Vector3 RangeVector3(const Vector3& min, const Vector3& max)
 	{
 		return Vector3(
 			Range(min.x, max.x),
@@ -50,7 +47,7 @@ class Random
 	/// <param name="min">最小</param>
 	/// <param name="max">最大</param>
 	/// <returns></returns>
-	static Vector3 RangeVector3(const Vector3& center, float radius)
+	inline Vector3 RangeVector3(const Vector3& center, float radius)
 	{
 		return Vector3(
 			Range(center.x - radius, center.x + radius),
@@ -64,7 +61,7 @@ class Random
 	/// <param name="min">最小</param>
 	/// <param name="max">最大</param>
 	/// <returns></returns>
-	static Vector2 RangeVector2(const Vector2& min, const Vector2& max)
+	inline Vector2 RangeVector2(const Vector2& min, const Vector2& max)
 	{
 		return Vector2(
 			Range(min.x, max.x),
@@ -77,7 +74,7 @@ class Random
 	/// <param name="min">最小</param>
 	/// <param name="max">最大</param>
 	/// <returns></returns>
-	static Vector2 RangeVector2(const Vector2& center, float radius)
+	inline Vector2 RangeVector2(const Vector2& center, float radius)
 	{
 		return Vector2(
 			Range(center.x - radius, center.x + radius),
@@ -90,7 +87,7 @@ class Random
 	/// <param name="min">最小</param>
 	/// <param name="max">最大</param>
 	/// <returns></returns>
-	static Quaternion RangeQuaternion(const Quaternion& min, const Quaternion& max)
+	inline Quaternion RangeQuaternion(const Quaternion& min, const Quaternion& max)
 	{
 		return Quaternion(
 			Range(min.x, max.x),
@@ -105,7 +102,7 @@ class Random
 	/// <param name="min">最小</param>
 	/// <param name="max">最大</param>
 	/// <returns></returns>
-	static Quaternion RangeQuaternion(const Quaternion& center, float radius)
+	inline Quaternion RangeQuaternion(const Quaternion& center, float radius)
 	{
 		return Quaternion(
 			Range(center.x - radius, center.x + radius),
@@ -121,10 +118,10 @@ class Random
 	/// <param name="max"></param>
 	/// <param name="reset">乱数列を先頭に戻す</param>
 	/// <returns></returns>
-	static float FixedRange(float min, float max, bool reset = false)
+	inline float FixedRange(float min, float max, bool reset = false)
 	{
 		static thread_local std::mt19937 random(0x47524153u);
 		if (reset) random.seed(0x47524153u);
 		return std::uniform_real_distribution<float>(min, max)(random);
 	}
-};
+}

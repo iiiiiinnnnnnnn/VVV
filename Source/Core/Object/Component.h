@@ -1,12 +1,6 @@
 #pragma once
 
-
-#include "IconsFontAwesome5.h"
-#include "imgui.h"
-#include "imgui_stdlib.h"
-
-#include <string>
-#include <vector>
+#include "Core/Foundation/Property.h"
 
 struct RenderContext;
 class Object;
@@ -27,26 +21,20 @@ public:
 
 	virtual void Awake()
 	{
-		if (isAwake || isAwaking) return;
-		isAwaking = true;
-		try
-		{
-			OnAwake();
-		}
-		catch (...)
-		{
-			isAwaking = false;
-			throw;
-		}
-		isAwaking = false;
+		if (isAwake) return;
+
+		OnAwake();
+
 		isAwake = true;
 	}
+
 	virtual void Start()
 	{
-		if (isStarted || !isAwake) return;
-		isStarted = true;
+		if (!isAwake) return;
+
 		OnStart();
 	}
+
     virtual void Update() { OnUpdate(); }
     virtual void LateUpdate() { OnLateUpdate(); }
     virtual void Render(const RenderContext& rc) { OnRender(rc); }
@@ -54,20 +42,25 @@ public:
 
 	// 事前読込を設定
 	bool SetPreloadResourceFiles(std::vector<std::string> files);
-	const std::vector<std::string>& GetPreloadResourceFiles() const { return preloadResourceFiles; }
+	GETTER(preloadResourceFiles)
+
+private:
+	Component* inspectorParent = nullptr;
+
+public:
+	GETTER(inspectorParent)
 
 	virtual bool RunsWhenOwnerSuspended() const { return false; }
 
-    bool IsActive() const { return isActive; }
-	void SetShowDebug(bool enabled) { showDebug = enabled; }
-    void SetActive(bool active)
+    IS(active)
+    void Set_active(bool active)
     {
-        if (isActive == active)
+        if (this->active == active)
             return;
 
-        isActive = active;
+        this->active = active;
 
-        if (isActive)
+        if (active)
             OnEnabled();
         else
             OnDisabled();
@@ -82,11 +75,14 @@ protected:
 
 protected:
     Object* owner;
-    bool isActive = true;
+    bool active = true;
 	bool isAwake = false;
-	bool isAwaking = false;
-	bool isStarted = false;
 	bool showDebug = false;
+
 	// 事前読込一覧
 	std::vector<std::string> preloadResourceFiles;
+
+public:
+	SETTER(inspectorParent)
+	SETTER(showDebug)
 };

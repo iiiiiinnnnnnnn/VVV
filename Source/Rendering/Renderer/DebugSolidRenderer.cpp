@@ -1,12 +1,6 @@
-﻿#include "Resource/ResourceManager.h"
-#include "DebugSolidRenderer.h"
-#include <Dx11Kit/Dx11Kit.h>
+﻿#include "DebugSolidRenderer.h"
 
-#include "Application/SettingsAndDebug/DebugUtil.h"
-
-#include <array>
-#include <cmath>
-#include <stdexcept>
+#include "Resource/ResourceManager.h"
 
 DebugSolidRenderer::DebugSolidRenderer(ID3D11Device* device)
 {
@@ -14,9 +8,9 @@ DebugSolidRenderer::DebugSolidRenderer(ID3D11Device* device)
 	{
 		{"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0, D3D11_INPUT_PER_VERTEX_DATA, 0},
 	};
-	vertexShader = std::make_unique<Gpu::VertexShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/ShapeRendererVS.cso").c_str(),
+	vertexShader = std::make_unique<Gpu::VertexShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/ShapeRendererVS.cso").c_str(),
 		layout);
-	pixelShader = std::make_unique<Gpu::PixelShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/ShapeRendererPS.cso").c_str());
+	pixelShader = std::make_unique<Gpu::PixelShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/ShapeRendererPS.cso").c_str());
 	constantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(CbMesh));
 
 	// Root、太いJoint、Tipで八面体を作る
@@ -37,6 +31,7 @@ DebugSolidRenderer::DebugSolidRenderer(ID3D11Device* device)
 	bufferDesc.ByteWidth = sizeof(vertices);
 	bufferDesc.Usage = D3D11_USAGE_IMMUTABLE;
 	bufferDesc.BindFlags = D3D11_BIND_VERTEX_BUFFER;
+
 	D3D11_SUBRESOURCE_DATA data{};
 	data.pSysMem = vertices.data();
 	vertexBuffer = std::make_unique<Gpu::VertexBuffer>(device, bufferDesc, &data);
@@ -68,8 +63,10 @@ DebugSolidRenderer::DebugSolidRenderer(ID3D11Device* device)
 void DebugSolidRenderer::DrawBone(const Vector3& start, const Vector3& end, float width, const Color& color)
 {
 	Vector3 forward = end - start;
+
 	const float length = forward.Length();
 	if (length <= 0.00001f) return;
+
 	forward /= length;
 
 	Vector3 reference = std::abs(forward.Dot(Vector3::Up)) > 0.98f ? Vector3::UnitX : Vector3::Up;
@@ -89,6 +86,7 @@ void DebugSolidRenderer::DrawBone(const Vector3& start, const Vector3& end, floa
 void DebugSolidRenderer::Render(ID3D11DeviceContext* dc, const Matrix& view, const Matrix& projection)
 {
 	if (instances.empty()) return;
+
 	const auto previousBlendState = Gpu::BlendState::Capture(dc);
 	const auto previousRasterizerState = Gpu::RasterizerState::Capture(dc);
 
@@ -102,6 +100,7 @@ void DebugSolidRenderer::Render(ID3D11DeviceContext* dc, const Matrix& view, con
 	const UINT stride = sizeof(Vector3);
 	const UINT offset = 0;
 	vertexBuffer->Bind(dc, stride, 0, offset);
+
 	const auto renderInstances = [&](const Color* overrideColor)
 	{
 		for (const Instance& instance : instances)
