@@ -19,7 +19,7 @@ class PointLight;
 
 class VMDLModelComponent : public Component
 {
-  public:
+public:
 	VMDLModelComponent(Object* owner, std::shared_ptr<VMDLModel> model,
 		ModelShaderId shaderId = ModelShaderId::PBR, PBRRenderParams renderParams = {},
 		bool buildEmbeddedColliders = true);
@@ -27,7 +27,6 @@ class VMDLModelComponent : public Component
 	void OnAwake() override;
 	void LateUpdate() override;
 	void Render(const RenderContext& rc) override;
-	void DrawGUI() override;
 	const char* GetDebugName() const override { return ICON_FA_CUBES " モデル描画"; }
 
 	GETTER_PTR(model)
@@ -60,7 +59,7 @@ class VMDLModelComponent : public Component
 	GETTER(meshCaches)
 	GETTER(externalMeshCaches)
 
-  private:
+private:
 	void UpdateAnimationControls();
 	void RestoreAnimationControls();
 	void UpdateSoundEvents();
@@ -112,4 +111,9 @@ public:
 	SETTER(attachmentLayerId)
 	SETTER(shaderId)
 	SETTER(buildEmbeddedTrails)
+
+private:
+	// インスペクタ
+	void DrawModelTree();
+	ImGui::bynder_custom modelTree{this, "モデル", [this] { DrawModelTree(); }};
 };

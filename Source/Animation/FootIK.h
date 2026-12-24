@@ -8,14 +8,13 @@
 
 class FootIK : public PhysicsComponent
 {
-  public:
+public:
 	FootIK(Object* owner, LayerId layerId, VMDLModel* model, const char* thighName, const char* calfName,
 		const char* footName, const char* ballName = nullptr);
 
 	~FootIK() override = default;
 
 	void Render(const RenderContext& rc) override;
-	void DrawGUI() override;
 	const char* GetDebugName() const override
 	{
 		return ICON_FA_BONE " 足の接地補正";
@@ -61,7 +60,7 @@ class FootIK : public PhysicsComponent
 
 	IS_NAMED(chain.poleInitialized, poleInitialized)
 
-  private:
+private:
 	struct Chain
 	{
 		VMDLModel::Node* root = nullptr;	// thigh
@@ -191,7 +190,10 @@ class FootIK : public PhysicsComponent
 		bone.rotation.Normalize();
 	}
 
-  public:
+	// インスペクタ
+	ImGui::bynder_view<Vector3> polePositionView{this, "Pole Position", chain.polePosition, true, ImGui::FlagType::standard, {.speed = 0.01f}, [this] { SyncPoleLocalPosition(); }};
+
+public:
 	SETTER(poleLiftY)
 	SETTER(rootRotationOffset)
 	SETTER(liftOnly)

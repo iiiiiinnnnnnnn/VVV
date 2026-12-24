@@ -49,7 +49,7 @@ struct SerialNode
 
 class SerialDocument
 {
-  public:
+public:
 	SerialNode root;
 	std::string type;
 	static bool IsCurrent(std::istream& stream);
@@ -57,55 +57,87 @@ class SerialDocument
 	void Save(const std::filesystem::path& path) const;
 };
 
-class SerialOutputArchive;
-class SerialInputArchive;
+// Serial形式で保存するアセットの基底
+class SerialAsset
+{
+public:
+	SerialDocument& GetSerialDocument();
+
+protected:
+	explicit SerialAsset(const char* type) : serialType(type)
+	{
+	}
+	SerialAsset(const SerialAsset&) = default;
+	SerialAsset(SerialAsset&&) = default;
+	SerialAsset& operator=(const SerialAsset&) = default;
+	SerialAsset& operator=(SerialAsset&&) = default;
+	virtual ~SerialAsset() = default;
+
+	void LoadSerial(std::istream& stream);
+	void SaveSerial(const std::filesystem::path& path);
+
+	// 保存する中身は派生側で定義
+	virtual void WriteSerial(SerialNode& root) = 0;
+	virtual void ReadSerial(SerialNode& root) = 0;
+
+private:
+	const char* serialType;
+	std::shared_ptr<SerialDocument> serialDocument;
+};
+
+// 旧形式(JSON)の値を読む
+json ReadSerialJson(SerialNode& node);
+
+class SerialData;
 template <class T> void WriteSerialValue(SerialNode& node, T& value);
 template <class T> void ReadSerialValue(SerialNode& node, T& value);
 
-class SerialOutputArchive
+// SerialNodeの読み書き
+class SerialData
 {
-  public:
-	SerialOutputArchive(SerialNode& node) : node(node)
+public:
+	enum class Mode
 	{
+		Read,
+		Write,
+	};
+
+	SerialData(SerialNode& node, Mode mode) : node(node), mode(mode)
+	{
+		if (IsLoading()) node.understood = true;
+	}
+	bool IsLoading() const
+	{
+		return mode == Mode::Read;
 	}
 	template <class... T> void operator()(T&&... values)
 	{
 		(Process(std::forward<T>(values)), ...);
 	}
 
-  private:
+private:
 	template <class T> void Process(cereal::NameValuePair<T> value)
 	{
-		auto& field = node.Field(value.name);
-		if ((field.kind == SerialKind::Deleted && !field.deletionApplied) || !field.error.empty()) return;
 		auto& mutableValue = const_cast<std::remove_const_t<std::remove_reference_t<T>>&>(value.value);
-		WriteSerialValue(field, mutableValue);
+		if (IsLoading())
+			Read(value.name, mutableValue);
+		else
+			Write(value.name, mutableValue);
 	}
 	template <class T> void Process(T&& value)
 	{
 		const auto name = "value" + std::to_string(position++);
 		Process(cereal::make_nvp(name.c_str(), value));
 	}
-	SerialNode& node;
-	size_t position = 0;
-};
-
-class SerialInputArchive
-{
-  public:
-	SerialInputArchive(SerialNode& node) : node(node)
+	template <class T> void Write(const char* name, T& value)
 	{
-		node.understood = true;
+		auto& field = node.Field(name);
+		if ((field.kind == SerialKind::Deleted && !field.deletionApplied) || !field.error.empty()) return;
+		WriteSerialValue(field, value);
 	}
-	template <class... T> void operator()(T&&... values)
+	template <class T> void Read(const char* name, T& value)
 	{
-		(Process(std::forward<T>(values)), ...);
-	}
-
-  private:
-	template <class T> void Process(cereal::NameValuePair<T> value)
-	{
-		auto* field = node.Find(SerialNode::FieldId(value.name));
+		auto* field = node.Find(SerialNode::FieldId(name));
 		if (!field) return;
 		if (field->kind == SerialKind::Deleted)
 		{
@@ -115,7 +147,7 @@ class SerialInputArchive
 		}
 		try
 		{
-			ReadSerialValue(*field, value.value);
+			ReadSerialValue(*field, value);
 		}
 		catch (const std::exception& exception)
 		{
@@ -123,18 +155,22 @@ class SerialInputArchive
 			field->error = exception.what();
 		}
 	}
-	template <class T> void Process(T&& value)
-	{
-		const auto name = "value" + std::to_string(position++);
-		Process(cereal::make_nvp(name.c_str(), value));
-	}
+
 	SerialNode& node;
+	Mode mode;
 	size_t position = 0;
 };
 
-template <class Archive>
-inline constexpr bool IsSerialArchive =
-	std::is_same_v<Archive, SerialOutputArchive> || std::is_same_v<Archive, SerialInputArchive>;
+template <class Archive> inline constexpr bool IsSerialData = std::is_same_v<Archive, SerialData>;
+
+// cerealのアーカイブと共通の向き判定
+template <class Archive> bool IsArchiveLoading(const Archive& archive)
+{
+	if constexpr (IsSerialData<Archive>)
+		return archive.IsLoading();
+	else
+		return Archive::is_loading::value;
+}
 
 template <class T> struct SerialVector
 {
@@ -274,7 +310,7 @@ template <class T> void WriteSerialValue(SerialNode& node, T& value)
 	{
 		node.kind = SerialKind::Object;
 		node.data.clear();
-		SerialOutputArchive archive(node);
+		SerialData archive(node, SerialData::Mode::Write);
 		cereal::access::member_serialize(archive, value);
 	}
 }
@@ -282,6 +318,20 @@ template <class T> void WriteSerialValue(SerialNode& node, T& value)
 template <class T> void ReadSerialValue(SerialNode& node, T& value)
 {
 	using U = std::remove_cv_t<T>;
+	// 旧形式は値がJSON文字列、ベクトルや色がその配列
+	if constexpr (!SerialVector<U>::enabled && requires(const json& source) { source.get<U>(); })
+	{
+		constexpr auto expected = SerialValueKind<U>();
+		const bool isVector = expected == SerialKind::Float2 || expected == SerialKind::Float3 ||
+							  expected == SerialKind::Float4;
+		if (node.kind == SerialKind::Json || (isVector && node.kind == SerialKind::Array))
+		{
+			value = ReadSerialJson(node).template get<U>();
+			node.understood = true;
+			node.error.clear();
+			return;
+		}
+	}
 	if constexpr (SerialVector<U>::enabled)
 	{
 		using E = typename SerialVector<U>::Element;
@@ -372,7 +422,7 @@ template <class T> void ReadSerialValue(SerialNode& node, T& value)
 	else
 	{
 		if (node.kind != SerialKind::Object) Console::LogThrow("オブジェクトの型が一致しません");
-		SerialInputArchive archive(node);
+		SerialData archive(node, SerialData::Mode::Read);
 		cereal::access::member_serialize(archive, value);
 	}
 	node.understood = true;

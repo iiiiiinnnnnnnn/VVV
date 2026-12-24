@@ -315,7 +315,7 @@ void Scene::Update()
 	{
 		class ControllerInteractionFilter final : public CCFilterCallback
 		{
-		  public:
+		public:
 			bool filter(const PxController& a, const PxController& b) override
 			{
 				PxShape* shapeA = nullptr;

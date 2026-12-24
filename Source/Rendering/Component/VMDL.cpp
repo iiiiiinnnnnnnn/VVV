@@ -48,12 +48,6 @@ void VMDL::BuildModelComponents(bool buildEmbeddedColliders)
 	model->ApplyInitialMorphs();
 }
 
-void VMDL::OnDrawGUI()
-{
-	ImGui::TextWrapped("Path: %s", path.c_str());
-	ImGui::Text("Model: %s", model ? "Loaded" : "Not loaded");
-}
-
 PhysicsComponent* VMDL::GetCollider(const std::string& name) const
 {
 	return renderer ? renderer->GetAttachmentCollider(name) : nullptr;

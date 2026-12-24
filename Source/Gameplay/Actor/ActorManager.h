@@ -7,7 +7,7 @@
 
 class ActorManager
 {
-  public:
+public:
 	ActorManager() = default;
 	~ActorManager()
 	{
@@ -36,7 +36,6 @@ class ActorManager
 		selectedActor = nullptr;
 	}
 
-	GETTER(selectedActor)
 	bool Contains(const Actor* actor) const
 	{
 		if (!actor) return false;
@@ -144,7 +143,7 @@ class ActorManager
 		return result;
 	}
 
-  private:
+private:
 	friend class Actor;
 	std::vector<Actor*> GetSearchTargets() const;
 
@@ -152,6 +151,7 @@ class ActorManager
 	std::vector<std::shared_ptr<Actor>> pendingActors;
 	Actor* selectedActor = nullptr;
 
-  public:
+public:
+	GETTER(selectedActor)
 	SETTER(selectedActor)
 };

@@ -182,8 +182,6 @@ bool Animator::Serialize(const std::string& path) const
 	return static_cast<bool>(ofs);
 }
 
-// -------------------------------------------------------
-// -------------------------------------------------------
 void Animator::Deserialize(const std::string& path)
 {
 	std::ifstream ifs(path);

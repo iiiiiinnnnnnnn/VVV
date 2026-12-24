@@ -9,7 +9,7 @@ class VMDLColliderComponent;
 
 class CrystalPart : public Actor
 {
-  public:
+public:
 	CrystalPart(const Transform& placement, std::shared_ptr<VMDLModel> model);
 	~CrystalPart() override;
 
@@ -23,7 +23,7 @@ class CrystalPart : public Actor
 	/// <param name="source">生成元生成元との接触では破片を消滅させない省略可能</param>
 	/// <returns>生成した破片生成できなかった場合は空のshared_ptr</returns>
 	static std::shared_ptr<CrystalPart> Spawn(const Vector3& position, const Vector3& velocity, float size = 0.6f,
-		const Vector3& rotationSpeed = {0.9f, 1.2f, 0.6f}, Actor* source = nullptr);
+		const Vector3& rotationSpeed = { 0.9f, 1.2f, 0.6f }, Actor* source = nullptr);
 
 	/// <summary>
 	/// 中心の周囲に破片を等間隔で配置し、XZ平面の放射状に飛ばす
@@ -53,7 +53,7 @@ class CrystalPart : public Actor
 	static void Spawn(const Transform& transform, const Vector3& center, const Vector3& size, const Vector3& velocity,
 		float outwardSpeed = 4.0f, float fragmentSize = 0.6f, Actor* source = nullptr);
 
-  private:
+private:
 	void OnAwake() override;
 	void OnUpdate() override;
 	void OnCollisionEnter(
@@ -65,7 +65,7 @@ class CrystalPart : public Actor
 	VMDLColliderComponent* body = nullptr;
 	Vector3 initialScale;
 	std::weak_ptr<Actor> sourceActor;
-	Countdown lifetimeTimer{6.0f};
+	Countdown lifetimeTimer{ 6.0f };
 	bool contactPending = false;
 	bool shrinking = false;
 };

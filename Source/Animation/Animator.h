@@ -13,11 +13,10 @@ class Actor;
 
 class Animator : public Component
 {
-  public:
+public:
 	Animator(Object* owner, std::shared_ptr<VMDLModel> model, bool unscaledTime = false);
 	~Animator() override;
 	void Update() override;
-	void DrawGUI() override;
 	const char* GetDebugName() const override
 	{
 		return ICON_FA_FILM " アニメーター";
@@ -86,6 +85,7 @@ class Animator : public Component
 		int animationIndex = -1;
 		float speed = 1.0f;
 		bool loop = true;
+
 		// 元のアニメーション内の位置を0〜1で指定する
 		float playbackStart = 0.0f;
 		float playbackEnd = 1.0f;
@@ -95,6 +95,7 @@ class Animator : public Component
 		float editorPosY = 0.0f;
 		std::vector<Transition> transitions;
 		std::vector<Callback> callbacks;
+
 		void AddCallback(const std::string& label, float enterPer, float exitPer)
 		{
 			callbacks.push_back({label, enterPer, exitPer});
@@ -288,7 +289,7 @@ class Animator : public Component
 		g_AnimCallbackRegistry[label] = {enter, exit, stay};
 	}
 
-  private:
+private:
 	bool Serialize(const std::string& path) const;
 	void Deserialize(const std::string& path);
 	friend class Scene;
@@ -388,6 +389,20 @@ class Animator : public Component
 
 	VMDLModel::NodePose SampleNodePose(int animIndex, float time, int nodeIdx);
 
-  public:
+	// インスペクタ
+	ImGui::bynder_button openButton{this, "Animatorを開く", [this] { OpenEditor(); }};
+	ImGui::bynder_custom layerList{this, "レイヤー", [this] {
+		for (int i = 0; i < static_cast<int>(layers.size()); ++i)
+		{
+			const AnimatorLayer& layer = layers[i];
+			ImGui::Text("[%d] %s  ウェイト=%.2f", i, layer.name.c_str(), layer.weight);
+
+			if (layer.currentStateIndex < 0 || layer.currentStateIndex >= static_cast<int>(layer.states.size())) continue;
+			ImGui::SameLine();
+			ImGui::TextColored(ImVec4(0.4f, 1.0f, 0.4f, 1.0f), "  -> %s", layer.states[layer.currentStateIndex].name.c_str());
+		}
+	}};
+
+public:
 	SETTER(ignoreRootMotionY)
 };

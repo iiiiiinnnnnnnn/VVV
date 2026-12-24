@@ -781,7 +781,7 @@ void VMDLModelComponent::SetMaterialParamsForAllMaterials(const PBRMaterialParam
 	for (const VMDLModel::Material& material : model->Get_materials()) renderParams.materials[material.name] = params;
 }
 
-void VMDLModelComponent::DrawGUI()
+void VMDLModelComponent::DrawModelTree()
 {
 	ImGui::Text("Mesh Caches: %zu", meshCaches.size());
 	for (const auto& [slot, meshCache] : meshCaches)

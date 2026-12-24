@@ -34,11 +34,7 @@ static json MaterialValueToJson(const MaterialMap::Value& value)
 	return std::visit(
 		[](const auto& stored) -> json {
 			using T = std::decay_t<decltype(stored)>;
-			if constexpr (std::is_same_v<T, Vector2>) return json::array({stored.x, stored.y});
-			else if constexpr (std::is_same_v<T, Vector3>) return json::array({stored.x, stored.y, stored.z});
-			else if constexpr (std::is_same_v<T, Vector4> || std::is_same_v<T, Color>)
-				return json::array({stored.x, stored.y, stored.z, stored.w});
-			else if constexpr (std::is_same_v<T, Matrix>)
+			if constexpr (std::is_same_v<T, Matrix>)
 			{
 				json result = json::array();
 				for (const auto& row : stored.m)
@@ -200,8 +196,7 @@ void MaterialManager::Initialize()
 					program->defaults.Set(name, MaterialValueFromJson(value.at("type").get<std::string>(), value.at("value")));
 				for (const auto& [name, value] : configuration.value("fallbackTextures", json::object()).items())
 				{
-					const Color color(value.at(0).get<float>(), value.at(1).get<float>(), value.at(2).get<float>(),
-									  value.at(3).get<float>());
+					const Color color = value.get<Color>();
 					MaterialTexture texture;
 					texture.view = Texture(Game::Graphics::Instance().GetDevice(), color).Get_shaderResourceView();
 					program->defaults.Set(name, texture);

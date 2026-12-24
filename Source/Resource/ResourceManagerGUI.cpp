@@ -18,7 +18,7 @@ void ResourceManager::ReloadResourceList()
 
 	try
 	{
-		resourceGUISettings.Load(source / "ResourceSettings.ini");
+		resourceGUISettings.Load(source / "Resources.ini");
 		resourceGUIPaths = CacheBuilder::ListResources(source);
 		resourceGUIMessage.clear();
 	}
@@ -191,7 +191,7 @@ bool ResourceManager::DrawCacheTreeNode(ResourceTreeNode& node, int depth, const
 			const auto source = ResourceManager::GetResourceRoot();
 			if (source.empty()) Console::LogThrow("Source Resources wasが見つかりません");
 
-			SaveResourceFile(source / "ResourceSettings.ini",
+			SaveResourceFile(source / "Resources.ini",
 				[&](const std::filesystem::path& destination) { nextSettings.Save(destination); });
 			resourceGUISettings = std::move(nextSettings);
 			resourceGUIMessage.clear();

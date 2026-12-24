@@ -10,7 +10,11 @@ class Texture;
 class WaterRenderer : public Component
 {
 public:
+	WaterRenderer(Object* owner);
 	void OnAwake() override;
+	void OnRender(const RenderContext& rc) override;
+	const char* GetDebugName() const override { return ICON_FA_WATER " 水面描画"; }
+
 	struct Settings
 	{
 		Color shallowColor = {0.08f, 0.42f, 0.58f, 0.62f};
@@ -23,13 +27,9 @@ public:
 		float opacity = 0.68f;
 		float shoreFadeDistance = 0.6f;
 	};
-
-	WaterRenderer(Object* owner);
-	void OnRender(const RenderContext& rc) override;
-	void ApplyUnderwaterContext(RenderContext& rc) const;
-	const char* GetDebugName() const override { return ICON_FA_WATER " 水面描画"; }
-
 	GETTER(settings)
+
+	void ApplyUnderwaterContext(RenderContext& rc) const;
 
 private:
 	struct Vertex

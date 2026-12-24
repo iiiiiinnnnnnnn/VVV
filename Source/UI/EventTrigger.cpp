@@ -65,31 +65,3 @@ void EventTrigger::OnDisabled()
 	selected = pointerInside = selectionRequested = false;
 	pressedCount = 0;
 }
-
-void EventTrigger::OnDrawGUI()
-{
-	ImGui::Checkbox("操作可能", &interactable);
-
-	const char* modes[] =
-	{
-		"None", "Horizontal", "Vertical", "Automatic"
-	};
-
-	int mode = static_cast<int>(navigation);
-	if (ImGui::Combo("ナビゲーション", &mode, modes, 4)) navigation = static_cast<UINavigation>(mode);
-
-	ImGui::Checkbox("Wrap Navigation", &wrapNavigation);
-
-	ImGui::Text("Hovered: %s / Selected: %s / Pressed: %s",
-		pointerInside ? "Yes" : "No", selected ? "Yes" : "No", IsPressed() ? "Yes" : "No");
-
-	static const char* names[] =
-	{
-		"PointerEnter", "PointerExit", "PointerDown", "PointerUp", "PointerClick",
-		"Drag", "Drop", "Scroll", "UpdateSelected", "Select", "Deselect", "Move",
-		"InitializePotentialDrag", "BeginDrag", "EndDrag", "Submit", "Cancel"
-	};
-
-	for (size_t index = 0; index < listeners.size(); ++index)
-		if (!listeners[index].empty()) ImGui::Text("%s: %zu", names[index], listeners[index].size());
-}

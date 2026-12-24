@@ -18,18 +18,14 @@
 #include "Gameplay/Stage/Component/StageLoader.h"
 #include "Rendering/Component/Terrain.h"
 #include "Physics/Collider/CharacterController.h"
-#include "Physics/Collider/VMDLColliderComponent.h"
 #include "Physics/Core/PhysicsComponent.h"
 #include "Physics/Navigation/NavMeshAgent.h"
 #include "Rendering/Component/VMDL.h"
 #include "Rendering/Component/VMDLModelComponent.h"
-#include "Resource/ResourceManager.h"
 #include "Resource/VMDLModel.h"
 #include "UI/BossBarWidget.h"
 #include "Rendering/Component/HitstopVibrationComponent.h"
 #include "Rendering/Component/AfterimageComponent.h"
-#include "Rendering/Effect/EffectManager.h"
-#include "Rendering/Effect/Effect.h"
 #include "Gameplay/Scene/SceneManager.h"
 
 // 初期化
@@ -248,7 +244,7 @@ void Aracore::OnUpdate()
 
 	if (playerDetected)
 	{
-		battleTime += Game::Time::deltaTime;
+		battleTime = battleTime.get() + Game::Time::deltaTime;
 	}
 
 	navigation.Update();
@@ -501,7 +497,18 @@ void Aracore::EndJump()
 
 void Aracore::BeginPhaseThreat()
 {
-	BeginPhaseChange();
+	phase.Begin();
+	jump.Set_animationPending(false);
+
+	reaction.Set_damagePending(false);
+	controller->SetBool("PhaseChangeRequested", false);
+	controller->SetBool("ActionFinished", false);
+	controller->StopMovement();
+	navigation.Stop();
+	controller->SetBool("Angry", true);
+
+	if (anim->GetCurrentStateName() == "Threat") anim->SetCurrentAnimationTime(0.0f);
+	PlayThreatPresentation();
 }
 
 void Aracore::UpdatePhaseThreat()
@@ -616,22 +623,6 @@ void Aracore::UpdateAnimatedModelTransform()
 }
 
 // 形態変化・体力に応じた見た目
-
-void Aracore::BeginPhaseChange()
-{
-	phase.Begin();
-	jump.Set_animationPending(false);
-
-	reaction.Set_damagePending(false);
-	controller->SetBool("PhaseChangeRequested", false);
-	controller->SetBool("ActionFinished", false);
-	controller->StopMovement();
-	navigation.Stop();
-	controller->SetBool("Angry", true);
-
-	if (anim->GetCurrentStateName() == "Threat") anim->SetCurrentAnimationTime(0.0f);
-	PlayThreatPresentation();
-}
 
 void Aracore::UpdateHealthPresentation()
 {
@@ -1045,27 +1036,9 @@ void Aracore::SetPlayerDetected(bool detected)
 
 void Aracore::OnDrawGUI()
 {
-	Entity::OnDrawGUI();
 	deformRadius = std::clamp(deformRadius.get(), 0.1f, 10.0f);
 	deformPower = std::clamp(deformPower.get(), 0.1f, 10.0f);
 	decalSize = std::clamp(decalSize.get(), 0.1f, 100.0f);
-
-	ImGui::TextUnformatted("AI：Resources/AI/Aracore.lua");
-
-	ImGui::Text("バトル時間: %.2f秒", battleTime);
-
-	if (ImGui::Button("威嚇")) PlayThreatPresentation();
-
-	if (ImGui::Button("20ダメージ")) TakeDamage(DamageData{.damage = 20.0f});
-
-	if (ImGui::Button("キル")) TakeDamage(DamageData{.damage = 10000.0f});
-
-	for (Vector3& position : colPositions)
-	{
-		ImGui::PushID(&position);
-		ImGuiToolKit::DragPosFloat3("足の当たり判定の位置", &position.x, 0.01f);
-		ImGui::PopID();
-	}
 }
 
 // 移動・旋回・アニメーションの同期

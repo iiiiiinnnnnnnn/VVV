@@ -20,7 +20,6 @@ public:
 
 protected:
 	void OnRender(const RenderContext& rc) override;
-	void OnDrawGUI() override;
 
 private:
 	void DrawLine(const Vector2& start, const Vector2& end);
@@ -34,4 +33,11 @@ public:
 	SETTER(color)
 	SETTER(points)
 	SETTER_VALUE(lineWidth, std::max(value, 0.0f))
+
+private:
+	// インスペクタ
+	ImGui::bynder_view<Color> colorView{this, "線の色", color, true, ImGui::FlagType::standard};
+	ImGui::bynder_view<float> widthView{this, "線の太さ", lineWidth, true, ImGui::FlagType::standard, {.speed = 0.1f, .min = 0.0f, .max = FLT_MAX}};
+	void DrawPointList();
+	ImGui::bynder_custom pointList{this, "点", [this] { DrawPointList(); }};
 };

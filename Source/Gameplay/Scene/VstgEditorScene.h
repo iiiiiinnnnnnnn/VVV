@@ -19,11 +19,11 @@ class Texture;
 
 class VstgEditorScene : public EditorScene
 {
-  public:
+public:
 	VstgEditorScene();
 	~VstgEditorScene() override;
 
-  protected:
+protected:
 	SerialDocument* PrepareSerialDocument() override;
 	void OnSerialDocumentChanged() override;
 	void OnInit() override;
@@ -38,7 +38,7 @@ class VstgEditorScene : public EditorScene
 	}
 	bool OnRequestExit() override;
 
-  private:
+private:
 	void HandleShortcuts();
 	void DrawTerrainGUI();
 	void DrawTerrainLayerGUI();

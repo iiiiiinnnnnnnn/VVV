@@ -555,11 +555,6 @@ void StageLoader::DrawSpawnTags(const Vector2& viewportMin, const Vector2& viewp
 	drawList->PopClipRect();
 }
 
-void StageLoader::DrawGUI()
-{
-	DrawEditorGUI();
-}
-
 Actor* StageLoader::CreatePropActor(PropData& propData)
 {
 	const std::string name = ResourcePath::Text(ResourcePath::Path(propData.modelPath).stem());

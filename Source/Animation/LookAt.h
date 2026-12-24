@@ -8,22 +8,19 @@ class VMDLModel;
 
 class LookAt : public Component
 {
-  public:
+public:
 	LookAt(Object* owner, VMDLModel* model, const std::string& nodeName1, const std::string& nodeName2 = "",
 		const std::string& nodeName3 = "");
 	~LookAt() override = default;
+
 	void Update() override;
 	void LateUpdate() override;
 	void Render(const RenderContext& rc) override;
-	void DrawGUI() override;
 	const char* GetDebugName() const override
 	{
 		return ICON_FA_EYE " 注視点";
 	}
 
-	GETTER(target)
-	GETTER(filterTags)
-	GETTER(lookDistance)
 	float GetMaxAngleYawDegrees() const
 	{
 		return DEG(maxAngleYaw);
@@ -32,11 +29,14 @@ class LookAt : public Component
 	{
 		return DEG(maxAnglePitch);
 	}
+	GETTER(target)
+	GETTER(filterTags)
+	GETTER(lookDistance)
 	GETTER(maxAngleYaw)
 	GETTER(maxAnglePitch)
 	GETTER(smoothSpeed)
 
-  private:
+private:
 	struct LookNode
 	{
 		int nodeIndex = -1;
@@ -60,7 +60,15 @@ class LookAt : public Component
 	float maxAnglePitch = RAD(0.0f);
 	float smoothSpeed = 6.0f;
 
-  public:
+	// インスペクタ
+	ImGui::bynder_text foundText{this, "found", [this] { return found; }};
+	ImGui::bynder_view<Vector3> targetView{this, "Target", target, true, ImGui::FlagType::standard, {.speed = 0.01f}};
+	ImGui::bynder_view<float> lookDistanceView{this, "範囲", lookDistance, true, ImGui::FlagType::standard, {.speed = 0.1f, .min = 0.0f, .max = 1000.0f}};
+	ImGui::bynder_view<float> maxYawView{this, "最大 Yaw", maxAngleYaw, true, ImGui::FlagType::degrees, {.speed = 0.1f, .min = 0.0f, .max = 180.0f, .radian = true}};
+	ImGui::bynder_view<float> maxPitchView{this, "最大 Pitch", maxAnglePitch, true, ImGui::FlagType::degrees, {.speed = 0.1f, .min = 0.0f, .max = 180.0f, .radian = true}};
+	ImGui::bynder_view<float> smoothSpeedView{this, "Smooth Speed", smoothSpeed, true, ImGui::FlagType::standard, {.speed = 0.1f, .min = 0.0f, .max = 100.0f}};
+
+public:
 	SETTER(target)
 	SETTER(filterTags)
 	SETTER(lookDistance)

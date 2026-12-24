@@ -37,7 +37,7 @@ struct InputContext
 
 	void Set(PlayerAction action, bool held, bool down)
 	{
-		actions[action] = {held, down, false};
+		actions[action] = { held, down, false };
 	}
 
 	void UpdateReleases(const InputContext& previous)
@@ -48,7 +48,7 @@ struct InputContext
 		}
 	}
 
-  private:
+private:
 	struct ActionState
 	{
 		bool held = false;
@@ -67,7 +67,7 @@ struct InputContext
 
 class PlayerInput : public Component
 {
-  public:
+public:
 	PlayerInput(Object* owner) : Component(owner)
 	{
 	}

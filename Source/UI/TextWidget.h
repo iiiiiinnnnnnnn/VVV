@@ -5,6 +5,17 @@
 #include "UIFont.h"
 #include "Widget.h"
 
+// インスペクタの選択肢
+template<>
+struct ImBynder::Draw::EnumItems<UITextAlignment>
+{
+	inline static constexpr std::array<std::pair<UITextAlignment, const char*>, 3> values{{
+		{UITextAlignment::Left, "左"},
+		{UITextAlignment::Center, "中"},
+		{UITextAlignment::Right, "右"},
+	}};
+};
+
 class TextWidget : public Widget
 {
 public:
@@ -26,7 +37,6 @@ public:
 
 protected:
 	void OnRender(const RenderContext& rc) override;
-	void OnDrawGUI() override;
 
 	void DrawFont(const Vector2& topLeft, const Color& drawColor);
 
@@ -51,4 +61,13 @@ public:
 	SETTER(fontSize)
 	SETTER(alignment)
 	SETTER(shaderId)
+
+private:
+	// インスペクタ
+	void DrawTextSettings();
+	ImGui::bynder_custom textSettings{this, "テキストとフォント", [this] { DrawTextSettings(); }};
+	ImGui::bynder_view<float> fontSizeView{this, "フォントサイズ", fontSize, true, ImGui::FlagType::standard, {.speed = 1.0f, .min = 1.0f, .max = FLT_MAX}};
+	ImGui::bynder_view<float> textAngleView{this, "文字角度", textAngle, true, ImGui::FlagType::degrees, {.speed = 0.1f}};
+	ImGui::bynder_view<Color> colorView{this, "色", color, true, ImGui::FlagType::standard};
+	ImGui::bynder_view<UITextAlignment> alignmentView{this, "アライン", alignment, true, ImGui::FlagType::standard};
 };

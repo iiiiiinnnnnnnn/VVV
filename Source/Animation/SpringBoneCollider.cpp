@@ -36,7 +36,6 @@ void SpringBoneCollider::Render(ShapeRenderer& renderer, const Matrix& world) co
 
 	const float height = segment.Length();
 	const Color color(0.0f, 1.0f, 1.0f, 0.5f);
-	// 両端が一致するコライダーは球として判定されるため、描画も球に揃える
 	if (height <= 0.0001f)
 	{
 		renderer.DrawSphere(worldStart, radius, color);
@@ -134,9 +133,4 @@ void SpringBoneCollider::Render(const RenderContext& rc)
 	if (!showDebug || !model) return;
 
 	Render(*rc.graphics->GetShapeRenderer(), Get_worldTransform());
-}
-
-void SpringBoneCollider::DrawGUI()
-{
-	if (model) DrawGUI(*model);
 }

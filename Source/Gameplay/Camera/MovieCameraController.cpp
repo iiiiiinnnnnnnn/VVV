@@ -26,10 +26,29 @@
 #include "Resource/ResourceManager.h"
 #include "Resource/ResourcePath.h"
 
+// MovieTrackLabels と同じ順
+enum MovieTrack
+{
+	CameraTrack,
+	PlayerTrack,
+	BossTrack,
+	PlayerMotionTrack,
+	BossMotionTrack,
+	EffectTrack,
+	ParticleTrack,
+	TimeScaleTrack,
+	SoundTrack,
+	VibrationTrack
+};
+
 static constexpr const char* MovieTrackLabels[] = {"Camera", "Player / Position", "Boss / Position", "Player / Motion",
 	"Boss / Motion", "Post Effects", "Particles", "Time Scale", "Sounds", "Vibrations"};
 static constexpr int MovieTrackCount = IM_ARRAYSIZE(MovieTrackLabels);
+static constexpr const char* MovieFileName = "BossDefeat.vmovie";
+// 本編のQTEはここで締め切り
+static constexpr float MovieQteLimit = 2.250f;
 
+// 同じ時刻に何個も置けるキー
 template <class Key>
 static constexpr bool MovieEventKey =
 	std::is_same_v<Key, MovieCameraController::ParticleKey> || std::is_same_v<Key, MovieCameraController::SoundKey> ||
@@ -51,39 +70,88 @@ template <class Key> static size_t MovieKeyIndex(const std::vector<Key>& keys, f
 
 template <class Key> static void StoreMovieKey(std::vector<Key>& keys, const Key& key)
 {
-	const auto found = std::min_element(keys.begin(), keys.end(),
-		[&](const Key& a, const Key& b) { return std::abs(a.time - key.time) < std::abs(b.time - key.time); });
-	if (found != keys.end() && std::abs(found->time - key.time) < 0.001f) *found = key;
-	else keys.push_back(key);
-	std::sort(keys.begin(), keys.end(), [](const Key& a, const Key& b) { return a.time < b.time; });
-}
-
-// 発生イベントは同時刻にも複数登録できる
-static void StoreMovieKey(
-	std::vector<MovieCameraController::ParticleKey>& keys, const MovieCameraController::ParticleKey& key)
-{
-	keys.push_back(key);
-	std::stable_sort(keys.begin(), keys.end(), [](const auto& a, const auto& b) { return a.time < b.time; });
-}
-
-static void StoreMovieKey(
-	std::vector<MovieCameraController::SoundKey>& keys, const MovieCameraController::SoundKey& key)
-{
-	keys.push_back(key);
-	std::stable_sort(keys.begin(), keys.end(), [](const auto& a, const auto& b) { return a.time < b.time; });
-}
-
-static void StoreMovieKey(
-	std::vector<MovieCameraController::VibrationKey>& keys, const MovieCameraController::VibrationKey& key)
-{
-	auto position = keys.begin();
-
-	while (position != keys.end() && position->time <= key.time)
+	if constexpr (MovieEventKey<Key>)
 	{
-		++position;
+		// 同時刻は後ろに追加
+		const auto position = std::upper_bound(
+			keys.begin(), keys.end(), key.time, [](float time, const Key& other) { return time < other.time; });
+		keys.insert(position, key);
+	}
+	else
+	{
+		// 同時刻は上書き
+		const auto found = std::min_element(keys.begin(), keys.end(),
+			[&](const Key& a, const Key& b) { return std::abs(a.time - key.time) < std::abs(b.time - key.time); });
+		if (found != keys.end() && std::abs(found->time - key.time) < 0.001f) *found = key;
+		else keys.push_back(key);
+		std::sort(keys.begin(), keys.end(), [](const Key& a, const Key& b) { return a.time < b.time; });
+	}
+}
+
+// トラック番号に対応するキー配列を渡す
+template <class Sequence, class Visitor> static void VisitMovieTrack(Sequence& sequence, int track, Visitor&& visit)
+{
+	switch (track)
+	{
+	case CameraTrack: visit(sequence.cameras); break;
+	case PlayerTrack: visit(sequence.player); break;
+	case BossTrack: visit(sequence.boss); break;
+	case PlayerMotionTrack: visit(sequence.playerMotions); break;
+	case BossMotionTrack: visit(sequence.bossMotions); break;
+	case EffectTrack: visit(sequence.effects); break;
+	case ParticleTrack: visit(sequence.particles); break;
+	case TimeScaleTrack: visit(sequence.timeScales); break;
+	case SoundTrack: visit(sequence.sounds); break;
+	case VibrationTrack: visit(sequence.vibrations); break;
+	}
+}
+
+// 前後のキーを追い越さない時刻にする(index < 0 は新規キー)
+template <class Key>
+static float ClampMovieKeyTime(const std::vector<Key>& keys, int index, float time, float duration)
+{
+	float minimum = 0.0f;
+	float maximum = duration;
+	if (index > 0)
+	{
+		minimum = keys[index - 1].time;
+		if (!MovieEventKey<Key>) minimum = std::nextafter(minimum, std::numeric_limits<float>::infinity());
+	}
+	if (index >= 0 && index + 1 < static_cast<int>(keys.size()))
+	{
+		maximum = keys[index + 1].time;
+		if (!MovieEventKey<Key>) maximum = std::nextafter(maximum, -std::numeric_limits<float>::infinity());
 	}
 
-	keys.insert(position, key);
+	return std::clamp(time, minimum, maximum);
+}
+
+// 指定時刻の位置と向き
+static void SampleMovieActor(
+	const std::vector<MovieCameraController::ActorKey>& keys, float time, Vector3& position, float& yaw)
+{
+	const size_t index = MovieKeyIndex(keys, time);
+	const auto& a = keys[index];
+	const auto& b = keys[std::min(index + 1, keys.size() - 1)];
+	const float blend = MovieKeyBlend(time, a.time, b.time, a.easing);
+	position = Vector3::Lerp(a.position, b.position, blend);
+	yaw = a.yaw + std::remainder(b.yaw - a.yaw, 360.0f) * blend;
+}
+
+static SoundSystem::PlayOptions ToPlayOptions(const MovieCameraController::SoundKey& key)
+{
+	SoundSystem::PlayOptions options;
+	options.volume = key.volume;
+	options.pitch = key.pitch;
+	options.pan = key.pan;
+	options.loop = key.loop;
+
+	return options;
+}
+
+static float MovieAspect()
+{
+	return std::max(Game::Graphics::ScreenWidth, 1.0f) / std::max(Game::Graphics::ScreenHeight, 1.0f);
 }
 
 MovieCameraController::MovieCameraController(Object* owner) : CameraController(owner)
@@ -116,8 +184,7 @@ void MovieCameraController::SyncControllerToCamera(Camera& value)
 	if (std::abs(direction.Dot(cameraUp)) > 0.999f) cameraUp = Vector3::UnitZ;
 	value.SetLookAt(eye, focus, cameraUp);
 
-	const float aspect = std::max(Game::Graphics::ScreenWidth, 1.0f) / std::max(Game::Graphics::ScreenHeight, 1.0f);
-	value.SetPerspectiveFov(RAD(fov), aspect, 0.1f, 1000.0f);
+	value.SetPerspectiveFov(RAD(fov), MovieAspect(), 0.1f, 1000.0f);
 }
 
 bool MovieCameraController::Begin(Stage& value, Actor& player, Actor* boss, Game::PostProcess& postProcess)
@@ -138,6 +205,7 @@ bool MovieCameraController::Begin(Stage& value, Actor& player, Actor* boss, Game
 
 	try
 	{
+		// ボスがいなければプレビュー用を作る
 		if (!boss)
 		{
 			temporaryBoss = std::make_shared<Actor>("Scene Boss Preview");
@@ -155,6 +223,7 @@ bool MovieCameraController::Begin(Stage& value, Actor& player, Actor* boss, Game
 			boss = temporaryBoss.get();
 		}
 
+		// 終了時に戻すため今の状態を保存
 		auto capture = [](Actor& actor) {
 			ActorState state;
 			state.actor = &actor;
@@ -194,6 +263,7 @@ bool MovieCameraController::Begin(Stage& value, Actor& player, Actor* boss, Game
 			}
 		}
 
+		// ここから編集状態
 		editing = true;
 		particlePathsLoaded = false;
 		soundPathsLoaded = false;
@@ -213,8 +283,7 @@ bool MovieCameraController::Begin(Stage& value, Actor& player, Actor* boss, Game
 		{
 			SeedSequence();
 
-			auto root = ResourceManager::GetResourceRoot();
-			documentPath = root / "Movie" / "BossDefeat.vmovie";
+			documentPath = ResourceManager::GetResourceRoot() / "Movie" / MovieFileName;
 			if (std::filesystem::exists(documentPath)) Load(documentPath);
 		}
 
@@ -246,8 +315,7 @@ bool MovieCameraController::BeginPlayback(Stage& value, Actor& player, Actor& bo
 	lastError.clear();
 	if (!Begin(value, player, &boss, postProcess)) return false;
 
-	auto root = ResourceManager::GetResourceRoot();
-	if (!Load(root / "Movie" / "BossDefeat.vmovie"))
+	if (!Load(ResourceManager::GetResourceRoot() / "Movie" / MovieFileName))
 	{
 		End();
 
@@ -271,6 +339,7 @@ void MovieCameraController::End(bool keepActorPositions)
 
 	playing = false;
 
+	// 保存した状態へ戻す
 	for (ActorState* state : {&playerState, &bossState})
 	{
 		if (!keepActorPositions) state->actor->transform = state->transform;
@@ -285,8 +354,7 @@ void MovieCameraController::End(bool keepActorPositions)
 	bossState.actor->Set_active(bossState.active);
 	camera->SetLookAt(savedEye, savedFocus, savedUp);
 
-	const float aspect = std::max(Game::Graphics::ScreenWidth, 1.0f) / std::max(Game::Graphics::ScreenHeight, 1.0f);
-	camera->SetPerspectiveFov(RAD(savedFov), aspect, 0.1f, 1000.0f);
+	camera->SetPerspectiveFov(RAD(savedFov), MovieAspect(), 0.1f, 1000.0f);
 
 	for (const auto& state : cameraStates) state.camera->SetPriority(state.priority);
 	for (const auto& state : controllerStates) state.controller->Set_active(state.active);
@@ -310,6 +378,7 @@ void MovieCameraController::End(bool keepActorPositions)
 	stage = nullptr;
 }
 
+// ステージ中央に配置して地面に合わせる
 void MovieCameraController::PlaceAtStageCenter()
 {
 	if (!stage) return;
@@ -318,18 +387,9 @@ void MovieCameraController::PlaceAtStageCenter()
 	origin = center;
 	if (!sequence.boss.empty()) origin -= sequence.boss.front().position;
 	Terrain* terrain = stage->GetComponent<Terrain>();
-	Transform* terrainTransform = stage->Get_transform();
-	if (!terrain)
-	{
-		for (Actor* actor : stage->Get_actorManager().GetActors())
-			if (actor->GetComponent<Terrain>() == terrain)
-			{
-				terrainTransform = actor->Get_transform();
-				break;
-			}
-	}
-	if (!terrain || !terrainTransform) return;
+	if (!terrain) return;
 
+	const Transform* terrainTransform = stage->Get_transform();
 	const Matrix world = terrainTransform->GetMatrix();
 	const Matrix inverse = world.Invert();
 
@@ -353,6 +413,7 @@ void MovieCameraController::PlaceAtStageCenter()
 	origin.y += lift;
 }
 
+// ファイルが無い時の初期タイムライン
 void MovieCameraController::SeedSequence()
 {
 	sequence = Sequence{};
@@ -456,15 +517,10 @@ void MovieCameraController::UpdateSounds(float previousTime)
 		if (!playback.started && key.time <= cursor)
 		{
 			playback.started = true;
-			// シークで通り過ぎた音は鳴らさず、再生中に通過したキーだけ発音する
+			// シークで飛ばした音は鳴らさない
 			if (key.time >= previousTime && cursor < key.time + key.duration && !key.path.empty())
 			{
-				SoundSystem::PlayOptions options;
-				options.volume = key.volume;
-				options.pitch = key.pitch;
-				options.pan = key.pan;
-				options.loop = key.loop;
-				playback.voice = sound.Play(key.path, options);
+				playback.voice = sound.Play(key.path, ToPlayOptions(key));
 			}
 		}
 		if (!playback.voice) continue;
@@ -486,13 +542,10 @@ void MovieCameraController::EvaluateActor(
 {
 	if (!state.actor || keys.empty()) return;
 
-	const size_t index = MovieKeyIndex(keys, cursor);
-	const auto& a = keys[index];
-	const auto& b = keys[std::min(index + 1, keys.size() - 1)];
-	const float blend = MovieKeyBlend(cursor, a.time, b.time, a.easing);
-	state.actor->transform.position = origin + Vector3::Lerp(a.position, b.position, blend);
-
-	const float yaw = a.yaw + std::remainder(b.yaw - a.yaw, 360.0f) * blend;
+	Vector3 position;
+	float yaw = 0.0f;
+	SampleMovieActor(keys, cursor, position, yaw);
+	state.actor->transform.position = origin + position;
 	state.actor->transform.rotation = Quaternion::CreateFromYawPitchRoll(RAD(yaw), 0.0f, 0.0f);
 
 	auto* model = state.renderer->Get_model();
@@ -537,14 +590,11 @@ Matrix MovieCameraController::GetParticleTransform(const ParticleKey& key) const
 		const ActorState& state = key.target == 1 ? playerState : bossState;
 		if (!keys.empty())
 		{
-			const float time = key.follow ? cursor : key.time;
-			const size_t index = MovieKeyIndex(keys, time);
-			const auto& a = keys[index];
-			const auto& b = keys[std::min(index + 1, keys.size() - 1)];
-			const float blend = MovieKeyBlend(time, a.time, b.time, a.easing);
-			const float yaw = a.yaw + std::remainder(b.yaw - a.yaw, 360.0f) * blend;
+			Vector3 position;
+			float yaw = 0.0f;
+			SampleMovieActor(keys, key.follow ? cursor : key.time, position, yaw);
 			anchor = Matrix::CreateScale(state.transform.scale) * Matrix::CreateRotationY(RAD(yaw)) *
-					 Matrix::CreateTranslation(origin + Vector3::Lerp(a.position, b.position, blend));
+					 Matrix::CreateTranslation(origin + position);
 		}
 	}
 
@@ -588,8 +638,9 @@ void MovieCameraController::EvaluateParticles()
 				playback.handle = playback.effect->Play(Vector3::Zero);
 				if (playback.handle >= 0) manager->SetRandomSeed(playback.handle, key.seed);
 			}
-			catch (const std::exception& error)
+			catch (const std::exception&)
 			{
+				// 読めないエフェクトは出さない
 			}
 		}
 		if (!playback.effect || playback.handle < 0 || !manager->Exists(playback.handle)) continue;
@@ -635,6 +686,7 @@ void MovieCameraController::Evaluate()
 	Game::Time::scale = GetMovieTimeScale(cursor);
 	EvaluateActor(playerState, sequence.player, sequence.playerMotions);
 	EvaluateActor(bossState, sequence.boss, sequence.bossMotions);
+	// ポストエフェクトは数値だけ補間
 	currentPostSettings = savedPostSettings;
 	if (!sequence.effects.empty())
 	{
@@ -695,9 +747,9 @@ float MovieCameraController::GetMovieTimeScale(float time) const
 	return std::clamp(std::lerp(a.scale, b.scale, blend), 0.01f, 10.0f);
 }
 
+// 長いフレームでも区間ごとの時間スケールを反映
 void MovieCameraController::AdvanceTime(float deltaTime)
 {
-	// スケール切替点を跨ぐ長いフレームでも、区間ごとの速度を反映する
 	double time = cursor;
 	double remaining = std::max(deltaTime, 0.0f);
 
@@ -746,14 +798,14 @@ float MovieCameraController::GetQteRemaining() const
 {
 	if (!editing || !sequence.qteEnabled || qteResult || cursor < sequence.qteStart) return 0.0f;
 
-	const float end = runtimePlayback ? std::min(sequence.qteEnd, 2.250f) : sequence.qteEnd;
+	const float end = runtimePlayback ? std::min(sequence.qteEnd, MovieQteLimit) : sequence.qteEnd;
 
 	return std::max(end - cursor, 0.0f);
 }
 
 float MovieCameraController::GetQteDuration() const
 {
-	const float end = runtimePlayback ? std::min(sequence.qteEnd, 2.250f) : sequence.qteEnd;
+	const float end = runtimePlayback ? std::min(sequence.qteEnd, MovieQteLimit) : sequence.qteEnd;
 
 	return std::max(end - sequence.qteStart, 0.0f);
 }
@@ -768,35 +820,7 @@ void MovieCameraController::Tick(bool qtePressed)
 	Game::Time::scale = GetMovieTimeScale(cursor);
 	if (runtimePlayback)
 	{
-		const float previous = cursor;
-		const float failureTime = std::min(2.250f, sequence.duration);
-		const float deadline = std::min(sequence.qteEnd, failureTime);
-		AdvanceTime(Game::Time::unscaledDeltaTime);
-		if (sequence.qteEnabled && !qteResult)
-		{
-			if (qtePressed && previous <= deadline && cursor >= sequence.qteStart) ResolveQte(QteResult::Success);
-			else if (cursor > deadline || cursor >= failureTime) ResolveQte(QteResult::Failed);
-		}
-		if (sequence.qteEnabled && qteResult <= 0 && cursor >= failureTime)
-		{
-			cursor = failureTime;
-			Evaluate();
-			playbackResult = -1;
-			End(true);
-			InputKit::InputSystem::Instance().SuppressGameplayInput();
-
-			return;
-		}
-
-		Evaluate();
-		UpdateSounds(previous);
-		UpdateVibrations(previous);
-		if ((!sequence.qteEnabled || qteResult > 0) && cursor >= sequence.duration)
-		{
-			playbackResult = 1;
-			End(true);
-			InputKit::InputSystem::Instance().SuppressGameplayInput();
-		}
+		TickPlayback(qtePressed);
 		return;
 	}
 	if (closeRequested)
@@ -804,19 +828,8 @@ void MovieCameraController::Tick(bool qtePressed)
 		End();
 		return;
 	}
-	if (!ImGui::IsAnyItemActive()) editUndoSaved = false;
-	if (!ImGui::GetIO().WantTextInput)
-	{
-		if (ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Z, false))
-		{
-			if (ImGui::GetIO().KeyShift) Redo();
-			else Undo();
-		}
-		if (ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Y, false)) Redo();
-		if (!ImGui::IsAnyItemActive() && ImGui::IsKeyPressed(ImGuiKey_Delete, false)) DeleteKey();
-		if (ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_S, false)) Save(documentPath);
-		if (!ImGui::GetIO().KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_K, false)) RegisterKey();
-	}
+
+	HandleEditorShortcuts();
 	if (freeView && !playing)
 	{
 		freeCamera->UpdateCamera();
@@ -828,7 +841,6 @@ void MovieCameraController::Tick(bool qtePressed)
 	{
 		UpdateSounds(cursor);
 		EvaluateParticles();
-
 		return;
 	}
 
@@ -863,16 +875,66 @@ void MovieCameraController::Tick(bool qtePressed)
 	Evaluate();
 }
 
-static json MovieVectorJson(const Vector3& value)
+// 本編の再生
+void MovieCameraController::TickPlayback(bool qtePressed)
 {
-	return json::array({value.x, value.y, value.z});
+	const float previous = cursor;
+	const float failureTime = std::min(MovieQteLimit, sequence.duration);
+	const float deadline = std::min(sequence.qteEnd, failureTime);
+	AdvanceTime(Game::Time::unscaledDeltaTime);
+	if (sequence.qteEnabled && !qteResult)
+	{
+		if (qtePressed && previous <= deadline && cursor >= sequence.qteStart) ResolveQte(QteResult::Success);
+		else if (cursor > deadline || cursor >= failureTime) ResolveQte(QteResult::Failed);
+	}
+
+	// QTE失敗
+	if (sequence.qteEnabled && qteResult <= 0 && cursor >= failureTime)
+	{
+		cursor = failureTime;
+		Evaluate();
+		playbackResult = -1;
+		End(true);
+		InputKit::InputSystem::Instance().SuppressGameplayInput();
+		return;
+	}
+
+	Evaluate();
+	UpdateSounds(previous);
+	UpdateVibrations(previous);
+
+	// 最後まで再生
+	if ((!sequence.qteEnabled || qteResult > 0) && cursor >= sequence.duration)
+	{
+		playbackResult = 1;
+		End(true);
+		InputKit::InputSystem::Instance().SuppressGameplayInput();
+	}
+}
+
+void MovieCameraController::HandleEditorShortcuts()
+{
+	if (!ImGui::IsAnyItemActive()) editUndoSaved = false;
+
+	const ImGuiIO& io = ImGui::GetIO();
+	if (io.WantTextInput) return;
+
+	if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Z, false))
+	{
+		if (io.KeyShift) Redo();
+		else Undo();
+	}
+	if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_Y, false)) Redo();
+	if (!ImGui::IsAnyItemActive() && ImGui::IsKeyPressed(ImGuiKey_Delete, false)) DeleteKey();
+	if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_S, false)) Save(documentPath);
+	if (!io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_K, false)) RegisterKey();
 }
 
 static Vector3 ReadMovieVector(const json& value)
 {
 	if (!value.is_array() || value.size() != 3) Console::LogThrow("ムービーのベクトルが不正です");
 
-	return {value.at(0).get<float>(), value.at(1).get<float>(), value.at(2).get<float>()};
+	return value.get<Vector3>();
 }
 
 static bool MovieFinite(const Vector3& value)
@@ -880,6 +942,7 @@ static bool MovieFinite(const Vector3& value)
 	return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
 }
 
+// 壊れた値は保存も読み込みもしない
 static void ValidateMovieSequence(const MovieCameraController::Sequence& movie)
 {
 	if (!std::isfinite(movie.duration) || movie.duration < 0.05f || movie.duration > 3600.0f ||
@@ -967,7 +1030,6 @@ static void ValidateMovieSequence(const MovieCameraController::Sequence& movie)
 
 bool MovieCameraController::Save(const std::filesystem::path& path)
 {
-	std::filesystem::path temporary;
 	try
 	{
 		ValidateMovieSequence(sequence);
@@ -976,13 +1038,13 @@ bool MovieCameraController::Save(const std::filesystem::path& path)
 		root["camera"] = json::array();
 
 		for (const auto& key : sequence.cameras)
-			root["camera"].push_back({{"time", key.time}, {"eye", MovieVectorJson(key.eye)},
-				{"focus", MovieVectorJson(key.focus)}, {"fov", key.fov}, {"easing", key.easing}, {"cut", key.cut}});
+			root["camera"].push_back({{"time", key.time}, {"eye", key.eye},
+				{"focus", key.focus}, {"fov", key.fov}, {"easing", key.easing}, {"cut", key.cut}});
 		const auto writeActor = [&](const char* name, const auto& keys, const auto& motions) {
 			json actor = {{"keys", json::array()}, {"motions", json::array()}};
 
 			for (const auto& key : keys)
-				actor["keys"].push_back({{"time", key.time}, {"position", MovieVectorJson(key.position)},
+				actor["keys"].push_back({{"time", key.time}, {"position", key.position},
 					{"yaw", key.yaw}, {"easing", key.easing}});
 			for (const auto& key : motions)
 				actor["motions"].push_back({{"time", key.time}, {"animation", key.animation}, {"offset", key.offset},
@@ -999,8 +1061,8 @@ bool MovieCameraController::Save(const std::filesystem::path& path)
 
 		for (const auto& key : sequence.particles)
 			root["particles"].push_back({{"time", key.time}, {"path", key.path}, {"duration", key.duration},
-				{"position", MovieVectorJson(key.position)}, {"rotation", MovieVectorJson(key.rotation)},
-				{"scale", MovieVectorJson(key.scale)}, {"speed", key.speed}, {"target", key.target},
+				{"position", key.position}, {"rotation", key.rotation},
+				{"scale", key.scale}, {"speed", key.speed}, {"target", key.target},
 				{"follow", key.follow}, {"billboard", key.billboard}, {"seed", key.seed}});
 		root["timeScales"] = json::array();
 
@@ -1020,15 +1082,10 @@ bool MovieCameraController::Save(const std::filesystem::path& path)
 			ResourceManager::Instance().ResolveEditPath(ResourcePath::Text(path), ResourceManager::ResourceType::Movie);
 		const auto destination =
 			ResourceManager::Instance().SaveResourceFile(requested, [&](const std::filesystem::path& destination) {
-				if (!destination.parent_path().empty()) std::filesystem::create_directories(destination.parent_path());
-				temporary = destination;
-				temporary += L".saving.tmp";
-				std::ofstream stream(temporary, std::ios::binary | std::ios::trunc);
+				std::ofstream stream(destination, std::ios::binary | std::ios::trunc);
 				stream << root.dump(2);
 				stream.close();
-				if (!stream || !MoveFileExW(temporary.c_str(), destination.c_str(),
-								   MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
-					Console::LogThrow("ムービータイムラインの保存に失敗しました");
+				if (!stream) Console::LogThrow("ムービータイムラインの保存に失敗しました");
 			});
 		documentPath = destination;
 		dirty = false;
@@ -1038,11 +1095,6 @@ bool MovieCameraController::Save(const std::filesystem::path& path)
 	catch (const std::exception& error)
 	{
 		lastError = error.what();
-		if (!temporary.empty())
-		{
-			std::error_code ignored;
-			std::filesystem::remove(temporary, ignored);
-		}
 
 		return false;
 	}
@@ -1109,7 +1161,7 @@ bool MovieCameraController::Load(const std::filesystem::path& path)
 			candidate.sounds.push_back({item.at("time").get<float>(), item.at("path").get<std::string>(),
 				item.at("duration").get<float>(), item.at("volume").get<float>(), item.at("pitch").get<float>(),
 				item.at("pan").get<float>(), item.at("loop").get<bool>()});
-		// 振動トラック追加前のversion 5のムービーも読み込めるようにする
+		// 古いファイルには振動が無い
 		if (root.contains("vibrations"))
 		{
 			for (const auto& item : root.at("vibrations"))
@@ -1198,46 +1250,13 @@ void MovieCameraController::SelectKey(int track, int index)
 	playing = false;
 	freeView = false;
 
-	const auto select = [&](const auto& keys) {
+	VisitMovieTrack(sequence, track, [&](const auto& keys) {
 		if (index >= 0 && index < static_cast<int>(keys.size())) Seek(keys[index].time);
 		else selectedKey = -1;
-	};
-
-	switch (track)
-	{
-	case 0:
-		select(sequence.cameras);
-		break;
-	case 1:
-		select(sequence.player);
-		break;
-	case 2:
-		select(sequence.boss);
-		break;
-	case 3:
-		select(sequence.playerMotions);
-		break;
-	case 4:
-		select(sequence.bossMotions);
-		break;
-	case 5:
-		select(sequence.effects);
-		break;
-	case 6:
-		select(sequence.particles);
-		break;
-	case 7:
-		select(sequence.timeScales);
-		break;
-	case 8:
-		select(sequence.sounds);
-		break;
-	case 9:
-		select(sequence.vibrations);
-		break;
-	}
+	});
 }
 
+// 今の状態を現在時刻のキーにする
 void MovieCameraController::RegisterKey()
 {
 	PushUndo();
@@ -1247,7 +1266,7 @@ void MovieCameraController::RegisterKey()
 		StoreMovieKey(keys, key);
 		selectedKey = static_cast<int>(MovieKeyIndex(keys, cursor));
 	};
-	if (selectedTrack == 0)
+	if (selectedTrack == CameraTrack)
 	{
 		SyncCameraToController(*camera);
 		CameraKey key = sequence.cameras[MovieKeyIndex(sequence.cameras, cursor)];
@@ -1256,19 +1275,19 @@ void MovieCameraController::RegisterKey()
 		key.fov = fov;
 		store(sequence.cameras, key);
 	}
-	else if (selectedTrack == 1 || selectedTrack == 2)
+	else if (selectedTrack == PlayerTrack || selectedTrack == BossTrack)
 	{
-		auto& state = selectedTrack == 1 ? playerState : bossState;
-		auto& keys = selectedTrack == 1 ? sequence.player : sequence.boss;
+		auto& state = selectedTrack == PlayerTrack ? playerState : bossState;
+		auto& keys = selectedTrack == PlayerTrack ? sequence.player : sequence.boss;
 		ActorKey key = keys[MovieKeyIndex(keys, cursor)];
 		const Vector3 forward = state.actor->transform.GetForward();
 		key.position = state.actor->transform.position - origin;
 		key.yaw = DirectX::XMConvertToDegrees(std::atan2(forward.x, forward.z));
 		store(keys, key);
 	}
-	else if (selectedTrack == 3 || selectedTrack == 4)
+	else if (selectedTrack == PlayerMotionTrack || selectedTrack == BossMotionTrack)
 	{
-		auto& keys = selectedTrack == 3 ? sequence.playerMotions : sequence.bossMotions;
+		auto& keys = selectedTrack == PlayerMotionTrack ? sequence.playerMotions : sequence.bossMotions;
 		MotionKey key;
 		if (!keys.empty())
 		{
@@ -1278,27 +1297,27 @@ void MovieCameraController::RegisterKey()
 
 		store(keys, key);
 	}
-	else if (selectedTrack == 5)
+	else if (selectedTrack == EffectTrack)
 	{
 		EffectKey key{cursor, currentPostSettings};
 		if (!sequence.effects.empty()) key.easing = sequence.effects[MovieKeyIndex(sequence.effects, cursor)].easing;
 		store(sequence.effects, key);
 	}
-	else if (selectedTrack == 6)
+	else if (selectedTrack == ParticleTrack)
 	{
 		ParticleKey key = particleDraft;
 		if (selectedKey >= 0 && selectedKey < static_cast<int>(sequence.particles.size()))
 			key = sequence.particles[selectedKey];
 		store(sequence.particles, key);
 	}
-	else if (selectedTrack == 7)
+	else if (selectedTrack == TimeScaleTrack)
 	{
 		TimeScaleKey key{cursor, GetMovieTimeScale(cursor)};
 		if (!sequence.timeScales.empty()) key = sequence.timeScales[MovieKeyIndex(sequence.timeScales, cursor)];
 		key.scale = std::clamp(Game::Time::scale, 0.01f, 10.0f);
 		store(sequence.timeScales, key);
 	}
-	else if (selectedTrack == 9)
+	else if (selectedTrack == VibrationTrack)
 	{
 		VibrationKey key = vibrationDraft;
 		if (selectedKey >= 0 && selectedKey < static_cast<int>(sequence.vibrations.size()))
@@ -1320,53 +1339,18 @@ void MovieCameraController::RegisterKey()
 
 void MovieCameraController::DeleteKey()
 {
+	// このトラックは最後の1個を消せない
+	const bool required = selectedTrack <= BossTrack || selectedTrack == EffectTrack;
 	bool erased = false;
-	const auto erase = [&](auto& keys, bool required) {
+	VisitMovieTrack(sequence, selectedTrack, [&](auto& keys) {
 		if (selectedKey < 0 || selectedKey >= static_cast<int>(keys.size())) return;
-
-		if (required && keys.size() == 1)
-		{
-			return;
-		}
+		if (required && keys.size() == 1) return;
 
 		PushUndo();
 		keys.erase(keys.begin() + selectedKey);
 		erased = true;
-	};
+	});
 
-	switch (selectedTrack)
-	{
-	case 0:
-		erase(sequence.cameras, true);
-		break;
-	case 1:
-		erase(sequence.player, true);
-		break;
-	case 2:
-		erase(sequence.boss, true);
-		break;
-	case 3:
-		erase(sequence.playerMotions, false);
-		break;
-	case 4:
-		erase(sequence.bossMotions, false);
-		break;
-	case 5:
-		erase(sequence.effects, true);
-		break;
-	case 6:
-		erase(sequence.particles, false);
-		break;
-	case 7:
-		erase(sequence.timeScales, false);
-		break;
-	case 8:
-		erase(sequence.sounds, false);
-		break;
-	case 9:
-		erase(sequence.vibrations, false);
-		break;
-	}
 	if (erased)
 	{
 		selectedKey = -1;
@@ -1436,16 +1420,8 @@ void MovieCameraController::DrawTimeline()
 				ImGui::SetTooltip("%s / Key %zu / %.3f s", MovieTrackLabels[track], i + 1, values[i].time);
 		}
 	};
-	keys(sequence.cameras, 0);
-	keys(sequence.player, 1);
-	keys(sequence.boss, 2);
-	keys(sequence.playerMotions, 3);
-	keys(sequence.bossMotions, 4);
-	keys(sequence.effects, 5);
-	keys(sequence.particles, 6);
-	keys(sequence.timeScales, 7);
-	keys(sequence.sounds, 8);
-	keys(sequence.vibrations, 9);
+	for (int track = 0; track < MovieTrackCount; ++track)
+		VisitMovieTrack(sequence, track, [&](const auto& values) { keys(values, track); });
 
 	const float qteY = begin.y + rulerHeight + rowHeight * MovieTrackCount;
 	draw->AddText({begin.x + 6, qteY + 8}, IM_COL32(225, 230, 240, 255), "QTE / Attack");
@@ -1453,6 +1429,7 @@ void MovieCameraController::DrawTimeline()
 		draw->AddRectFilled({timeX(sequence.qteStart), qteY + 4}, {timeX(sequence.qteEnd), qteY + rowHeight - 4},
 			IM_COL32(155, 110, 30, 200));
 	draw->AddLine({timeX(cursor), begin.y}, {timeX(cursor), qteY + rowHeight}, IM_COL32(255, 100, 100, 255), 2.0f);
+	// クリックで選択
 	if (hovered && (ImGui::IsMouseClicked(ImGuiMouseButton_Left) || ImGui::IsMouseClicked(ImGuiMouseButton_Right)))
 	{
 		dragUndoSaved = false;
@@ -1492,43 +1469,12 @@ void MovieCameraController::DrawTimeline()
 				else Scrub((mouse.x - left) / timeWidth * sequence.duration);
 			};
 
-			switch (track)
-			{
-			case 0:
-				pick(sequence.cameras);
-				break;
-			case 1:
-				pick(sequence.player);
-				break;
-			case 2:
-				pick(sequence.boss);
-				break;
-			case 3:
-				pick(sequence.playerMotions);
-				break;
-			case 4:
-				pick(sequence.bossMotions);
-				break;
-			case 5:
-				pick(sequence.effects);
-				break;
-			case 6:
-				pick(sequence.particles);
-				break;
-			case 7:
-				pick(sequence.timeScales);
-				break;
-			case 8:
-				pick(sequence.sounds);
-				break;
-			case 9:
-				pick(sequence.vibrations);
-				break;
-			}
+			VisitMovieTrack(sequence, track, pick);
 			if (selectedKey < 0 && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) RegisterKey();
 		}
 		else Scrub((mouse.x - left) / timeWidth * sequence.duration);
 	}
+	// ドラッグでキー移動
 	if (active && ImGui::IsMouseDragging(ImGuiMouseButton_Left) && ImGui::GetIO().MousePos.x >= left)
 	{
 		float time =
@@ -1545,56 +1491,13 @@ void MovieCameraController::DrawTimeline()
 				dragUndoSaved = true;
 			}
 
-			using Key = typename std::decay_t<decltype(values)>::value_type;
-
-			const float minimum = selectedKey ? ((MovieEventKey<Key>) ? values[selectedKey - 1].time
-																	  : std::nextafter(values[selectedKey - 1].time,
-																			std::numeric_limits<float>::infinity()))
-											  : 0;
-			const float maximum = selectedKey + 1 < static_cast<int>(values.size())
-									  ? ((MovieEventKey<Key>) ? values[selectedKey + 1].time
-															  : std::nextafter(values[selectedKey + 1].time,
-																	-std::numeric_limits<float>::infinity()))
-									  : sequence.duration;
-			time = std::clamp(time, minimum, maximum);
+			time = ClampMovieKeyTime(values, selectedKey, time, sequence.duration);
 			values[selectedKey].time = time;
 			dirty = true;
 			Seek(time);
 		};
 
-		switch (selectedTrack)
-		{
-		case 0:
-			move(sequence.cameras);
-			break;
-		case 1:
-			move(sequence.player);
-			break;
-		case 2:
-			move(sequence.boss);
-			break;
-		case 3:
-			move(sequence.playerMotions);
-			break;
-		case 4:
-			move(sequence.bossMotions);
-			break;
-		case 5:
-			move(sequence.effects);
-			break;
-		case 6:
-			move(sequence.particles);
-			break;
-		case 7:
-			move(sequence.timeScales);
-			break;
-		case 8:
-			move(sequence.sounds);
-			break;
-		case 9:
-			move(sequence.vibrations);
-			break;
-		}
+		VisitMovieTrack(sequence, selectedTrack, move);
 	}
 	if (ImGui::BeginPopup("MovieKeyMenu"))
 	{
@@ -1625,39 +1528,199 @@ void MovieCameraController::DrawKeyList()
 		}
 	};
 
-	switch (selectedTrack)
+	VisitMovieTrack(sequence, selectedTrack, list);
+}
+
+// キーの種類ごとの編集項目 変更があればtrue
+bool MovieCameraController::DrawKeyFields(CameraKey& key)
+{
+	bool changed = ImGuiToolKit::DragPosFloat3("位置", &key.eye.x, 0.05f);
+	changed |= ImGuiToolKit::DragPosFloat3("注視点", &key.focus.x, 0.05f);
+	changed |= ImGui::SliderFloat("FOV", &key.fov, 10, 120);
+	changed |= ImGui::Checkbox("このキーでカメラを切り替え", &key.cut);
+
+	return changed;
+}
+
+bool MovieCameraController::DrawKeyFields(ActorKey& key)
+{
+	bool changed = ImGuiToolKit::DragPosFloat3("配置位置", &key.position.x, 0.05f);
+	changed |= ImGuiToolKit::DragRotFloat("向き (度)", &key.yaw, 0.5f);
+
+	return changed;
+}
+
+bool MovieCameraController::DrawKeyFields(TimeScaleKey& key)
+{
+	bool changed = ImGuiToolKit::DragSpeedFloat("時間スケール", &key.scale, 0.01f, 0.01f, 10.0f);
+	changed |= ImGui::Checkbox("次のキーへ補間", &key.interpolate);
+	key.scale = std::clamp(key.scale, 0.01f, 10.0f);
+	ImGui::TextWrapped("1: 通常速度 / 0.2: 5倍スロー。カメラ・配置・モーション・エフェクトをまとめて変更します。");
+
+	return changed;
+}
+
+bool MovieCameraController::DrawKeyFields(ParticleKey& key)
+{
+	bool changed = false;
+	if (!particlePathsLoaded)
 	{
-	case 0:
-		list(sequence.cameras);
-		break;
-	case 1:
-		list(sequence.player);
-		break;
-	case 2:
-		list(sequence.boss);
-		break;
-	case 3:
-		list(sequence.playerMotions);
-		break;
-	case 4:
-		list(sequence.bossMotions);
-		break;
-	case 5:
-		list(sequence.effects);
-		break;
-	case 6:
-		list(sequence.particles);
-		break;
-	case 7:
-		list(sequence.timeScales);
-		break;
-	case 8:
-		list(sequence.sounds);
-		break;
-	case 9:
-		list(sequence.vibrations);
-		break;
+		particlePaths = EffectManager::GetEffectPaths();
+		particlePathsLoaded = true;
 	}
+	if (ImGui::BeginCombo("エフェクト", key.path.empty() ? "未設定" : key.path.c_str()))
+	{
+		ImGui::InputTextWithHint("##MovieParticleSearch", "エフェクト名で検索", &particleSearch);
+		const ImGuiTextFilter filter(particleSearch.c_str());
+
+		for (const auto& path : particlePaths)
+		{
+			if (!filter.PassFilter(path.c_str())) continue;
+			if (ImGui::Selectable(path.c_str(), key.path == path))
+			{
+				key.path = path;
+				changed = true;
+			}
+		}
+
+		ImGui::EndCombo();
+	}
+	if (ImGui::Button("エフェクト一覧を更新")) particlePathsLoaded = false;
+	changed |= ImGui::InputTextWithHint("パス", "Resources/Effect/...efkpkg", &key.path);
+	changed |= ImGuiToolKit::DragDelayFloat("表示時間 (秒)", &key.duration, 0.05f, 0.01f, 3600.0f);
+	const char* targets[] = {"ムービー基準位置", "プレイヤー", "ボス"};
+	changed |= ImGui::Combo("配置基準", &key.target, targets, 3);
+	changed |= ImGui::Checkbox("配置基準へ追従", &key.follow);
+	changed |= ImGuiToolKit::DragPosFloat3("位置 / オフセット", &key.position.x, 0.05f);
+	changed |= ImGuiToolKit::DragRotFloat3("回転 (度)", &key.rotation.x, 0.5f);
+	changed |= ImGuiToolKit::DragSizeFloat3("サイズ", &key.scale.x, 0.01f, 0.001f, 1000.0f);
+	changed |= ImGuiToolKit::DragSpeedFloat("再生速度 (0で停止)", &key.speed, 0.01f, 0.0f, 10.0f);
+	changed |= ImGui::Checkbox("ビルボード", &key.billboard);
+	changed |= ImGui::InputInt("ランダムシード", &key.seed);
+	key.duration = std::clamp(key.duration, 0.01f, 3600.0f);
+	key.speed = std::clamp(key.speed, 0.0f, 10.0f);
+	key.scale.x = std::clamp(key.scale.x, 0.001f, 1000.0f);
+	key.scale.y = std::clamp(key.scale.y, 0.001f, 1000.0f);
+	key.scale.z = std::clamp(key.scale.z, 0.001f, 1000.0f);
+	particleDraft = key;
+	ImGui::TextWrapped("登録時刻に一度発生し、表示時間の終了・ムービー終了で停止します。同時刻にも複数登録できます。");
+
+	return changed;
+}
+
+bool MovieCameraController::DrawKeyFields(SoundKey& key)
+{
+	bool changed = false;
+	if (!soundPathsLoaded)
+	{
+		soundPaths = SoundSystem::GetSoundPaths();
+		soundPathsLoaded = true;
+	}
+	if (ImGui::BeginCombo("サウンド", key.path.empty() ? "未設定" : key.path.c_str()))
+	{
+		ImGui::InputTextWithHint("##MovieSoundSearch", "サウンド名で検索", &soundSearch);
+		const ImGuiTextFilter filter(soundSearch.c_str());
+
+		for (const auto& path : soundPaths)
+		{
+			if (!filter.PassFilter(path.c_str())) continue;
+			if (ImGui::Selectable(path.c_str(), key.path == path))
+			{
+				key.path = path;
+				changed = true;
+			}
+		}
+
+		ImGui::EndCombo();
+	}
+	if (ImGui::Button("サウンド一覧を更新")) soundPathsLoaded = false;
+	changed |= ImGui::InputTextWithHint("パス", "SE/Threat", &key.path);
+	changed |= ImGuiToolKit::DragDelayFloat("再生時間 (秒)", &key.duration, 0.05f, 0.01f, 3600.0f);
+	changed |= ImGui::DragFloat("音量", &key.volume, 0.01f, 0.0f, 4.0f);
+	changed |= ImGui::DragFloat("ピッチ", &key.pitch, 0.01f, 0.01f, 2.0f);
+	changed |= ImGui::SliderFloat("左右バランス", &key.pan, -1.0f, 1.0f);
+	changed |= ImGui::Checkbox("サウンドをループ", &key.loop);
+	key.duration = std::clamp(key.duration, 0.01f, 3600.0f);
+	key.volume = std::clamp(key.volume, 0.0f, 4.0f);
+	key.pitch = std::clamp(key.pitch, 0.01f, 2.0f);
+
+	if (ImGui::Button("試聴"))
+	{
+		playing = false;
+		UpdateSounds(cursor);
+		SoundSystem::Instance().SetPaused(false);
+		if (previewSound) SoundSystem::Instance().Stop(previewSound);
+		previewSound = SoundSystem::Instance().Play(key.path, ToPlayOptions(key));
+	}
+	ImGui::SameLine();
+	if (ImGui::Button("試聴停止"))
+	{
+		SoundSystem::Instance().Stop(previewSound);
+		previewSound = SoundSystem::InvalidVoiceId;
+	}
+
+	soundDraft = key;
+	ImGui::TextWrapped(
+		"再生中にキーを通過すると発音します。シーク中は発音せず、再生時間の終了で停止します。スローは発音時刻に適用し、音のピッチはこの設定を使います。");
+
+	return changed;
+}
+
+bool MovieCameraController::DrawKeyFields(VibrationKey& key)
+{
+	bool changed = ImGuiToolKit::DragDelayFloat("振動時間 (秒)", &key.duration, 0.05f, 0.01f, 3600.0f);
+	changed |= ImGui::SliderFloat("強さ", &key.power, 0.0f, 1.0f, "%.2f");
+	key.duration = std::clamp(key.duration, 0.01f, 3600.0f);
+	key.power = std::clamp(key.power, 0.0f, 1.0f);
+	vibrationDraft = key;
+	ImGui::TextWrapped("再生中にキーを通過すると振動します。振動時間は実時間です。");
+
+	return changed;
+}
+
+bool MovieCameraController::DrawKeyFields(EffectKey& key)
+{
+	Game::PostProcess editor;
+	editor.ApplyMovieSettings(key.settings);
+	ImGui::TextUnformatted("数値・色は補間、有効/無効・方式はキーで切り替え");
+	editor.DrawGUI();
+
+	const json settings = editor.CaptureMovieSettings();
+	if (settings == key.settings) return false;
+
+	key.settings = settings;
+	return true;
+}
+
+bool MovieCameraController::DrawKeyFields(MotionKey& key)
+{
+	bool changed = false;
+	auto* model = (selectedTrack == PlayerMotionTrack ? playerState : bossState).renderer->Get_model();
+	if (ImGui::BeginCombo("アニメーション", key.animation.c_str()))
+	{
+		if (ImGui::Selectable("編集開始時の姿勢", key.animation.empty()))
+		{
+			key.animation.clear();
+			changed = true;
+		}
+
+		for (const auto& animation : model->Get_animations())
+			if (ImGui::Selectable(animation.name.c_str(), key.animation == animation.name))
+			{
+				key.animation = animation.name;
+				key.offset = 0;
+				changed = true;
+			}
+		ImGui::EndCombo();
+	}
+
+	changed |= ImGuiToolKit::DragDelayFloat("モーション開始秒", &key.offset, 0.01f, 0, 3600);
+	changed |= ImGuiToolKit::DragSpeedFloat("再生速度 (0で姿勢固定)", &key.speed, 0.01f, 0, 10);
+	changed |= ImGui::Checkbox("モーションループ", &key.loop);
+	key.offset = std::max(key.offset, 0.0f);
+	key.speed = std::clamp(key.speed, 0.0f, 10.0f);
+
+	return changed;
 }
 
 void MovieCameraController::DrawInspector()
@@ -1677,6 +1740,7 @@ void MovieCameraController::DrawInspector()
 	if (ImGui::Button("現在の状態を登録 / K", {-1, 0})) RegisterKey();
 	ImGui::Separator();
 
+	// 選択キーがあれば編集、無ければ current から新規作成
 	const auto inspect = [&](auto& values, auto current) {
 		using Key = std::decay_t<decltype(current)>;
 
@@ -1684,192 +1748,11 @@ void MovieCameraController::DrawInspector()
 		Key key = selected ? values[selectedKey] : current;
 
 		bool changed = ImGuiToolKit::DragDelayFloat("キー時刻 (秒)", &key.time, 1.0f / 60.0f);
-		const float minimum = selected && selectedKey
-								  ? ((MovieEventKey<Key>) ? values[selectedKey - 1].time
-														  : std::nextafter(values[selectedKey - 1].time,
-																std::numeric_limits<float>::infinity()))
-								  : 0;
-		const float maximum = selected && selectedKey + 1 < static_cast<int>(values.size())
-								  ? ((MovieEventKey<Key>) ? values[selectedKey + 1].time
-														  : std::nextafter(values[selectedKey + 1].time,
-																-std::numeric_limits<float>::infinity()))
-								  : sequence.duration;
-		key.time = std::clamp(key.time, minimum, maximum);
+		key.time = ClampMovieKeyTime(values, selected ? selectedKey : -1, key.time, sequence.duration);
 		if constexpr (!std::is_same_v<Key, MotionKey> && !MovieEventKey<Key>)
 			changed |= ImGui::Combo("補間", &key.easing, easingNames, static_cast<int>(Easing::Type::Count));
-		if constexpr (std::is_same_v<Key, CameraKey>)
-		{
-			changed |= ImGuiToolKit::DragPosFloat3("位置", &key.eye.x, 0.05f);
-			changed |= ImGuiToolKit::DragPosFloat3("注視点", &key.focus.x, 0.05f);
-			changed |= ImGui::SliderFloat("FOV", &key.fov, 10, 120);
-			changed |= ImGui::Checkbox("このキーでカメラを切り替え", &key.cut);
-		}
-		else if constexpr (std::is_same_v<Key, ActorKey>)
-		{
-			changed |= ImGuiToolKit::DragPosFloat3("配置位置", &key.position.x, 0.05f);
-			changed |= ImGuiToolKit::DragRotFloat("向き (度)", &key.yaw, 0.5f);
-		}
-		else if constexpr (std::is_same_v<Key, TimeScaleKey>)
-		{
-			changed |= ImGuiToolKit::DragSpeedFloat("時間スケール", &key.scale, 0.01f, 0.01f, 10.0f);
-			changed |= ImGui::Checkbox("次のキーへ補間", &key.interpolate);
-			key.scale = std::clamp(key.scale, 0.01f, 10.0f);
-			ImGui::TextWrapped(
-				"1: 通常速度 / 0.2: 5倍スロー。カメラ・配置・モーション・エフェクトをまとめて変更します。");
-		}
-		else if constexpr (std::is_same_v<Key, ParticleKey>)
-		{
-			if (!particlePathsLoaded)
-			{
-				particlePaths = EffectManager::GetEffectPaths();
-				particlePathsLoaded = true;
-			}
-			if (ImGui::BeginCombo("エフェクト", key.path.empty() ? "未設定" : key.path.c_str()))
-			{
-				ImGui::InputTextWithHint("##MovieParticleSearch", "エフェクト名で検索", &particleSearch);
-				const ImGuiTextFilter filter(particleSearch.c_str());
+		changed |= DrawKeyFields(key);
 
-				for (const auto& path : particlePaths)
-				{
-					if (!filter.PassFilter(path.c_str())) continue;
-					if (ImGui::Selectable(path.c_str(), key.path == path))
-					{
-						key.path = path;
-						changed = true;
-					}
-				}
-
-				ImGui::EndCombo();
-			}
-			if (ImGui::Button("エフェクト一覧を更新")) particlePathsLoaded = false;
-			changed |= ImGui::InputTextWithHint("パス", "Resources/Effect/...efkpkg", &key.path);
-			changed |= ImGuiToolKit::DragDelayFloat("表示時間 (秒)", &key.duration, 0.05f, 0.01f, 3600.0f);
-			const char* targets[] = {"ムービー基準位置", "プレイヤー", "ボス"};
-			changed |= ImGui::Combo("配置基準", &key.target, targets, 3);
-			changed |= ImGui::Checkbox("配置基準へ追従", &key.follow);
-			changed |= ImGuiToolKit::DragPosFloat3("位置 / オフセット", &key.position.x, 0.05f);
-			changed |= ImGuiToolKit::DragRotFloat3("回転 (度)", &key.rotation.x, 0.5f);
-			changed |= ImGuiToolKit::DragSizeFloat3("サイズ", &key.scale.x, 0.01f, 0.001f, 1000.0f);
-			changed |= ImGuiToolKit::DragSpeedFloat("再生速度 (0で停止)", &key.speed, 0.01f, 0.0f, 10.0f);
-			changed |= ImGui::Checkbox("ビルボード", &key.billboard);
-			changed |= ImGui::InputInt("ランダムシード", &key.seed);
-			key.duration = std::clamp(key.duration, 0.01f, 3600.0f);
-			key.speed = std::clamp(key.speed, 0.0f, 10.0f);
-			key.scale.x = std::clamp(key.scale.x, 0.001f, 1000.0f);
-			key.scale.y = std::clamp(key.scale.y, 0.001f, 1000.0f);
-			key.scale.z = std::clamp(key.scale.z, 0.001f, 1000.0f);
-			particleDraft = key;
-			ImGui::TextWrapped(
-				"登録時刻に一度発生し、表示時間の終了・ムービー終了で停止します。同時刻にも複数登録できます。");
-		}
-		else if constexpr (std::is_same_v<Key, SoundKey>)
-		{
-			if (!soundPathsLoaded)
-			{
-				soundPaths = SoundSystem::GetSoundPaths();
-				soundPathsLoaded = true;
-			}
-			if (ImGui::BeginCombo("サウンド", key.path.empty() ? "未設定" : key.path.c_str()))
-			{
-				ImGui::InputTextWithHint("##MovieSoundSearch", "サウンド名で検索", &soundSearch);
-				const ImGuiTextFilter filter(soundSearch.c_str());
-
-				for (const auto& path : soundPaths)
-				{
-					if (!filter.PassFilter(path.c_str())) continue;
-					if (ImGui::Selectable(path.c_str(), key.path == path))
-					{
-						key.path = path;
-						changed = true;
-					}
-				}
-
-				ImGui::EndCombo();
-			}
-			if (ImGui::Button("サウンド一覧を更新")) soundPathsLoaded = false;
-			changed |= ImGui::InputTextWithHint("パス", "SE/Threat", &key.path);
-			changed |= ImGuiToolKit::DragDelayFloat("再生時間 (秒)", &key.duration, 0.05f, 0.01f, 3600.0f);
-			changed |= ImGui::DragFloat("音量", &key.volume, 0.01f, 0.0f, 4.0f);
-			changed |= ImGui::DragFloat("ピッチ", &key.pitch, 0.01f, 0.01f, 2.0f);
-			changed |= ImGui::SliderFloat("左右バランス", &key.pan, -1.0f, 1.0f);
-			changed |= ImGui::Checkbox("サウンドをループ", &key.loop);
-			key.duration = std::clamp(key.duration, 0.01f, 3600.0f);
-			key.volume = std::clamp(key.volume, 0.0f, 4.0f);
-			key.pitch = std::clamp(key.pitch, 0.01f, 2.0f);
-			if (ImGui::Button("試聴"))
-			{
-				playing = false;
-				UpdateSounds(cursor);
-				SoundSystem::Instance().SetPaused(false);
-				if (previewSound) SoundSystem::Instance().Stop(previewSound);
-				SoundSystem::PlayOptions options;
-				options.volume = key.volume;
-				options.pitch = key.pitch;
-				options.pan = key.pan;
-				options.loop = key.loop;
-				previewSound = SoundSystem::Instance().Play(key.path, options);
-			}
-
-			ImGui::SameLine();
-			if (ImGui::Button("試聴停止"))
-			{
-				SoundSystem::Instance().Stop(previewSound);
-				previewSound = SoundSystem::InvalidVoiceId;
-			}
-
-			soundDraft = key;
-			ImGui::TextWrapped(
-				"再生中にキーを通過すると発音します。シーク中は発音せず、再生時間の終了で停止します。スローは発音時刻に適用し、音のピッチはこの設定を使います。");
-		}
-		else if constexpr (std::is_same_v<Key, VibrationKey>)
-		{
-			changed |= ImGuiToolKit::DragDelayFloat("振動時間 (秒)", &key.duration, 0.05f, 0.01f, 3600.0f);
-			changed |= ImGui::SliderFloat("強さ", &key.power, 0.0f, 1.0f, "%.2f");
-			key.duration = std::clamp(key.duration, 0.01f, 3600.0f);
-			key.power = std::clamp(key.power, 0.0f, 1.0f);
-			vibrationDraft = key;
-			ImGui::TextWrapped("再生中にキーを通過すると振動します。振動時間は実時間です。");
-		}
-		else if constexpr (std::is_same_v<Key, EffectKey>)
-		{
-			Game::PostProcess editor;
-			editor.ApplyMovieSettings(key.settings);
-			ImGui::TextUnformatted("数値・色は補間、有効/無効・方式はキーで切り替え");
-			editor.DrawGUI();
-			const json settings = editor.CaptureMovieSettings();
-			if (settings != key.settings)
-			{
-				key.settings = settings;
-				changed = true;
-			}
-		}
-		else
-		{
-			auto* model = (selectedTrack == 3 ? playerState : bossState).renderer->Get_model();
-			if (ImGui::BeginCombo("アニメーション", key.animation.c_str()))
-			{
-				if (ImGui::Selectable("編集開始時の姿勢", key.animation.empty()))
-				{
-					key.animation.clear();
-					changed = true;
-				}
-
-				for (const auto& animation : model->Get_animations())
-					if (ImGui::Selectable(animation.name.c_str(), key.animation == animation.name))
-					{
-						key.animation = animation.name;
-						key.offset = 0;
-						changed = true;
-					}
-				ImGui::EndCombo();
-			}
-
-			changed |= ImGuiToolKit::DragDelayFloat("モーション開始秒", &key.offset, 0.01f, 0, 3600);
-			changed |= ImGuiToolKit::DragSpeedFloat("再生速度 (0で姿勢固定)", &key.speed, 0.01f, 0, 10);
-			changed |= ImGui::Checkbox("モーションループ", &key.loop);
-			key.offset = std::max(key.offset, 0.0f);
-			key.speed = std::clamp(key.speed, 0.0f, 10.0f);
-		}
 		if (changed)
 		{
 			if (!editUndoSaved)
@@ -1898,23 +1781,23 @@ void MovieCameraController::DrawInspector()
 			SelectKey(selectedTrack, static_cast<int>(MovieKeyIndex(values, key.time)));
 		}
 	};
-	if (selectedTrack == 0)
+	if (selectedTrack == CameraTrack)
 	{
 		SyncCameraToController(*camera);
 		inspect(sequence.cameras, CameraKey{cursor, eye - origin, focus - origin, fov});
 	}
-	else if (selectedTrack == 1 || selectedTrack == 2)
+	else if (selectedTrack == PlayerTrack || selectedTrack == BossTrack)
 	{
-		const auto& state = selectedTrack == 1 ? playerState : bossState;
+		const auto& state = selectedTrack == PlayerTrack ? playerState : bossState;
 		const Vector3 forward = state.actor->transform.GetForward();
 		ActorKey current{cursor, state.actor->transform.position - origin,
 			DirectX::XMConvertToDegrees(std::atan2(forward.x, forward.z))};
-		if (selectedTrack == 1) inspect(sequence.player, current);
+		if (selectedTrack == PlayerTrack) inspect(sequence.player, current);
 		else inspect(sequence.boss, current);
 	}
-	else if (selectedTrack == 3 || selectedTrack == 4)
+	else if (selectedTrack == PlayerMotionTrack || selectedTrack == BossMotionTrack)
 	{
-		auto& values = selectedTrack == 3 ? sequence.playerMotions : sequence.bossMotions;
+		auto& values = selectedTrack == PlayerMotionTrack ? sequence.playerMotions : sequence.bossMotions;
 		MotionKey current;
 		if (!values.empty())
 		{
@@ -1925,15 +1808,15 @@ void MovieCameraController::DrawInspector()
 		current.time = cursor;
 		inspect(values, current);
 	}
-	else if (selectedTrack == 5) inspect(sequence.effects, EffectKey{cursor, currentPostSettings});
-	else if (selectedTrack == 6)
+	else if (selectedTrack == EffectTrack) inspect(sequence.effects, EffectKey{cursor, currentPostSettings});
+	else if (selectedTrack == ParticleTrack)
 	{
 		ParticleKey key = particleDraft;
 		key.time = cursor;
 		inspect(sequence.particles, key);
 	}
-	else if (selectedTrack == 7) inspect(sequence.timeScales, TimeScaleKey{cursor, GetMovieTimeScale(cursor)});
-	else if (selectedTrack == 9)
+	else if (selectedTrack == TimeScaleTrack) inspect(sequence.timeScales, TimeScaleKey{cursor, GetMovieTimeScale(cursor)});
+	else if (selectedTrack == VibrationTrack)
 	{
 		VibrationKey key = vibrationDraft;
 		key.time = cursor;
@@ -1953,11 +1836,9 @@ void MovieCameraController::DrawInspector()
 void MovieCameraController::DrawEditor()
 {
 	PROFILE_FUNCTION();
-	if (!editing) return;
+	if (!editing || runtimePlayback) return;
 
 	const auto* viewport = ImGui::GetMainViewport();
-	if (runtimePlayback) return;
-
 	ImGui::SetNextWindowSize(
 		{std::min(1260.0f, viewport->Size.x - 24), std::min(620.0f, viewport->Size.y * 0.65f)}, ImGuiCond_FirstUseEver);
 	ImGui::SetNextWindowPos(
@@ -1967,127 +1848,20 @@ void MovieCameraController::DrawEditor()
 	bool open = true;
 	if (ImGui::Begin("Movie Editor / ムービー編集", &open))
 	{
-		if (ImGui::Button("保存 / Ctrl+S")) Save(documentPath);
-		ImGui::SameLine();
-		if (ImGui::Button("別名保存"))
-		{
-			std::string filename = ResourcePath::Text(documentPath);
-			if (Dialog::SaveFileName(filename, "Movie (*.vmovie)\0*.vmovie\0", "Save Movie", "vmovie") ==
-				DialogResult::OK)
-			{
-				auto path = ResourcePath::Path(filename);
-				path.replace_extension(".vmovie");
-				Save(path);
-			}
-		}
-
-		ImGui::SameLine();
-		if (ImGui::Button("開く"))
-		{
-			std::string filename;
-			if (Dialog::OpenFileName(filename, "Movie (*.vmovie)\0*.vmovie\0", "Open Movie") == DialogResult::OK)
-				Load(ResourcePath::Path(filename));
-		}
-
-		ImGui::SameLine();
-		if (ImGui::Button("元に戻す")) Undo();
-		ImGui::SameLine();
-		if (ImGui::Button("やり直す")) Redo();
-		ImGui::SameLine();
-		if (ImGui::Button("終了 / F6")) closeRequested = true;
-		ImGui::Text("%s%s", ResourcePath::Text(documentPath).c_str(), dirty ? " *" : "");
+		DrawToolbar();
 		ImGui::Separator();
 
+		// 左: タイムライン 右: キー詳細
 		const float inspectorWidth = std::clamp(ImGui::GetContentRegionAvail().x * 0.36f, 300.0f, 450.0f);
 		ImGui::BeginChild(
 			"MovieTimelinePane", {std::max(ImGui::GetContentRegionAvail().x - inspectorWidth - 10, 220.0f), 0}, true);
-		if (ImGui::Button(playing ? "一時停止" : "再生"))
-		{
-			if (cursor >= sequence.duration) Seek(0);
-			freeView = false;
-			playing = !playing;
-		}
-
-		ImGui::SameLine();
-		if (ImGui::Button("先頭から再生"))
-		{
-			Scrub(0);
-			playing = true;
-		}
-
-		ImGui::SameLine();
-		ImGui::Checkbox("ループ", &loop);
-		ImGui::Text("Time Scale: %.3f", GetMovieTimeScale(cursor));
-
-		float time = cursor;
-		if (ImGui::SliderFloat("時刻", &time, 0, sequence.duration, "%.3f s")) Scrub(time);
-		ImGui::SameLine();
-		if (ImGui::Button("-1F")) Scrub(cursor - 1.0f / 60.0f);
-		ImGui::SameLine();
-		if (ImGui::Button("+1F")) Scrub(cursor + 1.0f / 60.0f);
-		if (ImGui::Checkbox("自由カメラ", &freeView))
-		{
-			playing = false;
-			if (freeView) freeCamera->SyncCameraToController(*camera);
-			else Evaluate();
-		}
-
-		ImGui::SameLine();
-		if (ImGui::Button("＋キー / K")) RegisterKey();
-		ImGui::TextUnformatted("キーをクリック→右に詳細 / 空白をダブルクリック→追加");
+		DrawPlaybackControls();
 		DrawTimeline();
-		if (ImGui::CollapsingHeader("ムービー設定 / QTE"))
-		{
-			float duration = sequence.duration;
-			if (ImGuiToolKit::DragDelayFloat("長さ (秒)", &duration, 0.1f, 0.05f, 3600))
-			{
-				float minimum = 0.05f;
-				const auto last = [&](const auto& values) {
-					if (!values.empty()) minimum = std::max(minimum, values.back().time);
-				};
-				last(sequence.cameras);
-				last(sequence.player);
-				last(sequence.boss);
-				last(sequence.playerMotions);
-				last(sequence.bossMotions);
-				last(sequence.effects);
-				last(sequence.particles);
-				last(sequence.timeScales);
-				last(sequence.sounds);
-				last(sequence.vibrations);
-				PushUndo();
-				sequence.duration = std::clamp(duration, minimum, 3600.0f);
-				sequence.qteEnd = std::clamp(sequence.qteEnd, 0.02f, sequence.duration);
-				sequence.qteStart = std::clamp(sequence.qteStart, 0.0f, sequence.qteEnd - 0.01f);
-				dirty = true;
-				Scrub(cursor);
-			}
-			if (ImGuiToolKit::DragPosFloat3("基準位置 (保存対象外)", &origin.x, 0.1f)) Evaluate();
-			if (ImGui::Button("ステージ中央へ戻す"))
-			{
-				PlaceAtStageCenter();
-				Seek(cursor);
-			}
-
-			bool enabled = sequence.qteEnabled;
-			float start = sequence.qteStart, end = sequence.qteEnd;
-			bool changed = ImGui::Checkbox("攻撃入力判定プレビュー", &enabled);
-			changed |= ImGuiToolKit::DragDelayFloat("受付開始", &start, 0.05f);
-			changed |= ImGuiToolKit::DragDelayFloat("受付終了", &end, 0.05f);
-			if (changed)
-			{
-				PushUndo();
-				sequence.qteEnabled = enabled;
-				sequence.qteStart = std::clamp(start, 0.0f, sequence.duration - 0.01f);
-				sequence.qteEnd = std::clamp(end, sequence.qteStart + 0.01f, sequence.duration);
-				dirty = true;
-				qteResult = 0;
-			}
-		}
-
+		if (ImGui::CollapsingHeader("ムービー設定 / QTE")) DrawSequenceSettings();
 		ImGui::TextWrapped("%s", "右ドラッグ＋WASDQE:自由カメラ / K:登録 / Delete:削除 / Ctrl+Z,Y:元に戻す・やり直す");
 		if (qteResult) ImGui::TextUnformatted(qteResult > 0 ? "QTE: success" : "QTE: failed");
 		ImGui::EndChild();
+
 		ImGui::SameLine();
 		ImGui::BeginChild("MovieInspectorPane", {0, 0}, true);
 		ImGui::TextUnformatted("キー詳細 / 現在時刻の値");
@@ -2097,4 +1871,117 @@ void MovieCameraController::DrawEditor()
 
 	ImGui::End();
 	if (!open) closeRequested = true;
+}
+
+// 保存、読み込み、Undo
+void MovieCameraController::DrawToolbar()
+{
+	if (ImGui::Button("保存 / Ctrl+S")) Save(documentPath);
+	ImGui::SameLine();
+	if (ImGui::Button("別名保存"))
+	{
+		std::string filename = ResourcePath::Text(documentPath);
+		if (Dialog::SaveFileName(filename, "Movie (*.vmovie)\0*.vmovie\0", "Save Movie", "vmovie") == DialogResult::OK)
+		{
+			auto path = ResourcePath::Path(filename);
+			path.replace_extension(".vmovie");
+			Save(path);
+		}
+	}
+
+	ImGui::SameLine();
+	if (ImGui::Button("開く"))
+	{
+		std::string filename;
+		if (Dialog::OpenFileName(filename, "Movie (*.vmovie)\0*.vmovie\0", "Open Movie") == DialogResult::OK)
+			Load(ResourcePath::Path(filename));
+	}
+
+	ImGui::SameLine();
+	if (ImGui::Button("元に戻す")) Undo();
+	ImGui::SameLine();
+	if (ImGui::Button("やり直す")) Redo();
+	ImGui::SameLine();
+	if (ImGui::Button("終了 / F6")) closeRequested = true;
+	ImGui::Text("%s%s", ResourcePath::Text(documentPath).c_str(), dirty ? " *" : "");
+}
+
+void MovieCameraController::DrawPlaybackControls()
+{
+	if (ImGui::Button(playing ? "一時停止" : "再生"))
+	{
+		if (cursor >= sequence.duration) Seek(0);
+		freeView = false;
+		playing = !playing;
+	}
+
+	ImGui::SameLine();
+	if (ImGui::Button("先頭から再生"))
+	{
+		Scrub(0);
+		playing = true;
+	}
+
+	ImGui::SameLine();
+	ImGui::Checkbox("ループ", &loop);
+	ImGui::Text("Time Scale: %.3f", GetMovieTimeScale(cursor));
+
+	float time = cursor;
+	if (ImGui::SliderFloat("時刻", &time, 0, sequence.duration, "%.3f s")) Scrub(time);
+	ImGui::SameLine();
+	if (ImGui::Button("-1F")) Scrub(cursor - 1.0f / 60.0f);
+	ImGui::SameLine();
+	if (ImGui::Button("+1F")) Scrub(cursor + 1.0f / 60.0f);
+	if (ImGui::Checkbox("自由カメラ", &freeView))
+	{
+		playing = false;
+		if (freeView) freeCamera->SyncCameraToController(*camera);
+		else Evaluate();
+	}
+
+	ImGui::SameLine();
+	if (ImGui::Button("＋キー / K")) RegisterKey();
+	ImGui::TextUnformatted("キーをクリック→右に詳細 / 空白をダブルクリック→追加");
+}
+
+void MovieCameraController::DrawSequenceSettings()
+{
+	float duration = sequence.duration;
+	if (ImGuiToolKit::DragDelayFloat("長さ (秒)", &duration, 0.1f, 0.05f, 3600))
+	{
+		// 最後のキーより短くしない
+		float minimum = 0.05f;
+		for (int track = 0; track < MovieTrackCount; ++track)
+			VisitMovieTrack(sequence, track, [&](const auto& values) {
+				if (!values.empty()) minimum = std::max(minimum, values.back().time);
+			});
+
+		PushUndo();
+		sequence.duration = std::clamp(duration, minimum, 3600.0f);
+		sequence.qteEnd = std::clamp(sequence.qteEnd, 0.02f, sequence.duration);
+		sequence.qteStart = std::clamp(sequence.qteStart, 0.0f, sequence.qteEnd - 0.01f);
+		dirty = true;
+		Scrub(cursor);
+	}
+	if (ImGuiToolKit::DragPosFloat3("基準位置 (保存対象外)", &origin.x, 0.1f)) Evaluate();
+	if (ImGui::Button("ステージ中央へ戻す"))
+	{
+		PlaceAtStageCenter();
+		Seek(cursor);
+	}
+
+	bool enabled = sequence.qteEnabled;
+	float start = sequence.qteStart, end = sequence.qteEnd;
+	bool changed = ImGui::Checkbox("攻撃入力判定プレビュー", &enabled);
+	changed |= ImGuiToolKit::DragDelayFloat("受付開始", &start, 0.05f);
+	changed |= ImGuiToolKit::DragDelayFloat("受付終了", &end, 0.05f);
+	if (changed)
+	{
+		PushUndo();
+		sequence.qteEnabled = enabled;
+		sequence.qteStart = std::clamp(start, 0.0f, sequence.duration - 0.01f);
+		sequence.qteEnd = std::clamp(end, sequence.qteStart + 0.01f, sequence.duration);
+		dirty = true;
+		qteResult = 0;
+	}
 }

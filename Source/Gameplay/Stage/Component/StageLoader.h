@@ -15,7 +15,7 @@ class Water;
 
 class StageLoader : public Component
 {
-  public:
+public:
 	void OnAwake() override;
 	enum class EditorObjectType
 	{
@@ -39,7 +39,6 @@ class StageLoader : public Component
 	~StageLoader() override;
 
 	void Update() override;
-	void DrawGUI() override;
 	const char* GetDebugName() const override
 	{
 		return ICON_FA_BOX " ステージ読み込み";
@@ -91,7 +90,7 @@ class StageLoader : public Component
 	Transform* GetSelectedEditorTransform();
 	void RefreshSelectedEditorObject();
 
-  private:
+private:
 	static constexpr const char* PlacementColliderName = "PLACEMENT";
 
 	struct EffectData
@@ -138,6 +137,7 @@ class StageLoader : public Component
 	std::vector<Transform> playerStartTransforms;
 	std::vector<BlockedAreaData> blockedAreas;
 	void DrawEditorGUI();
+	ImGui::bynder_custom editorView{this, "エディタ", [this] { DrawEditorGUI(); }};
 	void DrawWorldWaterEditor();
 	bool DrawPropEditor(int index);
 	Actor* CreatePropActor(PropData& propData);

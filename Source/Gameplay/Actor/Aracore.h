@@ -26,7 +26,7 @@ class AfterimageComponent;
 // 行動の選択や攻撃タイミングは担当しない
 class AracoreAINavigation
 {
-  public:
+public:
 	void Initialize(EnemyAI* ai, NavMeshAgent* agent, Animator* animator, MultiLegFootIK* feet);
 
 	void Walk(float speed)
@@ -48,7 +48,7 @@ class AracoreAINavigation
 	void Stop();
 	void Update();
 
-  private:
+private:
 	enum class Movement
 	{
 		Stopped,
@@ -74,7 +74,7 @@ class AracoreAINavigation
 
 class Aracore : public Entity
 {
-  public:
+public:
 	Aracore(Player* player, const Transform& transform, Terrain* terrain = nullptr,
 		const std::string& modelPath = "Aracore");
 	~Aracore() override;
@@ -92,6 +92,7 @@ class Aracore : public Entity
 	{
 		return movieDefeated;
 	}
+
 	IS(defeatMovieRequested)
 	void ClearDefeatMovieRequest()
 	{
@@ -116,52 +117,52 @@ class Aracore : public Entity
 
 	GETTER(battleTime)
 
-  private:
+private:
 	// ジャンプの移動・アニメーション待機・着地後の処理
-	class JumpState
-	{
-	  public:
-		void Begin(const Vector3& start, const Vector3& landing)
-		{
-			startPosition = start;
-			landingPosition = landing;
-			landed = false;
-			waitingForLanding = true;
-			deformPending = false;
-			animationPending = true;
-		}
+	  class JumpState
+	  {
+	public:
+		  void Begin(const Vector3& start, const Vector3& landing)
+		  {
+			  startPosition = start;
+			  landingPosition = landing;
+			  landed = false;
+			  waitingForLanding = true;
+			  deformPending = false;
+			  animationPending = true;
+		  }
 
-		void Landed()
-		{
-			landed = true;
-			waitingForLanding = false;
-		}
+		  void Landed()
+		  {
+			  landed = true;
+			  waitingForLanding = false;
+		  }
 
-		IS(landed)
+		  IS(landed)
 		IS(waitingForLanding)
 		IS(animationPending)
-		IS(deformPending)
-		GETTER(startPosition)
-		GETTER(landingPosition)
+			  IS(deformPending)
+			  GETTER(startPosition)
+			GETTER(landingPosition)
 
-	  private:
-		Vector3 startPosition = Vector3::Zero;
-		Vector3 landingPosition = Vector3::Zero;
-		bool landed = false;
-		bool animationPending = false;
-		bool waitingForLanding = false;
-		bool deformPending = false;
+	private:
+		  Vector3 startPosition = Vector3::Zero;
+		  Vector3 landingPosition = Vector3::Zero;
+		  bool landed = false;
+		  bool animationPending = false;
+		  bool waitingForLanding = false;
+		  bool deformPending = false;
 
-	  public:
-		SETTER(waitingForLanding)
-		SETTER(animationPending)
-		SETTER(deformPending)
-	};
+	public:
+			SETTER(waitingForLanding)
+			SETTER(animationPending)
+			SETTER(deformPending)
+	  };
 
 	// 形態変化の開始、Threat再生の確認、演出時間をひとまとまりに扱う
 	class PhaseState
 	{
-	  public:
+	public:
 		void Begin()
 		{
 			angry = true;
@@ -194,12 +195,12 @@ class Aracore : public Entity
 		IS(angry)
 		IS(threatActive)
 		IS(waitingForAnimation)
-		float GetElapsedTime() const
+			float GetElapsedTime() const
 		{
 			return elapsed.Get_elapsed();
 		}
 
-	  private:
+	private:
 		bool angry = false;
 		bool threatActive = false;
 		bool waitingForAnimation = false;
@@ -209,7 +210,7 @@ class Aracore : public Entity
 	// Animatorが要求を受理するまで保持する優先順位は被ダメージ→ジャンプ→威嚇
 	class ReactionState
 	{
-	  public:
+	public:
 		void RequestDamage()
 		{
 			Set_damagePending(true);
@@ -228,12 +229,12 @@ class Aracore : public Entity
 			threatPending = false;
 		}
 
-	  private:
+	private:
 		bool damagePending = false;
 		bool threatPending = false;
 		Actor* lastThreatTarget = nullptr;
 
-	  public:
+	public:
 		SETTER(damagePending)
 		SETTER(threatPending)
 		SETTER(lastThreatTarget)
@@ -242,7 +243,7 @@ class Aracore : public Entity
 	// 帰還ジャンプと死亡アニメーションは同時に進めない
 	class DeathState
 	{
-	  public:
+	public:
 		void Begin(const Vector3& start, const Vector3& landing)
 		{
 			stage = Stage::Returning;
@@ -255,28 +256,33 @@ class Aracore : public Entity
 		{
 			stage = Stage::Animation;
 		}
+
 		void Advance(float deltaTime)
 		{
 			elapsed.Advance(deltaTime);
 		}
+
 		bool IsReturning() const
 		{
 			return stage == Stage::Returning;
 		}
+
 		bool IsAnimationPlaying() const
 		{
 			return stage == Stage::Animation;
 		}
-		GETTER(startPosition)
-		GETTER(landingPosition)
+
 		float GetElapsedTime() const
 		{
 			return elapsed.Get_elapsed();
 		}
+
+		GETTER(startPosition)
+		GETTER(landingPosition)
 		GETTER(duration)
 		GETTER(height)
 
-	  private:
+	private:
 		enum class Stage
 		{
 			Inactive,
@@ -329,7 +335,6 @@ class Aracore : public Entity
 	void UpdateAnimatedModelTransform();
 
 	// 形態変化・体力表示・着地演出
-	void BeginPhaseChange();
 	void UpdateHealthPresentation();
 	void UpdateHealthDissolve(float deltaTime);
 	void UpdateAngryColor();
@@ -363,11 +368,27 @@ class Aracore : public Entity
 	DeathState death;
 	bool chasingPlayer = false;
 
-	float battleTime = 0.0f;
+	ImGui::bynder_float battleTime{this, "アラコア/状態/バトル時間", 0.0f, false, ImGui::FlagType::seconds};
 	bool endedMovie = false;
 
-	ImGui::bynder_ptr<float> deformPower = ImGui::make_bynder(this, "アラコア/調整/地形の凹みの強さ", 2.0f);
-	ImGui::bynder_ptr<float> deformRadius = ImGui::make_bynder(this, "アラコア/調整/地形の凹みの半径", 7.0f);
+	ImGui::bynder_float deformPower{this, "アラコア/調整/地形の凹みの強さ", 2.0f, true, ImGui::FlagType::standard};
+	ImGui::bynder_float deformRadius{this, "アラコア/調整/地形の凹みの半径", 7.0f, true, ImGui::FlagType::standard};
+
+	// インスペクタ
+	ImGui::bynder_text aiText{this, "AI", [] { return "Resources/AI/Aracore.lua"; }};
+	ImGui::bynder_custom footColliderList{this, "足の当たり判定", [this] {
+		for (Vector3& position : colPositions)
+		{
+			ImGui::PushID(&position);
+			ImGuiToolKit::DragPosFloat3("足の当たり判定の位置", &position.x, 0.01f);
+			ImGui::PopID();
+		}
+	}};
+
+	// インスペクタのボタン
+	ImGui::bynder_button threatButton{this, "アラコア/操作/威嚇", [this] { PlayThreatPresentation(); }};
+	ImGui::bynder_button damageButton{this, "アラコア/操作/20ダメージ", [this] { TakeDamage(DamageData{.damage = 20.0f}); }};
+	ImGui::bynder_button killButton{this, "アラコア/操作/キル", [this] { TakeDamage(DamageData{.damage = 10000.0f}); }};
 
 	// シーン側から渡される参照と、ボス全体の情報
 	Player* player = nullptr;
@@ -379,8 +400,8 @@ class Aracore : public Entity
 	float healthDissolveAmount = 0.0f;
 	std::vector<Vector3> colPositions;
 
-	ImGui::bynder_ptr<float> decalSize = ImGui::make_bynder(this, "アラコア/調整/デカールの大きさ", 17.0f);
+	ImGui::bynder_float decalSize{this, "アラコア/調整/デカールの大きさ", 17.0f, true, ImGui::FlagType::standard};
 
-  public:
+public:
 	SETTER(stageLoader)
 };

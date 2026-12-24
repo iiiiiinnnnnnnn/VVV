@@ -50,7 +50,7 @@ void TextWidget::DrawFont(const Vector2& topLeft, const Color& drawColor)
 		textAngle, rotationCenter, shaderId, &renderParams);
 }
 
-void TextWidget::OnDrawGUI()
+void TextWidget::DrawTextSettings()
 {
 	const std::string preview = fontPath.empty() ? "Default (Isometra)"
 		: std::filesystem::path(fontPath).filename().string();
@@ -73,12 +73,4 @@ void TextWidget::OnDrawGUI()
 		}
 		ImGui::EndCombo();
 	}
-	ImGuiToolKit::DragTextSizeFloat("フォントサイズ", &fontSize);
-	ImGui::DragFloat("文字角度 (度)", &textAngle, 0.1f);
-	ImGuiToolKit::ColorPicker4("色", &color.x);
-	const char* alignmentLabels[] = {"左", "中", "右"};
-
-	int selectedAlignment = static_cast<int>(alignment);
-	if (ImGui::Combo("アライン", &selectedAlignment, alignmentLabels, IM_ARRAYSIZE(alignmentLabels)))
-		alignment = static_cast<UITextAlignment>(selectedAlignment);
 }

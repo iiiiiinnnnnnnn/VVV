@@ -98,9 +98,7 @@
     <ClInclude Include="External\ProfileKit\Include\ProfileKit\Profiler.h" />
     <ClInclude Include="External\ProfileKit\Include\ProfileKit\ProfilerTimeline.h" />
     <ClInclude Include="External\ProfileKit\Include\ProfileKit\ProfileScope.h" />
-
     <ClCompile Include="Source\Core\Foundation\Console.cpp" />
-
     <ClCompile Include="Source\Application\Tools\GamePadVib.cpp" />
     <ClCompile Include="Source\Rendering\Component\SpriteRendererComponent.cpp" />
     <ClInclude Include="External\ImBynder\ImBynder.h" />
@@ -175,6 +173,7 @@
     <ClCompile Include="Source\Gameplay\Scene\VmdlEditorScene.cpp" />
     <ClCompile Include="Source\Gameplay\Scene\VstgEditorScene.cpp" />
     <ClCompile Include="Source\Gameplay\Scene\VstgEditorSceneTerrain.cpp" />
+    <ClCompile Include="Source\Gameplay\AI\Sight.cpp" />
     <ClCompile Include="Source\Gameplay\AI\EnemyAI.cpp" />
     <ClCompile Include="Source\Physics\Collider\BoneBoxCollider.cpp" />
     <ClCompile Include="Source\Physics\Collider\BoneCapsuleCollider.cpp" />
@@ -319,6 +318,7 @@
     <ClInclude Include="Source\Physics\Collider\BoneCollider.h" />
     <ClInclude Include="Source\Physics\Collider\BoneSphereCollider.h" />
     <ClInclude Include="Source\Physics\Collider\BoxCollider.h" />
+    <ClInclude Include="Source\Physics\Collider\PhysicsMaterialViews.h" />
     <ClInclude Include="Source\Gameplay\Scene\CameraEffectController.h" />
     <ClInclude Include="Source\Physics\Collider\CapsuleCollider.h" />
     <ClInclude Include="Source\Physics\Collider\VMDLColliderComponent.h" />
@@ -361,6 +361,7 @@
     <ClInclude Include="Source\Application\Tools\Dialog.h" />
     <ClInclude Include="Source\Rendering\Effect\Effect.h" />
     <ClInclude Include="Source\Rendering\Effect\EffectManager.h" />
+    <ClInclude Include="Source\Gameplay\AI\Sight.h" />
     <ClInclude Include="Source\Gameplay\AI\EnemyAI.h" />
     <ClInclude Include="Source\Application\Bootstrap\Framework.h" />
     <ClInclude Include="Source\Gameplay\Camera\FreeCameraController.h" />
@@ -749,7 +750,7 @@
       <ForcedIncludeFiles>pch.h;%(ForcedIncludeFiles)</ForcedIncludeFiles>
       <WarningLevel>Level3</WarningLevel>
       <Optimization>Disabled</Optimization>
-      <PreprocessorDefinitions>GAME_NAME=&quot;VEER&quot;;_DEBUG;_WINDOWS;%(PreprocessorDefinitions);_CRT_SECURE_NO_WARNINGS;NOMINMAX;_DISABLE_VECTOR_ANNOTATION;_DISABLE_STRING_ANNOTATION;_DEV</PreprocessorDefinitions>
+      <PreprocessorDefinitions>GAME_NAME="VEER";_DEBUG;_WINDOWS;%(PreprocessorDefinitions);_CRT_SECURE_NO_WARNINGS;NOMINMAX;_DISABLE_VECTOR_ANNOTATION;_DISABLE_STRING_ANNOTATION;_DEV</PreprocessorDefinitions>
       <SDLCheck>true</SDLCheck>
       <AdditionalIncludeDirectories>$(ProjectDir)Shader\Common;.\External\ImGuiToolKit\Include;.\External\InputKit\Include;.\External\ProfileKit\Include;.\External\Dx11Kit\Include;.\Source;.\External;.\External\stb;.\External\tinygltf;.\External\juliettef;.\External\cereal\include;.\External\imgui\include;.\External\PhysX\include;.\External\Effekseer\include;.\External\DirectXTK\include;.\External\DirectXTex\include;.\External\RecastNavigation\include;.\External\lua\include;.\External\sol2\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
@@ -791,7 +792,7 @@
       <Optimization>MaxSpeed</Optimization>
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
-      <PreprocessorDefinitions>GAME_NAME=&quot;VEER&quot;;NDEBUG;_WINDOWS;%(PreprocessorDefinitions);_CRT_SECURE_NO_WARNINGS;NOMINMAX</PreprocessorDefinitions>
+      <PreprocessorDefinitions>GAME_NAME="VEER";NDEBUG;_WINDOWS;%(PreprocessorDefinitions);_CRT_SECURE_NO_WARNINGS;NOMINMAX</PreprocessorDefinitions>
       <SDLCheck>true</SDLCheck>
       <AdditionalIncludeDirectories>$(ProjectDir)Shader\Common;.\External\ImGuiToolKit\Include;.\External\InputKit\Include;.\External\ProfileKit\Include;.\External\Dx11Kit\Include;.\Source;.\External;.\External\stb;.\External\tinygltf;.\External\juliettef;.\External\cereal\include;.\External\imgui\include;.\External\PhysX\include;.\External\Effekseer\include;.\External\DirectXTK\include;.\External\DirectXTex\include;.\External\RecastNavigation\include;.\External\lua\include;.\External\sol2\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
@@ -837,7 +838,7 @@
       <Optimization>MaxSpeed</Optimization>
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
-      <PreprocessorDefinitions>GAME_NAME=&quot;VEER&quot;;_DEV;NDEBUG;_WINDOWS;%(PreprocessorDefinitions);_CRT_SECURE_NO_WARNINGS;NOMINMAX</PreprocessorDefinitions>
+      <PreprocessorDefinitions>GAME_NAME="VEER";_DEV;NDEBUG;_WINDOWS;%(PreprocessorDefinitions);_CRT_SECURE_NO_WARNINGS;NOMINMAX</PreprocessorDefinitions>
       <SDLCheck>true</SDLCheck>
       <AdditionalIncludeDirectories>$(ProjectDir)Shader\Common;.\External\ImGuiToolKit\Include;.\External\InputKit\Include;.\External\ProfileKit\Include;.\External\Dx11Kit\Include;.\Source;.\External;.\External\stb;.\External\tinygltf;.\External\juliettef;.\External\cereal\include;.\External\imgui\include;.\External\PhysX\include;.\External\Effekseer\include;.\External\DirectXTK\include;.\External\DirectXTex\include;.\External\RecastNavigation\include;.\External\lua\include;.\External\sol2\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
@@ -974,8 +975,6 @@
   <ItemGroup>
     <ClInclude Include="Source\Rendering\Effect\EffekseerOverride\Shader.h" />
     <ClInclude Include="Source\Rendering\Effect\EffekseerOverride\GraphicsDevice.h" />
-    <None Include="Source\Rendering\Effect\EffekseerOverride\LICENSE" />
-    <None Include="Source\Rendering\Effect\EffekseerOverride\README.md" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Source\Resource\SerialArchive.cpp" />

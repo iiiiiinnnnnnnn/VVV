@@ -27,12 +27,6 @@ void BoneFollower::OnUpdate()
 	ApplyFollow();
 }
 
-void BoneFollower::OnDrawGUI()
-{
-	ImGui::Text("Target Node: [%d]%s", targetNodeIndex, targetNodeName.c_str());
-	offset.DrawGUI();
-}
-
 void BoneFollower::Set_target(VMDLModel* targetModel, const std::string& targetNodeName)
 {
 	this->targetModel = targetModel;

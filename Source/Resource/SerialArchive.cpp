@@ -84,7 +84,7 @@ void SerialNode::MarkUnderstood()
 
 class SerialWire
 {
-  public:
+public:
 	inline static constexpr std::array<char, 8> magic = {'V', 'S', 'E', 'R', 'I', 'A', 'L', '\0'};
 	static constexpr uint64_t maximumBytes = 2ull * 1024 * 1024 * 1024;
 	template <class T> static void Write(std::ostream& stream, const T& value)
@@ -229,52 +229,82 @@ void SerialDocument::Save(const std::filesystem::path& requestedPath) const
 
 	const auto resourceType =
 		type == "VMDL" ? ResourceManager::ResourceType::Model : ResourceManager::ResourceType::Stage;
-	ResourceManager::Instance().SaveResourceFile(
-		ResourcePath::Text(requestedPath), resourceType, [&](const std::filesystem::path& path) {
-			std::ostringstream payload(std::ios::binary);
-			SerialWire::WriteNode(payload, root);
+	auto& resources = ResourceManager::Instance();
+	const auto path = ResourceManager::ResolveSavePath(
+		resources.ResolveTypedSavePath(ResourcePath::Text(requestedPath), resourceType));
 
-			const auto plain = payload.str();
-			COMPRESSOR_HANDLE handle = nullptr;
-			if (!CreateCompressor(COMPRESS_ALGORITHM_XPRESS_HUFF, nullptr, &handle))
-				Console::LogThrow("シリアル圧縮器の作成に失敗しました");
+	std::ostringstream payload(std::ios::binary);
+	SerialWire::WriteNode(payload, root);
 
-			SIZE_T size = 0;
-			Compress(handle, plain.data(), plain.size(), nullptr, 0, &size);
-			if (!size)
-			{
-				CloseCompressor(handle);
-				Console::LogThrow("シリアル圧縮サイズの計算に失敗しました");
-			}
+	const auto plain = payload.str();
+	COMPRESSOR_HANDLE handle = nullptr;
+	if (!CreateCompressor(COMPRESS_ALGORITHM_XPRESS_HUFF, nullptr, &handle))
+		Console::LogThrow("シリアル圧縮器の作成に失敗しました");
 
-			std::vector<uint8_t> stored(size);
-			const BOOL result = Compress(handle, plain.data(), plain.size(), stored.data(), stored.size(), &size);
-			CloseCompressor(handle);
-			if (!result) Console::LogThrow("シリアルデータの圧縮に失敗しました");
+	SIZE_T size = 0;
+	Compress(handle, plain.data(), plain.size(), nullptr, 0, &size);
+	if (!size)
+	{
+		CloseCompressor(handle);
+		Console::LogThrow("シリアル圧縮サイズの計算に失敗しました");
+	}
 
-			if (!path.parent_path().empty()) std::filesystem::create_directories(path.parent_path());
-			const auto temporary = std::filesystem::path(path.wstring() + L".saving.tmp");
-			try
-			{
-				std::ofstream stream(temporary, std::ios::binary | std::ios::trunc);
-				stream.write(SerialWire::magic.data(), SerialWire::magic.size());
-				stream.write(type.data(), 4);
-				SerialWire::Write(stream, uint32_t(1)); // 圧縮方式IDファイルの世代番号ではない
-				SerialWire::Write(stream, static_cast<uint64_t>(plain.size()));
-				SerialWire::Write(stream, static_cast<uint64_t>(size));
-				stream.write(reinterpret_cast<const char*>(stored.data()), size);
-				stream.close();
-				if (!stream ||
-					!MoveFileExW(temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
-					Console::LogThrow("シリアルファイルの置き換えに失敗しました: " + std::to_string(GetLastError()));
-			}
-			catch (...)
-			{
-				std::error_code ignored;
-				std::filesystem::remove(temporary, ignored);
-				throw;
-			}
-		});
+	std::vector<uint8_t> stored(size);
+	const BOOL result = Compress(handle, plain.data(), plain.size(), stored.data(), stored.size(), &size);
+	CloseCompressor(handle);
+	if (!result) Console::LogThrow("シリアルデータの圧縮に失敗しました");
+
+	// 途中で失敗しても元のファイルが残るように、書き終えてから置き換える
+	std::filesystem::create_directories(path.parent_path());
+	const auto temporary = std::filesystem::path(path.wstring() + L".saving.tmp");
+	try
+	{
+		std::ofstream stream(temporary, std::ios::binary | std::ios::trunc);
+		stream.write(SerialWire::magic.data(), SerialWire::magic.size());
+		stream.write(type.data(), 4);
+		SerialWire::Write(stream, uint32_t(1)); // 圧縮方式IDファイルの世代番号ではない
+		SerialWire::Write(stream, static_cast<uint64_t>(plain.size()));
+		SerialWire::Write(stream, static_cast<uint64_t>(size));
+		stream.write(reinterpret_cast<const char*>(stored.data()), size);
+		stream.close();
+		if (!stream ||
+			!MoveFileExW(temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+			Console::LogThrow("シリアルファイルの保存に失敗しました: " + std::to_string(GetLastError()));
+	}
+	catch (...)
+	{
+		std::error_code ignored;
+		std::filesystem::remove(temporary, ignored);
+		throw;
+	}
+
+	resources.SyncResourceFile(path);
+}
+
+SerialDocument& SerialAsset::GetSerialDocument()
+{
+	// コピーしたアセット同士は、書き換える時に分ける
+	if (!serialDocument) serialDocument = std::make_shared<SerialDocument>();
+	else if (serialDocument.use_count() > 1) serialDocument = std::make_shared<SerialDocument>(*serialDocument);
+
+	serialDocument->type = serialType;
+	serialDocument->root.name = serialType;
+	serialDocument->root.understood = true;
+	WriteSerial(serialDocument->root);
+
+	return *serialDocument;
+}
+
+void SerialAsset::LoadSerial(std::istream& stream)
+{
+	serialDocument = std::make_shared<SerialDocument>();
+	serialDocument->Load(stream, serialType);
+	ReadSerial(serialDocument->root);
+}
+
+void SerialAsset::SaveSerial(const std::filesystem::path& path)
+{
+	GetSerialDocument().Save(path);
 }
 
 void WriteSerialJson(SerialNode& node, const json& value)

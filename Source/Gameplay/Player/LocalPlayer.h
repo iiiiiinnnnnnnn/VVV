@@ -2,11 +2,11 @@
 
 #include "Player.h"
 
-class LocalPlayer : public Player
+class LocalPlayer final : public Player
 {
-  public:
+public:
 	LocalPlayer();
 
-  protected:
+private:
 	void OnAwake() override;
 };

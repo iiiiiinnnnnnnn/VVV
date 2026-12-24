@@ -1006,10 +1006,10 @@ namespace Game
 		settings["dofFarStrength"] = dofFarStrength;
 
 		settings["enableUnderwater"] = enableUnderwater;
-		settings["underwaterColor"] = json::array({underwaterColor.x, underwaterColor.y, underwaterColor.z, underwaterColor.w});
+		settings["underwaterColor"] = underwaterColor;
 		settings["underwaterDensity"] = underwaterDensity;
 		settings["underwaterTint"] = underwaterTint;
-		settings["underwaterAbsorption"] = json::array({underwaterAbsorption.x, underwaterAbsorption.y, underwaterAbsorption.z});
+		settings["underwaterAbsorption"] = underwaterAbsorption;
 
 		settings["enableBloomExtract"] = enableBloomExtract;
 		settings["bloomThreshold"] = bloomThreshold;
@@ -1042,12 +1042,12 @@ namespace Game
 		settings["enableRadialBlur"] = enableRadialBlur;
 		settings["radialBlurRadius"] = radialBlurRadius;
 		settings["radialBlurSamplingCount"] = radialBlurSamplingCount;
-		settings["radialBlurCenter"] = json::array({radialBlurCenter.x, radialBlurCenter.y});
+		settings["radialBlurCenter"] = radialBlurCenter;
 		settings["radialBlurMaskRadius"] = radialBlurMaskRadius;
 
 		settings["enableVignette"] = enableVignette;
-		settings["vignetteColor"] = json::array({vignetteColor.x, vignetteColor.y, vignetteColor.z, vignetteColor.w});
-		settings["vignetteCenter"] = json::array({vignetteCenter.x, vignetteCenter.y});
+		settings["vignetteColor"] = vignetteColor;
+		settings["vignetteCenter"] = vignetteCenter;
 		settings["vignetteIntensity"] = vignetteIntensity;
 		settings["vignetteSmoothness"] = vignetteSmoothness;
 		settings["vignetteRounded"] = vignetteRounded;
@@ -1074,7 +1074,7 @@ namespace Game
 
 		settings["chromaticAberrationShift"] = json::array();
 		for (const Color& value : chromaticAberrationShift)
-			settings["chromaticAberrationShift"].push_back(json::array({value.x, value.y, value.z, value.w}));
+			settings["chromaticAberrationShift"].push_back(value);
 		return settings;
 	}
 
@@ -1150,17 +1150,10 @@ namespace Game
 		dofFarStrength = settings.value("dofFarStrength", 1.0f);
 
 		enableUnderwater = settings.at("enableUnderwater").get<bool>();
-		underwaterColor = Color(
-			settings.at("underwaterColor").at(0).get<float>(),
-			settings.at("underwaterColor").at(1).get<float>(),
-			settings.at("underwaterColor").at(2).get<float>(),
-			settings.at("underwaterColor").at(3).get<float>());
+		underwaterColor = settings.at("underwaterColor").get<Color>();
 		underwaterDensity = settings.at("underwaterDensity").get<float>();
 		underwaterTint = settings.at("underwaterTint").get<float>();
-		underwaterAbsorption = Vector3(
-			settings.at("underwaterAbsorption").at(0).get<float>(),
-			settings.at("underwaterAbsorption").at(1).get<float>(),
-			settings.at("underwaterAbsorption").at(2).get<float>());
+		underwaterAbsorption = settings.at("underwaterAbsorption").get<Vector3>();
 
 		enableBloomExtract = settings.at("enableBloomExtract").get<bool>();
 		bloomThreshold = settings.at("bloomThreshold").get<float>();
@@ -1193,16 +1186,12 @@ namespace Game
 		enableRadialBlur = settings.at("enableRadialBlur").get<bool>();
 		radialBlurRadius = settings.at("radialBlurRadius").get<float>();
 		radialBlurSamplingCount = settings.at("radialBlurSamplingCount").get<int>();
-		radialBlurCenter = Vector2(settings.at("radialBlurCenter").at(0).get<float>(), settings.at("radialBlurCenter").at(1).get<float>());
+		radialBlurCenter = settings.at("radialBlurCenter").get<Vector2>();
 		radialBlurMaskRadius = settings.at("radialBlurMaskRadius").get<float>();
 
 		enableVignette = settings.at("enableVignette").get<bool>();
-		vignetteColor = Color(
-			settings.at("vignetteColor").at(0).get<float>(),
-			settings.at("vignetteColor").at(1).get<float>(),
-			settings.at("vignetteColor").at(2).get<float>(),
-			settings.at("vignetteColor").at(3).get<float>());
-		vignetteCenter = Vector2(settings.at("vignetteCenter").at(0).get<float>(), settings.at("vignetteCenter").at(1).get<float>());
+		vignetteColor = settings.at("vignetteColor").get<Color>();
+		vignetteCenter = settings.at("vignetteCenter").get<Vector2>();
 		vignetteIntensity = settings.at("vignetteIntensity").get<float>();
 		vignetteSmoothness = settings.at("vignetteSmoothness").get<float>();
 		vignetteRounded = settings.at("vignetteRounded").get<bool>();
@@ -1227,10 +1216,7 @@ namespace Game
 		finalBloomBlurSize = settings.at("finalBloomBlurSize").get<float>();
 		finalBloomBlurBrightness = settings.at("finalBloomBlurBrightness").get<float>();
 		for (size_t i = 0; i < 3; ++i)
-		{
-			const auto& value = settings.at("chromaticAberrationShift").at(i);
-			chromaticAberrationShift[i] = Color(value.at(0).get<float>(), value.at(1).get<float>(), value.at(2).get<float>(), value.at(3).get<float>());
-		}
+			chromaticAberrationShift[i] = settings.at("chromaticAberrationShift").at(i).get<Color>();
 	}
 
 }

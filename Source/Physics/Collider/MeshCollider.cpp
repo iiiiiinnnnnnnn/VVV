@@ -1,4 +1,4 @@
-﻿#include "MeshCollider.h"
+#include "MeshCollider.h"
 #include "Gameplay/Stage/Stage.h"
 #include "Gameplay/Actor/Actor.h"
 
@@ -14,6 +14,7 @@ Matrix MeshCollider::MakeLocalVertexTransform(const Matrix& nodeTransform) const
     Transform* transform = transformActor ? transformActor->Get_transform()
         : transformStage ? transformStage->Get_transform() : nullptr;
     Vector3 ownerScale = transform ? transform->scale : Vector3::One;
+
 	return nodeTransform *
 		Matrix::CreateScale(model->Get_modelScale()) *
 		Matrix::CreateTranslation(model->Get_vmdlExtensionData().rootOffset) *
@@ -317,17 +318,4 @@ void MeshCollider::UpdateShape()
     if (auto* dynamic = rigidActor->is<PxRigidDynamic>())
         if (useConvex && !isTrigger && dynamic->getNbShapes())
             PxRigidBodyExt::updateMassAndInertia(*dynamic, 1.0f);
-}
-
-void MeshCollider::DrawGUI()
-{
-    if (useConvex)
-    {
-        ImGui::Text("ConvexMesh");
-        ImGui::Text("Quantized Count: %u", quantizedCount);
-    }
-    else
-    {
-        ImGui::Text("TriangleMesh");
-    }
 }

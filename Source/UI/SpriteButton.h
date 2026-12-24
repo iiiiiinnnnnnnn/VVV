@@ -10,7 +10,7 @@ class Texture;
 
 class SpriteButton final : public Component
 {
-  public:
+public:
 	SpriteButton(Object* owner, const std::string& backPath, const std::string& frontPath, const Color& backColor = {1, 1, 1, 1}, const Color& frontColor = {1, 1, 1, 1});
 	const char* GetDebugName() const override
 	{
@@ -23,9 +23,8 @@ class SpriteButton final : public Component
 	{
 		frontAlpha = 0.0f;
 	}
-	void OnDrawGUI() override;
 
-  private:
+private:
 	std::string backPath;
 	std::string frontPath;
 	std::shared_ptr<Texture> backTexture;
@@ -43,4 +42,11 @@ public:
 	SETTER(backColor)
 	SETTER(frontColor)
 	SETTER(blendSpeed)
+
+private:
+	// インスペクタ
+	ImGui::bynder_view<Vector2> backOffsetView{this, "背面オフセット", backOffset, true, ImGui::FlagType::standard, {.speed = 1.0f}};
+	ImGui::bynder_view<Vector2> frontOffsetView{this, "前面オフセット", frontOffset, true, ImGui::FlagType::standard, {.speed = 1.0f}};
+	ImGui::bynder_view<Color> backColorView{this, "背面色", backColor, true, ImGui::FlagType::standard};
+	ImGui::bynder_view<Color> frontColorView{this, "前面色", frontColor, true, ImGui::FlagType::standard};
 };

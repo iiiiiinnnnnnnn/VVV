@@ -7,6 +7,7 @@
 #include "ColorWidget.h"
 #include "Rendering/Core/Graphics.h"
 #include "EventTrigger.h"
+#include "LabelButton.h"
 #include "ControlPage.h"
 #include "BuildingButtonBuilder.h"
 #include "ButtonBarWidget.h"

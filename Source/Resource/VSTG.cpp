@@ -10,45 +10,43 @@
 #include "Rendering/Component/Terrain.h"
 #include "Physics/Navigation/NavMeshActor.h"
 
-json SaveVector3(const Vector3& value)
+static void SaveLight(const Light& light, VstgLight& data)
 {
-	return {value.x, value.y, value.z};
+	data.name = light.Get_name();
+	data.active = light.Is_active();
+	data.color = light.Get_color();
+	data.intensity = light.Get_intensity();
+	data.position = light.transform.position;
+	data.rotation = light.transform.rotation;
 }
 
-json SaveColor(const Color& value)
+static void LoadLight(const VstgLight& data, Light& light)
 {
-	return {value.x, value.y, value.z, value.w};
+	light.Set_name(data.name);
+	light.Set_active(data.active);
+	light.Set_color(data.color);
+	light.Set_intensity(data.intensity);
+	light.transform.position = data.position;
+	light.transform.rotation = data.rotation;
 }
 
-Vector3 LoadVector3(const json& value)
+// 並び順が同じライトは識別子を引き継いで、知らない項目を残す
+template <class T> static void KeepIdentities(const std::vector<T>& previous, std::vector<T>& current)
 {
-	return {value.at(0).get<float>(), value.at(1).get<float>(), value.at(2).get<float>()};
+	for (size_t i = 0; i < previous.size() && i < current.size(); ++i)
+		current[i].serialIdentity = previous[i].serialIdentity;
 }
 
-Color LoadColor(const json& value)
+// 識別子を除いた中身のハッシュ
+static void HashNode(const SerialNode& node, size_t& hash)
 {
-	return {value.at(0).get<float>(), value.at(1).get<float>(), value.at(2).get<float>(), value.at(3).get<float>()};
-}
-
-json SaveLight(const Light& light)
-{
-	return {{"name", light.Get_name()}, {"active", light.Is_active()}, {"color", SaveColor(light.Get_color())},
-		{"intensity", light.Get_intensity()}, {"position", SaveVector3(light.transform.position)},
-		{"rotation", {light.transform.rotation.x, light.transform.rotation.y, light.transform.rotation.z,
-						 light.transform.rotation.w}}};
-}
-
-void LoadLight(const json& value, Light& light)
-{
-	light.Set_name(value.at("name").get<std::string>());
-	light.Set_active(value.at("active").get<bool>());
-	light.Set_color(LoadColor(value.at("color")));
-	light.Set_intensity(value.at("intensity").get<float>());
-	light.transform.position = LoadVector3(value.at("position"));
-
-	const auto& rotation = value.at("rotation");
-	light.transform.rotation = {rotation.at(0).get<float>(), rotation.at(1).get<float>(), rotation.at(2).get<float>(),
-		rotation.at(3).get<float>()};
+	const std::hash<std::string_view> stringHash;
+	const auto combine = [&](std::string_view value) {
+		hash ^= stringHash(value) + 0x9e3779b9 + (hash << 6) + (hash >> 2);
+	};
+	combine(node.name);
+	combine({reinterpret_cast<const char*>(node.data.data()), node.data.size()});
+	for (const auto& child : node.children) HashNode(child, hash);
 }
 
 bool VSTG::Load(const std::filesystem::path& path)
@@ -61,38 +59,7 @@ bool VSTG::Load(const std::filesystem::path& path)
 		if (!bytes) Console::LogThrow("VSTGが見つかりません: " + ResourcePath::Text(path));
 
 		std::istringstream stream(std::string(bytes->begin(), bytes->end()), std::ios::binary);
-		serialDocument.reset();
-		lightingJson.clear();
-		stageJson.clear();
-		terrainSettingsJson.clear();
-		navMeshSettingsJson.clear();
-		terrainDds.clear();
-		serialDocument = std::make_shared<SerialDocument>();
-		serialDocument->Load(stream, "VSTG");
-
-		auto& root = serialDocument->root;
-		root.understood = true;
-
-		const auto loadJson = [&](const char* name, std::string& text) {
-			auto* field = root.Find(SerialNode::FieldId(name));
-			if (!field || field->kind == SerialKind::Deleted) return;
-
-			try
-			{
-				text = ReadSerialJson(*field).dump();
-				field->understood = true;
-			}
-			catch (const std::exception& exception)
-			{
-				field->error = exception.what();
-			}
-		};
-		loadJson("lighting", lightingJson);
-		loadJson("stage", stageJson);
-		loadJson("terrainSettings", terrainSettingsJson);
-		loadJson("navigationSettings", navMeshSettingsJson);
-		SerialInputArchive archive(root);
-		archive(CEREAL_NVP(terrainDds));
+		LoadSerial(stream);
 		error.clear();
 
 		return true;
@@ -105,39 +72,67 @@ bool VSTG::Load(const std::filesystem::path& path)
 	}
 }
 
-SerialDocument& VSTG::GetSerialDocument() const
+void VSTG::ReadSerial(SerialNode& root)
 {
-	if (!serialDocument) serialDocument = std::make_shared<SerialDocument>();
-	else if (serialDocument.use_count() > 1) serialDocument = std::make_shared<SerialDocument>(*serialDocument);
-	auto& document = *serialDocument;
-	document.type = "VSTG";
-	document.root.name = "VSTG";
-	document.root.understood = true;
+	lighting.reset();
+	stageJson.clear();
+	terrainSettingsJson.clear();
+	navMeshSettingsJson.clear();
+	terrainDds.clear();
+	root.understood = true;
 
-	const auto writeJson = [&](const char* name, const std::string& text) {
-		if (!text.empty()) WriteSerialJson(document.root.Field(name), json::parse(text));
+	const auto loadJson = [&](const char* name, std::string& text) {
+		auto* field = root.Find(SerialNode::FieldId(name));
+		if (!field || field->kind == SerialKind::Deleted) return;
+
+		try
+		{
+			text = ReadSerialJson(*field).dump();
+			field->understood = true;
+		}
+		catch (const std::exception& exception)
+		{
+			field->error = exception.what();
+		}
 	};
-	writeJson("lighting", lightingJson);
+	loadJson("stage", stageJson);
+	loadJson("terrainSettings", terrainSettingsJson);
+	loadJson("navigationSettings", navMeshSettingsJson);
+
+	SerialData archive(root, SerialData::Mode::Read);
+	archive(CEREAL_NVP(terrainDds));
+	if (auto* field = root.Find(SerialNode::FieldId("lighting")); field && field->kind != SerialKind::Deleted)
+	{
+		VstgLighting data;
+		archive(cereal::make_nvp("lighting", data));
+		if (field->error.empty()) lighting = std::move(data);
+	}
+}
+
+void VSTG::WriteSerial(SerialNode& root)
+{
+	const auto writeJson = [&](const char* name, const std::string& text) {
+		if (!text.empty()) WriteSerialJson(root.Field(name), json::parse(text));
+	};
 	writeJson("stage", stageJson);
 	writeJson("terrainSettings", terrainSettingsJson);
-	if (auto* settings = document.root.Find(SerialNode::FieldId("terrainSettings")))
+	if (auto* settings = root.Find(SerialNode::FieldId("terrainSettings")))
 	{
 		std::erase_if(
 			settings->children, [](const SerialNode& field) { return field.id == SerialNode::FieldId("decals"); });
 	}
-
 	writeJson("navigationSettings", navMeshSettingsJson);
-	SerialOutputArchive archive(document.root);
-	archive(CEREAL_NVP(terrainDds));
 
-	return document;
+	SerialData archive(root, SerialData::Mode::Write);
+	archive(CEREAL_NVP(terrainDds));
+	if (lighting) archive(cereal::make_nvp("lighting", *lighting));
 }
 
-bool VSTG::Save(const std::filesystem::path& path) const
+bool VSTG::Save(const std::filesystem::path& path)
 {
 	try
 	{
-		GetSerialDocument().Save(path);
+		SaveSerial(path);
 		error.clear();
 
 		return true;
@@ -160,7 +155,15 @@ bool VSTG::Capture(Terrain& terrain, NavMeshActor& navMesh, StageLoader& stageLo
 	}
 
 	stageJson = stageLoader.SaveJsonText();
-	lightingJson = BuildLightingJson(lights);
+	auto captured = BuildLighting(lights);
+	if (lighting)
+	{
+		KeepIdentities(lighting->directionals, captured.directionals);
+		KeepIdentities(lighting->points, captured.points);
+		KeepIdentities(lighting->spots, captured.spots);
+		KeepIdentities(lighting->areas, captured.areas);
+	}
+	lighting = std::move(captured);
 	terrainSettingsJson = terrain.SaveSettingsJson();
 	navMeshSettingsJson = navMesh.SaveSettingsJson();
 	error.clear();
@@ -195,7 +198,7 @@ bool VSTG::Apply(Terrain& terrain, NavMeshActor& navMesh, StageLoader& stageLoad
 
 		return false;
 	}
-	if (!lightingJson.empty() && !ApplyLightingJson(lightingJson, lights))
+	if (lighting && !ApplyLightingData(lights))
 	{
 		error = "Lighting settings could not be applied.";
 
@@ -215,7 +218,10 @@ size_t VSTG::BuildEditorStateHash(
 	hash ^= stringHash(terrain.SaveSettingsJson()) + 0x9e3779b9 + (hash << 6) + (hash >> 2);
 	hash ^= stringHash(navMesh.SaveSettingsJson()) + 0x9e3779b9 + (hash << 6) + (hash >> 2);
 	hash ^= stringHash(stageLoader.SaveJsonText()) + 0x9e3779b9 + (hash << 6) + (hash >> 2);
-	hash ^= stringHash(BuildLightingJson(lights)) + 0x9e3779b9 + (hash << 6) + (hash >> 2);
+	auto current = BuildLighting(lights);
+	SerialNode node;
+	WriteSerialValue(node, current);
+	HashNode(node, hash);
 
 	return hash;
 }
@@ -223,142 +229,119 @@ size_t VSTG::BuildEditorStateHash(
 bool VSTG::ApplyLighting(LightManager& lights) const
 {
 	error.clear();
-	if (ApplyLightingJson(lightingJson, lights)) return true;
+	if (lighting && ApplyLightingData(lights)) return true;
 
 	if (error.empty()) error = "Lighting settings could not be applied.";
 
 	return false;
 }
 
-std::string VSTG::BuildLightingJson(const LightManager& lights) const
+VstgLighting VSTG::BuildLighting(const LightManager& lights) const
 {
-	json root;
-	root["ambient"] = SaveColor(lights.Get_ambientColor());
-	root["directionals"] = json::array();
+	VstgLighting data;
+	data.ambient = lights.Get_ambientColor();
+
+	const auto& graphics = Game::Graphics::Instance();
+	data.ibl = {graphics.Get_skyMapName(), graphics.GetSkyBoxRenderer()->Get_intensity()};
 
 	for (const auto& light : lights.Get_directionalLights())
-		if (!light.IsPendingDestroy()) root["directionals"].push_back(SaveLight(light));
-	const auto& graphics = Game::Graphics::Instance();
-	root["ibl"] = {
-		{"skyMap", graphics.Get_skyMapName()}, {"skyIntensity", graphics.GetSkyBoxRenderer()->Get_intensity()}};
+		if (!light.IsPendingDestroy()) SaveLight(light, data.directionals.emplace_back());
+
 	for (const PointLight& light : lights.Get_pointLights())
 	{
 		if (light.IsPendingDestroy()) continue;
 
-		json value = SaveLight(light);
-		value["range"] = light.Get_range();
-		root["points"].push_back(std::move(value));
+		auto& value = data.points.emplace_back();
+		SaveLight(light, value);
+		value.range = light.Get_range();
 	}
 
 	for (const SpotLight& light : lights.Get_spotLights())
 	{
 		if (light.IsPendingDestroy()) continue;
 
-		json value = SaveLight(light);
-		value["range"] = light.Get_range();
-		value["innerCone"] = light.Get_innerConeAngle();
-		value["outerCone"] = light.Get_outerConeAngle();
-		root["spots"].push_back(std::move(value));
+		auto& value = data.spots.emplace_back();
+		SaveLight(light, value);
+		value.range = light.Get_range();
+		value.innerCone = light.Get_innerConeAngle();
+		value.outerCone = light.Get_outerConeAngle();
 	}
 
 	for (const AreaLight& light : lights.Get_areaLights())
 	{
 		if (light.IsPendingDestroy()) continue;
 
-		json value = SaveLight(light);
-		value["range"] = light.Get_range();
-		value["width"] = light.Get_width();
-		value["height"] = light.Get_height();
-		root["areas"].push_back(std::move(value));
+		auto& value = data.areas.emplace_back();
+		SaveLight(light, value);
+		value.range = light.Get_range();
+		value.width = light.Get_width();
+		value.height = light.Get_height();
 	}
 
-	return root.dump();
+	return data;
 }
 
-bool VSTG::ApplyLightingJson(const std::string& text, LightManager& lights) const
+bool VSTG::ApplyLightingData(LightManager& lights) const
 {
-	try
+	const auto& data = *lighting;
+	const size_t count = data.directionals.size() + data.points.size() + data.spots.size() + data.areas.size();
+	if (count > LightData::MaxLights)
 	{
-		const json root = json::parse(text);
-
-		{
-			auto& graphics = Game::Graphics::Instance();
-			const auto& ibl = root.at("ibl");
-			const std::string skyMap = ibl.at("skyMap").get<std::string>();
-
-			const float intensity = ibl.at("skyIntensity").get<float>();
-			if (skyMap != graphics.Get_skyMapName() && !graphics.LoadSkyMap(skyMap))
-			{
-				error = "Could not load the VSTG IBL: " + skyMap;
-
-				return false;
-			}
-
-			graphics.GetSkyBoxRenderer()->Set_intensity(intensity);
-		}
-
-		lights.Set_ambientColor(LoadColor(root.at("ambient")));
-
-		const auto& directionals = root.at("directionals");
-		const size_t count = directionals.size() + root.value("points", json::array()).size() +
-							 root.value("spots", json::array()).size() + root.value("areas", json::array()).size();
-		if (count > LightData::MaxLights)
-		{
-			error = "VSTG lighting exceeds the shared limit of 150 lights.";
-
-			return false;
-		}
-
-		lights.ClearLights();
-		if (directionals.empty()) lights.GetDirectionalLight().Destroy();
-		for (size_t i = 0; i < directionals.size(); ++i)
-		{
-			auto* light = i == 0 ? &lights.GetDirectionalLight() : lights.AddDirectionalLight();
-			if (!light) return false;
-
-			LoadLight(directionals[i], *light);
-		}
-
-		for (const auto& value : root.value("points", json::array()))
-		{
-			auto* addedLight = lights.AddPointLight();
-			if (!addedLight) return false;
-
-			auto& light = *addedLight;
-			LoadLight(value, light);
-			light.Set_range(value.at("range").get<float>());
-		}
-
-		for (const auto& value : root.value("spots", json::array()))
-		{
-			auto* addedLight = lights.AddSpotLight();
-			if (!addedLight) return false;
-
-			auto& light = *addedLight;
-			LoadLight(value, light);
-			light.Set_range(value.at("range").get<float>());
-			light.Set_innerConeAngle(value.at("innerCone").get<float>());
-			light.Set_outerConeAngle(value.at("outerCone").get<float>());
-		}
-
-		for (const auto& value : root.value("areas", json::array()))
-		{
-			auto* addedLight = lights.AddAreaLight();
-			if (!addedLight) return false;
-
-			auto& light = *addedLight;
-			LoadLight(value, light);
-			light.Set_range(value.at("range").get<float>());
-			light.Set_width(value.at("width").get<float>());
-			light.Set_height(value.at("height").get<float>());
-		}
-
-		return true;
-	}
-	catch (const json::exception& exception)
-	{
-		error = "Invalid VSTG lighting data: " + std::string(exception.what());
+		error = "VSTG lighting exceeds the shared limit of 150 lights.";
 
 		return false;
 	}
+
+	auto& graphics = Game::Graphics::Instance();
+	if (data.ibl.skyMap != graphics.Get_skyMapName() && !graphics.LoadSkyMap(data.ibl.skyMap))
+	{
+		error = "Could not load the VSTG IBL: " + data.ibl.skyMap;
+
+		return false;
+	}
+	graphics.GetSkyBoxRenderer()->Set_intensity(data.ibl.skyIntensity);
+
+	lights.Set_ambientColor(data.ambient);
+	lights.ClearLights();
+	if (data.directionals.empty()) lights.GetDirectionalLight().Destroy();
+	for (size_t i = 0; i < data.directionals.size(); ++i)
+	{
+		auto* light = i == 0 ? &lights.GetDirectionalLight() : lights.AddDirectionalLight();
+		if (!light) return false;
+
+		LoadLight(data.directionals[i], *light);
+	}
+
+	for (const auto& value : data.points)
+	{
+		auto* light = lights.AddPointLight();
+		if (!light) return false;
+
+		LoadLight(value, *light);
+		light->Set_range(value.range);
+	}
+
+	for (const auto& value : data.spots)
+	{
+		auto* light = lights.AddSpotLight();
+		if (!light) return false;
+
+		LoadLight(value, *light);
+		light->Set_range(value.range);
+		light->Set_innerConeAngle(value.innerCone);
+		light->Set_outerConeAngle(value.outerCone);
+	}
+
+	for (const auto& value : data.areas)
+	{
+		auto* light = lights.AddAreaLight();
+		if (!light) return false;
+
+		LoadLight(value, *light);
+		light->Set_range(value.range);
+		light->Set_width(value.width);
+		light->Set_height(value.height);
+	}
+
+	return true;
 }

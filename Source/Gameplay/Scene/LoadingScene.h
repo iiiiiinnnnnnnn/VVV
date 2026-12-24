@@ -9,17 +9,17 @@ class TextWidget;
 
 class LoadingScene : public Scene
 {
-  public:
+public:
 	LoadingScene();
 	~LoadingScene() override;
 
 	MouseCursorMode GetMouseCursorMode() const override;
 
-  protected:
+protected:
 	void OnInit() override;
 	void OnUpdate() override;
 	void OnDrawOverlayGUI() override;
 
-  private:
+private:
 	std::shared_ptr<TextWidget> resourceFileIsLoading = nullptr;
 };

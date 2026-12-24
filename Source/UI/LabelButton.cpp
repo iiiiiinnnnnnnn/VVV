@@ -16,11 +16,3 @@ void LabelButton::OnRender(const RenderContext& rc)
 	Set_color(highlighted ? highlightColor : normalColor);
 	TextWidget::OnRender(rc);
 }
-
-void LabelButton::OnDrawGUI()
-{
-	TextWidget::OnDrawGUI();
-	ImGuiToolKit::ColorEdit4("通常色", &normalColor.x);
-	ImGuiToolKit::ColorEdit4("選択色", &highlightColor.x);
-	ImGuiToolKit::DragPosFloat2("オフセット", &textOffset.x);
-}

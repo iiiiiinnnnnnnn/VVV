@@ -8,7 +8,7 @@
 
 class CameraController : public Component
 {
-  public:
+public:
 	using Component::Component;
 
 	virtual ~CameraController() = default;
@@ -40,18 +40,8 @@ class CameraController : public Component
 
 	void OnUpdate() override
 	{
-		if (!inputEnabled)
-		{
-			OnFocusLost();
-		}
-		else if (InputKit::InputSystem::IsFocusedWindow(!BlocksOnImGuiFocus()))
-		{
-			UpdateCamera();
-		}
-		else
-		{
-			OnFocusLost();
-		}
+		if (inputEnabled && InputKit::InputSystem::IsFocusedWindow(!BlocksOnImGuiFocus())) UpdateCamera();
+		else OnFocusLost();
 
 		Camera* camera = owner->GetComponent<Camera>();
 		if (!camera) return;
@@ -59,7 +49,8 @@ class CameraController : public Component
 		SyncControllerToCamera(*camera);
 	}
 
-  protected:
+protected:
+	// 指定の向きへゆっくり回す
 	void RequestYawAlignment(float target, float speed)
 	{
 		targetYaw = target;

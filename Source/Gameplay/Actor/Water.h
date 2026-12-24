@@ -3,18 +3,17 @@
 #include "Actor.h"
 #include "Rendering/Renderer/WaterRenderer.h"
 
-// ワールドに配置される水面オブジェクト
 class Water : public Actor
 {
-  public:
+public:
 	Water(const Transform& transform, const WaterRenderer::Settings& settings);
-
 	~Water() override;
 
 	void ApplySettings(bool enabled, const Transform& transform, const WaterRenderer::Settings& settings);
 
-  private:
+private:
 	void OnAwake() override;
+
 	WaterRenderer::Settings settings;
 	WaterRenderer* renderer = nullptr;
 };

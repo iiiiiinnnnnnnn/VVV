@@ -13,6 +13,25 @@
 #include <SimpleMath.h>
 #include <DirectXCollision.h>
 
+namespace ImBynder
+{
+    // 表示の仕方 型に合わないものは無視
+    enum class FlagType
+    {
+        standard,   // そのまま(boolはチェックボックス)
+        onoff,      // bool: ON/OFF
+        yesno,      // bool: はい/いいえ
+        _1_percent, // X%   floatは0~1を100倍して表示
+        _2_percent, // X.X%
+        seconds,    // 秒(細かい値用)
+        degrees,    // 度
+        _1_seconds, // X秒
+        _2_seconds, // X.X秒
+        _1_degrees, // X度
+        _2_degrees, // X.X度
+    };
+}
+
 namespace ImBynder::Draw
 {
     using namespace DirectX;
@@ -122,6 +141,63 @@ namespace ImBynder::Draw
             }
         }
         return false;
+    }
+
+    // bool, float, intをFlagTypeに合わせて描画 speedが0なら自動
+    template<class T>
+    bool DrawFlag(const char* name, T& value, FlagType type, float speed = 0.0f,
+        float min = 0.0f, float max = 0.0f, ImGuiSliderFlags sliderFlags = 0)
+    {
+        const bool percent = type == FlagType::_1_percent || type == FlagType::_2_percent;
+
+        if constexpr (std::is_same_v<T, bool>)
+        {
+            if (type != FlagType::onoff && type != FlagType::yesno) return ImGui::Checkbox(name, &value);
+
+            // 並びはfalse, trueの順
+            static const char* const onOff[] = { "OFF", "ON" };
+            static const char* const yesNo[] = { "いいえ", "はい" };
+
+            int index = value ? 1 : 0;
+            if (!ImGui::Combo(name, &index, type == FlagType::onoff ? onOff : yesNo, 2)) return false;
+
+            value = index == 1;
+            return true;
+        }
+        else if constexpr (std::is_same_v<T, float>)
+        {
+            const float scale = percent ? 100.0f : 1.0f;
+            const char* format = "%.3f";
+            if (type == FlagType::_1_percent) format = "%.0f%%";
+            if (type == FlagType::_2_percent) format = "%.1f%%";
+            if (type == FlagType::seconds) format = "%.3f 秒";
+            if (type == FlagType::degrees) format = "%.1f 度";
+            if (type == FlagType::_1_seconds) format = "%.0f 秒";
+            if (type == FlagType::_2_seconds) format = "%.1f 秒";
+            if (type == FlagType::_1_degrees) format = "%.0f 度";
+            if (type == FlagType::_2_degrees) format = "%.1f 度";
+
+            if (speed <= 0.0f) speed = percent ? 0.01f : 0.1f;
+
+            float shown = value * scale;
+            if (!ImGui::DragFloat(name, &shown, speed * scale, min * scale, max * scale, format, sliderFlags))
+                return false;
+
+            value = shown / scale;
+            return true;
+        }
+        else
+        {
+            static_assert(std::is_same_v<T, int>);
+
+            const char* format = "%d";
+            if (percent) format = "%d%%";
+            if (type == FlagType::seconds || type == FlagType::_1_seconds || type == FlagType::_2_seconds) format = "%d 秒";
+            if (type == FlagType::degrees || type == FlagType::_1_degrees || type == FlagType::_2_degrees) format = "%d 度";
+
+            return ImGui::DragInt(name, &value, 1.0f, static_cast<int>(min),
+                static_cast<int>(max < 1.0e9f ? max : 1.0e9f), format, sliderFlags);
+        }
     }
 
     inline bool DrawVector2(

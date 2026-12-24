@@ -7,10 +7,7 @@
 #include "Gameplay/Actor/Actor.h"
 #include "Rendering/Core/Graphics.h"
 #include "Application/Time/GameTime.h"
-#include "IconsFontAwesome5.h"
 
-namespace
-{
 Vector3 SafeNormalize(const Vector3& value, const Vector3& fallback)
 {
 	Vector3 result = value;
@@ -91,8 +88,6 @@ Matrix MakeBoneDebugTransform(const Vector3& start, const Vector3& end, float& l
 
 	return result;
 }
-
-} // namespace
 
 SpringBone::SpringBone(Object* owner, LayerId layerId, VMDLModel* model, std::vector<std::string> boneContainNames)
 	: PhysicsComponent(owner, layerId), model(model)
@@ -565,32 +560,4 @@ void SpringBone::Render(const RenderContext& rc)
 			shapeRenderer->DrawBone(debugTransform, length, {1.0f, 1.0f, 0.0f, 1.0f});
 		}
 	}
-}
-
-void SpringBone::DrawGUI()
-{
-	ImGui::Text("Bones: %d", static_cast<int>(bones.size()));
-	ImGui::Text("Colliders: %d", static_cast<int>(colliders.size()));
-
-	if (ImGui::Button("物理初期化")) Reset();
-
-	ImGui::Separator();
-	ImGui::DragFloat3("重力", &gravity.x, 0.01f, -10.0f, 10.0f, "%.3f");
-	ImGui::DragFloat("減衰", &damping, 0.001f, 0.0f, 1.0f, "%.3f");
-	ImGuiToolKit::DragSpeedFloat("最大Velocity", &maxVelocity, 0.01f, 0.0f, 10.0f, "%.3f");
-
-	ImGui::Separator();
-	ImGui::Text("Collision / Solver");
-	ImGuiToolKit::DragSizeFloat("Collision Radius", &collisionRadius, 0.001f, 0.0f, 1.0f, "%.3f");
-	ImGui::DragFloat("Stiffness", &stiffness, 0.001f, 0.0f, 1.0f, "%.3f");
-	ImGui::SliderFloat("Max Angle (deg)", &maxAngleDegrees, 0.0f, 180.0f, "%.1f");
-
-	bool angleChanged = ImGui::SliderFloat3("Min XYZ (deg)", &minAnglesDegrees.x, -180.0f, 180.0f, "%.1f");
-	angleChanged |= ImGui::SliderFloat3("Max XYZ (deg)", &maxAnglesDegrees.x, -180.0f, 180.0f, "%.1f");
-	if (angleChanged) SetAngleLimits(minAnglesDegrees, maxAnglesDegrees);
-	ImGuiToolKit::DragDelayFloat("Max SubStep Time", &maxSubStepTime, 0.0001f, 0.001f, 0.1f, "%.4f");
-	ImGui::DragInt("Max SubSteps", &maxSubSteps, 1, 1, 16);
-	ImGui::DragInt("Solver Iterations", &solverIterations, 1, 1, 12);
-
-	ImGui::Checkbox("Draw Bones", &drawBones);
 }

@@ -40,7 +40,7 @@ std::string FileNameOnly(std::string path)
 
 class PackageArchive
 {
-  public:
+public:
 	bool Load(const void* source, size_t sourceSize)
 	{
 		if (!source || sourceSize < 22 || sourceSize > MaximumPackageBytes) return false;
@@ -156,13 +156,13 @@ class PackageArchive
 	std::vector<uint8_t> effectData;
 	std::string effectName;
 
-  private:
+private:
 	std::unordered_map<std::string, std::vector<uint8_t>> files;
 };
 
 class PackageFileReader : public Effekseer::FileReader
 {
-  public:
+public:
 	PackageFileReader(const std::vector<uint8_t>* data) : data(data) {}
 
 	size_t Read(void* buffer, size_t size) override
@@ -184,7 +184,7 @@ class PackageFileReader : public Effekseer::FileReader
 	int GetPosition() const override { return static_cast<int>(position); }
 	size_t GetLength() const override { return data ? data->size() : 0; }
 
-  private:
+private:
 	const std::vector<uint8_t>* data = nullptr;
 
 	size_t position = 0;
@@ -192,7 +192,7 @@ class PackageFileReader : public Effekseer::FileReader
 
 class PackageFileInterface : public Effekseer::FileInterface
 {
-  public:
+public:
 	PackageFileInterface(std::shared_ptr<PackageArchive> archive) : archive(std::move(archive)) {}
 
 	Effekseer::FileReaderRef OpenRead(const char16_t* path) override
@@ -209,7 +209,7 @@ class PackageFileInterface : public Effekseer::FileInterface
 
 	Effekseer::FileWriterRef OpenWrite(const char16_t*) override { return nullptr; }
 
-  private:
+private:
 	std::shared_ptr<PackageArchive> archive;
 };
 }

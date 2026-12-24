@@ -19,19 +19,6 @@ void Entity::DeathOfFall()
 	TakeDamage({9999.0f});
 }
 
-void Entity::OnDrawGUI()
-{
-	ImBynder::Manager::DrawOwner(this);
-
-	if (ImGui::TreeNode("キャラクターの状態"))
-	{
-		ImGui::Text("ライフ: %.1f / %.1f", life, maxLife);
-		ImGui::Text("ダメージクールダウン: %.2f", cooldowns.damageCooldown.Get_remaining());
-		ImGui::Text("死亡: %s", IsDead() ? "はい" : "いいえ");
-		ImGui::TreePop();
-	}
-}
-
 void Entity::OnUpdate()
 {
 	cooldowns.Update();

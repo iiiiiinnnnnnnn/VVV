@@ -46,11 +46,3 @@ void SpriteButton::OnRender(const RenderContext&)
 		Vector2::Zero, Vector2(static_cast<float>(frontTexture->Get_width()), static_cast<float>(frontTexture->Get_height())),
 		0.0f, Color(frontColor.x, frontColor.y, frontColor.z, frontAlpha));
 }
-
-void SpriteButton::OnDrawGUI()
-{
-	ImGuiToolKit::DragPosFloat2("背面オフセット", &backOffset.x);
-	ImGuiToolKit::DragPosFloat2("前面オフセット", &frontOffset.x);
-	ImGuiToolKit::ColorPicker3("背面色", &backColor.x);
-	ImGuiToolKit::ColorPicker3("前面色", &frontColor.x);
-}

@@ -23,9 +23,9 @@
 class MeshCache;
 struct PBRRenderParams;
 
-class VMDLModel
+class VMDLModel : public SerialAsset
 {
-  public:
+public:
 	// ノードに紐づくコンポーネント共通のローカルTransform
 	struct VmdlComponentTransform
 	{
@@ -886,7 +886,6 @@ class VMDLModel
 	bool ApplyMorph(const char* name);
 	int GetMorphIndex(const char* name) const;
 	void NormalizeMorphNames();
-	SerialDocument& GetSerialDocument();
 	bool SaveVmdl();
 	bool ExportGlb(const std::filesystem::path& filepath, std::string* error = nullptr) const;
 	bool SaveVmdl(const std::filesystem::path& filepath);
@@ -923,7 +922,7 @@ class VMDLModel
 
 	void GetNodePoses(std::vector<NodePose>& nodePoses) const;
 
-  private:
+private:
 	struct RenderPoseCloneTag
 	{};
 	VMDLModel(const VMDLModel& other, RenderPoseCloneTag);
@@ -939,7 +938,8 @@ class VMDLModel
 	void Deserialize(const char* filename);
 	void Deserialize(std::istream& fileStream);
 
-	std::shared_ptr<SerialDocument> serialDocument;
+	void WriteSerial(SerialNode& root) override;
+	void ReadSerial(SerialNode& root) override;
 
 	static void BuildEmbeddedDDSFromFileOrSRV(ID3D11Device* device, const std::filesystem::path& dirpath,
 		const std::string& textureFileName, ID3D11ShaderResourceView* srv, std::vector<uint8_t>& outDDS);
@@ -983,7 +983,7 @@ class VMDLModel
 
 	std::filesystem::path modelCacheFilepath;
 
-  public:
+public:
 	SETTER_VALUE(modelScale, std::isfinite(value) ? std::clamp(value, 0.0001f, 10000.0f) : 1.0f)
 	GETTER(worldTransform)
 };

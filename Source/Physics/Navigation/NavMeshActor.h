@@ -4,20 +4,21 @@
 #include "Core/Object/Component.h"
 #include "DetourNavMesh.h"
 #include "DetourNavMeshQuery.h"
+#include "Core/Object/Object.h"
+#include "Rendering/Component/Terrain.h"
 
 class Terrain;
 struct RenderContext;
 
 class NavMeshActor : public Component
 {
-  public:
+public:
 	void OnAwake() override;
 	NavMeshActor(Object* owner);
 	~NavMeshActor() override;
 
 	void Update() override;
 	void Render(const RenderContext& rc) override;
-	void DrawGUI() override;
 	const char* GetDebugName() const override { return ICON_FA_MAP " ナビメッシュ生成"; }
 
 	bool FindNextPoint(const Vector3& start, const Vector3& goal, Vector3& nextPoint,
@@ -44,7 +45,7 @@ class NavMeshActor : public Component
 
 	GETTER_STATIC(active)
 
-  private:
+private:
 	struct DebugCell
 	{
 		Vector3 corners[3] = {};
@@ -99,4 +100,36 @@ class NavMeshActor : public Component
 	static constexpr int maxPathPoints = 256;
 	float points[maxPathPoints * 3] = {};
 	int pointCount = 0;
+
+	// インスペクタ
+	ImGui::bynder_custom inputText{this, "入力", [this] {
+		if (const Terrain* terrain = owner ? owner->GetComponent<Terrain>() : nullptr)
+			ImGui::Text("入力：NavMesh範囲マップ %d × %d",
+				terrain->Get_TerrainTextureWidth(), terrain->Get_TerrainTextureHeight());
+	}};
+	// キャラクターの通行条件はRecastの生成設定に統一する
+	ImGui::bynder_view<float> heightView{this, "エージェントの高さ", agentHeight, true, ImGui::FlagType::standard, {.speed = 0.05f, .min = 0.1f, .max = 20.0f}, [this] { RequestBuild(); }};
+	ImGui::bynder_view<float> radiusView{this, "エージェントの半径", agentRadius, true, ImGui::FlagType::standard, {.speed = 0.05f, .min = 0.0f, .max = 10.0f}, [this] { RequestBuild(); }};
+	ImGui::bynder_view<float> climbView{this, "登れる段差", agentMaxClimb, true, ImGui::FlagType::standard, {.speed = 0.05f, .min = 0.0f, .max = 20.0f}, [this] { RequestBuild(); }};
+	ImGui::bynder_view<float> slopeView{this, "歩行可能な最大傾斜", agentMaxSlope, true, ImGui::FlagType::degrees, {.speed = 0.5f, .min = 0.0f, .max = 89.0f}, [this] { RequestBuild(); }};
+	ImGui::bynder_view<float> minYView{this, "生成する高さの下限", navMinY, true, ImGui::FlagType::standard, {.speed = 1.0f}, [this] { RequestBuild(); }};
+	ImGui::bynder_view<float> maxYView{this, "生成する高さの上限", navMaxY, true, ImGui::FlagType::standard, {.speed = 1.0f}, [this] { RequestBuild(); }};
+	ImGui::bynder_view<bool> simplifyView{this, "平面のポリゴンを削減", simplifyFlatAreas, true, ImGui::FlagType::onoff, {}, [this] { RequestBuild(); }};
+	ImGui::bynder_view<float> simplifyErrorView{this, "詳細メッシュの高さ誤差", simplifyHeightError, true, ImGui::FlagType::standard, {.speed = 0.001f, .min = 0.0f, .max = 1.0f}, [this] { RequestBuild(); }};
+	ImGui::bynder_view<int> simplifyCellsView{this, "輪郭辺の最大長（セル）", simplifyMaxCells, true, ImGui::FlagType::standard, {.min = 1, .max = CellsPerTile}, [this] { RequestBuild(); }};
+	ImGui::bynder_text polygonText{this, "生成ポリゴン数", [this] {
+		int count = 0;
+		if (navMesh)
+		{
+			const dtNavMesh& mesh = *navMesh;
+			for (int i = 0; i < mesh.getMaxTiles(); ++i)
+			{
+				const dtMeshTile* tile = mesh.getTile(i);
+				if (tile && tile->header) count += tile->header->polyCount;
+			}
+		}
+		return std::to_string(count);
+	}};
+	ImGui::bynder_text statusText{this, "状態", [this] { return statusMessage; }};
+	ImGui::bynder_button rebuildButton{this, "ナビメッシュを再生成", [this] { RequestBuild(); }};
 };

@@ -11,7 +11,7 @@ class Camera;
 // WAVの読み込み・再生・ボイス管理
 class SoundSystem
 {
-  public:
+public:
 	using VoiceId = uint64_t;
 	static constexpr VoiceId InvalidVoiceId = 0;
 
@@ -157,7 +157,7 @@ class SoundSystem
 		return xaudio && masteringVoice && !engineCallback.deviceInvalidated.load();
 	}
 
-  private:
+private:
 	struct SoundData;
 
 	struct EngineCallback final : IXAudio2EngineCallback
@@ -290,6 +290,6 @@ class SoundSystem
 	std::unordered_map<std::string, std::shared_ptr<SoundData>> sounds;
 	std::unordered_map<VoiceId, std::unique_ptr<ActiveVoice>> voices;
 
-  public:
+public:
 	void Set_listenerOverride(const Camera* camera);
 };

@@ -254,24 +254,6 @@ void Animator::Update()
 	ResetTriggers();
 }
 
-void Animator::DrawGUI()
-{
-	for (int layerIndex = 0; layerIndex < static_cast<int>(layers.size()); ++layerIndex)
-	{
-		const AnimatorLayer& layer = layers[layerIndex];
-		ImGui::Text("[%d] %s  ウェイト=%.2f", layerIndex, layer.name.c_str(), layer.weight);
-
-		if (layer.currentStateIndex >= 0 && layer.currentStateIndex < static_cast<int>(layer.states.size()))
-		{
-			const State& currentState = layer.states[layer.currentStateIndex];
-			ImGui::SameLine();
-			ImGui::TextColored(ImVec4(0.4f, 1.0f, 0.4f, 1.0f), "  -> %s", currentState.name.c_str());
-		}
-	}
-
-	if (ImGui::Button("Animatorを開く")) OpenEditor();
-}
-
 void Animator::OpenEditor()
 {
 	if (Scene* scene = SceneManager::Instance().GetCurrentScene())

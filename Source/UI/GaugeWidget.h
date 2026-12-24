@@ -29,7 +29,6 @@ public:
 
 protected:
 	void OnUpdate() override;
-	void OnDrawGUI() override;
 
 	SpriteRendererComponent* frameSprite = nullptr;
 	SpriteRendererComponent* backgroundSprite = nullptr;
@@ -59,4 +58,13 @@ public:
 	SETTER(damageTrailEnabled)
 	SETTER_VALUE(revealDuration, std::max(value, 0.0f))
 	SETTER_VALUE(onValueChanged, std::move(value))
+
+private:
+	// インスペクタ
+	ImGui::bynder_view<Color> normalColorView{this, "通常色", normalColor, true, ImGui::FlagType::standard};
+	ImGui::bynder_view<Color> backColorView{this, "背景色", backgroundColor, true, ImGui::FlagType::standard};
+	ImGui::bynder_view<bool> trailEnabledView{this, "ダメージ残像", damageTrailEnabled, true, ImGui::FlagType::onoff};
+	ImGui::bynder_view<float> trailDelayView{this, "残像の待機時間", damageTrailDelay, true, ImGui::FlagType::seconds, {.speed = 0.01f, .min = 0.0f, .max = 1.0f}};
+	ImGui::bynder_view<float> trailSpeedView{this, "残像の減少速度", damageTrailSpeed, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.05f, .max = 3.0f}};
+	ImGui::bynder_view<Color> trailColorView{this, "残像の色", damageTrailColor, true, ImGui::FlagType::standard};
 };

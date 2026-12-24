@@ -14,7 +14,6 @@ public:
 
 protected:
 	void OnRender(const RenderContext& rc) override;
-	void OnDrawGUI() override;
 
 private:
 	Color normalColor = Color(0.86f, 0.91f, 0.95f, 1.0f);
@@ -23,4 +22,10 @@ private:
 public:
 	SETTER(normalColor)
 	SETTER(highlightColor)
+
+private:
+	// インスペクタ
+	ImGui::bynder_view<Color> normalColorView{this, "通常色", normalColor, true, ImGui::FlagType::standard};
+	ImGui::bynder_view<Color> highlightColorView{this, "選択色", highlightColor, true, ImGui::FlagType::standard};
+	ImGui::bynder_view<Vector2> offsetView{this, "オフセット", textOffset, true, ImGui::FlagType::standard, {.speed = 1.0f}};
 };

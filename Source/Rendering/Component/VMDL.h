@@ -15,13 +15,12 @@ class PhysicsComponent;
 
 class VMDL : public Component
 {
-  public:
+public:
 	void OnAwake() override;
 	VMDL(Object* owner, const std::string& path, bool buildEmbeddedColliders = true);
 	VMDL(Object* owner, std::shared_ptr<VMDLModel> model);
 
 	const char* GetDebugName() const override { return ICON_FA_CUBES " VMDLモデル"; }
-	void OnDrawGUI() override;
 
 	GETTER(path)
 	GETTER_NAMED(model, sharedModel)
@@ -53,7 +52,7 @@ class VMDL : public Component
 		return dynamic_cast<T*>(GetCollider(name));
 	}
 
-  private:
+private:
 	void BuildModelComponents(bool buildEmbeddedColliders = true);
 	LayerId GetAttachmentLayer() const;
 
@@ -63,4 +62,8 @@ class VMDL : public Component
 	VMDLModelComponent* renderer = nullptr;
 	HumanoidFootIK* humanFootIK = nullptr;
 	MultiLegFootIK* multiLegFootIK = nullptr;
+
+	// インスペクタ
+	ImGui::bynder_text pathText{this, "Path", [this] { return path; }};
+	ImGui::bynder_text modelText{this, "Model", [this] { return model ? "Loaded" : "Not loaded"; }};
 };

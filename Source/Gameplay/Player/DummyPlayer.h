@@ -13,15 +13,13 @@ class AfterimageComponent;
 class Effect;
 class VMDLColliderComponent;
 
-class DummyPlayer : public Entity
+class DummyPlayer final : public Entity
 {
-  public:
+public:
 	DummyPlayer(const Transform& transform = {});
 	~DummyPlayer() override;
 
-	GETTER(anim)
-
-  protected:
+private:
 	void OnAwake() override;
 
 	VMDL* vmdl = nullptr;

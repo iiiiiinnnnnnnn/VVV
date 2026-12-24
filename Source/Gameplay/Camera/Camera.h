@@ -4,20 +4,12 @@
 
 #include "Core/Object/Component.h"
 
-// カメラ
 class Camera : public Component
 {
-  public:
+public:
 	Camera(Object* owner, int priority = 0);
 	void OnAwake() override;
 
-	void OnDrawGUI() override
-	{
-		float degrees = GetVerticalFovDegrees();
-		if (ImGui::DragFloat("Field of View", &degrees, 0.1f, 10.0f, 120.0f, "%.1f")) SetVerticalFovDegrees(degrees);
-		int value = priority;
-		if (ImGui::DragInt("Priority", &value)) SetPriority(value);
-	}
 	const char* GetDebugName() const override
 	{
 		return ICON_FA_VIDEO " カメラ";
@@ -109,8 +101,9 @@ class Camera : public Component
 		priorityChanged = true;
 	}
 
-  private:
+private:
 	void SyncTransform() const;
+	void UpdateAxes(const Matrix& world) const;
 	mutable Vector3 transformPosition;
 	mutable Quaternion transformRotation;
 	bool viewConfigured = false;
@@ -129,21 +122,27 @@ class Camera : public Component
 	mutable Vector3 up;
 	mutable Vector3 front;
 	mutable Vector3 right;
+
 	int priority = 0;
 	bool priorityChanged = false;
 	int normalizedPriority = 0;
-
+	GETTER(normalizedPriority)
 	bool HasPriorityChange() const
 	{
 		return priorityChanged;
 	}
-	GETTER(normalizedPriority)
 	void SetNormalizedPriority(int value)
 	{
 		priority = value;
 		normalizedPriority = value;
 		priorityChanged = false;
 	}
+
+	// インスペクタ
+	ImGui::bynder_view<float> fovView{this, "Field of View", [this] { return GetVerticalFovDegrees(); },
+		[this](float value) { SetVerticalFovDegrees(value); }, true, ImGui::FlagType::degrees, {.speed = 0.1f, .min = 10.0f, .max = 120.0f}};
+	ImGui::bynder_view<int> priorityView{this, "Priority", [this] { return priority; },
+		[this](int value) { SetPriority(value); }, true, ImGui::FlagType::standard};
 
 	friend class Stage;
 };

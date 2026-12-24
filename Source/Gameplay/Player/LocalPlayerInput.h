@@ -7,7 +7,9 @@
 
 class LocalPlayerInput : public PlayerInput
 {
-  public:
+public:
+	LocalPlayerInput(Object* owner);
+
 	enum class Control
 	{
 		None,
@@ -23,20 +25,13 @@ class LocalPlayerInput : public PlayerInput
 	bool IsControlHeld(Control control) const;
 	static bool ReadControlHeld(Control control);
 
-	LocalPlayerInput(Object* owner);
 	InputContext Poll() override;
 	bool PollAttackButton();
 
-	void OnDisabled() override
-	{
-		ResetRuntime();
-	}
-	const char* GetDebugName() const override
-	{
-		return ICON_FA_GAMEPAD " ローカルプレイヤー入力";
-	}
+	void OnDisabled() override { ResetRuntime(); }
+	const char* GetDebugName() const override { return ICON_FA_GAMEPAD " ローカルプレイヤー入力"; }
 
-  private:
+private:
 	enum class Action
 	{
 		Forward,
@@ -61,5 +56,5 @@ class LocalPlayerInput : public PlayerInput
 
 	// 先行入力
 	unsigned int savedInputDodgeDirections = 0;
-	Countdown savedInputDodgeTimer{0.0f};
+	Countdown savedInputDodgeTimer{ 0.0f };
 };

@@ -36,12 +36,8 @@ void CustomLineWidget::DrawLine(const Vector2& start, const Vector2& end)
 		{position.x, position.y, 0.0f}, size, Vector2::Zero, {1.0f, 1.0f}, angle, color);
 }
 
-void CustomLineWidget::OnDrawGUI()
+void CustomLineWidget::DrawPointList()
 {
-	ImGuiToolKit::ColorEdit4("線の色", &color.x);
-
-	if (ImGuiToolKit::DragSizeFloat("線の太さ", &lineWidth, 0.1f)) Set_lineWidth(lineWidth);
-
 	ImGui::TextDisabled("各点は矩形左上からのピクセル座標です");
 
 	for (size_t i = 0; i < points.size(); ++i)

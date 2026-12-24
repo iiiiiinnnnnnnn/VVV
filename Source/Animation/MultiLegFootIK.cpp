@@ -63,44 +63,6 @@ void MultiLegFootIK::LateUpdate()
 	if (auto* renderer = owner->GetComponent<VMDLModelComponent>()) renderer->SyncAttachmentColliders();
 }
 
-void MultiLegFootIK::DrawGUI()
-{
-	ImGuiToolKit::DragPosFloat("VMDLModel Visual Offset Y", &modelVisualOffsetY, 0.01f, -2.0f, 2.0f);
-	if (waistNodeIndex >= 0)
-	{
-		const Vector3 waistPosition = model->Get_nodes()[waistNodeIndex].worldTransform.Translation();
-		ImGui::Text("Waist Dummy02: %.3f, %.3f, %.3f", waistPosition.x, waistPosition.y, waistPosition.z);
-	}
-
-	ImGui::DragFloat("Ray Up", &rayUp, 0.01f, 0.0f);
-	ImGui::DragFloat("Ray Down", &rayDown, 0.01f, 0.0f);
-	ImGuiToolKit::DragPosFloat("Contact Offset", &contactOffset, 0.001f, 0.0f);
-	ImGui::DragFloat("Max Up Correction", &maxUpCorrection, 0.01f, 0.0f);
-	ImGui::DragFloat("Max Down Correction", &maxDownCorrection, 0.01f, 0.0f);
-	if (ImGui::Checkbox("Show Foot Debug", &showFootDebug))
-	{
-		ApplyFootSettings();
-	}
-
-	if (animator && model)
-	{
-		const int animationIndex = animator->GetCurrentAnimationIndex(0);
-		const float time = animator->GetCurrentAnimationTime(0);
-		ImGui::TextDisabled("FootIK Anim: %d  Time: %.3f", animationIndex, time);
-
-		for (int footIndex = 0; footIndex < static_cast<int>(footIKs.size()); ++footIndex)
-		{
-			FootIK* footIK = footIKs[footIndex];
-			ImGui::TextDisabled("Foot %d Weight: %.2f  Hit: %s  OffsetY: %.3f  HitLayer: %d  "
-								"RawLayer: %d  NormalY: %.2f",
-				footIndex, GetFootIKWeight(footIndex), footIK && footIK->HasGroundContact() ? "Yes" : "No",
-				footIK ? footIK->Get_groundOffsetY() : 0.0f,
-				footIK ? static_cast<int>(footIK->Get_lastHitLayerId()) : -1,
-				footIK ? static_cast<int>(footIK->Get_lastRawHitLayerId()) : -1,
-				footIK ? footIK->Get_lastHitNormalY() : 0.0f);
-		}
-	}
-}
 
 void MultiLegFootIK::AddLeg(const char* rootName, const char* midName, const char* tipName, const char* contactName)
 {
@@ -247,4 +209,32 @@ void MultiLegFootIK::GetRaySettings(int footIndex, Vector3& startOffset, float& 
 	startOffset = ray.startOffset;
 	length = ray.length;
 	syncOffset = ray.syncOffset;
+}
+
+void MultiLegFootIK::DrawFootStatus() const
+{
+	if (waistNodeIndex >= 0)
+	{
+		const Vector3 waistPosition = model->Get_nodes()[waistNodeIndex].worldTransform.Translation();
+		ImGui::Text("Waist Dummy02: %.3f, %.3f, %.3f", waistPosition.x, waistPosition.y, waistPosition.z);
+	}
+
+	if (animator && model)
+	{
+		const int animationIndex = animator->GetCurrentAnimationIndex(0);
+		const float time = animator->GetCurrentAnimationTime(0);
+		ImGui::TextDisabled("FootIK Anim: %d  Time: %.3f", animationIndex, time);
+
+		for (int footIndex = 0; footIndex < static_cast<int>(footIKs.size()); ++footIndex)
+		{
+			FootIK* footIK = footIKs[footIndex];
+			ImGui::TextDisabled("Foot %d Weight: %.2f  Hit: %s  OffsetY: %.3f  HitLayer: %d  "
+								"RawLayer: %d  NormalY: %.2f",
+				footIndex, GetFootIKWeight(footIndex), footIK && footIK->HasGroundContact() ? "Yes" : "No",
+				footIK ? footIK->Get_groundOffsetY() : 0.0f,
+				footIK ? static_cast<int>(footIK->Get_lastHitLayerId()) : -1,
+				footIK ? static_cast<int>(footIK->Get_lastRawHitLayerId()) : -1,
+				footIK ? footIK->Get_lastHitNormalY() : 0.0f);
+		}
+	}
 }

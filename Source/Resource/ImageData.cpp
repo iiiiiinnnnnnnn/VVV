@@ -68,6 +68,7 @@ HRESULT ImageData::LoadMemory(const uint8_t* data, size_t size)
 
 	const HRESULT decoder = PrepareImageDecoder();
 	if (FAILED(decoder)) return decoder;
+
 	// フォーマット毎に画像読み込み処理
 	HRESULT hr = E_FAIL;
 
@@ -97,6 +98,7 @@ HRESULT ImageData::LoadMemory(const uint8_t* data, size_t size)
 			hr = DirectX::LoadFromHDRMemory(data, size, &metadata, image);
 		}
 	}
+	// .png, .jpg, .bmp, .tiff, .gif
 	if (FAILED(hr))
 	{
 		hr = DirectX::GetMetadataFromWICMemory(data, size, DirectX::WIC_FLAGS_NONE, metadata);

@@ -8,7 +8,7 @@ class VMDLModel;
 
 class VMDLColliderComponent : public PhysicsComponent
 {
-  public:
+public:
 	void OnAwake() override;
 	VMDLColliderComponent(Object* owner, LayerId layerId, VMDLModel* model, int nodeIndex,
 		int shapeType, const Vector3& size, const Matrix& offset = Matrix::Identity,
@@ -19,7 +19,6 @@ class VMDLColliderComponent : public PhysicsComponent
 	void OnEnabled() override;
 	void OnDisabled() override;
 	void Render(const RenderContext& rc) override;
-	void DrawGUI() override;
 
 	const char* GetDebugName() const override { return ICON_FA_SHAPES " モデルコライダー"; }
 
@@ -31,7 +30,7 @@ class VMDLColliderComponent : public PhysicsComponent
 	bool GetBounds(Vector3& center, Vector3& size) const;
 	Actor* FindOverlapActorByTag(const std::string& tag) const;
 
-  private:
+private:
 	void CreateShape();
 	void CreateMeshShape();
 	void UpdateScaledSize(Matrix world);
@@ -51,4 +50,10 @@ class VMDLColliderComponent : public PhysicsComponent
 	PxMaterial* material = nullptr;
 	PxRigidDynamic* ghostActor = nullptr;
 	PxShape* shape = nullptr;
+
+	// インスペクタ
+	ImGui::bynder_text nodeText{this, "NodeIndex", [this] { return std::format("{}", nodeIndex); }};
+	ImGui::bynder_text shapeText{this, "Shape", [this] { return std::format("{}", shapeType); }};
+	ImGui::bynder_text sizeText{this, "Size", [this] { return std::format("{:.3f}, {:.3f}, {:.3f}", size.x, size.y, size.z); }};
+	ImGui::bynder_text triggerText{this, "Trigger", [this] { return isTrigger; }};
 };

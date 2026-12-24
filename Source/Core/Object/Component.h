@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ImBynder/ImBynder.h>
+
 #include "Core/Foundation/Property.h"
 
 struct RenderContext;
@@ -38,7 +40,12 @@ public:
     virtual void Update() { OnUpdate(); }
     virtual void LateUpdate() { OnLateUpdate(); }
     virtual void Render(const RenderContext& rc) { OnRender(rc); }
-    virtual void DrawGUI() { OnDrawGUI(); }
+    // bynderに登録した変数は自動で表示
+    virtual void DrawGUI()
+    {
+    	ImBynder::Manager::DrawOwner(dynamic_cast<const void*>(this));
+    	OnDrawGUI();
+    }
 
 	// 事前読込を設定
 	bool SetPreloadResourceFiles(std::vector<std::string> files);

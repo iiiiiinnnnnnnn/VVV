@@ -99,19 +99,6 @@ void GaugeWidget::OnUpdate()
 	}
 }
 
-void GaugeWidget::OnDrawGUI()
-{
-	DissolveWidget::OnDrawGUI();
-
-	ImGuiToolKit::ColorEdit4("通常色", &normalColor.x);
-	ImGuiToolKit::ColorEdit4("背景色", &backgroundColor.x);
-	ImGui::Separator();
-	ImGui::Checkbox("ダメージ残像", &damageTrailEnabled);
-	ImGui::SliderFloat("残像の待機時間", &damageTrailDelay, 0.0f, 1.0f);
-	ImGui::SliderFloat("残像の減少速度", &damageTrailSpeed, 0.05f, 3.0f);
-	ImGuiToolKit::ColorEdit4("残像の色", &damageTrailColor.x);
-}
-
 void GaugeWidget::Render(const RenderContext& rc)
 {
 	if (!Is_active() || IsPendingDestroy() || Get_dissolveAmount() >= 1.0f) return;

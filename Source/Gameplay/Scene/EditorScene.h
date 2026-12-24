@@ -5,7 +5,7 @@
 
 class EditorScene : public Scene
 {
-  protected:
+protected:
 	MouseCursorMode GetMouseCursorMode() const override
 	{
 		return MouseCursorMode::VisibleFree;

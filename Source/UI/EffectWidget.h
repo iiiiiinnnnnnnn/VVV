@@ -8,7 +8,7 @@ class Effect;
 
 class EffectWidget : public Widget
 {
-  public:
+public:
 	void OnAwake() override;
 	EffectWidget(const std::string& name, const std::string& path, float scale = 1);
 	~EffectWidget() override;
@@ -27,7 +27,7 @@ class EffectWidget : public Widget
 
 	GETTER(effectScale)
 
-  private:
+private:
 	struct Playback
 	{
 		std::shared_ptr<Effect> effect;
@@ -41,6 +41,6 @@ class EffectWidget : public Widget
 	float effectScale = 1.0f;
 	bool useUnscaledTime = false;
 
-  public:
+public:
 	SETTER_VALUE(effectScale, std::max(value, 0.0f))
 };

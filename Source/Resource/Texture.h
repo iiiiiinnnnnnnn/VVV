@@ -7,18 +7,23 @@ class ImageData;
 // テクスチャ
 class Texture
 {
-  public:
-	// DDS、PNGなど
+public:
+	// 画像ファイルから
 	Texture(ID3D11Device* device, const char* filename, bool forceRgb = false);
+
 	// メモリから
 	Texture(ID3D11Device* device, const uint8_t* data, size_t size);
-	// 色で作成
+
+	// 色から
 	Texture(ID3D11Device* device, const Color& color);
 	Texture(ID3D11Device* device, UINT color);
+
 	// ピクセルデータと作成設定
 	Texture(ID3D11Device* device, const D3D11_TEXTURE2D_DESC& description, const D3D11_SUBRESOURCE_DATA& data);
+
 	// 既存のシェーダーリソースビューから作成
 	Texture(ID3D11ShaderResourceView* shaderResourceView, const D3D11_TEXTURE2D_DESC& texture2dDesc);
+
 	~Texture() = default;
 
 	std::shared_ptr<Texture> Clone() const;
@@ -38,7 +43,7 @@ class Texture
 	// テクスチャ高さ取得
 	GETTER_NAMED(texture2dDesc.Height, height)
 
-  private:
+private:
 	Texture(ID3D11Device* device, const ImageData& image);
 	void LoadErrorTexture(ID3D11Device* device);
 	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> shaderResourceView;
@@ -48,7 +53,7 @@ class Texture
 // MipmapつきDDSキャッシュを自動生成して読み込むテクスチャ
 class MipmapTexture
 {
-  public:
+public:
 	MipmapTexture() = default;
 	MipmapTexture(const char* filename);
 
@@ -59,7 +64,7 @@ class MipmapTexture
 	GETTER(sourceFilePath)
 	GETTER(loadedFilePath)
 
-  private:
+private:
 	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> shaderResourceView;
 	D3D11_TEXTURE2D_DESC texture2dDesc{};
 	std::string sourceFilePath;

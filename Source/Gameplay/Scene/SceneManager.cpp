@@ -18,7 +18,7 @@ namespace
 {
 class ThreadSceneContextScope
 {
-  public:
+public:
 	ThreadSceneContextScope(PhysicsSceneContext* context)
 	{
 		PhysicsManager::Instance().Set_threadSceneContext(context);

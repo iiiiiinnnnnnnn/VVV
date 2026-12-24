@@ -32,8 +32,11 @@ public:
 protected:
 	void OnUpdate() override;
 	void OnRender(const RenderContext& rc) override;
-	void OnDrawGUI() override;
 
 private:
 	std::vector<std::shared_ptr<Widget>> children;
+
+	// インスペクタ
+	void DrawChildList();
+	ImGui::bynder_custom childList{this, "子Widget", [this] { DrawChildList(); }};
 };

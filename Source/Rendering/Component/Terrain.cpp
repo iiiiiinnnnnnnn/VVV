@@ -804,10 +804,6 @@ bool Terrain::LoadTerrainMemory(const std::vector<uint8_t>& bytes)
 
 std::string Terrain::SaveSettingsJson() const
 {
-	const auto saveColor = [](const Color& value) {
-		return json::array({value.x, value.y, value.z, value.w});
-	};
-
 	json root;
 	root["navMeshMaskVersion"] = navMeshMaskInitialized ? 1 : 0;
 	root["terrainSize"] = terrainSize;
@@ -818,8 +814,8 @@ std::string Terrain::SaveSettingsJson() const
 		{"heightScaler", tesselation_constant.height_scaler},
 		{"tilingScale", tesselation_constant.tilling_scale}};
 	root["material"] = {
-		{"baseColor", saveColor(baseColor)},
-		{"emissiveColor", saveColor(emissiveColor)},
+		{"baseColor", baseColor},
+		{"emissiveColor", emissiveColor},
 		{"metalness", metalness},
 		{"roughness", roughness},
 		{"occlusion", occlusion},
@@ -830,7 +826,7 @@ std::string Terrain::SaveSettingsJson() const
 		{"start", distanceFogStart},
 		{"end", distanceFogEnd},
 		{"strength", distanceFogStrength},
-		{"color", saveColor(distanceFogColor)}};
+		{"color", distanceFogColor}};
 	root["grass"] = {
 		{"density", grassSettings.density},
 		{"width", grassSettings.width},
@@ -839,8 +835,8 @@ std::string Terrain::SaveSettingsJson() const
 		{"windStrength", grassSettings.windStrength},
 		{"windSpeed", grassSettings.windSpeed},
 		{"drawDistance", grassSettings.drawDistance},
-		{"tint", saveColor(grassSettings.tint)}};
-	root["clearColor"] = saveColor(terrain_texture_clear_color);
+		{"tint", grassSettings.tint}};
+	root["clearColor"] = terrain_texture_clear_color;
 	root["layers"] = json::array();
 	for (const TerrainLayer& layer : terrainLayers)
 	{
@@ -858,11 +854,7 @@ bool Terrain::LoadSettingsJson(const std::string& text)
 	{
 		if (!value.is_array() || value.size() < 4) return fallback;
 
-		return Color(
-			value[0].get<float>(),
-			value[1].get<float>(),
-			value[2].get<float>(),
-			value[3].get<float>());
+		return value.get<Color>();
 	};
 
 	try

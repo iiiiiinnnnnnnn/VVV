@@ -15,7 +15,7 @@ class ActorHitstopComponent;
 
 class Actor : public Object, public std::enable_shared_from_this<Actor>
 {
-  public:
+public:
 	Actor(std::string name = "", std::string tag = "", bool active = true, const Transform& transform = {});
 	~Actor() override;
 
@@ -112,12 +112,12 @@ class Actor : public Object, public std::enable_shared_from_this<Actor>
 	GETTER(spawnTag)
 	Transform transform;
 
-  protected:
+protected:
 	virtual void OnUninit()
 	{
 	}
 
-  private:
+private:
 	ActorHitstopComponent* hitstop = nullptr;
 	std::string spawnTag;
 
@@ -127,9 +127,9 @@ class Actor : public Object, public std::enable_shared_from_this<Actor>
 
 	bool IsUpdateSuspended() const override;
 
-  public:
+public:
 	SETTER(spawnTag)
 
-  private:
+private:
 	static std::vector<Actor*> GetSearchTargets();
 };

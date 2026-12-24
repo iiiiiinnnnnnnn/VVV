@@ -376,19 +376,3 @@ bool NavMeshAgent::FacePosition(const Vector3& position)
 
 	return !turning;
 }
-
-void NavMeshAgent::DrawGUI()
-{
-	ImGui::Checkbox("Auto Move", &autoMove);
-	ImGui::Checkbox("Chase Target Tag", &chaseTargetTag);
-	ImGui::InputText("Target Tag", &targetTag);
-	ImGui::Checkbox("Rotate To Move Direction", &rotateToMoveDirection);
-	ImGui::Checkbox("Movement Paused", &movementPaused);
-	ImGuiToolKit::DragSpeedFloat("Speed", &speed, 0.1f, 0.0f, 30.0f);
-	ImGui::DragFloat("Stopping Distance", &stoppingDistance, 0.1f, 0.0f, 20.0f);
-	ImGuiToolKit::DragSpeedFloat("Turn Speed", &turnSpeed, 0.1f, 0.0f, 30.0f);
-	ImGui::DragFloat("Random Min Distance", &randomMinDistance, 0.1f, 0.0f, 100.0f);
-	ImGui::DragFloat("Random Max Distance", &randomMaxDistance, 0.1f, 0.0f, 100.0f);
-	if (ImGui::Button("Move To Random Position")) MoveToRandomPosition(randomMinDistance, randomMaxDistance);
-	ImGui::Text("%s", statusMessage.c_str());
-}

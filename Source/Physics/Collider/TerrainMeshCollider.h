@@ -2,6 +2,10 @@
 
 #include "Physics/Core/CollidersDef.h"
 
+#include "PhysicsMaterialViews.h"
+#include "Core/Object/Object.h"
+#include "Rendering/Component/Terrain.h"
+
 class TerrainMeshCollider : public PhysicsComponent
 {
 public:
@@ -21,7 +25,6 @@ public:
 
     void OnAwake() override;
     void Render(const RenderContext& rc) override;
-    void DrawGUI() override;
     const char* GetDebugName() const override { return ICON_FA_SHAPES " 地形メッシュコライダー"; }
 
     void RebuildFromTerrain(bool saveCache = true);
@@ -91,4 +94,32 @@ private:
     std::string vxMessage;
     bool pendingGpuRebuild = false;
     bool rebuildOnAwake = true;
+
+    // インスペクタ
+    void LoadColliderFromCache();
+
+    ImGui::bynder_view<float> minXView{this, "Collision Area AABB/Min X", collisionArea.minX, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = 1.0f},
+        [this] { ClampCollisionArea(); }};
+    ImGui::bynder_view<float> maxXView{this, "Collision Area AABB/Max X", collisionArea.maxX, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = 1.0f},
+        [this] { ClampCollisionArea(); }};
+    ImGui::bynder_view<float> minZView{this, "Collision Area AABB/Min Z", collisionArea.minZ, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = 1.0f},
+        [this] { ClampCollisionArea(); }};
+    ImGui::bynder_view<float> maxZView{this, "Collision Area AABB/Max Z", collisionArea.maxZ, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = 1.0f},
+        [this] { ClampCollisionArea(); }};
+    ImGui::bynder_button resetAreaButton{this, "Collision Area AABB/Reset Full Terrain Area",
+        [this] { collisionArea = {}; }};
+    ImGui::bynder_button remakeButton{this, "Remake Terrain .vx Collider", [this] { RequestGpuRebuild(); }};
+    ImGui::bynder_button loadButton{this, "Load Terrain .vx Collider", [this] { LoadColliderFromCache(); }};
+    ImGui::bynder_button saveButton{this, "Save Current Terrain .vx Collider",
+        [this] { SaveCachedMesh(debugVertices, debugIndices); }};
+    ImGui::bynder_custom terrainInfo{this, "地形", [this] {
+        const Terrain* terrain = owner->GetComponent<Terrain>();
+        if (!terrain) return;
+        ImGui::Text("HeightMap: %d x %d", terrain->Get_TerrainTextureWidth(), terrain->Get_TerrainTextureHeight());
+        ImGui::Text("VX: %s", terrain->GetColliderVertexPath().generic_string().c_str());
+    }};
+    ImGui::bynder_text messageText{this, "状態", [this] { return vxMessage; }};
+    ImGui::bynder_text verticesText{this, "Vertices", [this] { return std::format("{}", debugVertices.size()); }};
+    ImGui::bynder_text trianglesText{this, "Triangles", [this] { return std::format("{}", debugIndices.size() / 3); }};
+    PhysicsMaterialViews materialViews{this, material};
 };

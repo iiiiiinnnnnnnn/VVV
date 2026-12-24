@@ -727,6 +727,7 @@ bool VMDLModel::ResetMaterialToGLB(size_t materialIndex)
 
 VMDLModel::VMDLModel(
 	const char* filename, float sampleRate, const char* savePath, const uint8_t* embeddedVmdl, size_t embeddedSize)
+	: SerialAsset("VMDL")
 {
 	auto device = Game::Graphics::Instance().GetDevice();
 
@@ -871,7 +872,7 @@ VMDLModel::VMDLModel(
 }
 
 VMDLModel::VMDLModel(const VMDLModel& other)
-	: materials(other.materials), sourceMaterials(other.sourceMaterials), meshes(other.meshes), nodes(other.nodes),
+	: SerialAsset(other), materials(other.materials), sourceMaterials(other.sourceMaterials), meshes(other.meshes), nodes(other.nodes),
 	  animations(other.animations), vmdlExtensionData(other.vmdlExtensionData), vmdlIKSettings(other.vmdlIKSettings),
 	  vmdlIKPoles(other.vmdlIKPoles), vmdlIKRaySettings(other.vmdlIKRaySettings),
 	  vmdlMultiLegIKSettings(other.vmdlMultiLegIKSettings), vmdlAnimationEditorData(other.vmdlAnimationEditorData),
@@ -880,12 +881,11 @@ VMDLModel::VMDLModel(const VMDLModel& other)
 	  vmdlPresentationData(other.vmdlPresentationData), externalMeshGroups(other.externalMeshGroups),
 	  modelScale(other.modelScale), worldTransform(other.worldTransform), modelCacheFilepath(other.modelCacheFilepath)
 {
-	serialDocument = other.serialDocument;
 	RebuildRuntimeReferences();
 }
 
 VMDLModel::VMDLModel(VMDLModel&& other) noexcept
-	: materials(std::move(other.materials)), sourceMaterials(std::move(other.sourceMaterials)),
+	: SerialAsset(std::move(other)), materials(std::move(other.materials)), sourceMaterials(std::move(other.sourceMaterials)),
 	  meshes(std::move(other.meshes)), nodes(std::move(other.nodes)), animations(std::move(other.animations)),
 	  vmdlExtensionData(std::move(other.vmdlExtensionData)), vmdlIKSettings(std::move(other.vmdlIKSettings)),
 	  vmdlIKPoles(std::move(other.vmdlIKPoles)), vmdlIKRaySettings(std::move(other.vmdlIKRaySettings)),
@@ -898,7 +898,6 @@ VMDLModel::VMDLModel(VMDLModel&& other) noexcept
 	  externalMeshGroups(std::move(other.externalMeshGroups)), modelScale(other.modelScale),
 	  worldTransform(other.worldTransform), modelCacheFilepath(std::move(other.modelCacheFilepath))
 {
-	serialDocument = std::move(other.serialDocument);
 	RebuildRuntimeReferences();
 }
 
@@ -906,7 +905,7 @@ VMDLModel& VMDLModel::operator=(const VMDLModel& other)
 {
 	if (this == &other) return *this;
 
-	serialDocument = other.serialDocument;
+	SerialAsset::operator=(other);
 
 	materials = other.materials;
 	sourceMaterials = other.sourceMaterials;
@@ -939,7 +938,7 @@ VMDLModel& VMDLModel::operator=(VMDLModel&& other) noexcept
 {
 	if (this == &other) return *this;
 
-	serialDocument = std::move(other.serialDocument);
+	SerialAsset::operator=(std::move(other));
 
 	materials = std::move(other.materials);
 	sourceMaterials = std::move(other.sourceMaterials);
@@ -1436,9 +1435,8 @@ const VMDLModel::ExternalMeshGroup* VMDLModel::GetExternalMeshGroupForMesh(int m
 }
 
 VMDLModel::VMDLModel(const VMDLModel& other, RenderPoseCloneTag)
-	: nodes(other.nodes), modelScale(other.modelScale), worldTransform(other.worldTransform)
+	: SerialAsset(other), nodes(other.nodes), modelScale(other.modelScale), worldTransform(other.worldTransform)
 {
-	serialDocument = other.serialDocument;
 	materials.reserve(other.materials.size());
 
 	for (const Material& source : other.materials)
@@ -2921,7 +2919,7 @@ void VMDLModel::GetNodePoses(std::vector<NodePose>& nodePoses) const
 	}
 }
 
-SerialDocument& VMDLModel::GetSerialDocument()
+void VMDLModel::WriteSerial(SerialNode& root)
 {
 	NormalizeAttachmentNames();
 	NormalizeMorphNames();
@@ -2946,14 +2944,7 @@ SerialDocument& VMDLModel::GetSerialDocument()
 		}
 	}
 
-	if (!serialDocument) serialDocument = std::make_shared<SerialDocument>();
-	else if (serialDocument.use_count() > 1) serialDocument = std::make_shared<SerialDocument>(*serialDocument);
-	auto& document = *serialDocument;
-	document.type = "VMDL";
-	document.root.name = "VMDL";
-	document.root.understood = true;
-
-	auto& geometry = document.root.Field("geometry");
+	auto& geometry = root.Field("geometry");
 	if (geometry.kind != SerialKind::Deleted && geometry.error.empty())
 	{
 		std::ostringstream stream(std::ios::binary);
@@ -2967,7 +2958,7 @@ SerialDocument& VMDLModel::GetSerialDocument()
 	}
 
 	auto materialData = CaptureVmdlMaterialData();
-	if (auto* previous = document.root.Find(SerialNode::FieldId("materialData")))
+	if (auto* previous = root.Find(SerialNode::FieldId("materialData")))
 		for (auto& material : materialData)
 			for (const auto& item : previous->children)
 				if (item.name == material.name)
@@ -2976,20 +2967,19 @@ SerialDocument& VMDLModel::GetSerialDocument()
 					break;
 				}
 
-	SerialOutputArchive archive(document.root);
+	SerialData archive(root, SerialData::Mode::Write);
 	archive(CEREAL_NVP(materialData), CEREAL_NVP(vmdlExtensionData), CEREAL_NVP(vmdlIKSettings),
 		CEREAL_NVP(vmdlIKPoles), CEREAL_NVP(vmdlIKRaySettings), CEREAL_NVP(vmdlMultiLegIKSettings),
 		CEREAL_NVP(vmdlAnimationEditorData), CEREAL_NVP(vmdlAnimationControlData), CEREAL_NVP(vmdlTrailData),
 		CEREAL_NVP(vmdlParticleData), CEREAL_NVP(vmdlSoundData), CEREAL_NVP(vmdlLightData),
 		CEREAL_NVP(vmdlPresentationData), CEREAL_NVP(externalMeshGroups), CEREAL_NVP(materialAnimationTracks),
 		CEREAL_NVP(modelScale));
-	return document;
 }
 
 void VMDLModel::Serialize(const char* filename)
 {
 	PROFILE_FUNCTION();
-	GetSerialDocument().Save(ResourcePath::Path(filename));
+	SaveSerial(ResourcePath::Path(filename));
 }
 
 void VMDLModel::Deserialize(const char* filename)
@@ -3003,10 +2993,11 @@ void VMDLModel::Deserialize(const char* filename)
 void VMDLModel::Deserialize(std::istream& fileStream)
 {
 	PROFILE_FUNCTION();
-	serialDocument = std::make_shared<SerialDocument>();
-	serialDocument->Load(fileStream, "VMDL");
+	LoadSerial(fileStream);
+}
 
-	auto& root = serialDocument->root;
+void VMDLModel::ReadSerial(SerialNode& root)
+{
 	auto* geometry = root.Find(SerialNode::FieldId("geometry"));
 	if (!geometry || geometry->kind != SerialKind::Bytes) Console::LogThrow("VMDLの形状データが存在しないか非対応です");
 
@@ -3015,7 +3006,7 @@ void VMDLModel::Deserialize(std::istream& fileStream)
 	binary(nodes, materials, meshes, animations);
 	geometry->understood = true;
 	std::vector<VmdlMaterialData> materialData;
-	SerialInputArchive archive(root);
+	SerialData archive(root, SerialData::Mode::Read);
 	archive(CEREAL_NVP(materialData), CEREAL_NVP(vmdlExtensionData), CEREAL_NVP(vmdlIKSettings),
 		CEREAL_NVP(vmdlIKPoles), CEREAL_NVP(vmdlIKRaySettings), CEREAL_NVP(vmdlMultiLegIKSettings),
 		CEREAL_NVP(vmdlAnimationEditorData), CEREAL_NVP(vmdlAnimationControlData), CEREAL_NVP(vmdlTrailData),

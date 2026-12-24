@@ -41,10 +41,3 @@ void Spawner::ClearSummonedActors()
 
 	summonedActors.clear();
 }
-
-void Spawner::DrawGUI()
-{
-	ImGui::Text("生成対象: %s", entityName.c_str());
-	ImGui::Text("SpawnTag: %s", spawnTag.c_str());
-	ImGui::Text("生成数: %d", static_cast<int>(summonedActors.size()));
-}

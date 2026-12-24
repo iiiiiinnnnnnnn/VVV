@@ -7,10 +7,9 @@ class ShapeRenderer;
 // PhysXには登録せず、スプリングの点とカプセルの衝突だけを扱う
 class SpringBoneCollider : public Component
 {
-  public:
+public:
 	SpringBoneCollider(Object* owner, VMDLModel* model, const VMDLModel::VmdlSpringCollider& settings);
 	void Render(const RenderContext& rc) override;
-	void DrawGUI() override;
 	const char* GetDebugName() const override
 	{
 		return ICON_FA_BULLSEYE " 揺れもの用コライダー";
@@ -25,7 +24,10 @@ class SpringBoneCollider : public Component
 	void Render(ShapeRenderer& renderer, const Matrix& world) const;
 	bool DrawGUI(const VMDLModel& model);
 
-  private:
+private:
 	Matrix Get_worldTransform() const;
 	VMDLModel* model;
+
+	// インスペクタ
+	ImGui::bynder_custom settingsView{this, "設定", [this] { if (model) DrawGUI(*model); }};
 };

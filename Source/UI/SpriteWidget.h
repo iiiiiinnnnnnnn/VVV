@@ -5,6 +5,19 @@
 #include "Widget.h"
 #include "Rendering/Renderer/SpriteRenderer.h"
 
+// インスペクタの選択肢
+template<>
+struct ImBynder::Draw::EnumItems<WidgetShaderId>
+{
+	inline static constexpr std::array<std::pair<WidgetShaderId, const char*>, 5> values{{
+		{WidgetShaderId::Base, "標準"},
+		{WidgetShaderId::GaussianFilter, "ガウスぼかし"},
+		{WidgetShaderId::Vignette, "ビネット"},
+		{WidgetShaderId::Dissolve, "ディゾルブ"},
+		{WidgetShaderId::Wave, "波"},
+	}};
+};
+
 class SpriteWidget : public Widget
 {
 public:
@@ -36,7 +49,6 @@ public:
 
 protected:
 	void OnRender(const RenderContext& rc) override;
-	void OnDrawGUI() override;
 
 private:
 	void DrawSprite(const Vector2& offset, const Color& drawColor,
@@ -57,4 +69,16 @@ public:
 	SETTER(shaderId)
 	SETTER_VALUE(texture, std::move(value))
 	SETTER_VALUE(horizontalFill, std::clamp(value, 0.0f, 1.0f))
+
+private:
+	// インスペクタ
+	ImGui::bynder_text textureText{this, "テクスチャ", [this] {
+		if (!texture) return "なし";
+		return texture->Get_shaderResourceView() ? "読み込み済み" : "未読み込み";
+	}};
+	ImGui::bynder_view<Color> colorView{this, "色", color, true, ImGui::FlagType::standard};
+	ImGui::bynder_view<WidgetShaderId> shaderView{this, "シェーダー", shaderId, true, ImGui::FlagType::standard};
+	void DrawShaderParams();
+	ImGui::bynder_custom shaderParams{this, "シェーダー設定", [this] { DrawShaderParams(); }};
+	ImGui::bynder_view<float> fillView{this, "横方向の表示割合", horizontalFill, true, ImGui::FlagType::_1_percent, {.speed = 0.01f, .min = 0.0f, .max = 1.0f}};
 };

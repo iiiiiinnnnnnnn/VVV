@@ -8,7 +8,7 @@
 
 class CameraEffectController
 {
-  public:
+public:
 	static void Request(float duration, float intensity);
 	static void RequestFovOffset(float duration, float offsetDegrees)
 	{
@@ -48,7 +48,7 @@ class CameraEffectController
 
 	IS(isPlaying)
 
-  private:
+private:
 	inline static bool isPlaying = false;
 	inline static Countdown timer{0.0f};
 	inline static float maxIntensity = 0.0f;

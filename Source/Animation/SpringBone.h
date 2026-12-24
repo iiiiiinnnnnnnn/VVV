@@ -9,7 +9,7 @@ class SpringBoneCollider;
 
 class SpringBone : public PhysicsComponent
 {
-  public:
+public:
 	struct Bone
 	{
 		int nodeIndex = -1;
@@ -29,7 +29,6 @@ class SpringBone : public PhysicsComponent
 
 	void LateUpdate() override;
 	void Render(const RenderContext& rc) override;
-	void DrawGUI() override;
 	const char* GetDebugName() const override
 	{
 		return ICON_FA_BONE " ボーンの揺れ";
@@ -38,7 +37,7 @@ class SpringBone : public PhysicsComponent
 	void Reset();
 	void SetAngleLimits(const Vector3& minimum, const Vector3& maximum);
 
-  private:
+private:
 	void BuildBones(const std::vector<std::string>& boneContainNames);
 	void BuildBones(int rootNodeIndex);
 
@@ -54,7 +53,7 @@ class SpringBone : public PhysicsComponent
 
 	static bool ContainsAnyName(const std::string& nodeName, const std::vector<std::string>& boneContainNames);
 
-  private:
+private:
 	std::vector<Bone> bones;
 	std::vector<SpringBoneCollider*> colliders;
 
@@ -77,7 +76,24 @@ class SpringBone : public PhysicsComponent
 
 	VMDLModel* model = nullptr;
 
-  public:
+	// インスペクタ
+	ImGui::bynder_button resetButton{this, "物理初期化", [this] { Reset(); }};
+	ImGui::bynder_view<Vector3> gravityView{this, "重力", gravity, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = -10.0f, .max = 10.0f}};
+	ImGui::bynder_view<float> dampingView{this, "減衰", damping, true, ImGui::FlagType::standard, {.speed = 0.001f, .min = 0.0f, .max = 1.0f}};
+	ImGui::bynder_view<float> maxVelocityView{this, "最大Velocity", maxVelocity, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = 10.0f}};
+	ImGui::bynder_view<float> collisionRadiusView{this, "Collision Radius", collisionRadius, true, ImGui::FlagType::standard, {.speed = 0.001f, .min = 0.0f, .max = 1.0f}};
+	ImGui::bynder_view<float> stiffnessView{this, "Stiffness", stiffness, true, ImGui::FlagType::standard, {.speed = 0.001f, .min = 0.0f, .max = 1.0f}};
+	ImGui::bynder_view<float> maxAngleView{this, "Max Angle", maxAngleDegrees, true, ImGui::FlagType::degrees, {.speed = 0.5f, .min = 0.0f, .max = 180.0f}};
+	ImGui::bynder_view<Vector3> minAnglesView{this, "Min XYZ (deg)", minAnglesDegrees, true, ImGui::FlagType::standard, {.speed = 0.5f, .min = -180.0f, .max = 180.0f}, [this] { SetAngleLimits(minAnglesDegrees, maxAnglesDegrees); }};
+	ImGui::bynder_view<Vector3> maxAnglesView{this, "Max XYZ (deg)", maxAnglesDegrees, true, ImGui::FlagType::standard, {.speed = 0.5f, .min = -180.0f, .max = 180.0f}, [this] { SetAngleLimits(minAnglesDegrees, maxAnglesDegrees); }};
+	ImGui::bynder_view<float> subStepTimeView{this, "Max SubStep Time", maxSubStepTime, true, ImGui::FlagType::standard, {.speed = 0.0001f, .min = 0.001f, .max = 0.1f}};
+	ImGui::bynder_view<int> maxSubStepsView{this, "Max SubSteps", maxSubSteps, true, ImGui::FlagType::standard, {.speed = 1.0f, .min = 1, .max = 16}};
+	ImGui::bynder_view<int> iterationsView{this, "Solver Iterations", solverIterations, true, ImGui::FlagType::standard, {.speed = 1.0f, .min = 1, .max = 12}};
+	ImGui::bynder_view<bool> drawBonesView{this, "Draw Bones", drawBones, true, ImGui::FlagType::onoff};
+	ImGui::bynder_text bonesText{this, "Bones", [this] { return std::format("{}", bones.size()); }};
+	ImGui::bynder_text collidersText{this, "Colliders", [this] { return std::format("{}", colliders.size()); }};
+
+public:
 	SETTER(colliders)
 	SETTER(useUnscaledTime)
 	SETTER_VALUE(maxAngleDegrees, std::clamp(value, 0.0f, 180.0f))

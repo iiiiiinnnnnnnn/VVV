@@ -86,7 +86,7 @@ class Object;
 // 衝突イベントコールバック
 class CollisionEventCallback : public PxSimulationEventCallback
 {
-  public:
+public:
 	void onContact(
 		const PxContactPairHeader& pairHeader, const PxContactPair* pairs, PxU32 nbPairs) override;
 	void onTrigger(PxTriggerPair* pairs, PxU32 nbPairs) override;
@@ -115,7 +115,7 @@ class CollisionEventCallback : public PxSimulationEventCallback
 	void onSleep(PxActor**, PxU32) override {}
 	void onAdvance(const PxRigidBody* const*, const PxTransform*, PxU32) override {}
 
-  private:
+private:
 	using ColliderPair = std::pair<PhysicsComponent*, PhysicsComponent*>;
 	struct PairState
 	{
@@ -202,7 +202,7 @@ public:
 
 class PhysicsSceneContext
 {
-  public:
+public:
 	PhysicsSceneContext(PxVec3 gravity = PxVec3(0, -9.81f, 0));
 	~PhysicsSceneContext();
 	void Simulate();
@@ -215,7 +215,7 @@ class PhysicsSceneContext
 	GETTER_MUTABLE(eventCallback)
 	void ClearCollisionEvents() { eventCallback.ClearPairs(); }
 
-  private:
+private:
 	struct TriggerSweepRequest
 	{
 		PhysicsComponent* trigger = nullptr;
@@ -238,7 +238,7 @@ class PhysicsSceneContext
 
 class PhysicsManager
 {
-  public:
+public:
 	static PhysicsManager& Instance()
 	{
 		static PhysicsManager instance;

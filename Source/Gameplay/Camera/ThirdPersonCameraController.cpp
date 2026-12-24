@@ -9,6 +9,59 @@
 #include "Gameplay/Actor/CrystalPart.h"
 #include "Physics/Core/PhysicsComponent.h"
 
+// カメラ衝突判定フィルター
+class CameraCollisionFilter : public PxQueryFilterCallback
+{
+public:
+	CameraCollisionFilter(const Object* player) : player(player)
+	{
+	}
+
+	PxQueryHitType::Enum preFilter(
+		const PxFilterData&, const PxShape* shape, const PxRigidActor* actor, PxHitFlags&) override
+	{
+		// トリガーは無視
+		if (!shape || !actor || (shape->getFlags() & PxShapeFlag::eTRIGGER_SHAPE)) return PxQueryHitType::eNONE;
+
+		const auto* collider = static_cast<const PhysicsComponent*>(shape->userData);
+		if (collider && (!PhysicsComponent::IsLive(collider) || !collider->Is_active())) return PxQueryHitType::eNONE;
+
+		const Object* owner = collider ? collider->Get_owner() : static_cast<const Object*>(actor->userData);
+		if (owner && (owner == player || !owner->Is_active() || owner->IsPendingDestroy()))
+			return PxQueryHitType::eNONE;
+		if (dynamic_cast<const CrystalPart*>(owner)) return PxQueryHitType::eNONE;
+
+		// 破片、攻撃判定、草はすり抜ける
+		if (collider)
+		{
+			const auto& layerName = PhysicsLayerManager::Instance().GetLayerName(collider->Get_layerId());
+			if (layerName == "CrystalPart" || layerName.find("Atk") != std::string::npos ||
+				layerName == "DestroyGrass" || layerName == "GrassMap")
+				return PxQueryHitType::eNONE;
+		}
+		if (actor->is<PxRigidStatic>()) return PxQueryHitType::eBLOCK;
+
+		if ((collider && collider->Get_layerId() == propLayer) || (owner && owner->CompareTag("Prop")))
+			return PxQueryHitType::eBLOCK;
+		return PxQueryHitType::eNONE;
+	}
+
+	PxQueryHitType::Enum postFilter(
+		const PxFilterData&, const PxQueryHit&, const PxShape*, const PxRigidActor*) override
+	{
+		return PxQueryHitType::eBLOCK;
+	}
+
+private:
+	const Object* player;
+	const LayerId propLayer = Layers::Get("Prop");
+};
+
+static float SmoothStep(float t)
+{
+	return t * t * (3.0f - 2.0f * t);
+}
+
 ThirdPersonCameraController::ThirdPersonCameraController(Object* owner, Player* character) : CameraController(owner)
 {
 	Set_character(character);
@@ -39,198 +92,149 @@ void ThirdPersonCameraController::RequestAlignToPlayerForward()
 
 void ThirdPersonCameraController::SyncControllerToCamera(Camera& camera)
 {
-	Vector3 playerPos = character->transform.position;
-	Vector3 targetFocus = playerPos + Vector3(0, heightOffset, 0);
+	const Vector3 targetFocus = character->transform.position + Vector3(0, heightOffset.get(), 0);
+	const float skillWeight = UpdateSkillFocus();
 
+	// 腕の長さ(走り中は伸ばし、スキル中は寄る)
 	const float baseArmLength =
-		std::clamp(armLength + (character->Is_sprinting() ? sprintArmExtension : 0.0f), minArmLength, maxArmLength);
-	float skillFocusWeight = 0.0f;
-	if (skillFocusTimer.Get_remaining() > 0.0f && skillFocusDuration > 0.0f)
-	{
-		const float elapsed = skillFocusDuration - skillFocusTimer.Get_remaining();
-		const float fadeIn = std::clamp(elapsed / 0.12f, 0.0f, 1.0f);
-		const float fadeOut = std::clamp(skillFocusTimer.Get_remaining() / 0.28f, 0.0f, 1.0f);
-		skillFocusWeight = std::min(fadeIn, fadeOut);
-		skillFocusWeight = skillFocusWeight * skillFocusWeight * (3.0f - 2.0f * skillFocusWeight);
-		skillFocusTimer.Update(Game::Time::unscaledDeltaTime);
-	}
-
+		std::clamp(armLength.get() + (character->Is_sprinting() ? sprintArmExtension.get() : 0.0f), minArmLength, maxArmLength);
 	const float targetArmLength =
-		std::lerp(baseArmLength, std::clamp(skillFocusArmLength, minArmLength, maxArmLength), skillFocusWeight);
+		std::lerp(baseArmLength, std::clamp(skillFocusArmLength.get(), minArmLength, maxArmLength), skillWeight);
 
-	// 最初のフレームの初期化
+	// 最初のフレーム
 	if (!initialized)
 	{
 		currentArmLength = targetArmLength;
-		// 角度から初期のオフセットを計算
-		float sx = sinf(angleX);
-		float cx = cosf(angleX);
-		float sy = sinf(angleY);
-		float cy = cosf(angleY);
-		Vector3 offset(cx * sy * currentArmLength, -sx * currentArmLength, cx * -cy * currentArmLength);
-
 		currentFocus = targetFocus;
-		currentEye = targetFocus + offset;
 		initialized = true;
 	}
 
-	// 1. まず注視点（Focus）を Lerp させる
-	float t = 1.0f - expf(-followSpeed * Game::Time::deltaTime);
-	currentFocus = Vector3::Lerp(currentFocus, targetFocus, t);
-	const float armResponse = skillFocusWeight > 0.0f ? 18.0f : sprintArmSpeed;
-	const float armT = 1.0f - expf(-armResponse * Game::Time::unscaledDeltaTime);
-	currentArmLength += (targetArmLength - currentArmLength) * armT;
+	// 注視点と腕の長さを追従
+	currentFocus =
+		Vector3::Lerp(currentFocus, targetFocus, 1.0f - expf(-followSpeed.get() * Game::Time::deltaTime));
+	const float armResponse = skillWeight > 0.0f ? 18.0f : sprintArmSpeed.get();
+	currentArmLength +=
+		(targetArmLength - currentArmLength) * (1.0f - expf(-armResponse * Game::Time::unscaledDeltaTime));
 
-	// 2. 現在の角度から「理想のカメラ位置（めり込み前）」を計算する
-	// ※ 角度の変更は OnUpdate で即座に反映されているため、
-	//    もしカメラの回転自体もヌルッとさせたい場合は、angleX/Y 自体も Lerp してください
-	float sx = sinf(angleX);
-	float cx = cosf(angleX);
-	float sy = sinf(angleY);
-	float cy = cosf(angleY);
+	// 角度は遅らせない
+	const float sx = sinf(angleX);
+	const float cx = cosf(angleX);
+	const float sy = sinf(angleY);
+	const float cy = cosf(angleY);
+	Vector3 eyePosition =
+		currentFocus + Vector3(cx * sy * currentArmLength, -sx * currentArmLength, cx * -cy * currentArmLength);
+	Vector3 focusPosition = currentFocus;
+	float fov = fovYDegrees.get();
+	ApplyBossDefeatFocus(eyePosition, focusPosition, fov);
 
-	Vector3 offset(cx * sy * currentArmLength, -sx * currentArmLength, cx * -cy * currentArmLength);
+	// 揺れなどのエフェクト
+	CameraEffectController::Update(camera, eyePosition, focusPosition, Vector3::Up);
+	camera.SetPerspectiveFov(DirectX::XMConvertToRadians(fov + CameraEffectController::UpdateFovOffset() +
+														 skillFocusFovOffset.get() * skillWeight + bossJumpFOVOffset),
+		aspectRatio, nearClip.get(), farClip.get());
 
-	// Lerp 済みの currentFocus を基準に、理想のカメラ位置を決める
-	Vector3 idealEye = currentFocus + offset;
+	// 揺れとFOVが決まってから押し戻す
+	ResolveCollision(camera);
+}
 
-	Vector3 finalEye = idealEye;
+// スキル演出の強さ(0～1)
+float ThirdPersonCameraController::UpdateSkillFocus()
+{
+	if (skillFocusTimer.Get_remaining() <= 0.0f || skillFocusDuration <= 0.0f) return 0.0f;
 
-	float bossFocusWeight = 0.0f;
-	float bossFocusFov = fovYDegrees;
-	Vector3 cameraEye = finalEye;
-	Vector3 cameraFocus = currentFocus;
-	if (bossDefeatTarget && bossDefeatFocusTimer.Get_remaining() > 0.0f && bossDefeatFocusDuration > 0.0f)
-	{
-		const float elapsed = bossDefeatFocusDuration - bossDefeatFocusTimer.Get_remaining();
-		const float fadeIn = std::clamp(elapsed / 0.55f, 0.0f, 1.0f);
-		const float fadeOut = std::clamp(bossDefeatFocusTimer.Get_remaining() / 0.9f, 0.0f, 1.0f);
-		bossFocusWeight = std::min(fadeIn, fadeOut);
-		bossFocusWeight = bossFocusWeight * bossFocusWeight * (3.0f - 2.0f * bossFocusWeight);
+	const float elapsed = skillFocusDuration - skillFocusTimer.Get_remaining();
+	const float fadeIn = std::clamp(elapsed / 0.12f, 0.0f, 1.0f);
+	const float fadeOut = std::clamp(skillFocusTimer.Get_remaining() / 0.28f, 0.0f, 1.0f);
+	skillFocusTimer.Update(Game::Time::unscaledDeltaTime);
 
-		const Vector3 bossPosition = bossDefeatTarget->transform.position;
-		Vector3 viewDirection = character->transform.position - bossPosition;
-		viewDirection.y = 0.0f;
-		if (viewDirection.LengthSquared() < 0.001f) viewDirection = Vector3::Backward;
-		viewDirection.Normalize();
+	return SmoothStep(std::min(fadeIn, fadeOut));
+}
 
-		const float orbitAngle = std::min(elapsed * 0.16f, 0.75f);
-		viewDirection = Vector3::TransformNormal(viewDirection, Matrix::CreateRotationY(orbitAngle));
-		const Vector3 cinematicFocus = bossPosition + Vector3(0.0f, 2.6f, 0.0f);
-		const Vector3 cinematicEye = cinematicFocus + viewDirection * 12.5f + Vector3(0.0f, 4.6f, 0.0f);
-		cameraEye = Vector3::Lerp(finalEye, cinematicEye, bossFocusWeight);
-		cameraFocus = Vector3::Lerp(currentFocus, cinematicFocus, bossFocusWeight);
-		bossFocusFov = std::lerp(fovYDegrees, 41.0f, bossFocusWeight);
+// ボス撃破演出
+void ThirdPersonCameraController::ApplyBossDefeatFocus(Vector3& eyePosition, Vector3& focusPosition, float& fov)
+{
+	if (!bossDefeatTarget || bossDefeatFocusTimer.Get_remaining() <= 0.0f || bossDefeatFocusDuration <= 0.0f) return;
 
-		bossDefeatFocusTimer.Update(Game::Time::unscaledDeltaTime);
-		if (bossDefeatFocusTimer.Get_remaining() <= 0.0f) bossDefeatTarget = nullptr;
-	}
+	const float elapsed = bossDefeatFocusDuration - bossDefeatFocusTimer.Get_remaining();
+	const float fadeIn = std::clamp(elapsed / 0.55f, 0.0f, 1.0f);
+	const float fadeOut = std::clamp(bossDefeatFocusTimer.Get_remaining() / 0.9f, 0.0f, 1.0f);
+	const float weight = SmoothStep(std::min(fadeIn, fadeOut));
 
-	// エフェクト系反映
-	CameraEffectController::Update(camera, cameraEye, cameraFocus, Vector3::Up);
+	const Vector3 bossPosition = bossDefeatTarget->transform.position;
+	Vector3 viewDirection = character->transform.position - bossPosition;
+	viewDirection.y = 0.0f;
+	if (viewDirection.LengthSquared() < 0.001f) viewDirection = Vector3::Backward;
+	viewDirection.Normalize();
 
-	camera.SetPerspectiveFov(DirectX::XMConvertToRadians(bossFocusFov + CameraEffectController::UpdateFovOffset() +
-														 skillFocusFovOffset * skillFocusWeight + bossJumpFOVOffset),
-		aspectRatio, nearClip, farClip);
+	// ゆっくり回り込む
+	const float orbitAngle = std::min(elapsed * 0.16f, 0.75f);
+	viewDirection = Vector3::TransformNormal(viewDirection, Matrix::CreateRotationY(orbitAngle));
+	const Vector3 cinematicFocus = bossPosition + Vector3(0.0f, 2.6f, 0.0f);
+	const Vector3 cinematicEye = cinematicFocus + viewDirection * 12.5f + Vector3(0.0f, 4.6f, 0.0f);
+	eyePosition = Vector3::Lerp(eyePosition, cinematicEye, weight);
+	focusPosition = Vector3::Lerp(focusPosition, cinematicFocus, weight);
+	fov = std::lerp(fovYDegrees.get(), 41.0f, weight);
 
-	// シェイクとFOV変更を反映した最終位置で、近クリップ面まで地形・Propから守る
-	const Vector3 actualFocus = camera.GetFocus();
-	const Vector3 actualEye = camera.GetEye();
-	Vector3 collisionDirection = actualEye - actualFocus;
+	bossDefeatFocusTimer.Update(Game::Time::unscaledDeltaTime);
+	if (bossDefeatFocusTimer.Get_remaining() <= 0.0f) bossDefeatTarget = nullptr;
+}
 
-	const float collisionDistance = collisionDirection.Length();
+// 地形やPropにめり込まないようにする
+void ThirdPersonCameraController::ResolveCollision(Camera& camera) const
+{
+	const Vector3 focusPosition = camera.GetFocus();
+	Vector3 direction = camera.GetEye() - focusPosition;
+	const float distance = direction.Length();
 	PxScene* scene = PhysicsManager::Instance().GetSceneContext().Get_scene();
-	if (scene && collisionDistance > 0.001f)
-	{
-		collisionDirection /= collisionDistance;
+	if (!scene || distance <= 0.001f) return;
 
-		const float planeHeight = nearClip / std::max(fabsf(camera.Get_projection()._22), 0.0001f);
-		const float planeRadius =
-			sqrtf(nearClip * nearClip + planeHeight * planeHeight * (1.0f + aspectRatio * aspectRatio));
-		const float radius = std::max(cameraCollisionRadius, planeRadius);
-		struct CameraCollisionFilter : PxQueryFilterCallback
-		{
-			const Object* player = nullptr;
-			LayerId propLayer = 0;
+	direction /= distance;
 
-			PxQueryHitType::Enum preFilter(
-				const PxFilterData&, const PxShape* shape, const PxRigidActor* actor, PxHitFlags&) override
-			{
-				if (!shape || !actor || (shape->getFlags() & PxShapeFlag::eTRIGGER_SHAPE)) return PxQueryHitType::eNONE;
+	// 近クリップ面の角まで入る半径
+	const float planeHeight = nearClip.get() / std::max(fabsf(camera.Get_projection()._22), 0.0001f);
+	const float planeRadius =
+		sqrtf(nearClip.get() * nearClip.get() + planeHeight * planeHeight * (1.0f + aspectRatio * aspectRatio));
+	const float radius = std::max(cameraCollisionRadius.get(), planeRadius);
 
-				const auto* collider = static_cast<const PhysicsComponent*>(shape->userData);
-				if (collider && (!PhysicsComponent::IsLive(collider) || !collider->Is_active()))
-					return PxQueryHitType::eNONE;
-				const Object* owner = collider ? collider->Get_owner() : static_cast<const Object*>(actor->userData);
-				if (owner && (owner == player || !owner->Is_active() || owner->IsPendingDestroy()))
-					return PxQueryHitType::eNONE;
-				if (dynamic_cast<const CrystalPart*>(owner)) return PxQueryHitType::eNONE;
+	CameraCollisionFilter collisionFilter(character);
+	PxSweepBuffer hit;
+	PxQueryFilterData filter;
+	filter.flags = PxQueryFlag::eSTATIC | PxQueryFlag::eDYNAMIC | PxQueryFlag::ePREFILTER;
+	if (!scene->sweep(PxSphereGeometry(radius),
+			PxTransform(PxVec3(focusPosition.x, focusPosition.y, focusPosition.z)),
+			PxVec3(direction.x, direction.y, direction.z), distance, hit,
+			PxHitFlag::eDEFAULT | PxHitFlag::eMESH_BOTH_SIDES, filter, &collisionFilter) ||
+		!hit.hasBlock)
+		return;
 
-				if (collider)
-				{
-					const auto& layerName = PhysicsLayerManager::Instance().GetLayerName(collider->Get_layerId());
-					if (layerName == "CrystalPart" || layerName.find("Atk") != std::string::npos ||
-						layerName == "DestroyGrass" || layerName == "GrassMap")
-						return PxQueryHitType::eNONE;
-				}
-				if (actor->is<PxRigidStatic>()) return PxQueryHitType::eBLOCK;
-
-				if ((collider && collider->Get_layerId() == propLayer) || (owner && owner->CompareTag("Prop")))
-					return PxQueryHitType::eBLOCK;
-				return PxQueryHitType::eNONE;
-			}
-
-			PxQueryHitType::Enum postFilter(
-				const PxFilterData&, const PxQueryHit&, const PxShape*, const PxRigidActor*) override
-			{
-				return PxQueryHitType::eBLOCK;
-			}
-		} collisionFilter;
-		collisionFilter.player = character;
-		collisionFilter.propLayer = Layers::Get("Prop");
-
-		PxSweepBuffer hit;
-		PxQueryFilterData filter;
-		filter.flags = PxQueryFlag::eSTATIC | PxQueryFlag::eDYNAMIC | PxQueryFlag::ePREFILTER;
-		if (scene->sweep(PxSphereGeometry(radius), PxTransform(PxVec3(actualFocus.x, actualFocus.y, actualFocus.z)),
-				PxVec3(collisionDirection.x, collisionDirection.y, collisionDirection.z), collisionDistance, hit,
-				PxHitFlag::eDEFAULT | PxHitFlag::eMESH_BOTH_SIDES, filter, &collisionFilter) &&
-			hit.hasBlock)
-		{
-			const float safeDistance = std::max(hit.block.distance - 0.03f, 0.0f);
-			const Vector3 safeEye = actualFocus + collisionDirection * safeDistance;
-			if (safeDistance > 0.001f) camera.SetLookAt(safeEye, actualFocus, Vector3::Up);
-			else camera.SetLookAt(actualFocus, actualFocus - collisionDirection, Vector3::Up);
-		}
-	}
-
-	// 次フレームの Lerp 用に現在の「理想位置」を保存しておく（必要に応じて）
-	currentEye = finalEye;
+	const float safeDistance = std::max(hit.block.distance - 0.03f, 0.0f);
+	if (safeDistance > 0.001f)
+		camera.SetLookAt(focusPosition + direction * safeDistance, focusPosition, Vector3::Up);
+	else camera.SetLookAt(focusPosition, focusPosition - direction, Vector3::Up);
 }
 
 void ThirdPersonCameraController::UpdateCamera()
 {
-	const float bossJumpFOVTarget = bossJumping ? BossJumpFOVMaxOffset : 0.0f;
-	const float bossJumpFOVBlend =
+	// ボスジャンプ中はFOVを広げる
+	const float fovTarget = bossJumping ? BossJumpFOVMaxOffset : 0.0f;
+	const float fovBlend =
 		Easing::Evaluate(std::clamp(Game::Time::unscaledDeltaTime * 3.0f, 0.0f, 1.0f), Easing::Type::OutQuad);
-	bossJumpFOVOffset = std::lerp(bossJumpFOVOffset, bossJumpFOVTarget, bossJumpFOVBlend);
-	if (fabsf(bossJumpFOVOffset - bossJumpFOVTarget) < 0.001f) bossJumpFOVOffset = bossJumpFOVTarget;
+	bossJumpFOVOffset = std::lerp(bossJumpFOVOffset, fovTarget, fovBlend);
+	if (fabsf(bossJumpFOVOffset - fovTarget) < 0.001f) bossJumpFOVOffset = fovTarget;
 
 	InputKit::Mouse& mouse = InputKit::InputSystem::Instance().GetMouse();
 	InputKit::GamePad& gamePad = InputKit::InputSystem::Instance().GetGamePad();
 	mouse.SetCursorLock(true);
 	mouse.SetCursorVisible(false);
-	if (bossDefeatTarget && bossDefeatFocusTimer.Get_remaining() > 0.0f)
-	{
-		character->Set_isFirstPerson(false);
+	character->Set_isFirstPerson(false);
 
-		return;
-	}
+	// 撃破演出中は操作しない
+	if (bossDefeatTarget && bossDefeatFocusTimer.Get_remaining() > 0.0f) return;
 
-	float moveX = mouse.GetAxisX() * mouseSensX;
-	float moveY = mouse.GetAxisY() * mouseSensY;
 	constexpr float gamePadHorizontalSpeed = 2.8f;
 	constexpr float gamePadVerticalSpeed = 2.2f;
+	float moveX = mouse.GetAxisX() * mouseSensX;
+	float moveY = mouse.GetAxisY() * mouseSensY;
 	moveX += gamePad.GetAxisRX() * gamePadHorizontalSpeed * Game::Time::unscaledDeltaTime;
 	moveY -= gamePad.GetAxisRY() * gamePadVerticalSpeed * Game::Time::unscaledDeltaTime;
 	if (fabsf(moveX) > 0.0001f || fabsf(moveY) > 0.0001f) CancelYawAlignment();
@@ -240,10 +244,7 @@ void ThirdPersonCameraController::UpdateCamera()
 	if (angleY < -DirectX::XM_PI) angleY += DirectX::XM_2PI;
 	UpdateYawAlignment(Game::Time::unscaledDeltaTime);
 
-	angleX -= moveY;
-	angleX = std::clamp(angleX, DirectX::XMConvertToRadians(-60.0f), DirectX::XMConvertToRadians(70.0f));
-
-	character->Set_isFirstPerson(false);
+	angleX = std::clamp(angleX - moveY, DirectX::XMConvertToRadians(-60.0f), DirectX::XMConvertToRadians(70.0f));
 }
 
 void ThirdPersonCameraController::OnFocusLost()
@@ -255,25 +256,16 @@ void ThirdPersonCameraController::OnFocusLost()
 
 void ThirdPersonCameraController::OnDrawGUI()
 {
-	ImGui::DragFloat("Arm Length", &armLength, 0.05f, minArmLength, maxArmLength);
-	ImGuiToolKit::DragPosFloat("Height Offset", &heightOffset, 0.05f, 0.0f, 3.0f);
-	ImGui::DragFloat("Sens X", &mouseSensX, 0.0005f, 0.0001f, 0.01f);
-	ImGui::DragFloat("Sens Y", &mouseSensY, 0.0005f, 0.0001f, 0.01f);
-	ImGuiToolKit::DragSpeedFloat("Follow Speed", &followSpeed, 0.5f, 1.0f, 30.0f);
-	ImGui::DragFloat("Sprint Arm Extension", &sprintArmExtension, 0.05f, 0.0f, 10.0f);
-	ImGuiToolKit::DragSpeedFloat("Sprint Arm Speed", &sprintArmSpeed, 0.1f, 0.1f, 30.0f);
-	ImGui::DragFloat("Skill Focus Arm Length", &skillFocusArmLength, 0.05f, minArmLength, maxArmLength);
-	ImGuiToolKit::DragRotFloat("Skill Focus FOV Offset", &skillFocusFovOffset, 0.25f, -30.0f, 0.0f);
-
-	ImGui::Separator();
-
-	ImGuiToolKit::DragRotFloat("FOV Y", &fovYDegrees, 0.5f, 10.0f, 120.0f, "%.1f");
-	ImGuiToolKit::DragSizeFloat(
-		"Camera Collision Radius", &cameraCollisionRadius, 0.01f, 0.05f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-	ImGui::DragFloat("Near Clip", &nearClip, 0.01f, 0.01f, 10.0f);
-	ImGui::DragFloat("Far Clip", &farClip, 10.0f, 10.0f, 10000.0f);
-
-	fovYDegrees = std::clamp(fovYDegrees, 10.0f, 120.0f);
-	nearClip = std::clamp(nearClip, 0.01f, 10.0f);
-	farClip = std::clamp(farClip, nearClip + 1.0f, 10000.0f);
+	// bynderには範囲指定が無いのでここで制限
+	armLength = std::clamp(armLength.get(), minArmLength, maxArmLength);
+	heightOffset = std::clamp(heightOffset.get(), 0.0f, 3.0f);
+	followSpeed = std::clamp(followSpeed.get(), 1.0f, 30.0f);
+	sprintArmExtension = std::clamp(sprintArmExtension.get(), 0.0f, 10.0f);
+	sprintArmSpeed = std::clamp(sprintArmSpeed.get(), 0.1f, 30.0f);
+	skillFocusArmLength = std::clamp(skillFocusArmLength.get(), minArmLength, maxArmLength);
+	skillFocusFovOffset = std::clamp(skillFocusFovOffset.get(), -30.0f, 0.0f);
+	fovYDegrees = std::clamp(fovYDegrees.get(), 10.0f, 120.0f);
+	nearClip = std::clamp(nearClip.get(), 0.01f, 10.0f);
+	farClip = std::clamp(farClip.get(), nearClip.get() + 1.0f, 10000.0f);
+	cameraCollisionRadius = std::clamp(cameraCollisionRadius.get(), 0.05f, 1.0f);
 }

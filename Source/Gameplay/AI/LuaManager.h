@@ -2,7 +2,7 @@
 
 class LuaManager
 {
-  public:
+public:
 	struct ScriptSource
 	{
 		std::string path;
@@ -14,7 +14,7 @@ class LuaManager
 	std::shared_ptr<const ScriptSource> Reload(const std::string& path);
 	void Update();
 
-  private:
+private:
 	struct CachedScript
 	{
 		std::shared_ptr<const ScriptSource> source;

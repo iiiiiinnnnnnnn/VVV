@@ -36,17 +36,3 @@ void BoneCapsuleCollider::Render(const RenderContext& rc)
         height,
         Color(0.8f, 0.0f, 1.0f, 1.0f));
 }
-
-void BoneCapsuleCollider::DrawGUI()
-{
-    bool changed = false;
-    changed |= ImGuiToolKit::DragSizeFloat("Radius", &radius, 0.01f, 0.01f, 10.0f);
-    changed |= ImGuiToolKit::DragSizeFloat("Height", &height, 0.01f, 0.01f, 10.0f);
-    radius = std::max(radius, 0.01f);
-    height = std::max(height, 0.01f);
-    if (changed)
-    {
-        InitializeShape();
-    }
-    DrawBoneSettingsGUI();
-}

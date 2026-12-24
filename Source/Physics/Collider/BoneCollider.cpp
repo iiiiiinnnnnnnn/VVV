@@ -198,32 +198,30 @@ Actor* BoneCollider::FindOverlapActorByTag(const std::string& tag) const
     return nullptr;
 }
 
-void BoneCollider::DrawBoneSettingsGUI()
+Vector3 BoneCollider::GetOffsetPosition() const
 {
-    ImGui::Text("NodeIndex: %d", nodeIndex);
+    return offset.Translation();
+}
 
-    Vector3 pos;
-    Quaternion rot;
-    Vector3 scale;
-    Vector3 euler;
-    offset.Decompose(scale, rot, pos);
-    if (ImGuiToolKit::DragPosFloat3("OffsetPos", &pos.x, 0.01f))
-    {
-        offset = Matrix::CreateScale(scale) *
-            Matrix::CreateFromQuaternion(rot) *
-            Matrix::CreateTranslation(pos);
-    }
-    euler = rot.ToEuler();
-    euler.x = DEG(euler.x);
-    euler.y = DEG(euler.y);
-    euler.z = DEG(euler.z);
-    if (ImGuiToolKit::DragRotFloat3("OffsetRotation", &euler.x, 0.01f))
-    {
-        offset = Matrix::CreateScale(scale) *
-            Matrix::CreateFromYawPitchRoll(RAD(euler.y), RAD(euler.x), RAD(euler.z)) *
-            Matrix::CreateTranslation(pos);
-    }
-    ImGui::Checkbox("Freeze Positions", &freezePositions);
-    ImGui::SameLine();
-    ImGui::Checkbox("Freeze Rotations", &freezeRotations);
+Vector3 BoneCollider::GetOffsetRotation() const
+{
+    Vector3 position, scale;
+    Quaternion rotation;
+    Matrix work = offset;
+    work.Decompose(scale, rotation, position);
+
+    const Vector3 euler = rotation.ToEuler();
+    return Vector3(DEG(euler.x), DEG(euler.y), DEG(euler.z));
+}
+
+void BoneCollider::SetOffset(const Vector3& position, const Vector3& rotation)
+{
+    Vector3 oldPosition, scale;
+    Quaternion oldRotation;
+    Matrix work = offset;
+    work.Decompose(scale, oldRotation, oldPosition);
+
+    offset = Matrix::CreateScale(scale) *
+        Matrix::CreateFromYawPitchRoll(RAD(rotation.y), RAD(rotation.x), RAD(rotation.z)) *
+        Matrix::CreateTranslation(position);
 }

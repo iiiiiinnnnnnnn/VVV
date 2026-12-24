@@ -27,7 +27,10 @@ protected:
     void UpdateShape();
     virtual PxShape* CreateShape(PxPhysics* physics, PxMaterial* material) const = 0;
     virtual PxTransform GetLocalPose() const { return PxTransform(PxIdentity); }
-    void DrawBoneSettingsGUI();
+    // インスペクタ用にoffsetを位置と回転(度)で読み書き
+    Vector3 GetOffsetPosition() const;
+    Vector3 GetOffsetRotation() const;
+    void SetOffset(const Vector3& position, const Vector3& rotation);
 
     PxShape* shape = nullptr;
     PxRigidDynamic* ghostActor = nullptr;
@@ -38,4 +41,13 @@ protected:
     bool isTrigger = true;
     bool freezePositions = false;
     bool freezeRotations = false;
+
+    // インスペクタ
+    ImGui::bynder_text nodeIndexText{this, "NodeIndex", [this] { return std::to_string(nodeIndex); }};
+    ImGui::bynder_view<Vector3> offsetPositionView{this, "OffsetPos", [this] { return GetOffsetPosition(); },
+        [this](const Vector3& value) { SetOffset(value, GetOffsetRotation()); }, true, ImGui::FlagType::standard, {.speed = 0.01f}};
+    ImGui::bynder_view<Vector3> offsetRotationView{this, "OffsetRotation", [this] { return GetOffsetRotation(); },
+        [this](const Vector3& value) { SetOffset(GetOffsetPosition(), value); }, true, ImGui::FlagType::standard, {.speed = 0.01f}};
+    ImGui::bynder_view<bool> freezePositionsView{this, "Freeze Positions", freezePositions, true, ImGui::FlagType::onoff};
+    ImGui::bynder_view<bool> freezeRotationsView{this, "Freeze Rotations", freezeRotations, true, ImGui::FlagType::onoff};
 };

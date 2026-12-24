@@ -73,21 +73,6 @@ void AfterimageComponent::OnRender(const RenderContext& rc)
 		renderer->Draw(ModelShaderId::PBR, afterimage.model, &afterimage.renderParams);
 }
 
-void AfterimageComponent::OnDrawGUI()
-{
-	ImGuiToolKit::DragDelayFloat("録画長さ", &captureDuration, 0.01f, 0.01f, 1.0f);
-	ImGuiToolKit::DragDelayFloat("録画感覚", &captureInterval, 0.005f, 0.01f, 0.25f);
-	ImGuiToolKit::DragDelayFloat("寿命", &lifetime, 0.01f, 0.05f, 2.0f);
-	ImGui::DragFloat("最大透過度", &maxOpacity, 0.01f, 0.01f, 0.98f);
-	ImGui::DragFloat("発光強度", &emissiveIntensity, 0.1f, 0.0f, 20.0f);
-	ImGui::DragInt("最大生成数", &maxAfterimages, 1.0f, 1, 32);
-	maxAfterimages = std::clamp(maxAfterimages, 1, 32);
-	ImGui::Text("有効: %zu", afterimages.size());
-	if (ImGui::Button("再生")) Play();
-	ImGui::SameLine();
-	if (ImGui::Button("クリア")) Clear();
-}
-
 void AfterimageComponent::CapturePose()
 {
 	if (!sourceModel || sourceModel->Get_nodes().empty()) return;

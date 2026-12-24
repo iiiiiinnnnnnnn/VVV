@@ -56,6 +56,7 @@ Texture::Texture(ID3D11Device* device, const ImageData& image)
 	if (FAILED(DirectX::CreateShaderResourceView(device, pixels.GetImages(), pixels.GetImageCount(),
 			image.Get_metadata(), shaderResourceView.GetAddressOf())))
 		Console::LogThrow("テクスチャビューの作成に失敗しました");
+
 	Microsoft::WRL::ComPtr<ID3D11Resource> resource;
 	shaderResourceView->GetResource(resource.GetAddressOf());
 	Microsoft::WRL::ComPtr<ID3D11Texture2D> texture;

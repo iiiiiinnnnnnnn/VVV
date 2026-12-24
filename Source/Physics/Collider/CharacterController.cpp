@@ -159,71 +159,22 @@ void CharacterController::Render(const RenderContext& rc)
     );
 }
 
-void CharacterController::DrawGUI()
+void CharacterController::SetShape(float newRadius, float newHeight)
 {
-    if (!controller)
-    {
-        ImGui::TextDisabled("PhysX controller is not available.");
+    // 形を変えても足元の位置は保つ
+    const Vector3 anchorPosition = dynamic_cast<Actor*>(owner)->transform.position;
+    GetCapsule()->setRadius(newRadius);
+    GetCapsule()->setHeight(newHeight);
+    SetPosition(anchorPosition);
+}
 
-        return;
-    }
+void CharacterController::SetContactOffsetKeepingPosition(float value)
+{
+    if (!controller) return;
 
-    PxCapsuleController* capsule = static_cast<PxCapsuleController*>(controller);
-
-    // --- 状態表示 ---
-    ImGui::Text("Grounded : %s", grounded ? "true" : "false");
-    ImGui::Checkbox("Use Gravity", &useGravity);
-    ImGui::DragFloat("Gravity", &gravity, 0.01f, -100.0f, 100.0f);
-
-    PxExtendedVec3 pos = controller->getPosition();
-    ImGui::Text("Position : (%.2f, %.2f, %.2f)", (float)pos.x, (float)pos.y, (float)pos.z);
-
-    // --- カプセル形状 ---
-    if (ImGui::TreeNode("Shape"))
-    {
-        float radius = capsule->getRadius();
-        float height = capsule->getHeight();
-        Actor* actor = dynamic_cast<Actor*>(owner);
-
-        if (ImGuiToolKit::DragSizeFloat("Radius", &radius, 0.01f, 0.01f, 10.0f))
-        {
-            const Vector3 anchorPosition = actor->transform.position;
-            capsule->setRadius(radius);
-            SetPosition(anchorPosition);
-        }
-        if (ImGuiToolKit::DragSizeFloat("Height", &height, 0.01f, 0.01f, 10.0f))
-        {
-            const Vector3 anchorPosition = actor->transform.position;
-            capsule->setHeight(height);
-            SetPosition(anchorPosition);
-        }
-
-        ImGui::TreePop();
-    }
-
-    // --- コントローラ設定 ---
-    if (ImGui::TreeNode("Settings"))
-    {
-        float stepOffset = controller->getStepOffset();
-        if (ImGuiToolKit::DragPosFloat("Step Offset", &stepOffset, 0.01f, 0.0f, 1.5f))
-            controller->setStepOffset(stepOffset);
-
-        float contactOffset = controller->getContactOffset();
-        if (ImGuiToolKit::DragPosFloat("Contact Offset", &contactOffset, 0.01f, 0.001f, 1.0f))
-        {
-            Actor* actor = dynamic_cast<Actor*>(owner);
-            const Vector3 anchorPosition = actor->transform.position;
-            controller->setContactOffset(contactOffset);
-            SetPosition(anchorPosition);
-        }
-
-        // slopeLimit は角度(deg)で表示・編集して内部はcos値に変換
-        float slopeDeg = DEG(acosf(controller->getSlopeLimit()));
-        if (ImGui::DragFloat("Slope Limit (deg)", &slopeDeg, 0.5f, 0.0f, 90.0f))
-            controller->setSlopeLimit(cosf(RAD(slopeDeg)));
-
-        ImGui::TreePop();
-    }
+    const Vector3 anchorPosition = dynamic_cast<Actor*>(owner)->transform.position;
+    controller->setContactOffset(value);
+    SetPosition(anchorPosition);
 }
 
 // CCShape filter: uses Layer::CollisionMatrix to automatically exclude layers

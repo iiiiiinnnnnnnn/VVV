@@ -31,13 +31,13 @@ inline Matrix ToMatrix(const std::vector<double>& v)
 
 class GLTFImporter
 {
-  private:
+private:
 	using MeshList = std::vector<VMDLModel::Mesh>;
 	using MaterialList = std::vector<VMDLModel::Material>;
 	using NodeList = std::vector<VMDLModel::Node>;
 	using AnimationList = std::vector<VMDLModel::Animation>;
 
-  public:
+public:
 	GLTFImporter(const char* filename);
 
 	// ノードデータを読み込み
@@ -55,7 +55,7 @@ class GLTFImporter
 	// ライトデータを読み込み
 	void LoadLights(LightManager& lightData, const NodeList& nodes);
 
-  private:
+private:
 	// 座標系変換
 	static void ConvertPositionAxisSystem(Vector3& v);
 	static void ConvertPositionAxisSystem(Vector4& v);
@@ -68,7 +68,7 @@ class GLTFImporter
 	// タンジェント計算
 	static void ComputeTangents(std::vector<VMDLModel::Vertex>& vertices, const std::vector<uint32_t>& indices);
 
-  private:
+private:
 	std::filesystem::path filepath;
 	tinygltf::Model gltfModel;
 };

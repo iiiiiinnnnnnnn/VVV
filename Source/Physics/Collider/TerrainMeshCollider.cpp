@@ -576,84 +576,13 @@ void TerrainMeshCollider::Render(const RenderContext& rc)
 
 }
 
-void TerrainMeshCollider::DrawGUI()
+void TerrainMeshCollider::LoadColliderFromCache()
 {
-    Terrain* terrain = owner->GetComponent<Terrain>();
-    if (terrain != nullptr && ImGui::TreeNode("Collision Area AABB"))
-    {
-        ClampCollisionArea();
+    std::vector<Vector3> vertices;
+    std::vector<uint32_t> indices;
+    if (!LoadCachedMesh(vertices, indices)) return;
 
-        ImGuiToolKit::DragPosFloat("Min X", &collisionArea.minX, 0.01f, 0.0f, 1.0f);
-        ImGuiToolKit::DragPosFloat("Max X", &collisionArea.maxX, 0.01f, 0.0f, 1.0f);
-        ImGuiToolKit::DragPosFloat("Min Z", &collisionArea.minZ, 0.01f, 0.0f, 1.0f);
-        ImGuiToolKit::DragPosFloat("Max Z", &collisionArea.maxZ, 0.01f, 0.0f, 1.0f);
-
-        if (ImGui::Button("Reset Full Terrain Area"))
-        {
-            collisionArea.minX = 0.0f;
-            collisionArea.minZ = 0.0f;
-            collisionArea.maxX = 1.0f;
-            collisionArea.maxZ = 1.0f;
-        }
-
-        ImGui::TreePop();
-    }
-
-    if (ImGui::Button("Remake Terrain .vx Collider"))
-    {
-        RequestGpuRebuild();
-    }
-
-    ImGui::SameLine();
-    if (ImGui::Button("Load Terrain .vx Collider"))
-    {
-        std::vector<Vector3> vertices;
-        std::vector<uint32_t> indices;
-        if (LoadCachedMesh(vertices, indices))
-        {
-            BuildChunksFromCachedMesh(vertices, indices);
-            debugVertices = vertices;
-            debugIndices = indices;
-        }
-    }
-
-    if (ImGui::Button("Save Current Terrain .vx Collider"))
-    {
-        SaveCachedMesh(debugVertices, debugIndices);
-    }
-
-    if (terrain != nullptr)
-    {
-        ImGui::Text("HeightMap: %d x %d",
-            terrain->Get_TerrainTextureWidth(),
-            terrain->Get_TerrainTextureHeight());
-        ImGui::Text("VX: %s", terrain->GetColliderVertexPath().generic_string().c_str());
-    }
-    ImGui::Text("%s", vxMessage.c_str());
-    ImGui::Text("Vertices: %d", static_cast<int>(debugVertices.size()));
-    ImGui::Text("Triangles: %d", static_cast<int>(debugIndices.size() / 3));
-
-    if (ImGui::TreeNode(ICON_FA_GRIP_LINES "Material"))
-    {
-        float staticFriction = material->getStaticFriction();
-        float dynamicFriction = material->getDynamicFriction();
-        float restitution = material->getRestitution();
-
-        if (ImGui::DragFloat("Static Friction", &staticFriction, 0.01f, 0.0f, 1.0f))
-        {
-            material->setStaticFriction(staticFriction);
-        }
-
-        if (ImGui::DragFloat("Dynamic Friction", &dynamicFriction, 0.01f, 0.0f, 1.0f))
-        {
-            material->setDynamicFriction(dynamicFriction);
-        }
-
-        if (ImGui::DragFloat("Restitution", &restitution, 0.01f, 0.0f, 1.0f))
-        {
-            material->setRestitution(restitution);
-        }
-
-        ImGui::TreePop();
-    }
+    BuildChunksFromCachedMesh(vertices, indices);
+    debugVertices = vertices;
+    debugIndices = indices;
 }

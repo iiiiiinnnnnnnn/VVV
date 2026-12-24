@@ -17,7 +17,7 @@
 // フォルダー単位の事前読み込み設定
 class CacheSettings
 {
-  public:
+public:
 	static std::string Key(const std::string& path)
 	{
 		auto key = ResourcePath::Text(ResourcePath::Path(path).lexically_normal());
@@ -61,7 +61,7 @@ class CacheSettings
 		entries.clear();
 		if (!std::filesystem::exists(path)) return;
 		std::ifstream input(path);
-		if (!input) Console::LogThrow("ResourceSettings.iniを読み込めません");
+		if (!input) Console::LogThrow("Resources.iniを読み込めません");
 		std::string line, current;
 		while (std::getline(input, line))
 		{
@@ -75,38 +75,35 @@ class CacheSettings
 				current = Key(line.substr(1, line.size() - 2));
 				if ((current != "resources" && !current.starts_with("resources/")) ||
 					current.find_first_of(":*?[]") != std::string::npos)
-					Console::LogThrow("ResourceSettings.iniのパスが不正です: " + current);
+					Console::LogThrow("Resources.iniのパスが不正です: " + current);
 				entries[current] = false;
 				continue;
 			}
-			if (current.empty()) Console::LogThrow("ResourceSettings.iniにリソース項目がありません");
+			if (current.empty()) Console::LogThrow("Resources.iniにリソース項目がありません");
 			if (line == "preload=0") entries[current] = false;
 			else if (line == "preload=1") entries[current] = true;
-			else Console::LogThrow("ResourceSettings.iniの設定項目が不正です: " + line);
+			else Console::LogThrow("Resources.iniの設定項目が不正です: " + line);
 		}
-		if (!input.eof()) Console::LogThrow("ResourceSettings.iniの読み込みに失敗しました");
+		if (!input.eof()) Console::LogThrow("Resources.iniの読み込みに失敗しました");
 	}
 
 	std::string Serialize() const
 	{
 		std::ostringstream output;
-		output << "; Folder preload settings\n";
-		for (const auto& [path, preload] : entries) output << "\n[" << path << "]\npreload=" << preload << '\n';
+		for (const auto& [path, preload] : entries)
+			output << "\n[" << path << "]\npreload=" << preload << '\n';
 		return output.str();
 	}
 
+	// 壊れない置き換えはSaveResourceFile側でやる
 	void Save(const std::filesystem::path& path) const
 	{
-		if (!path.parent_path().empty()) std::filesystem::create_directories(path.parent_path());
-		const std::filesystem::path temporary = path.wstring() + L".saving.tmp";
-		std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
+		std::ofstream output(path, std::ios::binary | std::ios::trunc);
 		output << Serialize();
 		output.close();
-		if (!output ||
-			!MoveFileExW(temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
-			Console::LogThrow("ResourceSettings.iniを保存できません");
+		if (!output) Console::LogThrow("Resources.iniを保存できません");
 	}
 
-  private:
+private:
 	std::map<std::string, bool> entries;
 };

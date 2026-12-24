@@ -75,18 +75,6 @@ void RigidbodyDynamic::OnLateUpdate()
     SetRotation(transform->rotation);
 }
 
-void RigidbodyDynamic::OnDrawGUI()
-{
-    if (rb)
-    {
-        if (ImGui::Button("Reset Velocity"))
-        {
-            rb->setLinearVelocity({0, 0, 0});
-            rb->setAngularVelocity({0, 0, 0});
-        }
-    }
-}
-
 void RigidbodyDynamic::SetPosition(const Vector3& pos)
 {
 	if (!rb) return;

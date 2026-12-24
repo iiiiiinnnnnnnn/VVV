@@ -1,8 +1,6 @@
 #include "LuaScript.h"
 
 #include <ProfileKit/ProfileKit.h>
-#include <iostream>
-
 #include "Application/Time/GameTime.h"
 
 LuaScript::LuaScript(Object* owner) : Component(owner)
@@ -14,7 +12,6 @@ void LuaScript::OnAwake()
 	if (lua) return;
 
 	lua = std::make_unique<sol::state>();
-
 	lua->open_libraries(sol::lib::base, sol::lib::math, sol::lib::string, sol::lib::table);
 }
 
@@ -87,6 +84,7 @@ bool LuaScript::ApplyScript(std::shared_ptr<const LuaManager::ScriptSource> sour
 	if (!source) return false;
 
 	LuaScript::OnAwake();
+
 	// 構文エラーも同じ内容を毎フレーム再コンパイルせず、次の変更を待つ
 	scriptPath = source->path;
 	scriptSource = source;

@@ -123,7 +123,7 @@ bool IsExcluded(const fs::path& relative)
 		if (Lower(Text(part)).starts_with("ninclude_")) return true;
 	const auto name = Lower(Text(relative.filename()));
 	const auto extension = Lower(Text(relative.extension()));
-	if (name == "resourcemanifest.ini" || name == "resourcesettings.ini" || name == "cached" || name == "nothing" ||
+	if (name == "resourcemanifest.ini" || name == "resources.ini" || name == "cached" || name == "nothing" ||
 		name == "editor.ini")
 		return true;
 	if (extension == ".glb" || extension == ".gltf" || extension == ".bat" || extension == ".exe" ||
@@ -507,7 +507,7 @@ std::vector<std::string> CacheBuilder::Build(
 	const auto saved = savedSource.empty() ? fs::path{} : fs::weakly_canonical(fs::absolute(savedSource));
 	auto assets = Collect(source);
 	CacheSettings settings;
-	settings.Load(source / "ResourceSettings.ini");
+	settings.Load(source / "Resources.ini");
 
 	auto previous = ReadManifest(output);
 	Manifest next;

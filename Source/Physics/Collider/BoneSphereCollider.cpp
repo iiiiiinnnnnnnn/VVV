@@ -29,15 +29,3 @@ void BoneSphereCollider::Render(const RenderContext& rc)
     Game::Graphics::Instance().GetShapeRenderer()->DrawSphere(
         pos, radius, Color(1.0f, 0.0f, 1.0f, 1.0f));
 }
-
-void BoneSphereCollider::DrawGUI()
-{
-    bool changed = false;
-    changed |= ImGuiToolKit::DragSizeFloat("Radius", &radius, 0.01f, 0.01f, 10.0f);
-    if (radius < 0.01f) radius = 0.01f;
-    if (changed)
-    {
-        InitializeShape();
-    }
-    DrawBoneSettingsGUI();
-}

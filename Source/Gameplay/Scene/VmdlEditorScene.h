@@ -23,12 +23,12 @@ class MeshCache;
 
 class VmdlEditorScene : public EditorScene
 {
-  public:
+public:
 	VmdlEditorScene();
 	VmdlEditorScene(std::filesystem::path filepath);
 	~VmdlEditorScene() override;
 
-  protected:
+protected:
 	SerialDocument* PrepareSerialDocument() override;
 	void OnSerialDocumentChanged() override;
 	void OnInit() override;
@@ -38,7 +38,7 @@ class VmdlEditorScene : public EditorScene
 	void OnDrawGUI() override;
 	bool OnRequestExit() override;
 
-  private:
+private:
 	friend bool VmdlRigidBodyEditor::DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);
 	friend bool VmdlColliderEditor::DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);
 	friend bool VmdlSpringEditor::DrawGUI(VmdlEditorScene& scene, int nodeIndex, bool openSelectedComponent);

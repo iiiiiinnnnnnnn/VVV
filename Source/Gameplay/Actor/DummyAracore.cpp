@@ -45,7 +45,6 @@ void DummyAracore::OnAwake()
 
 void DummyAracore::OnDrawGUI()
 {
-	ImBynder::Manager::DrawOwner(this);
 	poseProgress = std::clamp(poseProgress.get(), 0.0f, 1.0f);
 	if (animator) animator->SetCurrentAnimationTime(animationLength * poseProgress.get());
 }

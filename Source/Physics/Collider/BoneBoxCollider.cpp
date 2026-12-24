@@ -32,17 +32,3 @@ void BoneBoxCollider::Render(const RenderContext& rc)
         size,
         Color(1.0f, 0.2f, 0.0f, 1.0f));
 }
-
-void BoneBoxCollider::DrawGUI()
-{
-    bool changed = false;
-    changed |= ImGuiToolKit::DragSizeFloat3("Size", &size.x, 0.01f, 0.01f, 10.0f);
-    size.x = std::max(size.x, 0.01f);
-    size.y = std::max(size.y, 0.01f);
-    size.z = std::max(size.z, 0.01f);
-    if (changed)
-    {
-        InitializeShape();
-    }
-    DrawBoneSettingsGUI();
-}

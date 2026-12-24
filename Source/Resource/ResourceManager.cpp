@@ -225,6 +225,12 @@ std::filesystem::path ResourceManager::SaveResourceFile(
 		throw;
 	}
 
+	SyncResourceFile(source);
+	return source;
+}
+
+void ResourceManager::SyncResourceFile(const std::filesystem::path& source)
+{
 	const auto relative = source.lexically_relative(GetResourceRoot());
 	if (!relative.empty() && !relative.is_absolute() && *relative.begin() != "..")
 	{
@@ -252,16 +258,20 @@ std::filesystem::path ResourceManager::SaveResourceFile(
 	if (!RefreshResources(source))
 		Console::LogThrow("編集用リソースは保存しましたが実行用キャッシュの更新に失敗しました: " +
 						  (errors.empty() ? std::string("不明なエラー") : errors.back()));
-	return source;
 }
 
 std::filesystem::path ResourceManager::SaveResourceFile(
 	std::string_view value, ResourceType type, const std::function<void(const std::filesystem::path&)>& writer)
 {
+	return SaveResourceFile(ResolveTypedSavePath(value, type), writer);
+}
+
+std::filesystem::path ResourceManager::ResolveTypedSavePath(std::string_view value, ResourceType type) const
+{
 	auto path = ResolveEditPath(value, type);
 	if (!FindSourceResourceRoot().empty() && !PortableResourcePath(path).starts_with("Resources/"))
 		path = GetResourceDirectory(type) / path.filename();
-	return SaveResourceFile(path, writer);
+	return path;
 }
 
 bool ResourceManager::PreloadFile(const std::string& path)

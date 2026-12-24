@@ -11,6 +11,7 @@
 #include "UI/SpriteWidget.h"
 #include "UI/ButtonBarWidget.h"
 #include "UI/EventTrigger.h"
+#include "UI/LabelButton.h"
 #include "UI/BuildingButtonBuilder.h"
 #include "UI/ControlPage.h"
 #include "UI/ResourcePage.h"

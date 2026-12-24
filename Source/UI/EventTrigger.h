@@ -53,6 +53,18 @@ enum class UINavigation
 	Automatic
 };
 
+// インスペクタの選択肢
+template<>
+struct ImBynder::Draw::EnumItems<UINavigation>
+{
+	inline static constexpr std::array<std::pair<UINavigation, const char*>, 4> values{{
+		{UINavigation::None, "None"},
+		{UINavigation::Horizontal, "Horizontal"},
+		{UINavigation::Vertical, "Vertical"},
+		{UINavigation::Automatic, "Automatic"},
+	}};
+};
+
 // イベントに渡す入力情報
 struct UIEventData
 {
@@ -126,7 +138,6 @@ public:
 
 	void OnUpdate() override;
 	void OnDisabled() override;
-	void OnDrawGUI() override;
 
 private:
 	friend class UIEventSystem;
@@ -147,4 +158,24 @@ public:
 	SETTER(interactable)
 	SETTER(navigation)
 	SETTER(wrapNavigation)
+
+private:
+	// インスペクタ
+	ImGui::bynder_view<bool> interactableView{this, "操作可能", interactable, true, ImGui::FlagType::onoff};
+	ImGui::bynder_view<UINavigation> navigationView{this, "ナビゲーション", navigation, true, ImGui::FlagType::standard};
+	ImGui::bynder_view<bool> wrapView{this, "Wrap Navigation", wrapNavigation, true, ImGui::FlagType::onoff};
+	ImGui::bynder_text hoveredText{this, "Hovered", [this] { return pointerInside; }};
+	ImGui::bynder_text selectedText{this, "Selected", [this] { return selected; }};
+	ImGui::bynder_text pressedText{this, "Pressed", [this] { return IsPressed(); }};
+	ImGui::bynder_custom listenerList{this, "リスナー", [this] {
+		static const char* names[] =
+		{
+			"PointerEnter", "PointerExit", "PointerDown", "PointerUp", "PointerClick",
+			"Drag", "Drop", "Scroll", "UpdateSelected", "Select", "Deselect", "Move",
+			"InitializePotentialDrag", "BeginDrag", "EndDrag", "Submit", "Cancel"
+		};
+
+		for (size_t i = 0; i < listeners.size(); ++i)
+			if (!listeners[i].empty()) ImGui::Text("%s: %zu", names[i], listeners[i].size());
+	}};
 };

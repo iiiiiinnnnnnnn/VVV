@@ -1,15 +1,15 @@
+#pragma once
+
 #include "Actor.h"
 #include "Rendering/Component/VMDL.h"
 
-#pragma once
-
 class RigidRock : public Actor
 {
-  public:
+public:
 	RigidRock(const Transform& transform = {}, const std::string& modelPath = "RigidRock");
 	~RigidRock() override;
 
-  protected:
+protected:
 	void OnAwake() override;
 
 	VMDL* vmdl = nullptr;

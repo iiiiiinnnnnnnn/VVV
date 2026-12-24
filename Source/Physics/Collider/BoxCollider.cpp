@@ -80,29 +80,6 @@ void BoxCollider::UpdateShape()
     rigidActor->attachShape(*shape);
 }
 
-void BoxCollider::DrawGUI()
-{
-    bool changed = false;
-    changed |= ImGuiToolKit::DragSizeFloat3("Size", &size.x, 0.01f, 0.01f, 100.0f);
-    changed |= ImGuiToolKit::DragPosFloat3("Local Position", &localPosition.x, 0.01f);
-
-    if (changed) UpdateShape();
-
-    if (ImGui::TreeNode(ICON_FA_GRIP_LINES " Material"))
-    {
-        float sfriction = material->getStaticFriction();
-        float dfriction = material->getDynamicFriction();
-        float restitution = material->getRestitution();
-        if (ImGui::DragFloat("Static Friction", &sfriction, 0.01f, 0.0f, 1.0f))
-            material->setStaticFriction(sfriction);
-        if (ImGui::DragFloat("Dynamic Friction", &dfriction, 0.01f, 0.0f, 1.0f))
-            material->setDynamicFriction(dfriction);
-        if (ImGui::DragFloat("Restitution", &restitution, 0.01f, 0.0f, 1.0f))
-            material->setRestitution(restitution);
-        ImGui::TreePop();
-    }
-}
-
 void BoxCollider::Set_size(const Vector3& value)
 {
 	Vector3 nextSize;

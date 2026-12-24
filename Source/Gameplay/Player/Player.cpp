@@ -251,21 +251,6 @@ void Player::OnLateUpdate()
 	END_PROFILER();
 }
 
-void Player::OnDrawGUI()
-{
-	Entity::OnDrawGUI();
-
-	if (ImGui::Button("役職を 剣士 に変更", {-1.0f, 30}))
-	{
-		Set_role(Role::Sword);
-	}
-
-	if (ImGui::Button("役職を 斧使い に変更", {-1.0f, 30}))
-	{
-		Set_role(Role::Axe);
-	}
-}
-
 // 外部操作・描画情報
 
 void Player::SetSpawnTransform(const Transform& spawnTransform)

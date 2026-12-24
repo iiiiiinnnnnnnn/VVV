@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "Core/Foundation/Property.h"
 
@@ -11,7 +11,7 @@ class Actor;
 
 class BoneFollower : public Component
 {
-  public:
+public:
 	BoneFollower(
 		Object* owner, VMDLModel* targetModel, const std::string& targetNodeName, const Transform& offset = {});
 
@@ -19,7 +19,6 @@ class BoneFollower : public Component
 
 	void OnAwake() override;
 	void OnUpdate() override;
-	void OnDrawGUI() override;
 	const char* GetDebugName() const override
 	{
 		return ICON_FA_BONE " ボーン追従";
@@ -31,7 +30,7 @@ class BoneFollower : public Component
 	void Set_offset(const Vector3& position, const Quaternion& rotation = Quaternion::Identity,
 		const Vector3& scale = Vector3::One);
 
-  private:
+private:
 	void ApplyFollow();
 	void SyncRigidbody(Actor* ownerActor);
 
@@ -40,6 +39,11 @@ class BoneFollower : public Component
 	std::string targetNodeName;
 	Transform offset;
 
-  public:
+public:
 	SETTER(offset)
+
+private:
+	// インスペクタ
+	ImGui::bynder_text targetText{this, "Target Node", [this] { return std::format("[{}]{}", targetNodeIndex, targetNodeName); }};
+	ImGui::bynder_custom offsetView{this, "Offset", [this] { offset.DrawGUI(); }};
 };

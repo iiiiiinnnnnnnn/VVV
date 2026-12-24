@@ -308,8 +308,8 @@ ed::LinkId Animator::LinkId(int li, int from, int ti)
 	return ed::LinkId(LinkBase + li * LinkLayerStride + from * LinkFromStride + ti);
 }
 
-// -------------------------------------------------------------------
-// -------------------------------------------------------------------
+
+
 void Animator::DrawLayerEditor(Animator::AnimatorLayer& layer, int li)
 {
 	auto& io = ImGui::GetIO();
@@ -370,8 +370,8 @@ void Animator::DrawLayerEditor(Animator::AnimatorLayer& layer, int li)
 	ed::SetCurrentEditor(nullptr);
 }
 
-// -------------------------------------------------------------------
-// -------------------------------------------------------------------
+
+
 void Animator::DrawNodes(Animator::AnimatorLayer& layer, int li)
 {
 	const Animator* monitoredAnimator = GetMonitoredAnimator();
@@ -561,8 +561,8 @@ void Animator::DrawNodes(Animator::AnimatorLayer& layer, int li)
 	}
 }
 
-// -------------------------------------------------------------------
-// -------------------------------------------------------------------
+
+
 void Animator::DrawLinks(Animator::AnimatorLayer& layer, int li)
 {
 	for (int si = 0; si < (int)layer.states.size(); ++si)
@@ -597,8 +597,8 @@ void Animator::DrawLinks(Animator::AnimatorLayer& layer, int li)
 	}
 }
 
-// -------------------------------------------------------------------
-// -------------------------------------------------------------------
+
+
 void Animator::HandleInteractions(Animator::AnimatorLayer& layer, int li)
 {
 	if (ed::BeginCreate())
@@ -779,8 +779,8 @@ void Animator::HandleInteractions(Animator::AnimatorLayer& layer, int li)
 	}
 }
 
-// -------------------------------------------------------------------
-// -------------------------------------------------------------------
+
+
 void Animator::DrawParameterPanel()
 {
 	ImGui::TextColored(ImVec4(0.6f, 0.9f, 0.6f, 1.0f), "パラメーター");
@@ -882,8 +882,8 @@ void Animator::DrawParameterPanel()
 	if (!toDeleteTrigger.empty()) Get_triggers().erase(toDeleteTrigger);
 }
 
-// -------------------------------------------------------------------
-// -------------------------------------------------------------------
+
+
 void Animator::DrawLayerSettings(Animator::AnimatorLayer& layer, int li)
 {
 	ImGui::TextColored(ImVec4(0.8f, 0.6f, 1.0f, 1.0f), "レイヤー設定");
@@ -1114,8 +1114,8 @@ void Animator::DrawLayerSettings(Animator::AnimatorLayer& layer, int li)
 	}
 }
 
-// -------------------------------------------------------------------
-// -------------------------------------------------------------------
+
+
 void Animator::DrawStateDetail(Animator::AnimatorLayer& layer, int li)
 {
 	int si = selectedState.stateIndex;
@@ -1320,8 +1320,8 @@ void Animator::DrawStateDetail(Animator::AnimatorLayer& layer, int li)
 		state.callbacks.push_back({"名前なし", 0.0f, 1.0f, nullptr, nullptr});
 }
 
-// -------------------------------------------------------------------
-// -------------------------------------------------------------------
+
+
 void Animator::DrawTransitionDetail(Animator::AnimatorLayer& layer)
 {
 	int si = selectedTransition.fromStateIndex;
@@ -1596,8 +1596,8 @@ void Animator::DrawTransitionDetail(Animator::AnimatorLayer& layer)
 	ImGui::PopStyleColor();
 }
 
-// -------------------------------------------------------------------
-// -------------------------------------------------------------------
+
+
 int Animator::DecodeOutPin(int li, ed::PinId pin)
 {
 	int v = (int)pin.Get() - 100000 - li * 10000;

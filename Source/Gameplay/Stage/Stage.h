@@ -13,7 +13,7 @@
 
 class Stage : public Object
 {
-  public:
+public:
 	Stage();
 	void Awake() override;
 
@@ -123,7 +123,7 @@ class Stage : public Object
 		return defaultCameraActor.get();
 	}
 
-  private:
+private:
 	std::vector<Camera*> GetCameras() const
 	{
 		std::vector<Camera*> cameras;
@@ -169,7 +169,7 @@ class Stage : public Object
 		return false;
 	}
 
-  public:
+public:
 	GETTER_MUTABLE(lightManager)
 
 	GETTER_MUTABLE(actorManager)
@@ -185,7 +185,7 @@ class Stage : public Object
 	bool LoadVSTG(const std::string& path);
 	GETTER(vstgError)
 
-  protected:
+protected:
 	Transform transform;
 	std::shared_ptr<Actor> defaultCameraActor;
 	Camera* debugCamera = nullptr;

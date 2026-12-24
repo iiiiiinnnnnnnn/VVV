@@ -7,7 +7,7 @@
 
 class PostProcessController
 {
-  public:
+public:
 	static PostProcessController& Instance()
 	{
 		static PostProcessController instance;
@@ -49,14 +49,14 @@ class PostProcessController
 
 	void ApplyTo(Game::PostProcess& postProcess) const;
 
-  private:
+private:
 	PostProcessController() = default;
 
 	// エンベロープを計算して威嚇演出の強度を返す
 	float Get_intensity(
 		float timer, float duration, float power, float attackRate, Easing::Type attack, Easing::Type release) const;
 
-  private:
+private:
 	Countdown threatenTimer{0.0f};
 	float threatenDuration = 0.0f;
 	float threatenPower = 0.0f;

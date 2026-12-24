@@ -1,7 +1,6 @@
 #include "LuaManager.h"
 
 #include <ProfileKit/ProfileKit.h>
-#include <iostream>
 #include <iterator>
 #include <system_error>
 
@@ -30,6 +29,7 @@ std::shared_ptr<const LuaManager::ScriptSource> LuaManager::GetScript(const std:
 	if (path.empty()) return {};
 
 	const std::lock_guard lock(mutex);
+
 	// LuaScriptは正規化済みのパスを保持するため、更新時はファイルへアクセスしない
 	if (const auto found = scripts.find(path); found != scripts.end()) return found->second.source;
 
@@ -67,6 +67,7 @@ std::shared_ptr<const LuaManager::ScriptSource> LuaManager::Reload(const std::st
 bool LuaManager::ReadScript(const std::string& path, CachedScript& script, std::filesystem::file_time_type writeTime)
 {
 	PROFILE_FUNCTION();
+
 	// 読み込み失敗時も同じ更新日時への再試行を繰り返さない
 	script.writeTime = writeTime;
 	script.hasWriteTime = true;
@@ -82,8 +83,10 @@ bool LuaManager::ReadScript(const std::string& path, CachedScript& script, std::
 	if (input.bad()) return false;
 
 	if (code.starts_with("\xEF\xBB\xBF")) code.erase(0, 3);
+
 	// load_fileと同様にshebangを無視し、エラーの行番号は保つ
 	if (code.starts_with("#")) code.erase(0, code.find('\n'));
+
 	auto source = std::make_shared<ScriptSource>();
 	source->path = path;
 	source->code = std::move(code);
@@ -95,6 +98,7 @@ bool LuaManager::ReadScript(const std::string& path, CachedScript& script, std::
 void LuaManager::Update()
 {
 	PROFILE_FUNCTION();
+
 #ifndef _RELEASE
 	const auto now = std::chrono::steady_clock::now();
 	const std::lock_guard lock(mutex);

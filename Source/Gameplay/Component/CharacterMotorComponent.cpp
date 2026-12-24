@@ -22,6 +22,7 @@ void CharacterMotorComponent::OnAwake()
 void CharacterMotorComponent::OnUpdate()
 {
 	PROFILE_FUNCTION();
+
 	Actor* actor = dynamic_cast<Actor*>(owner);
 	if (!actor || !animator || !characterController) return;
 
@@ -40,23 +41,6 @@ void CharacterMotorComponent::OnUpdate()
 	lastMoveDelta = rootMotionDelta + motorVelocity * Game::Time::deltaTime;
 	characterController->Move(lastMoveDelta);
 	SnapToGroundIfNeeded();
-}
-
-void CharacterMotorComponent::OnDrawGUI()
-{
-	ImGui::Text("Root Motion Delta: %.3f, %.3f, %.3f", rootMotionDelta.x, rootMotionDelta.y, rootMotionDelta.z);
-	ImGui::Text("External Velocity: %.3f, %.3f, %.3f", externalVelocity.x, externalVelocity.y, externalVelocity.z);
-	ImGui::Text("Move Delta: %.3f, %.3f, %.3f", lastMoveDelta.x, lastMoveDelta.y, lastMoveDelta.z);
-	ImGui::Text("Grounded: %s", grounded ? "true" : "false");
-	ImGui::Text("Vertical Velocity: %.3f", verticalVelocity);
-	ImGui::Checkbox("Use Root Motion", &useRootMotion);
-	ImGui::Checkbox("Use Gravity", &useGravity);
-	ImGui::DragFloat("Gravity", &gravity, 0.01f, -100.0f, 100.0f);
-	ImGui::Checkbox("Use Ground Snap", &useGroundSnap);
-	ImGui::DragFloat("Ground Snap Up", &groundSnapUpDistance, 0.01f, 0.0f, 2.0f);
-	ImGui::DragFloat("Ground Snap Down", &groundSnapDownDistance, 0.01f, 0.0f, 3.0f);
-	ImGuiToolKit::DragSpeedFloat("Ground Snap Speed", &groundSnapSpeed, 0.1f, 0.0f, 100.0f);
-	ImGui::DragFloat("Minimum Ground Normal Y", &minimumGroundNormalY, 0.01f, 0.0f, 1.0f);
 }
 
 void CharacterMotorComponent::SetRootMotionNode(const std::string& nodeName)

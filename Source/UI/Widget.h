@@ -14,7 +14,7 @@ class WidgetGroup;
 
 class Widget : public Object
 {
-  public:
+public:
 	Widget(const std::string& name = "", const std::string& tag = "", bool active = true,
 		const RectTransform& transform = {});
 	~Widget() override;
@@ -64,12 +64,11 @@ class Widget : public Object
 	{
 	}
 
-  protected:
+protected:
 	friend class WidgetManager;
 	friend class WidgetGroup;
 	WidgetManager* widgetManager = nullptr;
 
-  private:
+private:
 	WidgetGroup* parent = nullptr;
-
 };

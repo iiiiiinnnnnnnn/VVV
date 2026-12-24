@@ -1,3 +1,4 @@
+#include <ImBynder/ImBynder.h>
 #include "Widget.h"
 
 #include "WidgetManager.h"
@@ -63,6 +64,7 @@ void Widget::DrawGUI()
 
 	if (ImGui::CollapsingHeader("ユーザー定義", ImGuiTreeNodeFlags_DefaultOpen))
 	{
+		ImBynder::Manager::DrawOwner(dynamic_cast<const void*>(this));
 		OnDrawGUI();
 	}
 

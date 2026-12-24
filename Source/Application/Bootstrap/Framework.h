@@ -4,19 +4,19 @@
 
 class Framework
 {
-  public:
+public:
 	Framework(HWND hWnd, const wchar_t* commandLine = L"");
 	~Framework();
 
-  private:
+private:
 	void Update(float elapsedTime);
 	void Render(float elapsedTime);
 
-  public:
+public:
 	int Run();
 	LRESULT CALLBACK HandleMessage(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
-  private:
+private:
 	const HWND hWnd;
 	Stopwatch timer;
 };

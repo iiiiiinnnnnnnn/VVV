@@ -10,12 +10,11 @@ class Animator;
 
 class MultiLegFootIK : public Component
 {
-  public:
+public:
 	MultiLegFootIK(Object* owner, LayerId layerId, VMDLModel* model, Animator* animator = nullptr);
 	~MultiLegFootIK() override = default;
 
 	void LateUpdate() override;
-	void DrawGUI() override;
 	const char* GetDebugName() const override
 	{
 		return ICON_FA_BONE " 多脚の接地補正";
@@ -30,7 +29,7 @@ class MultiLegFootIK : public Component
 	void SetRay(float up, float down, float contactOffset);
 	bool HasGroundContact() const;
 
-  private:
+private:
 	void UpdateModelTransform();
 	void ApplyFootSettings();
 	float GetFootIKWeight(int footIndex) const;
@@ -51,7 +50,18 @@ class MultiLegFootIK : public Component
 	bool showFootDebug = true;
 	bool preventGroundPenetration = false;
 
-  public:
+	// インスペクタ
+	ImGui::bynder_view<float> visualOffsetView{this, "VMDLModel Visual Offset Y", modelVisualOffsetY, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = -2.0f, .max = 2.0f}};
+	ImGui::bynder_view<float> rayUpView{this, "Ray Up", rayUp, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = FLT_MAX}};
+	ImGui::bynder_view<float> rayDownView{this, "Ray Down", rayDown, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = FLT_MAX}};
+	ImGui::bynder_view<float> contactOffsetView{this, "Contact Offset", contactOffset, true, ImGui::FlagType::standard, {.speed = 0.001f, .min = 0.0f, .max = FLT_MAX}};
+	ImGui::bynder_view<float> maxUpView{this, "Max Up Correction", maxUpCorrection, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = FLT_MAX}};
+	ImGui::bynder_view<float> maxDownView{this, "Max Down Correction", maxDownCorrection, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = FLT_MAX}};
+	ImGui::bynder_view<bool> footDebugView{this, "Show Foot Debug", showFootDebug, true, ImGui::FlagType::onoff, {}, [this] { ApplyFootSettings(); }};
+	void DrawFootStatus() const;
+	ImGui::bynder_custom footStatus{this, "接地状態", [this] { DrawFootStatus(); }};
+
+public:
 	SETTER(waistNodeIndex)
 	SETTER(modelVisualOffsetY)
 	SETTER(contactOffset)

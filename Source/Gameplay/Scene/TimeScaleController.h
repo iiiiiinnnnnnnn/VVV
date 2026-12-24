@@ -7,7 +7,7 @@
 // 要求が重なったら、最も遅い速度を使う
 class TimeScaleController
 {
-  public:
+public:
 	// 速度は0〜1で指定し、0で停止する
 	static void Request(float duration, float scale = 0.0f);
 	static void Update();
@@ -19,7 +19,7 @@ class TimeScaleController
 	}
 	GETTER_STATIC(appliedScale)
 
-  private:
+private:
 	struct Effect
 	{
 		Countdown remaining{0.0f};

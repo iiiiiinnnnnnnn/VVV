@@ -492,11 +492,3 @@ void VMDLColliderComponent::Render(const RenderContext& rc)
 	}
 	}
 }
-
-void VMDLColliderComponent::DrawGUI()
-{
-	ImGui::Text("NodeIndex: %d", nodeIndex);
-	ImGui::Text("Shape: %d", shapeType);
-	ImGui::Text("Size: %.3f, %.3f, %.3f", size.x, size.y, size.z);
-	ImGui::Text("Trigger: %s", isTrigger ? "true" : "false");
-}

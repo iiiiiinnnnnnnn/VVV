@@ -8,7 +8,7 @@
 
 class LuaScript : public Component
 {
-  public:
+public:
 	void OnAwake() override;
 	LuaScript(Object* owner);
 	~LuaScript() override;
@@ -20,12 +20,9 @@ class LuaScript : public Component
 	void OnStart() override;
 	void OnUpdate() override;
 
-	const char* GetDebugName() const override
-	{
-		return "スクリプト";
-	}
+	const char* GetDebugName() const override { return "スクリプト"; }
 
-  protected:
+protected:
 	bool HasScriptPath() const
 	{
 		return !scriptPath.empty();
@@ -38,14 +35,14 @@ class LuaScript : public Component
 	}
 	void CallScript(const char* name);
 
-  private:
+private:
 	bool ApplyScript(std::shared_ptr<const LuaManager::ScriptSource> source);
 	bool CreateEnvironment(const LuaManager::ScriptSource& source, sol::environment& environment,
 		sol::protected_function& start, sol::protected_function& update);
 
 	void CheckHotReload();
 
-  private:
+private:
 	std::string scriptPath;
 
 	std::unique_ptr<sol::state> lua;

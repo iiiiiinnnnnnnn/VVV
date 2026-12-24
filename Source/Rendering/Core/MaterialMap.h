@@ -41,15 +41,12 @@ struct MaterialTexture
 
 	template <class Archive> void serialize(Archive& archive)
 	{
-		constexpr bool loading = [] {
-			if constexpr (IsSerialArchive<Archive>) return std::is_same_v<Archive, SerialInputArchive>;
-			else return Archive::is_loading::value;
-		}();
+		const bool loading = IsArchiveLoading(archive);
 		auto bytes = loading ? std::vector<uint8_t>{} : dds;
-		if constexpr (!loading)
+		if (!loading)
 			if (bytes.empty() && view && fileName.empty() && assigned) bytes = CaptureDDS();
 		archive(CEREAL_NVP(fileName), cereal::make_nvp("dds", bytes), CEREAL_NVP(assigned));
-		if constexpr (loading)
+		if (loading)
 		{
 			dds = std::move(bytes);
 			view.Reset();
@@ -90,7 +87,7 @@ enum class VariableType : uint32_t
 
 class MaterialMap
 {
-  public:
+public:
 	using Value = std::variant<bool, int, float, Vector2, Vector3, Vector4, Color, std::string, Matrix, MaterialTexture,
 		uint32_t, MaterialSampler>;
 
@@ -190,7 +187,7 @@ class MaterialMap
 	template <class Archive> void serialize(Archive& archive)
 	{
 		std::vector<Entry> entries;
-		if constexpr (!IsLoading<Archive>())
+		if (!IsArchiveLoading(archive))
 		{
 			entries.reserve(values.size());
 			for (const auto& [key, value] : values)
@@ -210,7 +207,7 @@ class MaterialMap
 			});
 		}
 		archive(CEREAL_NVP(entries));
-		if constexpr (IsLoading<Archive>())
+		if (IsArchiveLoading(archive))
 		{
 			decltype(values) loaded;
 			for (auto& entry : entries)
@@ -220,16 +217,10 @@ class MaterialMap
 		}
 	}
 
-  private:
+private:
 	static std::string MakeKey(const std::string& shaderName, const std::string& name)
 	{
 		return shaderName.empty() ? name : shaderName + "::" + name;
-	}
-
-	template <class Archive> static constexpr bool IsLoading()
-	{
-		if constexpr (IsSerialArchive<Archive>) return std::is_same_v<Archive, SerialInputArchive>;
-		else return Archive::is_loading::value;
 	}
 
 	struct Entry
@@ -243,7 +234,7 @@ class MaterialMap
 		template <class Archive> void serialize(Archive& archive)
 		{
 			archive(CEREAL_NVP(type), CEREAL_NVP(name), CEREAL_NVP(shaderName));
-			if constexpr (IsLoading<Archive>())
+			if (IsArchiveLoading(archive))
 			{
 				switch (type)
 				{

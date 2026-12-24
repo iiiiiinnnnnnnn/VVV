@@ -7,7 +7,7 @@
 
 class WidgetManager
 {
-  public:
+public:
 	static WidgetManager* GetActive();
 
 	void Register(std::shared_ptr<Widget> widget);
@@ -22,7 +22,7 @@ class WidgetManager
 
 	GETTER_MUTABLE(data)
 
-  private:
+private:
 	void DrawWidgetNode(const std::shared_ptr<Widget>& widget, const char* search);
 
 	bool selectionChanged = false;

@@ -70,14 +70,6 @@ void LockOnComponent::OnDisabled()
 void LockOnComponent::OnDrawGUI()
 {
 	if (target && !IsTargetValid()) ClearTarget();
-	ImGui::Text("Target: %s", target ? target->Get_name().c_str() : "None");
-	ImGui::DragFloat("Acquire Range", &acquireRange, 0.1f, 0.0f, 1000.0f);
-	ImGui::DragFloat("Lost Range", &lostRange, 0.1f, 0.0f, 1000.0f);
-	ImGuiToolKit::DragSpeedFloat("Rotation Speed", &rotationSpeed, 0.1f, 0.0f, 30.0f);
-	ImGui::Text("Aim Active: %s", aimActive ? "true" : "false");
-	ImGui::Text("Rotation Paused: %s", rotationPaused ? "true" : "false");
-	ImGui::Text("Rotation Pause: %.2f", rotationPauseTimer.Get_remaining());
-	if (target && ImGui::Button("Clear Target")) ClearTarget();
 }
 
 void LockOnComponent::LockOn(Actor* actor)

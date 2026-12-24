@@ -1,3 +1,4 @@
+#include <ImBynder/ImBynder.h>
 #include "Object.h"
 #include "Core/Foundation/Console.h"
 
@@ -137,6 +138,7 @@ void Object::DrawGUI()
 		ImGui::PopID();
 	}
 
+	ImBynder::Manager::DrawOwner(dynamic_cast<const void*>(this));
 	OnDrawGUI();
 }
 

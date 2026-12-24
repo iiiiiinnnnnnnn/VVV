@@ -218,7 +218,6 @@ void Stage01::RenderEffects(const RenderContext& rc)
 
 void Stage01::OnDrawGUI()
 {
-	ImBynder::Manager::DrawOwner(this);
 	chaseAudio.DrawGUI();
 	NormalizeParameters();
 }

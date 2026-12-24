@@ -117,13 +117,3 @@ void VMDLParticleEmitterComponent::RenderParticles(const RenderContext& rc)
 		effect->SetTransform(playback.handle, billboardTransform);
 	}
 }
-
-void VMDLParticleEmitterComponent::OnDrawGUI()
-{
-	ImGui::Text("Effect: %s", settings.name.c_str());
-	ImGui::Text("Effect: %s", settings.effectName.c_str());
-
-	bool active = emitting;
-	if (ImGui::Checkbox("再生中", &active)) SetEmitting(active);
-	if (ImGui::Button("再生")) Play();
-}

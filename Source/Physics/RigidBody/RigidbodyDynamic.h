@@ -11,7 +11,6 @@ public:
 	void OnLateUpdate() override;
 	void OnEnabled() override;
 	void OnDisabled() override;
-	void OnDrawGUI() override;
 
 public:
 	const char* GetDebugName() const override { return ICON_FA_WEIGHT_HANGING " 動的剛体"; }
@@ -38,4 +37,11 @@ protected:
 	PxRigidDynamic* rb = nullptr;
 	bool isKinematic = false;
 	float maxDepenetrationVelocity = -1.0f;
+
+	// インスペクタ
+	ImGui::bynder_button resetVelocityButton{this, "Reset Velocity", [this] {
+		if (!rb) return;
+		rb->setLinearVelocity({0, 0, 0});
+		rb->setAngularVelocity({0, 0, 0});
+	}};
 };

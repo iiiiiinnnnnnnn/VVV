@@ -15,7 +15,6 @@ public:
 	~VMDLParticleEmitterComponent() override;
 	void OnLateUpdate() override;
 	void RenderParticles(const RenderContext& rc);
-	void OnDrawGUI() override;
 	const char* GetDebugName() const override { return ICON_FA_MAGIC " エフェクト"; }
 	void SetEmitting(bool value);
 	IS(emitting)
@@ -41,6 +40,13 @@ private:
 	std::shared_ptr<Effect> effect;
 	std::vector<Playback> playbacks;
 	bool emitting = false;
+
+	// インスペクタ
+	ImGui::bynder_view<bool> emittingView{this, "再生中", [this] { return emitting; },
+		[this](bool value) { SetEmitting(value); }, true, ImGui::FlagType::onoff};
+	ImGui::bynder_button playButton{this, "再生", [this] { Play(); }};
+	ImGui::bynder_text nameText{this, "Name", [this] { return settings.name; }};
+	ImGui::bynder_text effectText{this, "Effect", [this] { return settings.effectName; }};
 
 public:
 	SETTER(worldPositionOffset)

@@ -38,7 +38,6 @@ public:
     void LateUpdate() override;
     void Render(const RenderContext& rc);
     void RenderTrail(const RenderContext& rc);
-    void DrawGUI() override;
 	const char* GetDebugName() const override { return ICON_FA_MAGIC " 軌跡描画"; }
 
     struct TrailPoint
@@ -80,6 +79,17 @@ private:
 
     static constexpr float SAMPLE_INTERVAL = 0.01f;
     Countdown sampleTimer{SAMPLE_INTERVAL};
+
+	// インスペクタ
+	ImGui::bynder_view<Color> colorView{this, "Color", color, true, ImGui::FlagType::standard};
+	ImGui::bynder_text nodeText{this, "Node Index", [this] { return std::format("{}", nodeIndex); }};
+	ImGui::bynder_text lifeText{this, "Life Time", [this] { return lifeTime; }, ImGui::FlagType::seconds};
+	ImGui::bynder_text maxPointsText{this, "Max Points", [this] { return std::format("{}", maxPoints); }};
+	ImGui::bynder_text pointsText{this, "Points", [this] { return std::format("{}", points.size()); }};
+	ImGui::bynder_text rootOffsetText{this, "Root Offset", [this] { return std::format("{:.3f}, {:.3f}, {:.3f}", rootOffset.x, rootOffset.y, rootOffset.z); }};
+	ImGui::bynder_text tipOffsetText{this, "Tip Offset", [this] { return std::format("{:.3f}, {:.3f}, {:.3f}", tipOffset.x, tipOffset.y, tipOffset.z); }};
+	ImGui::bynder_text tipRatioText{this, "Tip Ratio", [this] { return std::format("{:.2f}", tipRatio); }};
+	ImGui::bynder_text angleText{this, "Offset Angle", [this] { return std::format("{:.3f}, {:.3f}, {:.3f}", offsetAngle.x, offsetAngle.y, offsetAngle.z); }};
 
 public:
 	SETTER(useUnscaledTime)

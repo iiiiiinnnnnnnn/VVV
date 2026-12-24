@@ -65,22 +65,8 @@ void SpriteWidget::DrawSprite(const Vector2& offset, const Color& drawColor,
 		params);
 }
 
-void SpriteWidget::OnDrawGUI()
+void SpriteWidget::DrawShaderParams()
 {
-	if (texture)
-		ImGui::Text("テクスチャ: %s", texture->Get_shaderResourceView() ? "読み込み済み" : "未読み込み");
-	else
-		ImGui::Text("テクスチャ: なし");
-
-	ImGuiToolKit::ColorEdit4("色", &color.x);
-
-	static constexpr const char* shaderNames[] = {
-		"標準", "ガウスぼかし", "ビネット", "ディゾルブ", "波"
-	};
-	int selectedShader = static_cast<int>(shaderId);
-	if (ImGui::Combo("シェーダー", &selectedShader, shaderNames, IM_ARRAYSIZE(shaderNames)))
-		shaderId = static_cast<WidgetShaderId>(selectedShader);
-
 	switch (shaderId)
 	{
 	case WidgetShaderId::Vignette:
@@ -113,6 +99,4 @@ void SpriteWidget::OnDrawGUI()
 	case WidgetShaderId::EnumCount:
 		break;
 	}
-
-	ImGui::SliderFloat("横方向の表示割合", &horizontalFill, 0.0f, 1.0f);
 }

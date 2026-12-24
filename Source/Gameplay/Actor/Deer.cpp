@@ -316,27 +316,6 @@ void Deer::OnLateUpdate()
 	}
 }
 
-void Deer::OnDrawGUI()
-{
-	ImGui::TextUnformatted("AI：Resources/AI/Deer.lua");
-
-	ImGui::Separator();
-
-	ImGui::Text("TurnAngle: %.3f", DEG(navMeshAgent->Get_currentTurnAngle()));
-	ImGui::Text("TargetTurnAngle: %.3f", controller->GetFloat("TargetTurnAngle"));
-	ImGui::Text("TurnThreshold: %.3f", controller->GetFloat("TurnThreshold"));
-	ImGui::Text("MoveAmount: %.3f", navMeshAgent->Get_currentSpeed());
-
-	ImGui::Text("IsTurning: %d", controller->GetBool("IsTurning"));
-	ImGui::Text("IsFacingTarget: %d", controller->GetBool("IsFacingTarget"));
-	ImGui::Text("CanCharge: %d", controller->GetBool("CanCharge"));
-
-	ImGui::Text("Status: %s", navMeshAgent->Get_statusMessage().c_str());
-	ImGui::Text("Animation: %s", anim->GetCurrentStateName().c_str());
-
-	Entity::OnDrawGUI();
-}
-
 void Deer::OnCollisionEnter(
 	PhysicsComponent* self, PhysicsComponent* other, const Vector3& point, const Vector3& normal)
 {

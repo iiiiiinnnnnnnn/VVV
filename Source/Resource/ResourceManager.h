@@ -10,7 +10,7 @@
 
 class ResourceManager
 {
-  public:
+public:
 	enum class ResourceType
 	{
 		Model,
@@ -45,11 +45,11 @@ class ResourceManager
 		std::string updated;
 	};
 
-  private:
+private:
 	ResourceManager() = default;
 	~ResourceManager() = default;
 
-  public:
+public:
 	static ResourceManager& Instance()
 	{
 		static ResourceManager instance;
@@ -64,6 +64,9 @@ class ResourceManager
 	static std::string PortableResourcePath(const std::filesystem::path& path);
 	std::filesystem::path ResolveEditPath(std::string_view value, ResourceType type) const;
 	static std::filesystem::path ResolveSavePath(const std::filesystem::path& path);
+	std::filesystem::path ResolveTypedSavePath(std::string_view value, ResourceType type) const;
+	// 保存済みの正本を実行用フォルダーとキャッシュに反映する
+	void SyncResourceFile(const std::filesystem::path& source);
 	std::filesystem::path SaveResourceFile(
 		const std::filesystem::path& path, const std::function<void(const std::filesystem::path&)>& writer);
 	std::filesystem::path SaveResourceFile(
@@ -101,7 +104,7 @@ class ResourceManager
 	std::shared_ptr<VMDLModel> LoadModel(const std::string& key, bool runtimeInstance = false);
 	std::shared_ptr<Texture> LoadTexture(const std::string& key, ResourceType type = ResourceType::Texture);
 
-  private:
+private:
 	struct PathSettings
 	{
 		const char* directory;

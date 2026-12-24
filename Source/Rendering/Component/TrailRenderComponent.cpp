@@ -162,17 +162,3 @@ void TrailRenderComponent::RenderTrail(const RenderContext& rc)
     graphicsResources->DepthWriteState->Bind(dc);
     graphicsResources->BackCullRasterizerState->Bind(dc);
 }
-
-void TrailRenderComponent::DrawGUI()
-{
-    ImGui::Text("Node Index : %d", nodeIndex);
-    ImGui::Text("Life Time  : %.2f", lifeTime);
-    ImGui::Text("Max Points : %d", maxPoints);
-    ImGui::Text("Points     : %d", (int)points.size());
-	ImGui::Text("Root Offset: (%.2f, %.2f, %.2f)", rootOffset.x, rootOffset.y, rootOffset.z);
-	ImGui::Text("Tip Offset : (%.2f, %.2f, %.2f)", tipOffset.x, tipOffset.y, tipOffset.z);
-	ImGui::Text("Tip Ratio  : %.2f", tipRatio);
-	ImGui::Text("Offset Angle: (%.2f, %.2f, %.2f)", offsetAngle.x, offsetAngle.y, offsetAngle.z);
-
-    ImGuiToolKit::ColorPicker3("Color", &color.x);
-}

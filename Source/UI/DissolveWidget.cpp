@@ -56,13 +56,3 @@ void DissolveWidget::OnRender(const RenderContext& rc)
 		{static_cast<float>(texture->Get_width()), static_cast<float>(texture->Get_height())},
 		0.0f, color);
 }
-
-void DissolveWidget::OnDrawGUI()
-{
-	ImGui::SliderFloat("ディソルブ影響度", &renderParams.dissolve.amount, 0.0f, 1.0f);
-	ImGui::TextDisabled("0: 全表示 / 1: 全消去");
-	ImGui::DragFloat("ノイズの表示範囲", &renderParams.dissolve.maskScale, 0.01f, 0.01f, 10.0f);
-	ImGui::DragFloat("境界の柔らかさ", &renderParams.dissolve.softness, 0.005f, 0.0f, 0.5f);
-	if (!renderParams.dissolve.mask)
-		ImGui::TextDisabled("マスク未設定");
-}

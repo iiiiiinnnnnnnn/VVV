@@ -20,7 +20,7 @@ class VMDLModel;
 
 class Scene
 {
-  public:
+public:
 	enum class MouseCursorMode
 	{
 		VisibleFree,
@@ -64,7 +64,7 @@ class Scene
 	GETTER_MUTABLE(widgetManager)
 	GETTER(renderSettings)
 
-  private:
+private:
 	bool initialized = false;
 	bool uninitialized = false;
 	std::unique_ptr<Animator> animatorEditor;
@@ -80,7 +80,7 @@ class Scene
 	void SelectPausedActor();
 	void DrawGUI(RenderContext& rc);
 
-  protected:
+protected:
 	static constexpr float CameraFovStep = 2.0f;
 	static constexpr float CameraMinimumFov = 10.0f;
 	static constexpr float CameraMaximumFov = 120.0f;
@@ -209,6 +209,6 @@ class Scene
 
 	WidgetManager widgetManager;
 
-  protected:
+protected:
 	SETTER(hudMouseCursorMode)
 };

@@ -15,7 +15,6 @@ protected:
 	void OnAwake() override;
 	void OnUpdate() override;
 	void OnRender(const RenderContext& rc) override;
-	void OnDrawGUI() override;
 
 private:
 	using Control = LocalPlayerInput::Control;

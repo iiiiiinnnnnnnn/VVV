@@ -1,3 +1,4 @@
+#include <ImBynder/ImBynder.h>
 #include "Actor.h"
 
 #include "ActorManager.h"
@@ -132,6 +133,7 @@ void Actor::DrawGUI()
 
 	if (ImGui::CollapsingHeader("ユーザー定義", ImGuiTreeNodeFlags_DefaultOpen))
 	{
+		ImBynder::Manager::DrawOwner(dynamic_cast<const void*>(this));
 		OnDrawGUI();
 	}
 

@@ -7,7 +7,7 @@ class StageLoader;
 
 class StageTitle : public Stage
 {
-  public:
+public:
 	void OnAwake() override;
 	void OnUpdate() override;
 

@@ -23,7 +23,6 @@ protected:
 	GETTER(renderParams)
 
 	void OnRender(const RenderContext& rc) override;
-	void OnDrawGUI() override;
 	void DrawSprite(const std::shared_ptr<Texture>& texture, const Vector2& position,
 		const Vector2& size, const Vector2& sourceSize, float angle, const Color& color);
 
@@ -42,4 +41,11 @@ public:
 	SETTER_NAMED(renderParams.dissolve.useTextureAlpha, useTextureAlpha, value)
 	SETTER_NAMED(renderParams.dissolve.maskScale, dissolveMaskScale, std::clamp(value, 0.01f, 10.0f))
 	SETTER_NAMED(renderParams.dissolve.softness, dissolveSoftness, std::clamp(value, 0.0f, 0.5f))
+
+private:
+	// インスペクタ
+	ImGui::bynder_view<float> amountView{this, "ディソルブ影響度", renderParams.dissolve.amount, true, ImGui::FlagType::_1_percent, {.speed = 0.01f, .min = 0.0f, .max = 1.0f}};
+	ImGui::bynder_view<float> maskScaleView{this, "ノイズの表示範囲", renderParams.dissolve.maskScale, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.01f, .max = 10.0f}};
+	ImGui::bynder_view<float> softnessView{this, "境界の柔らかさ", renderParams.dissolve.softness, true, ImGui::FlagType::standard, {.speed = 0.005f, .min = 0.0f, .max = 0.5f}};
+	ImGui::bynder_text maskText{this, "マスク", [this] { return renderParams.dissolve.mask ? "設定済み" : "未設定"; }};
 };

@@ -17,11 +17,11 @@ class DissolveWidget;
 
 class TitleScene : public Scene
 {
-  public:
+public:
 	TitleScene();
 	~TitleScene() override;
 
-  protected:
+protected:
 	void OnInit() override;
 	void OnUpdate() override;
 	void OnRender(RenderContext& rc) override;
@@ -32,7 +32,7 @@ class TitleScene : public Scene
 		return MouseCursorMode::VisibleFree;
 	}
 
-  private:
+private:
 	enum class MenuAction
 	{
 		Play,

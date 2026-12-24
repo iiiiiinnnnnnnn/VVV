@@ -19,8 +19,8 @@ void Water::OnAwake()
 void Water::ApplySettings(bool enabled, const Transform& transform, const WaterRenderer::Settings& settings)
 {
 	this->transform = transform;
-	Set_active(enabled);
 	this->settings = settings;
+	Set_active(enabled);
 
 	if (renderer)
 	{

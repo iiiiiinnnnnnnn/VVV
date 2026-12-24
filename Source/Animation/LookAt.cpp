@@ -214,25 +214,3 @@ void LookAt::Render(const RenderContext& rc)
 	Game::Graphics::Instance().GetPrimitiveRenderer()->DrawLine(
 		nodePosition, target, Color(1.0f, 1.0f, 0.0f, 1.0f), Color(1.0f, 1.0f, 0.0f, 1.0f));
 }
-
-void LookAt::DrawGUI()
-{
-	ImGui::Text("found : %s", found ? "true" : "false");
-	ImGuiToolKit::DragPosFloat3("Target", &target.x, 0.01f);
-
-	ImGuiToolKit::DragRangeFloat("範囲", &lookDistance, 0.1f, 0.0f, 1000.0f);
-
-	float maxAngleYawDegrees = DEG(maxAngleYaw);
-	if (ImGuiToolKit::DragRotFloat("最大 Yaw", &maxAngleYawDegrees, 0.1f, 0.0f, 180.0f))
-	{
-		maxAngleYaw = RAD(maxAngleYawDegrees);
-	}
-
-	float maxAnglePitchDegrees = DEG(maxAnglePitch);
-	if (ImGuiToolKit::DragRotFloat("最大 Pitch", &maxAnglePitchDegrees, 0.1f, 0.0f, 180.0f))
-	{
-		maxAnglePitch = RAD(maxAnglePitchDegrees);
-	}
-
-	ImGuiToolKit::DragSpeedFloat("Smooth Speed", &smoothSpeed, 0.1f, 0.0f, 100.0f);
-}

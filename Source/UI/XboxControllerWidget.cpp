@@ -267,9 +267,3 @@ void XboxControllerWidget::OnRender(const RenderContext& rc)
 	WidgetGroup::OnRender(rc);
 	rect.position = position;
 }
-
-void XboxControllerWidget::OnDrawGUI()
-{
-	WidgetGroup::OnDrawGUI();
-
-}

@@ -3,6 +3,8 @@
 #include "Scene.h"
 #include "Rendering/Effect/ParticleSystem.h"
 #include "UI/XboxControllerWidget.h"
+#include <ImBynder/ImBynder.h>
+#include "SceneManager.h"
 
 class LocalPlayer;
 class TextWidget;
@@ -18,7 +20,7 @@ class CharacterController;
 
 class TestPlayScene : public Scene
 {
-  public:
+public:
 	TestPlayScene();
 
 	~TestPlayScene() override;
@@ -35,7 +37,7 @@ class TestPlayScene : public Scene
 	void ConfigurePostProcess(Game::PostProcess& value) override;
 	bool ShouldApplyGameplayPostEffects() const override;
 
-  private:
+private:
 	void OnMovieQteResult(bool success);
 	void OnPauseChanged(bool paused);
 	void ReturnToTitle();
@@ -66,4 +68,7 @@ class TestPlayScene : public Scene
 
 	const Vector2 DefaultXboxControllerPos = Vector2{-48.0f, 686.0f};
 	std::shared_ptr<XboxControllerWidget> xboxControllerWidget;
+
+	// インスペクタ
+	ImGui::bynder_button reloadButton{this, "シーンを再読み込み", [] { SceneManager::Instance().LoadScene<TestPlayScene>(); }};
 };

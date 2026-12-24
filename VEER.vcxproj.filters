@@ -175,11 +175,9 @@
     <ClInclude Include="External\ProfileKit\Include\ProfileKit\ProfileScope.h">
       <Filter>External\ProfileKit\Include</Filter>
     </ClInclude>
-
     <ClCompile Include="Source\Core\Foundation\Console.cpp">
       <Filter>Source\Core\Foundation</Filter>
     </ClCompile>
-
     <Filter Include="Embedded">
       <UniqueIdentifier>{4a5f4c70-6142-4d04-b5d9-dc70c09e6816}</UniqueIdentifier>
     </Filter>
@@ -424,6 +422,9 @@
     </ClCompile>
     <ClCompile Include="Source\Gameplay\Scene\VstgEditorSceneTerrain.cpp">
       <Filter>Source\Gameplay\Scene</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Gameplay\AI\Sight.cpp">
+      <Filter>Source\Gameplay\AI</Filter>
     </ClCompile>
     <ClCompile Include="Source\Gameplay\AI\EnemyAI.cpp">
       <Filter>Source\Gameplay\AI</Filter>
@@ -901,6 +902,9 @@
     <ClInclude Include="Source\Physics\Collider\BoxCollider.h">
       <Filter>Source\Physics\Collider</Filter>
     </ClInclude>
+    <ClInclude Include="Source\Physics\Collider\PhysicsMaterialViews.h">
+      <Filter>Source\Physics\Collider</Filter>
+    </ClInclude>
     <ClInclude Include="Source\Gameplay\Scene\CameraEffectController.h">
       <Filter>Source\Gameplay\Scene</Filter>
     </ClInclude>
@@ -1026,6 +1030,9 @@
     </ClInclude>
     <ClInclude Include="Source\Rendering\Effect\EffectManager.h">
       <Filter>Source\Rendering\Effect</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Gameplay\AI\Sight.h">
+      <Filter>Source\Gameplay\AI</Filter>
     </ClInclude>
     <ClInclude Include="Source\Gameplay\AI\EnemyAI.h">
       <Filter>Source\Gameplay\AI</Filter>
@@ -1676,12 +1683,6 @@
     </None>
     <None Include="Shader\Effect\EffekseerOverride\Original\UVDistortionUtils_PS.fx">
       <Filter>Shader\Effect\EffekseerOverride\Original</Filter>
-    </None>
-    <None Include="Source\Rendering\Effect\EffekseerOverride\LICENSE">
-      <Filter>Source\Rendering\Effect\EffekseerOverride</Filter>
-    </None>
-    <None Include="Source\Rendering\Effect\EffekseerOverride\README.md">
-      <Filter>Source\Rendering\Effect\EffekseerOverride</Filter>
     </None>
     <None Include="Shader\Common\LightData.hlsli">
       <Filter>Shader\Common</Filter>

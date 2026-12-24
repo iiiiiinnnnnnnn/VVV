@@ -11,7 +11,7 @@
 
 class SceneManager
 {
-  public:
+public:
 	static SceneManager& Instance()
 	{
 		static SceneManager instance;
@@ -20,14 +20,14 @@ class SceneManager
 
 	class ContextScope
 	{
-	  public:
+	public:
 		ContextScope(Scene* scene, Stage* stage);
 		~ContextScope();
 
 		ContextScope(const ContextScope&) = delete;
 		ContextScope& operator=(const ContextScope&) = delete;
 
-	  private:
+	private:
 		Scene* previousScene;
 		Stage* previousStage;
 	};
@@ -87,7 +87,7 @@ class SceneManager
 
 	std::string GetLastLoadError() const;
 
-  private:
+private:
 	using SceneFactory = std::function<std::unique_ptr<Scene>()>;
 
 	SceneManager() = default;

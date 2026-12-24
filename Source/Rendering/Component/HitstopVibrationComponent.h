@@ -7,7 +7,7 @@
 
 class HitstopVibrationComponent : public Component
 {
-  public:
+public:
 	HitstopVibrationComponent(Object* owner, std::shared_ptr<VMDLModel> sourceModel);
 
 	// durationは秒、powerはワールド座標での最大振幅。実行中は残り時間に加算する
@@ -20,7 +20,7 @@ class HitstopVibrationComponent : public Component
 		return ICON_FA_TIMES " ヒットストップ振動";
 	}
 
-  private:
+private:
 	void ApplyVibration(const Vector3& direction, float power);
 	std::weak_ptr<VMDLModel> vmdlModel;
 	Countdown timer{0.0f};

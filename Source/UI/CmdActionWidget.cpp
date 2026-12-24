@@ -219,16 +219,3 @@ void CmdActionWidget::OnUpdate()
 	externalSuccess = false;
 	WidgetGroup::OnUpdate();
 }
-
-void CmdActionWidget::OnDrawGUI()
-{
-	WidgetGroup::OnDrawGUI();
-
-	if (externalControl) ImGui::SliderFloat2("画面位置（横・縦の比率）", &screenPositionRatio.x, 0.0f, 1.0f);
-
-	ImGuiToolKit::DragDelayFloat("アニメーション時間", &animDuration, 0.01f, 0.01f, 10.0f);
-	ImGuiToolKit::DragDelayFloat("表示のディゾルブ時間", &showDuration, 0.01f, 0.0f, 5.0f);
-	ImGuiToolKit::DragDelayFloat("受付終了前のディゾルブ時間（ゲーム内秒）", &hideDuration, 0.01f, 0.0f, 5.0f);
-
-	ImGui::Text("表示時間: %.2f", showTimer);
-}

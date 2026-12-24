@@ -9,7 +9,7 @@ class EffectWidget;
 
 class CmdActionWidget : public WidgetGroup
 {
-  public:
+public:
 	enum class ActionBtns
 	{
 		A,
@@ -21,17 +21,16 @@ class CmdActionWidget : public WidgetGroup
 	CmdActionWidget(const std::string& name, const std::string& maskPath, ActionBtns btn, Player* player,
 		Camera* camera, const Vector2& defaultSize = {80, 80});
 
-	void OnDrawGUI() override;
 
 	void SetExternalPrompt(float remaining, float duration);
 	void PlaySuccess();
 	void ResetPrompt();
 
-  protected:
+protected:
 	void OnAwake() override;
 	void OnUpdate() override;
 
-  private:
+private:
 	bool UpdateScreenPosition();
 	void UpdateVisibility(bool visible, float deltaTime, float revealDuration);
 	void UpdatePulse();
@@ -65,4 +64,11 @@ class CmdActionWidget : public WidgetGroup
 	float hideDuration = 1.2f;
 	float dissolveTime = 0.0f;
 	float dissolveStart = 1.5f;
+
+	// インスペクタ
+	ImGui::bynder_view<Vector2> positionView{this, "画面位置（横・縦の比率）", screenPositionRatio, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = 1.0f}};
+	ImGui::bynder_view<float> animDurationView{this, "アニメーション時間", animDuration, true, ImGui::FlagType::seconds, {.speed = 0.01f, .min = 0.01f, .max = 10.0f}};
+	ImGui::bynder_view<float> showDurationView{this, "表示のディゾルブ時間", showDuration, true, ImGui::FlagType::seconds, {.speed = 0.01f, .min = 0.0f, .max = 5.0f}};
+	ImGui::bynder_view<float> hideDurationView{this, "受付終了前のディゾルブ時間（ゲーム内秒）", hideDuration, true, ImGui::FlagType::_2_seconds, {.speed = 0.01f, .min = 0.0f, .max = 5.0f}};
+	ImGui::bynder_text showTimeText{this, "表示時間", [this] { return showTimer; }, ImGui::FlagType::seconds};
 };

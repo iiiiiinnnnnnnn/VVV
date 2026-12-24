@@ -36,7 +36,7 @@ void WidgetGroup::OnRender(const RenderContext& rc)
 		if (child && !child->IsPendingDestroy() && !child->Is_cutOffAutoRenderFunction()) child->Render(rc);
 }
 
-void WidgetGroup::OnDrawGUI()
+void WidgetGroup::DrawChildList()
 {
 	ImGui::TextDisabled("子Widget: %zu", children.size());
 

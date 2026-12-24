@@ -469,10 +469,7 @@ void TestPlayScene::OnDrawGUI()
 
 	if (currentStage && ImGui::CollapsingHeader("ステージ設定")) currentStage->DrawGUI();
 
-	if (ImGui::Button((const char*)"シーンを再読み込み"))
-	{
-		SceneManager::Instance().LoadScene<TestPlayScene>();
-	}
+	ImBynder::Manager::DrawOwner(this);
 }
 
 Scene::MouseCursorMode TestPlayScene::GetMouseCursorMode() const

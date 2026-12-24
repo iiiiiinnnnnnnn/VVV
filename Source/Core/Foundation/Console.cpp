@@ -200,23 +200,58 @@ void Console::Write(std::string_view tab, LogType type, std::string_view message
 	}
 }
 
-static BOOL CALLBACK SendConsoleWindowToBack(HWND window, LPARAM parameter)
+struct ConsolePlacement
 {
-	const auto& title = *reinterpret_cast<const std::wstring*>(parameter);
+	std::wstring title;
+	DWORD gameProcessId = 0;
+	HWND console = nullptr;
+	HWND game = nullptr;
+};
+
+// 表示中のコンソールとゲームのウィンドウを探す
+static BOOL CALLBACK FindPlacementWindows(HWND window, LPARAM parameter)
+{
+	auto& placement = *reinterpret_cast<ConsolePlacement*>(parameter);
 	if (!IsWindowVisible(window)) return TRUE;
 
 	wchar_t className[128]{};
 	GetClassNameW(window, className, _countof(className));
-	if (std::wstring_view(className) != L"CASCADIA_HOSTING_WINDOW_CLASS" &&
-		std::wstring_view(className) != L"ConsoleWindowClass") return TRUE;
+	const std::wstring_view name = className;
 
-	wchar_t windowTitle[1024]{};
-	GetWindowTextW(window, windowTitle, _countof(windowTitle));
-	if (std::wstring_view(windowTitle) != title) return TRUE;
-
-	SetWindowPos(window, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+	if (name == L"ApplicationWindow")
+	{
+		DWORD processId = 0;
+		GetWindowThreadProcessId(window, &processId);
+		if (processId == placement.gameProcessId) placement.game = window;
+	}
+	else if (name == L"CASCADIA_HOSTING_WINDOW_CLASS" || name == L"ConsoleWindowClass")
+	{
+		wchar_t windowTitle[1024]{};
+		GetWindowTextW(window, windowTitle, _countof(windowTitle));
+		if (windowTitle == placement.title) placement.console = window;
+	}
 
 	return TRUE;
+}
+
+// ゲームを最前面にして、コンソールはそのすぐ後ろ(起動前のウィンドウより手前)に置く
+static void PlaceConsoleBehindGame(std::stop_token stop, ConsolePlacement placement)
+{
+	// 両方出てから約2秒は、後から出たコンソールに前を取られないように並べ直す
+	for (int remaining = 20; remaining > 0 && !stop.stop_requested();)
+	{
+		placement.console = placement.game = nullptr;
+		EnumWindows(FindPlacementWindows, reinterpret_cast<LPARAM>(&placement));
+
+		if (placement.console && placement.game)
+		{
+			// 他のアプリに切り替えていたら奪わない
+			if (GetForegroundWindow() == placement.console) SetForegroundWindow(placement.game);
+			SetWindowPos(placement.console, placement.game, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+			--remaining;
+		}
+		std::this_thread::sleep_for(std::chrono::milliseconds(100));
+	}
 }
 
 bool Console::RunViewer(const wchar_t* commandLine)
@@ -231,14 +266,12 @@ bool Console::RunViewer(const wchar_t* commandLine)
 
 	if (!AttachConsole(ATTACH_PARENT_PROCESS)) AllocConsole();
 	SetConsoleTitleW(title.c_str());
-	// ターミナルの表示が遅れても、対象のウィンドウだけを起動直後に背面へ送る
-	std::jthread startupPlacement([title](std::stop_token stop) {
-		for (int i = 0; i < 20 && !stop.stop_requested(); ++i)
-		{
-			EnumWindows(SendConsoleWindowToBack, reinterpret_cast<LPARAM>(&title));
-			std::this_thread::sleep_for(std::chrono::milliseconds(100));
-		}
-	});
+	// パイプ名の「Engine.Console.<PID>.<番号>」からゲームのプロセスを取る
+	ConsolePlacement placement{title};
+	const std::wstring_view prefix = L"Engine.Console.";
+	if (const size_t found = pipeName.find(prefix); found != std::wstring::npos)
+		placement.gameProcessId = std::wcstoul(pipeName.c_str() + found + prefix.size(), nullptr, 10);
+	std::jthread startupPlacement(PlaceConsoleBehindGame, placement);
 
 	SetConsoleOutputCP(CP_UTF8);
 
