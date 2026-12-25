@@ -8,7 +8,6 @@
 #include "Gameplay/Actor/Actor.h"
 #include "Rendering/Core/Graphics.h"
 #include "Application/Time/GameTime.h"
-#include "IconsFontAwesome5.h"
 #include "Application/SettingsAndDebug/PhysicsLayerManager.h"
 
 namespace
@@ -86,6 +85,7 @@ void CharacterController::ReleaseController()
 void CharacterController::Update()
 {
     PROFILE_FUNCTION();
+
     ApplyGravity();
     SyncOwnerTransform();
 }
@@ -175,8 +175,7 @@ void CharacterController::SetContactOffsetKeepingPosition(float value)
 
 namespace
 {
-	// CCShape filter: uses Layer::CollisionMatrix to automatically exclude layers
-	// that should not block the player (e.g. Hair, Body). No hardcoding needed.
+	// 衝突設定で当たらないレイヤー(HairやBodyなど)は除外する
 	struct CCShapeFilterCallback : public PxQueryFilterCallback
 	{
 	    CCShapeFilterCallback(Actor* owner, int ownerLayer, const Actor* targetActor = nullptr)

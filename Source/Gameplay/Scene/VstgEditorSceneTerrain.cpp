@@ -77,7 +77,6 @@ void VstgEditorScene::ApplyBrush(float u, float v, float heightSign)
 			{
 				const float amount = std::clamp(paintOpacity * mask, 0.0f, 1.0f);
 				pixel.w = std::clamp(pixel.w + ((heightSign < 0.0f ? 0.0f : 1.0f) - pixel.w) * amount, 0.0f, 1.0f);
-				terrain->navMeshMaskInitialized = true;
 			}
 		}
 	}

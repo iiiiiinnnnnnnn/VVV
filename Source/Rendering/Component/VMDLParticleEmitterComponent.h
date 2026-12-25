@@ -45,8 +45,8 @@ private:
 	ImGui::bynder_view<bool> emittingView{this, "再生中", [this] { return emitting; },
 		[this](bool value) { SetEmitting(value); }, true, ImGui::FlagType::onoff};
 	ImGui::bynder_button playButton{this, "再生", [this] { Play(); }};
-	ImGui::bynder_text nameText{this, "Name", [this] { return settings.name; }};
-	ImGui::bynder_text effectText{this, "Effect", [this] { return settings.effectName; }};
+	ImGui::bynder_text nameText{this, "名前", [this] { return settings.name; }};
+	ImGui::bynder_text effectText{this, "エフェクト", [this] { return settings.effectName; }};
 
 public:
 	SETTER(worldPositionOffset)

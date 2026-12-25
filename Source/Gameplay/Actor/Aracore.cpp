@@ -379,7 +379,7 @@ void Aracore::BeginTossin()
 	Actor* target = controller->Get_target();
 	if (!target)
 	{
-		anim->SetInt("attackRand", 1); // 0 or 1
+		anim->SetInt("attackRand", 1); // 0か1
 		anim->SetTrigger("Attack");
 
 		return;
@@ -393,7 +393,7 @@ void Aracore::BeginTossin()
 	if (distSq > eps) direction.Normalize();
 	else direction = this->transform.GetForward();
 
-	int attackRand = distSq <= 20.0f ? 0 : 1; // 0 or 1
+	int attackRand = distSq <= 20.0f ? 0 : 1; // 0か1
 	anim->SetInt("attackRand", attackRand);
 	anim->SetTrigger("Attack");
 	// attackはattack2の速度40％で前進(少しは前進しないと攻撃＝＞回避＝＞攻撃の無限ループになるため)

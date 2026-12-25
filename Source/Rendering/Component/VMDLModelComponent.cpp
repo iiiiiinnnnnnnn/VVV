@@ -2,7 +2,6 @@
 
 #include <ProfileKit/ProfileKit.h>
 
-// VMDLModelComponent.cpp
 #include "Animation/Animator.h"
 #include "Animation/MultiLegFootIK.h"
 #include "Animation/SpringBone.h"
@@ -775,7 +774,7 @@ void VMDLModelComponent::UnequipMeshCache(const std::string& slot)
 
 void VMDLModelComponent::DrawModelTree()
 {
-	ImGui::Text("Mesh Caches: %zu", meshCaches.size());
+	ImGui::Text("メッシュキャッシュ数: %zu", meshCaches.size());
 	for (const auto& [slot, meshCache] : meshCaches)
 		ImGui::BulletText("%s: %zu meshes", slot.c_str(), meshCache->Get_meshes().size());
 
@@ -803,12 +802,12 @@ void VMDLModelComponent::DrawModelTree()
 	auto drawNodeTooltip = [&](VMDLModel::Node* node, int nodeIndex, const std::string& meshIndices) {
 		ImGui::BeginTooltip();
 
-		ImGui::Text("Node[%d] %s", nodeIndex, node->name.c_str());
-		ImGui::Text("Parent: %d", node->parentIndex);
-		ImGui::Text("Children: %zu", node->children.size());
-		ImGui::Text("Meshes: %s", meshIndices.empty() ? "None" : meshIndices.c_str());
+		ImGui::Text("ノード[%d] %s", nodeIndex, node->name.c_str());
+		ImGui::Text("親: %d", node->parentIndex);
+		ImGui::Text("子の数: %zu", node->children.size());
+		ImGui::Text("メッシュ: %s", meshIndices.empty() ? "なし" : meshIndices.c_str());
 
-		ImGui::SeparatorText("Local Node");
+		ImGui::SeparatorText("ローカルノード");
 		drawVector3("Position", node->position);
 		drawQuaternion("Rotation", node->rotation);
 		drawVector3("Scale", node->scale);

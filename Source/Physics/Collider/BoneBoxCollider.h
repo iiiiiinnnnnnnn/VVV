@@ -20,5 +20,5 @@ private:
     Vector3 size = Vector3::One;
 
     // インスペクタ
-    ImGui::bynder_view<Vector3> sizeView{this, "Size", size, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.01f, .max = 10.0f}, [this] { InitializeShape(); }};
+    ImGui::bynder_view<Vector3> sizeView{this, "大きさ", size, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.01f, .max = 10.0f}, [this] { InitializeShape(); }};
 };

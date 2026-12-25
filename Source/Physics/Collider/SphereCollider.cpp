@@ -3,7 +3,6 @@
 #include "Rendering/Core/RenderContext.h"
 #include "Physics/RigidBody/Rigidbody.h"
 #include "Rendering/Core/Graphics.h"
-#include "IconsFontAwesome5.h"
 
 SphereCollider::SphereCollider(Object* owner, LayerId layerId, Rigidbody* rigidbody, float radius, PxMaterial* material)
     : SphereCollider(owner, layerId, rigidbody, radius, Vector3(0, radius, 0), material)

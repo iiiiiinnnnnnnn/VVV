@@ -1,10 +1,10 @@
-﻿#pragma once
+#pragma once
 
 #include <ImBynder/ImBynder.h>
 
 #include "Physics/Core/CollidersDef.h"
 
-// コライダーの摩擦と反発をインスペクタに出す
+// インスペクタ表示用構造体
 struct PhysicsMaterialViews
 {
 	PhysicsMaterialViews(void* owner, PxMaterial* const& material)

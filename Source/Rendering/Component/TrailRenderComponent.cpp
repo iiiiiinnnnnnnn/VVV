@@ -64,7 +64,7 @@ void TrailRenderComponent::LateUpdate()
         p.age.Advance(dt);
 
         float t = p.age.Get_elapsed() / lifeTime;
-        float easedT = t * t;  // EaseIn
+        float easedT = t * t;  // だんだん速く
         p.tip = Vector3::Lerp(p.tipFull, p.root, easedT * tipRatio);
     }
 

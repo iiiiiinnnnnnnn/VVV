@@ -5,7 +5,6 @@
 #include "Rendering/Core/RenderContext.h"
 #include "Physics/RigidBody/Rigidbody.h"
 #include "Rendering/Core/Graphics.h"
-#include "IconsFontAwesome5.h"
 
 Matrix MeshCollider::MakeLocalVertexTransform(const Matrix& nodeTransform) const
 {
@@ -20,6 +19,7 @@ Matrix MeshCollider::MakeLocalVertexTransform(const Matrix& nodeTransform) const
 		Matrix::CreateTranslation(model->Get_vmdlExtensionData().rootOffset) *
 		Matrix::CreateScale(ownerScale * localScale);
 }
+
 bool MeshCollider::GetBounds(Vector3& center, Vector3& size) const
 {
     if (!rigidbody) return false;
@@ -63,6 +63,7 @@ bool MeshCollider::GetBounds(Vector3& center, Vector3& size) const
 
     return true;
 }
+
 void MeshCollider::Render(const RenderContext& rc)
 {
 	if (!showDebug) return;
@@ -124,6 +125,7 @@ MeshCollider::MeshCollider(Object* owner, LayerId layerId, Rigidbody* rigidbody,
     : PhysicsComponent(owner, layerId), rigidbody(rigidbody), model(std::move(model)), localScale(localScale), useConvex(useConvex), quantizedCount(quantizedCount), material(material)
 {
 }
+
 void MeshCollider::OnAwake()
 {
     if (!material) material = PhysicsManager::Instance().Get_gDefaultMaterial();

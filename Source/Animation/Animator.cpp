@@ -623,7 +623,7 @@ VMDLModel::NodePose Animator::SampleNodePose(int animIndex, float time, int node
 		return tempPoses[nodeIdx];
 	}
 
-	return VMDLModel::NodePose{}; // Identity
+	return VMDLModel::NodePose{};
 }
 
 void Animator::BindCallbacks()

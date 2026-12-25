@@ -80,18 +80,18 @@ private:
 	ImGui::bynder_button resetButton{this, "物理初期化", [this] { Reset(); }};
 	ImGui::bynder_view<Vector3> gravityView{this, "重力", gravity, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = -10.0f, .max = 10.0f}};
 	ImGui::bynder_view<float> dampingView{this, "減衰", damping, true, ImGui::FlagType::standard, {.speed = 0.001f, .min = 0.0f, .max = 1.0f}};
-	ImGui::bynder_view<float> maxVelocityView{this, "最大Velocity", maxVelocity, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = 10.0f}};
-	ImGui::bynder_view<float> collisionRadiusView{this, "Collision Radius", collisionRadius, true, ImGui::FlagType::standard, {.speed = 0.001f, .min = 0.0f, .max = 1.0f}};
-	ImGui::bynder_view<float> stiffnessView{this, "Stiffness", stiffness, true, ImGui::FlagType::standard, {.speed = 0.001f, .min = 0.0f, .max = 1.0f}};
-	ImGui::bynder_view<float> maxAngleView{this, "Max Angle", maxAngleDegrees, true, ImGui::FlagType::degrees, {.speed = 0.5f, .min = 0.0f, .max = 180.0f}};
-	ImGui::bynder_view<Vector3> minAnglesView{this, "Min XYZ (deg)", minAnglesDegrees, true, ImGui::FlagType::standard, {.speed = 0.5f, .min = -180.0f, .max = 180.0f}, [this] { SetAngleLimits(minAnglesDegrees, maxAnglesDegrees); }};
-	ImGui::bynder_view<Vector3> maxAnglesView{this, "Max XYZ (deg)", maxAnglesDegrees, true, ImGui::FlagType::standard, {.speed = 0.5f, .min = -180.0f, .max = 180.0f}, [this] { SetAngleLimits(minAnglesDegrees, maxAnglesDegrees); }};
-	ImGui::bynder_view<float> subStepTimeView{this, "Max SubStep Time", maxSubStepTime, true, ImGui::FlagType::standard, {.speed = 0.0001f, .min = 0.001f, .max = 0.1f}};
-	ImGui::bynder_view<int> maxSubStepsView{this, "Max SubSteps", maxSubSteps, true, ImGui::FlagType::standard, {.speed = 1.0f, .min = 1, .max = 16}};
-	ImGui::bynder_view<int> iterationsView{this, "Solver Iterations", solverIterations, true, ImGui::FlagType::standard, {.speed = 1.0f, .min = 1, .max = 12}};
-	ImGui::bynder_view<bool> drawBonesView{this, "Draw Bones", drawBones, true, ImGui::FlagType::onoff};
-	ImGui::bynder_text bonesText{this, "Bones", [this] { return std::format("{}", bones.size()); }};
-	ImGui::bynder_text collidersText{this, "Colliders", [this] { return std::format("{}", colliders.size()); }};
+	ImGui::bynder_view<float> maxVelocityView{this, "最大速度", maxVelocity, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = 10.0f}};
+	ImGui::bynder_view<float> collisionRadiusView{this, "当たり判定の半径", collisionRadius, true, ImGui::FlagType::standard, {.speed = 0.001f, .min = 0.0f, .max = 1.0f}};
+	ImGui::bynder_view<float> stiffnessView{this, "硬さ", stiffness, true, ImGui::FlagType::standard, {.speed = 0.001f, .min = 0.0f, .max = 1.0f}};
+	ImGui::bynder_view<float> maxAngleView{this, "最大角度", maxAngleDegrees, true, ImGui::FlagType::degrees, {.speed = 0.5f, .min = 0.0f, .max = 180.0f}};
+	ImGui::bynder_view<Vector3> minAnglesView{this, "XYZの下限（度）", minAnglesDegrees, true, ImGui::FlagType::standard, {.speed = 0.5f, .min = -180.0f, .max = 180.0f}, [this] { SetAngleLimits(minAnglesDegrees, maxAnglesDegrees); }};
+	ImGui::bynder_view<Vector3> maxAnglesView{this, "XYZの上限（度）", maxAnglesDegrees, true, ImGui::FlagType::standard, {.speed = 0.5f, .min = -180.0f, .max = 180.0f}, [this] { SetAngleLimits(minAnglesDegrees, maxAnglesDegrees); }};
+	ImGui::bynder_view<float> subStepTimeView{this, "分割する時間の上限", maxSubStepTime, true, ImGui::FlagType::standard, {.speed = 0.0001f, .min = 0.001f, .max = 0.1f}};
+	ImGui::bynder_view<int> maxSubStepsView{this, "分割数の上限", maxSubSteps, true, ImGui::FlagType::standard, {.speed = 1.0f, .min = 1, .max = 16}};
+	ImGui::bynder_view<int> iterationsView{this, "計算の繰り返し回数", solverIterations, true, ImGui::FlagType::standard, {.speed = 1.0f, .min = 1, .max = 12}};
+	ImGui::bynder_view<bool> drawBonesView{this, "ボーンを表示", drawBones, true, ImGui::FlagType::onoff};
+	ImGui::bynder_text bonesText{this, "ボーン", [this] { return std::format("{}", bones.size()); }};
+	ImGui::bynder_text collidersText{this, "コライダー", [this] { return std::format("{}", colliders.size()); }};
 
 public:
 	SETTER(colliders)

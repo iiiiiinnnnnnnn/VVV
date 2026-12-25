@@ -1697,11 +1697,11 @@ bool VstgEditorScene::OnRequestExit()
 		if (result == IDYES)
 		{
 			Save();
-			if (dirty) return false; // Save failed or canceled
+			if (dirty) return false; // 保存の失敗かキャンセル
 		}
 		else if (result == IDCANCEL)
 		{
-			return false; // Cancel exit
+			return false; // 終了をやめる
 		}
 	}
 

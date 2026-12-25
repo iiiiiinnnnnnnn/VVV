@@ -1,9 +1,8 @@
-﻿#include "BoneCollider.h"
+#include "BoneCollider.h"
 
 #include "Rendering/Core/RenderContext.h"
 #include "Physics/RigidBody/Rigidbody.h"
 #include "Rendering/Core/Graphics.h"
-#include "IconsFontAwesome5.h"
 #include "Gameplay/Actor/Actor.h"
 
 BoneCollider::BoneCollider(
@@ -105,6 +104,7 @@ void BoneCollider::InitializeShape()
     shape = CreateShape(physics, material);
     shape->userData = this;
     shape->setLocalPose(GetLocalPose());
+
 	// Triggerと通常接触はPhysX上で同時に有効化できないため排他的に切り替える。
     shape->setFlag(PxShapeFlag::eSIMULATION_SHAPE, !isTrigger);
     shape->setFlag(PxShapeFlag::eTRIGGER_SHAPE, isTrigger);

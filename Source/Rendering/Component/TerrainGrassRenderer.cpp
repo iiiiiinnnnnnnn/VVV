@@ -17,23 +17,19 @@ TerrainGrassRenderer::TerrainGrassRenderer(ID3D11Device* device) : device(device
 		{"TEXCOORD", 0, DXGI_FORMAT_R32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0},
 	};
 
-	// VS
 	vertexShader =std::make_unique<Gpu::VertexShader>(
 		device, ResourceManager::Instance().ResolveShaderPath(
 		"System/TerrainGrassVS.cso").c_str(),
 		elements);
 
-	// GS
 	geometryShader = std::make_unique<Gpu::GeometryShader>(
 		device, ResourceManager::Instance().ResolveShaderPath(
 		"System/TerrainGrassGS.cso").c_str());
 
-	// PS
 	pixelShader = std::make_unique<Gpu::PixelShader>(
 		device, ResourceManager::Instance().ResolveShaderPath(
 		"System/TerrainGrassPS.cso").c_str());
 
-	// CB
 	constantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(Constants));
 }
 

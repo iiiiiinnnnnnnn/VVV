@@ -65,14 +65,7 @@ public:
 	void DrawGUI() override;
 	void DrawGUI(bool selected);
 
-	Transform* Get_transform()
-	{
-		return &transform;
-	}
-	const Transform* Get_transform() const
-	{
-		return &transform;
-	}
+	GETTER_ADDRESS(transform)
 
 	virtual void OnCollisionEnter(
 		PhysicsComponent* self, PhysicsComponent* other, const Vector3& point, const Vector3& normal)

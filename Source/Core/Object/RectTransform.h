@@ -10,7 +10,7 @@ public:
     float angle;
     Vector2 size;
     Vector2 scale = Vector2::One;
-    Vector2 anchor; // 0.0=left/top, 0.5=center, 1.0=right/bottom
+    Vector2 anchor; // 0.0=左上 0.5=中央 1.0=右下
 
     Widget* owner = nullptr;
 

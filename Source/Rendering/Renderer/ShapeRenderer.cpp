@@ -159,12 +159,12 @@ void ShapeRenderer::CreateBoxMesh(ID3D11Device* device, float width, float heigh
 {
 	Vector3 positions[8] =
 	{
-		// top
+		// 上面
 		{ -width,  height, -depth},
 		{  width,  height, -depth},
 		{  width,  height,  depth},
 		{ -width,  height,  depth},
-		// bottom
+		// 底面
 		{ -width, -height, -depth},
 		{  width, -height, -depth},
 		{  width, -height,  depth},
@@ -174,7 +174,7 @@ void ShapeRenderer::CreateBoxMesh(ID3D11Device* device, float width, float heigh
 	std::vector<Vector3> vertices;
 	vertices.reserve(32);
 
-	// top
+	// 上面
 	vertices.emplace_back(positions[0]);
 	vertices.emplace_back(positions[1]);
 	vertices.emplace_back(positions[1]);
@@ -183,7 +183,7 @@ void ShapeRenderer::CreateBoxMesh(ID3D11Device* device, float width, float heigh
 	vertices.emplace_back(positions[3]);
 	vertices.emplace_back(positions[3]);
 	vertices.emplace_back(positions[0]);
-	// bottom
+	// 底面
 	vertices.emplace_back(positions[4]);
 	vertices.emplace_back(positions[5]);
 	vertices.emplace_back(positions[5]);
@@ -192,7 +192,7 @@ void ShapeRenderer::CreateBoxMesh(ID3D11Device* device, float width, float heigh
 	vertices.emplace_back(positions[7]);
 	vertices.emplace_back(positions[7]);
 	vertices.emplace_back(positions[4]);
-	// side
+	// 側面
 	vertices.emplace_back(positions[0]);
 	vertices.emplace_back(positions[4]);
 	vertices.emplace_back(positions[1]);

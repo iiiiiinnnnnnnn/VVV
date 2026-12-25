@@ -242,7 +242,7 @@ void ModelRenderer::Render(const RenderContext& rc)
 		}
 	}
 	drawInfos.clear();
-	// Copy the opaque scene before rendering refractive surfaces; never sample the active RTV.
+	// 描画中の画面は読めないので、屈折の前に不透明なシーンをコピーする
 	Gpu::PixelShader::UnbindShaderResources(dc, 5);
 
 	const bool needsTransmission = std::any_of(transparencyDrawInfos.begin(), transparencyDrawInfos.end(),

@@ -1,4 +1,3 @@
-// CharacterController.h
 #pragma once
 
 #include "Core/Foundation/Property.h"
@@ -14,12 +13,13 @@ public:
 	void OnAwake() override;
     CharacterController(Object* owner, LayerId layerId, float radius, float height);
     ~CharacterController();
+
     void Update() override;
     void LateUpdate() override;
     void Render(const RenderContext& rc) override;
 	const char* GetDebugName() const override { return ICON_FA_STREET_VIEW " キャラクターコントローラー"; }
+
     void Move(const Vector3& velocity);
-    bool IsPathBlocked(const Vector3& destination, const Actor* targetActor = nullptr) const;
     void SetPosition(const Vector3& pos);
 	void SetPosition(float x, float y, float z) { SetPosition(Vector3(x, y, z)); }
     void SetFootPosition(const Vector3& pos);
@@ -27,6 +27,7 @@ public:
     void SetOwnerAnchorAtCenter(bool value);
     void SetDebugRenderPosition(const Vector3& position);
     void ClearDebugRenderPosition();
+	bool IsPathBlocked(const Vector3& destination, const Actor* targetActor = nullptr) const;
     IS(pushable)
 	void SetLayerIgnored(LayerId layer, bool ignored)
 	{
@@ -100,31 +101,31 @@ private:
     void SetShape(float newRadius, float newHeight);
     void SetContactOffsetKeepingPosition(float value);
 
-    ImGui::bynder_text groundedText{this, "Grounded", [this] { return grounded; }};
-    ImGui::bynder_text positionText{this, "Position", [this] {
+    ImGui::bynder_text groundedText{this, "接地", [this] { return grounded; }};
+    ImGui::bynder_text positionText{this, "位置", [this] {
         if (!controller) return std::string("PhysX controller is not available.");
         const PxExtendedVec3 position = controller->getPosition();
         return std::format("({:.2f}, {:.2f}, {:.2f})", position.x, position.y, position.z);
     }};
-    ImGui::bynder_view<bool> useGravityView{this, "Use Gravity", useGravity, true, ImGui::FlagType::onoff};
-    ImGui::bynder_view<float> gravityView{this, "Gravity", gravity, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = -100.0f, .max = 100.0f}};
-    ImGui::bynder_view<float> radiusView{this, "Shape/Radius", [this] { return Get_radius(); },
+    ImGui::bynder_view<bool> useGravityView{this, "重力を使う", useGravity, true, ImGui::FlagType::onoff};
+    ImGui::bynder_view<float> gravityView{this, "重力", gravity, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = -100.0f, .max = 100.0f}};
+    ImGui::bynder_view<float> radiusView{this, "形状/半径", [this] { return Get_radius(); },
         [this](float value) { if (controller) SetShape(value, GetCapsule()->getHeight()); }, true, ImGui::FlagType::standard,
         {.speed = 0.01f, .min = 0.01f, .max = 10.0f}};
-    ImGui::bynder_view<float> heightView{this, "Shape/Height",
+    ImGui::bynder_view<float> heightView{this, "形状/高さ",
         [this] { return controller ? GetCapsule()->getHeight() : height; },
         [this](float value) { if (controller) SetShape(GetCapsule()->getRadius(), value); }, true, ImGui::FlagType::standard,
         {.speed = 0.01f, .min = 0.01f, .max = 10.0f}};
-    ImGui::bynder_view<float> stepOffsetView{this, "Settings/Step Offset",
+    ImGui::bynder_view<float> stepOffsetView{this, "設定/登れる段差",
         [this] { return controller ? controller->getStepOffset() : stepOffset; },
         [this](float value) { if (controller) controller->setStepOffset(value); }, true, ImGui::FlagType::standard,
         {.speed = 0.01f, .min = 0.0f, .max = 1.5f}};
-    ImGui::bynder_view<float> contactOffsetView{this, "Settings/Contact Offset",
+    ImGui::bynder_view<float> contactOffsetView{this, "設定/接触の余白",
         [this] { return controller ? controller->getContactOffset() : contactOffset; },
         [this](float value) { SetContactOffsetKeepingPosition(value); }, true, ImGui::FlagType::standard,
         {.speed = 0.01f, .min = 0.001f, .max = 1.0f}};
     // slopeLimitはcosで持つので度に変換
-    ImGui::bynder_view<float> slopeLimitView{this, "Settings/Slope Limit",
+    ImGui::bynder_view<float> slopeLimitView{this, "設定/登れる傾斜",
         [this] { return GetSlopeLimitDeg(); },
         [this](float value) { if (controller) controller->setSlopeLimit(cosf(RAD(value))); }, true, ImGui::FlagType::degrees,
         {.speed = 0.5f, .min = 0.0f, .max = 90.0f}};

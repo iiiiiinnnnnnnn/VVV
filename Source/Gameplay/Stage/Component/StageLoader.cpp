@@ -22,7 +22,6 @@
 
 namespace
 {
-	constexpr uint32_t StageDataVersion = 1;
 	constexpr const char* PlacementColliderName = "PLACEMENT";
 	constexpr float MinimumAreaScale = 0.02f;
 
@@ -281,7 +280,7 @@ void StageLoader::LoadJson()
 		return;
 	}
 
-	if (!root.is_object() || root.value("version", 0u) != StageDataVersion) return;
+	if (!root.is_object() || root.empty()) return;
 
 	// 同じファイル名のモデルが別の場所にあると区別できない
 	std::map<std::string, std::filesystem::path> modelNames;
@@ -426,7 +425,6 @@ std::string StageLoader::SaveJsonText()
 void StageLoader::SaveJson()
 {
 	json root;
-	root["version"] = StageDataVersion;
 	root["worldWater"]["enabled"] = worldWater.enabled;
 	root["worldWater"]["transform"] = worldWater.transform;
 	root["worldWater"]["settings"] = SaveWaterSettingsJson(worldWater.settings);

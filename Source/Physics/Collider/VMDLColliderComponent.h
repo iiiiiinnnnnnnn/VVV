@@ -1,4 +1,3 @@
-// VMDLColliderComponent.h
 #pragma once
 
 #include "Physics/Core/CollidersDef.h"
@@ -52,8 +51,8 @@ private:
 	PxShape* shape = nullptr;
 
 	// インスペクタ
-	ImGui::bynder_text nodeText{this, "NodeIndex", [this] { return std::format("{}", nodeIndex); }};
-	ImGui::bynder_text shapeText{this, "Shape", [this] { return std::format("{}", shapeType); }};
-	ImGui::bynder_text sizeText{this, "Size", [this] { return std::format("{:.3f}, {:.3f}, {:.3f}", size.x, size.y, size.z); }};
-	ImGui::bynder_text triggerText{this, "Trigger", [this] { return isTrigger; }};
+	ImGui::bynder_text nodeText{this, "ノード番号", [this] { return std::format("{}", nodeIndex); }};
+	ImGui::bynder_text shapeText{this, "形", [this] { return std::format("{}", shapeType); }};
+	ImGui::bynder_text sizeText{this, "大きさ", [this] { return std::format("{:.3f}, {:.3f}, {:.3f}", size.x, size.y, size.z); }};
+	ImGui::bynder_text triggerText{this, "トリガー", [this] { return isTrigger; }};
 };

@@ -2,7 +2,6 @@
 
 #include "Core/Foundation/Property.h"
 
-// core
 #include "foundation/PxFoundation.h"
 #include "common/PxTolerancesScale.h"
 #include "geometry/PxSphereGeometry.h"
@@ -13,23 +12,19 @@
 #include "PxScene.h"
 #include "PxPhysics.h"
 
-// extension
 #include "extensions/PxDefaultAllocator.h"
 #include "extensions/PxDefaultErrorCallback.h"
 #include "extensions/PxDefaultSimulationFilterShader.h"
 #include "extensions/PxD6Joint.h"
 #include "extensions/PxExtensionsAPI.h"
 
-// character
 #include "characterkinematic/PxController.h"
 #include "characterkinematic/PxControllerManager.h"
 
-// cooking
 #include "cooking/PxConvexMeshDesc.h"
 #include "cooking/PxTriangleMeshDesc.h"
 #include "cooking/PxCooking.h"
 
-// debug
 #include "pvd/PxPvd.h"
 #include "pvd/PxPvdTransport.h"
 #include "pvd/PxPvdSceneClient.h"

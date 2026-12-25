@@ -203,7 +203,7 @@ void LightManager::DrawGUI()
 			[](const auto& light) { return !light.IsPendingDestroy(); }));
 	};
 
-	ImGui::Text("Lights: %d / %d", GetLightCount(), LightData::MaxLights);
+	ImGui::Text("ライト数: %d / %d", GetLightCount(), LightData::MaxLights);
 	// 環境光
 	if (ImGui::CollapsingHeader(ICON_FA_SUN " " "環境光", ImGuiTreeNodeFlags_DefaultOpen))
 	{
@@ -214,7 +214,7 @@ void LightManager::DrawGUI()
 	if (ImGui::CollapsingHeader(ICON_FA_SUN " " "ディレクショナルライト", ImGuiTreeNodeFlags_DefaultOpen))
 	{
 		ImGui::BeginDisabled(!CanAddLight());
-		if (ImGui::Button("Add Directional Light")) AddDirectionalLight();
+		if (ImGui::Button("平行光源を追加")) AddDirectionalLight();
 		ImGui::EndDisabled();
 		for (auto& directionalLight : directionalLights)
 		{
@@ -315,7 +315,7 @@ LightData LightManager::Convert() const
 		--remainingLights;
 	}
 
-	// Point Lights
+	// ポイントライト
 	for (const PointLight& pointLight : pointLights)
 	{
 		if (!pointLight.Is_active() || pointLight.IsPendingDestroy())
@@ -358,7 +358,7 @@ LightData LightManager::Convert() const
 		--remainingLights;
 	}
 
-	// Spot Lights
+	// スポットライト
 	for (const SpotLight& spotLight : spotLights)
 	{
 		if (!spotLight.Is_active() || spotLight.IsPendingDestroy())
@@ -403,7 +403,7 @@ LightData LightManager::Convert() const
 		--remainingLights;
 	}
 
-	// Area Lights
+	// エリアライト
 	for (const AreaLight& areaLight : areaLights)
 	{
 		if (!areaLight.Is_active() || areaLight.IsPendingDestroy())

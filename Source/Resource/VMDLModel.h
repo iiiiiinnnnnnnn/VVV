@@ -5,7 +5,6 @@
 #include "Rendering/Memory/MeshGeometry.h"
 #include <DDSTextureLoader.h>
 
-// Cereal
 #include <cereal/archives/binary.hpp>
 #include <cereal/types/string.hpp>
 #include <cereal/types/vector.hpp>

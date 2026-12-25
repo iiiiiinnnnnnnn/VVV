@@ -44,6 +44,6 @@ public:
 
 private:
 	// インスペクタ
-	ImGui::bynder_text targetText{this, "Target Node", [this] { return std::format("[{}]{}", targetNodeIndex, targetNodeName); }};
-	ImGui::bynder_custom offsetView{this, "Offset", [this] { offset.DrawGUI(); }};
+	ImGui::bynder_text targetText{this, "追従するノード", [this] { return std::format("[{}]{}", targetNodeIndex, targetNodeName); }};
+	ImGui::bynder_custom offsetView{this, "ずらし", [this] { offset.DrawGUI(); }};
 };

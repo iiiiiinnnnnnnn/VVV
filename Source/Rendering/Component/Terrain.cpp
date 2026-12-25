@@ -360,7 +360,6 @@ void Terrain::UploadTerrainTexture(ID3D11DeviceContext* dc)
 void Terrain::ClearTerrainTexture()
 {
 	navigationBaseHeights.clear();
-	navMeshMaskInitialized = true;
 	for (Vector4& pixel : terrainPixels)
 	{
 		pixel.x = terrain_texture_clear_color.x;
@@ -454,7 +453,6 @@ void Terrain::Render(const RenderContext& rc)
 	tesselationConstantBuffer->Update(dc, &tesselation_constant);
 
 	CbTerrainLayer cbTerrainLayer{};
-	cbTerrainLayer.navMeshMaskInitialized = navMeshMaskInitialized;
 	cbTerrainLayer.layerCount = std::max(static_cast<int>(terrainLayers.size()), 1);
 
 	const auto* preview = rc.renderSettings.terrainBrushPreview;
@@ -799,7 +797,6 @@ bool Terrain::LoadTerrainMemory(const std::vector<uint8_t>& bytes)
 std::string Terrain::SaveSettingsJson() const
 {
 	json root;
-	root["navMeshMaskVersion"] = navMeshMaskInitialized ? 1 : 0;
 	root["terrainSize"] = terrainSize;
 	root["gridResolution"] = gridResolution;
 	root["tessellation"] = {
@@ -855,7 +852,6 @@ bool Terrain::LoadSettingsJson(const std::string& text)
 	{
 		const json root = json::parse(text);
 		ClearDecals();
-		navMeshMaskInitialized = root.value("navMeshMaskVersion", 0) >= 1;
 		terrainSize = root.value("terrainSize", terrainSize);
 		gridResolution = root.value("gridResolution", gridResolution);
 		if (const auto it = root.find("tessellation"); it != root.end())
@@ -1131,8 +1127,6 @@ float Terrain::GetNavMeshMaskByUV(float u, float v) const
 {
 	if (terrainPixels.empty() || u < 0.0f || u > 1.0f || v < 0.0f || v > 1.0f) return 0.0f;
 
-	if (!navMeshMaskInitialized) return 1.0f;
-
 	const int x = std::min(static_cast<int>(u * TerrainTextureWidth), TerrainTextureWidth - 1);
 	const int y = std::min(static_cast<int>(v * TerrainTextureHeight), TerrainTextureHeight - 1);
 
@@ -1146,7 +1140,6 @@ void Terrain::SetNavMeshMaskByUV(float u, float v, float value)
 	const int x = std::clamp(static_cast<int>(u * TerrainTextureWidth), 0, TerrainTextureWidth - 1);
 	const int y = std::clamp(static_cast<int>(v * TerrainTextureHeight), 0, TerrainTextureHeight - 1);
 	terrainPixels[static_cast<size_t>(y) * TerrainTextureWidth + x].w = std::clamp(value, 0.0f, 1.0f);
-	navMeshMaskInitialized = true;
 	terrainTextureDirty = true;
 	terrainEditHashDirty = true;
 }

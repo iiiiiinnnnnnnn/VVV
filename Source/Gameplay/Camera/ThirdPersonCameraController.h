@@ -66,8 +66,8 @@ private:
 	float mouseSensX = 0.005f;
 	float mouseSensY = 0.003f;
 	// 感度は設定画面からも変わるので保存しない
-	ImGui::bynder_view<float> sensXView{this, "Sens X", mouseSensX, true, ImGui::FlagType::standard, {.speed = 0.0005f, .min = 0.0001f, .max = 0.01f}};
-	ImGui::bynder_view<float> sensYView{this, "Sens Y", mouseSensY, true, ImGui::FlagType::standard, {.speed = 0.0005f, .min = 0.0001f, .max = 0.01f}};
+	ImGui::bynder_view<float> sensXView{this, "横の感度", mouseSensX, true, ImGui::FlagType::standard, {.speed = 0.0005f, .min = 0.0001f, .max = 0.01f}};
+	ImGui::bynder_view<float> sensYView{this, "縦の感度", mouseSensY, true, ImGui::FlagType::standard, {.speed = 0.0005f, .min = 0.0001f, .max = 0.01f}};
 
 	// 走り
 	ImGui::bynder_float sprintArmExtension{this, "三人称カメラ/走り/伸ばす長さ", 2.0f, true, ImGui::FlagType::standard};
@@ -77,7 +77,7 @@ private:
 	Countdown skillFocusTimer{ 0.0f };
 	float skillFocusDuration = 0.0f;
 	ImGui::bynder_float skillFocusArmLength{this, "三人称カメラ/スキル演出/腕の長さ", 4.5f, true, ImGui::FlagType::standard};
-	ImGui::bynder_float skillFocusFovOffset{this, "三人称カメラ/スキル演出/FOVの変化", -6.0f, true, ImGui::FlagType::degrees};
+	ImGui::bynder_float skillFocusFovOffset{this, "三人称カメラ/スキル演出/視野角の変化", -6.0f, true, ImGui::FlagType::degrees};
 
 	// ボス撃破演出
 	Actor* bossDefeatTarget = nullptr;
@@ -91,7 +91,7 @@ private:
 
 	// レンズ
 	const float FOV_DEFAULT = 85.0f;
-	ImGui::bynder_float fovYDegrees{this, "三人称カメラ/レンズ/FOV", FOV_DEFAULT, true, ImGui::FlagType::degrees};
+	ImGui::bynder_float fovYDegrees{this, "三人称カメラ/レンズ/視野角", FOV_DEFAULT, true, ImGui::FlagType::degrees};
 	float aspectRatio = 1280.0f / 720.0f;
 	ImGui::bynder_float nearClip{this, "三人称カメラ/レンズ/ニアクリップ", 0.1f, true, ImGui::FlagType::standard};
 	ImGui::bynder_float farClip{this, "三人称カメラ/レンズ/ファークリップ", 1000.0f, true, ImGui::FlagType::standard};

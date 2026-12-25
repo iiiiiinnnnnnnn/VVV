@@ -14,7 +14,7 @@ namespace
 	    PxFilterObjectAttributes attr1, PxFilterData fd1,
 	    PxPairFlags& pairFlags, const void*, PxU32)
 	{
-	    // word2 excludes layers from simulation while scene queries still block them.
+	    // word2のレイヤーは衝突だけ除外して、レイなどの検索には当てる
 	    if ((fd0.word2 & fd1.word0) || (fd1.word2 & fd0.word0))
 	        return PxFilterFlag::eSUPPRESS;
 
@@ -400,9 +400,6 @@ void CollisionEventCallback::ClearPairs()
 	reportedSweptTriggerPairs.clear();
 }
 
-// -------------------------------------------------------
-// PhysicsSceneContext
-// -------------------------------------------------------
 
 PhysicsSceneContext::PhysicsSceneContext(PxVec3 gravity)
 {
@@ -575,7 +572,7 @@ void PhysicsSceneContext::Simulate()
 	const float deltaTime = Game::Time::deltaTime;
 	if (!(deltaTime > 0.0f)) return;
 
-	// Bound catch-up work after loading and keep each physics step at most 1/60 second.
+	// 読み込み後の追いつきを制限して、1回の更新は最大1/60秒
 	constexpr float maximumStep = 1.0f / 60.0f;
 	constexpr int maximumSteps = 4;
 
@@ -762,10 +759,8 @@ void PhysicsManager::RefreshLayerFiltering()
 
 void PhysicsManager::Initialize()
 {
-    // Foundation
     gFoundation = PxCreateFoundation(PX_PHYSICS_VERSION, gAllocator, gErrorCallback);
 
-    // PVD
     gPvd = PxCreatePvd(*gFoundation);
 
     // 接続設定(5425番ポート)
@@ -776,14 +771,12 @@ void PhysicsManager::Initialize()
         Console::Log("[PhysicsManager] PVDに接続しました");
     }
 
-    // Physics
     PxTolerancesScale scale;
     gPhysics = PxCreatePhysics(PX_PHYSICS_VERSION, *gFoundation, scale, true, gPvd);
 
     // Extensions初期化
     PxInitExtensions(*gPhysics, gPvd);
 
-    // Cooking
     gCookingParams =  new PxCookingParams(PxTolerancesScale());
 
     // CPUディスパッチャ

@@ -560,7 +560,7 @@ void TerrainMeshCollider::Render(const RenderContext& rc)
         const float terrainSize = terrain->Get_terrainSize();
         const float halfTerrainSize = terrainSize * 0.5f;
 
-        // collision range
+        // 当たり判定の範囲
         Game::Graphics::Instance().GetShapeRenderer()->DrawBox(
             Vector3(
             (collisionArea.minX + collisionArea.maxX - 1.0f) * 0.5f * halfTerrainSize,

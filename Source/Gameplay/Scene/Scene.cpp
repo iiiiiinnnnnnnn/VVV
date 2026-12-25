@@ -538,7 +538,6 @@ void Scene::Render()
 
 	RenderSceneOutput(rc, displayBuffer);
 
-	// GUI
 	DrawGUI(rc);
 	OnDrawOverlayGUI();
 }

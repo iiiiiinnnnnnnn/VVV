@@ -85,13 +85,13 @@ private:
 
 	// インスペクタ
 	ImGui::bynder_text aiText{this, "AI", [this] { return "Resources/AI/Deer.lua"; }};
-	ImGui::bynder_text turnAngleText{this, "TurnAngle", [this] { return static_cast<float>(DEG(navMeshAgent->Get_currentTurnAngle())); }, ImGui::FlagType::degrees};
-	ImGui::bynder_text targetTurnText{this, "TargetTurnAngle", [this] { return controller->GetFloat("TargetTurnAngle"); }, ImGui::FlagType::degrees};
-	ImGui::bynder_text thresholdText{this, "TurnThreshold", [this] { return controller->GetFloat("TurnThreshold"); }, ImGui::FlagType::degrees};
-	ImGui::bynder_text moveText{this, "MoveAmount", [this] { return std::format("{:.3f}", navMeshAgent->Get_currentSpeed()); }};
-	ImGui::bynder_text turningText{this, "IsTurning", [this] { return controller->GetBool("IsTurning"); }};
-	ImGui::bynder_text facingText{this, "IsFacingTarget", [this] { return controller->GetBool("IsFacingTarget"); }};
-	ImGui::bynder_text chargeText{this, "CanCharge", [this] { return controller->GetBool("CanCharge"); }};
-	ImGui::bynder_text statusText{this, "Status", [this] { return navMeshAgent->Get_statusMessage(); }};
-	ImGui::bynder_text animationText{this, "Animation", [this] { return anim->GetCurrentStateName(); }};
+	ImGui::bynder_text turnAngleText{this, "旋回角度", [this] { return static_cast<float>(DEG(navMeshAgent->Get_currentTurnAngle())); }, ImGui::FlagType::degrees};
+	ImGui::bynder_text targetTurnText{this, "目標の旋回角度", [this] { return controller->GetFloat("TargetTurnAngle"); }, ImGui::FlagType::degrees};
+	ImGui::bynder_text thresholdText{this, "旋回を始める角度", [this] { return controller->GetFloat("TurnThreshold"); }, ImGui::FlagType::degrees};
+	ImGui::bynder_text moveText{this, "移動量", [this] { return std::format("{:.3f}", navMeshAgent->Get_currentSpeed()); }};
+	ImGui::bynder_text turningText{this, "旋回中", [this] { return controller->GetBool("IsTurning"); }};
+	ImGui::bynder_text facingText{this, "ターゲットを向いている", [this] { return controller->GetBool("IsFacingTarget"); }};
+	ImGui::bynder_text chargeText{this, "突進できる", [this] { return controller->GetBool("CanCharge"); }};
+	ImGui::bynder_text statusText{this, "ステータス", [this] { return navMeshAgent->Get_statusMessage(); }};
+	ImGui::bynder_text animationText{this, "アニメーション", [this] { return anim->GetCurrentStateName(); }};
 };

@@ -90,5 +90,5 @@ void SkyBoxRenderer::Render(ID3D11DeviceContext* dc,
 
 void SkyBoxRenderer::DrawGUI()
 {
-    ImGui::DragFloat("Sky Intensity", &skyboxData.skyIntensity, 0.1f, 0.0f, 10.0f);
+    ImGui::DragFloat("空の明るさ", &skyboxData.skyIntensity, 0.1f, 0.0f, 10.0f);
 }

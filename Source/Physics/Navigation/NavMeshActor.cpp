@@ -110,7 +110,6 @@ void NavMeshActor::RequestBuildRegion(const Vector3& center, float radius, int d
 std::string NavMeshActor::SaveSettingsJson() const
 {
 	json root;
-	root["generationVersion"] = 5;
 	root["simplifyFlatAreas"] = simplifyFlatAreas;
 	root["simplifyHeightError"] = simplifyHeightError;
 	root["simplifyMaxCells"] = simplifyMaxCells;

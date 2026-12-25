@@ -63,7 +63,7 @@ void PrimitiveRenderer::DrawGrid(int subdivisions, float scale)
 
 	const Color white = Color(1, 1, 1, 1);
 
-	// Create vertical lines
+	// 縦線
 	float scaling = static_cast<float>(subdivisions) * scale;
 	DirectX::XMMATRIX M = Matrix::CreateScale(scaling);
 	DirectX::XMVECTOR V, P;
@@ -83,7 +83,7 @@ void PrimitiveRenderer::DrawGrid(int subdivisions, float scale)
 		s += step;
 	}
 
-	// Create horizontal lines
+	// 横線
 	s = -corner;
 	for (int i = 0; i <= subdivisions; i++)
 	{

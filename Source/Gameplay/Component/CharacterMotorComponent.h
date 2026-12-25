@@ -48,14 +48,14 @@ private:
 	bool grounded = false;
 
 	// インスペクタ
-	ImGui::bynder_view<bool> rootMotionView{this, "Use Root Motion", useRootMotion, true, ImGui::FlagType::onoff};
-	ImGui::bynder_view<bool> gravityUseView{this, "Use Gravity", useGravity, true, ImGui::FlagType::onoff};
-	ImGui::bynder_view<float> gravityView{this, "Gravity", gravity, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = -100.0f, .max = 100.0f}};
-	ImGui::bynder_view<bool> groundSnapView{this, "Use Ground Snap", useGroundSnap, true, ImGui::FlagType::onoff};
-	ImGui::bynder_view<float> snapUpView{this, "Ground Snap Up", groundSnapUpDistance, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = 2.0f}};
-	ImGui::bynder_view<float> snapDownView{this, "Ground Snap Down", groundSnapDownDistance, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = 3.0f}};
-	ImGui::bynder_view<float> snapSpeedView{this, "Ground Snap Speed", groundSnapSpeed, true, ImGui::FlagType::standard, {.speed = 0.1f, .min = 0.0f, .max = 100.0f}};
-	ImGui::bynder_view<float> groundNormalView{this, "Minimum Ground Normal Y", minimumGroundNormalY, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = 1.0f}};
+	ImGui::bynder_view<bool> rootMotionView{this, "ルートモーションを使う", useRootMotion, true, ImGui::FlagType::onoff};
+	ImGui::bynder_view<bool> gravityUseView{this, "重力を使う", useGravity, true, ImGui::FlagType::onoff};
+	ImGui::bynder_view<float> gravityView{this, "重力", gravity, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = -100.0f, .max = 100.0f}};
+	ImGui::bynder_view<bool> groundSnapView{this, "地面への吸着を使う", useGroundSnap, true, ImGui::FlagType::onoff};
+	ImGui::bynder_view<float> snapUpView{this, "吸着する上方向の距離", groundSnapUpDistance, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = 2.0f}};
+	ImGui::bynder_view<float> snapDownView{this, "吸着する下方向の距離", groundSnapDownDistance, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = 3.0f}};
+	ImGui::bynder_view<float> snapSpeedView{this, "吸着の速さ", groundSnapSpeed, true, ImGui::FlagType::standard, {.speed = 0.1f, .min = 0.0f, .max = 100.0f}};
+	ImGui::bynder_view<float> groundNormalView{this, "地面とみなす法線Yの下限", minimumGroundNormalY, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = 1.0f}};
 
 public:
 	SETTER(externalVelocity)
@@ -67,9 +67,9 @@ public:
 
 private:
 	// 状態の表示
-	ImGui::bynder_text rootDeltaText{this, "Root Motion Delta", [this] { return std::format("{:.3f}, {:.3f}, {:.3f}", rootMotionDelta.x, rootMotionDelta.y, rootMotionDelta.z); }};
-	ImGui::bynder_text externalText{this, "External Velocity", [this] { return std::format("{:.3f}, {:.3f}, {:.3f}", externalVelocity.x, externalVelocity.y, externalVelocity.z); }};
-	ImGui::bynder_text moveDeltaText{this, "Move Delta", [this] { return std::format("{:.3f}, {:.3f}, {:.3f}", lastMoveDelta.x, lastMoveDelta.y, lastMoveDelta.z); }};
-	ImGui::bynder_text groundedText{this, "Grounded", [this] { return grounded; }};
-	ImGui::bynder_text verticalText{this, "Vertical Velocity", [this] { return std::format("{:.3f}", verticalVelocity); }};
+	ImGui::bynder_text rootDeltaText{this, "ルートモーションの移動量", [this] { return std::format("{:.3f}, {:.3f}, {:.3f}", rootMotionDelta.x, rootMotionDelta.y, rootMotionDelta.z); }};
+	ImGui::bynder_text externalText{this, "外から加わる速度", [this] { return std::format("{:.3f}, {:.3f}, {:.3f}", externalVelocity.x, externalVelocity.y, externalVelocity.z); }};
+	ImGui::bynder_text moveDeltaText{this, "移動量", [this] { return std::format("{:.3f}, {:.3f}, {:.3f}", lastMoveDelta.x, lastMoveDelta.y, lastMoveDelta.z); }};
+	ImGui::bynder_text groundedText{this, "接地", [this] { return grounded; }};
+	ImGui::bynder_text verticalText{this, "縦の速度", [this] { return std::format("{:.3f}", verticalVelocity); }};
 };

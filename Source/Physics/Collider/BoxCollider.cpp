@@ -3,7 +3,6 @@
 #include "Rendering/Core/RenderContext.h"
 #include "Physics/RigidBody/Rigidbody.h"
 #include "Rendering/Core/Graphics.h"
-#include "IconsFontAwesome5.h"
 
 BoxCollider::BoxCollider(Object* owner, LayerId layerId, Rigidbody* rigidbody, const Vector3& size, PxMaterial* material)
     : BoxCollider(owner, layerId, rigidbody, size, Vector3::Zero, material)

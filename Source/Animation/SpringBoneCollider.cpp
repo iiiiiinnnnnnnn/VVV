@@ -71,9 +71,9 @@ bool SpringBoneCollider::DrawGUI(const VMDLModel& model)
 	ImGui::PushItemWidth(240.0f);
 
 	bool changed = false;
-	if (ImGui::BeginCombo("Node", currentNode))
+	if (ImGui::BeginCombo("ノード", currentNode))
 	{
-		if (ImGui::Selectable("None", nodeIndex < 0))
+		if (ImGui::Selectable("なし", nodeIndex < 0))
 		{
 			nodeIndex = -1;
 			changed = true;
@@ -93,10 +93,10 @@ bool SpringBoneCollider::DrawGUI(const VMDLModel& model)
 		ImGui::EndCombo();
 	}
 
-	changed |= ImGuiToolKit::DragPosFloat3("Start", &start.x, 0.01f);
-	changed |= ImGuiToolKit::DragPosFloat3("End", &end.x, 0.01f);
+	changed |= ImGuiToolKit::DragPosFloat3("始点", &start.x, 0.01f);
+	changed |= ImGuiToolKit::DragPosFloat3("終点", &end.x, 0.01f);
 	changed |=
-		ImGuiToolKit::DragSizeFloat("Radius", &radius, 0.005f, 0.001f, 10.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+		ImGuiToolKit::DragSizeFloat("半径", &radius, 0.005f, 0.001f, 10.0f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
 	ImGui::PopItemWidth();
 
 	return changed;

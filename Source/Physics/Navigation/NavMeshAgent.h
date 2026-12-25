@@ -19,7 +19,7 @@ public:
 	bool FacePosition(const Vector3& position);
 	const char* GetDebugName() const override { return ICON_FA_MAP " ナビメッシュ移動"; }
 
-	// Bypass pathfinding without charge-specific cliff/contact stops.
+	// 経路探索なしで直接向かう 突進用の崖や接触の停止はしない
 	void MoveToTarget(Actor* targetActor);
 	void MoveToPosition(const Vector3& targetPosition);
 	bool MoveToRandomPosition(float minDistance, float maxDistance);
@@ -68,17 +68,17 @@ private:
 	float speed = 3.5f;
 
 	// インスペクタ
-	ImGui::bynder_view<bool> autoMoveView{this, "Auto Move", autoMove, true, ImGui::FlagType::onoff};
-	ImGui::bynder_view<bool> chaseTagView{this, "Chase Target Tag", chaseTargetTag, true, ImGui::FlagType::onoff};
-	ImGui::bynder_view<std::string> targetTagView{this, "Target Tag", targetTag, true, ImGui::FlagType::standard};
-	ImGui::bynder_view<bool> rotateView{this, "Rotate To Move Direction", rotateToMoveDirection, true, ImGui::FlagType::onoff};
-	ImGui::bynder_view<bool> pausedView{this, "Movement Paused", movementPaused, true, ImGui::FlagType::onoff};
-	ImGui::bynder_view<float> speedView{this, "Speed", speed, true, ImGui::FlagType::standard, {.speed = 0.1f, .min = 0.0f, .max = 30.0f}};
-	ImGui::bynder_view<float> stoppingView{this, "Stopping Distance", stoppingDistance, true, ImGui::FlagType::standard, {.speed = 0.1f, .min = 0.0f, .max = 20.0f}};
-	ImGui::bynder_view<float> turnSpeedView{this, "Turn Speed", turnSpeed, true, ImGui::FlagType::standard, {.speed = 0.1f, .min = 0.0f, .max = 30.0f}};
-	ImGui::bynder_view<float> randomMinView{this, "Random Min Distance", randomMinDistance, true, ImGui::FlagType::standard, {.speed = 0.1f, .min = 0.0f, .max = 100.0f}};
-	ImGui::bynder_view<float> randomMaxView{this, "Random Max Distance", randomMaxDistance, true, ImGui::FlagType::standard, {.speed = 0.1f, .min = 0.0f, .max = 100.0f}};
-	ImGui::bynder_button randomButton{this, "Move To Random Position", [this] { MoveToRandomPosition(randomMinDistance, randomMaxDistance); }};
+	ImGui::bynder_view<bool> autoMoveView{this, "自動移動", autoMove, true, ImGui::FlagType::onoff};
+	ImGui::bynder_view<bool> chaseTagView{this, "追いかける対象のタグ", chaseTargetTag, true, ImGui::FlagType::onoff};
+	ImGui::bynder_view<std::string> targetTagView{this, "対象のタグ", targetTag, true, ImGui::FlagType::standard};
+	ImGui::bynder_view<bool> rotateView{this, "移動方向を向く", rotateToMoveDirection, true, ImGui::FlagType::onoff};
+	ImGui::bynder_view<bool> pausedView{this, "移動停止中", movementPaused, true, ImGui::FlagType::onoff};
+	ImGui::bynder_view<float> speedView{this, "速さ", speed, true, ImGui::FlagType::standard, {.speed = 0.1f, .min = 0.0f, .max = 30.0f}};
+	ImGui::bynder_view<float> stoppingView{this, "停止する距離", stoppingDistance, true, ImGui::FlagType::standard, {.speed = 0.1f, .min = 0.0f, .max = 20.0f}};
+	ImGui::bynder_view<float> turnSpeedView{this, "旋回の速さ", turnSpeed, true, ImGui::FlagType::standard, {.speed = 0.1f, .min = 0.0f, .max = 30.0f}};
+	ImGui::bynder_view<float> randomMinView{this, "ランダム移動の最短距離", randomMinDistance, true, ImGui::FlagType::standard, {.speed = 0.1f, .min = 0.0f, .max = 100.0f}};
+	ImGui::bynder_view<float> randomMaxView{this, "ランダム移動の最長距離", randomMaxDistance, true, ImGui::FlagType::standard, {.speed = 0.1f, .min = 0.0f, .max = 100.0f}};
+	ImGui::bynder_button randomButton{this, "ランダムな位置へ移動", [this] { MoveToRandomPosition(randomMinDistance, randomMaxDistance); }};
 	ImGui::bynder_text statusText{this, "状態", [this] { return statusMessage; }};
 
 public:

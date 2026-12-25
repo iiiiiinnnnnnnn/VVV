@@ -67,7 +67,7 @@ private:
 	Vector3 offsetAngle;
 	Matrix componentTransform = Matrix::Identity;
 
-    // trail cbuffer data
+    // 軌跡の定数バッファ
     Color color;
 
     bool stopping = false;
@@ -79,15 +79,15 @@ private:
     Countdown sampleTimer{SAMPLE_INTERVAL};
 
 	// インスペクタ
-	ImGui::bynder_view<Color> colorView{this, "Color", color, true, ImGui::FlagType::standard};
-	ImGui::bynder_text nodeText{this, "Node Index", [this] { return std::format("{}", nodeIndex); }};
-	ImGui::bynder_text lifeText{this, "Life Time", [this] { return lifeTime; }, ImGui::FlagType::seconds};
-	ImGui::bynder_text maxPointsText{this, "Max Points", [this] { return std::format("{}", maxPoints); }};
-	ImGui::bynder_text pointsText{this, "Points", [this] { return std::format("{}", points.size()); }};
-	ImGui::bynder_text rootOffsetText{this, "Root Offset", [this] { return std::format("{:.3f}, {:.3f}, {:.3f}", rootOffset.x, rootOffset.y, rootOffset.z); }};
-	ImGui::bynder_text tipOffsetText{this, "Tip Offset", [this] { return std::format("{:.3f}, {:.3f}, {:.3f}", tipOffset.x, tipOffset.y, tipOffset.z); }};
-	ImGui::bynder_text tipRatioText{this, "Tip Ratio", [this] { return std::format("{:.2f}", tipRatio); }};
-	ImGui::bynder_text angleText{this, "Offset Angle", [this] { return std::format("{:.3f}, {:.3f}, {:.3f}", offsetAngle.x, offsetAngle.y, offsetAngle.z); }};
+	ImGui::bynder_view<Color> colorView{this, "色", color, true, ImGui::FlagType::standard};
+	ImGui::bynder_text nodeText{this, "ノード番号", [this] { return std::format("{}", nodeIndex); }};
+	ImGui::bynder_text lifeText{this, "残る時間", [this] { return lifeTime; }, ImGui::FlagType::seconds};
+	ImGui::bynder_text maxPointsText{this, "点の上限", [this] { return std::format("{}", maxPoints); }};
+	ImGui::bynder_text pointsText{this, "点の数", [this] { return std::format("{}", points.size()); }};
+	ImGui::bynder_text rootOffsetText{this, "根元のずらし", [this] { return std::format("{:.3f}, {:.3f}, {:.3f}", rootOffset.x, rootOffset.y, rootOffset.z); }};
+	ImGui::bynder_text tipOffsetText{this, "先端のずらし", [this] { return std::format("{:.3f}, {:.3f}, {:.3f}", tipOffset.x, tipOffset.y, tipOffset.z); }};
+	ImGui::bynder_text tipRatioText{this, "先端の割合", [this] { return std::format("{:.2f}", tipRatio); }};
+	ImGui::bynder_text angleText{this, "ずらし角度", [this] { return std::format("{:.3f}, {:.3f}, {:.3f}", offsetAngle.x, offsetAngle.y, offsetAngle.z); }};
 
 public:
 	SETTER(useUnscaledTime)

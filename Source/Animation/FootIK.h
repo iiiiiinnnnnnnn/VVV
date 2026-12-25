@@ -62,9 +62,9 @@ public:
 private:
 	struct Chain
 	{
-		VMDLModel::Node* root = nullptr;	// thigh
-		VMDLModel::Node* mid = nullptr;		// calf
-		VMDLModel::Node* tip = nullptr;		// foot
+		VMDLModel::Node* root = nullptr;	// 太もも
+		VMDLModel::Node* mid = nullptr;		// すね
+		VMDLModel::Node* tip = nullptr;		// 足
 		VMDLModel::Node* contact = nullptr; // ballなければ foot
 
 		Vector3 targetPosition = Vector3::Zero;
@@ -190,7 +190,7 @@ private:
 	}
 
 	// インスペクタ
-	ImGui::bynder_view<Vector3> polePositionView{this, "Pole Position", chain.polePosition, true, ImGui::FlagType::standard, {.speed = 0.01f}, [this] { SyncPoleLocalPosition(); }};
+	ImGui::bynder_view<Vector3> polePositionView{this, "ポールの位置", chain.polePosition, true, ImGui::FlagType::standard, {.speed = 0.01f}, [this] { SyncPoleLocalPosition(); }};
 
 public:
 	SETTER(poleLiftY)

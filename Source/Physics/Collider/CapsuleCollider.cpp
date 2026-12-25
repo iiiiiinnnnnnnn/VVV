@@ -3,7 +3,6 @@
 #include "Rendering/Core/RenderContext.h"
 #include "Physics/RigidBody/Rigidbody.h"
 #include "Rendering/Core/Graphics.h"
-#include "IconsFontAwesome5.h"
 
 CapsuleCollider::CapsuleCollider(Object* owner, LayerId layerId, Rigidbody* rigidbody, float radius, float height, PxMaterial* material)
     : CapsuleCollider(

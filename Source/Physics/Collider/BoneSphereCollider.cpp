@@ -1,9 +1,8 @@
-﻿#include "BoneSphereCollider.h"
+#include "BoneSphereCollider.h"
 
 #include "Rendering/Core/RenderContext.h"
 #include "Physics/RigidBody/Rigidbody.h"
 #include "Rendering/Core/Graphics.h"
-#include "IconsFontAwesome5.h"
 
 BoneSphereCollider::BoneSphereCollider(Object* owner, LayerId layerId, VMDLModel* model,
     int nodeIndex, float radius, Matrix offset, PxMaterial* material,

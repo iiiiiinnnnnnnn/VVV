@@ -1,4 +1,3 @@
-// VMDLModelComponent.h
 #pragma once
 
 #include "Core/Foundation/Property.h"

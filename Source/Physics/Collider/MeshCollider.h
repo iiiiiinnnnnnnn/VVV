@@ -1,6 +1,5 @@
 #pragma once
 
-
 #include "Physics/Core/CollidersDef.h"
 
 class VMDLModel;
@@ -25,6 +24,7 @@ public:
     void SetSimulationIgnoredLayers(PxU32 mask);
     bool GetBounds(Vector3& center, Vector3& size) const;
     Vector3 GetWorldPosition() const;
+
 private:
     void DetachShapes();
     Matrix MakeLocalVertexTransform(const Matrix& nodeTransform) const;
@@ -42,6 +42,5 @@ private:
 	bool isTrigger = false;
     unsigned int quantizedCount = 32;
 
-    // インスペクタ
     ImGui::bynder_text shapeText{this, "形状", [this] { return useConvex ? std::format("ConvexMesh (Quantized Count: {})", quantizedCount) : std::string("TriangleMesh"); }};
 };

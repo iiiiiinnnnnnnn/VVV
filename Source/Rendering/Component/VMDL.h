@@ -64,6 +64,6 @@ private:
 	MultiLegFootIK* multiLegFootIK = nullptr;
 
 	// インスペクタ
-	ImGui::bynder_text pathText{this, "Path", [this] { return path; }};
-	ImGui::bynder_text modelText{this, "Model", [this] { return model ? "Loaded" : "Not loaded"; }};
+	ImGui::bynder_text pathText{this, "パス", [this] { return path; }};
+	ImGui::bynder_text modelText{this, "モデル", [this] { return model ? "Loaded" : "Not loaded"; }};
 };

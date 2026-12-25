@@ -1,7 +1,6 @@
 #include "VMDLColliderComponent.h"
 
 #include "Gameplay/Actor/Actor.h"
-#include "IconsFontAwesome5.h"
 #include "Rendering/Core/Graphics.h"
 #include "Rendering/Core/RenderContext.h"
 #include "Resource/VMDLModel.h"

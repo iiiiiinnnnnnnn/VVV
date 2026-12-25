@@ -61,12 +61,12 @@ private:
 	float smoothSpeed = 6.0f;
 
 	// インスペクタ
-	ImGui::bynder_text foundText{this, "found", [this] { return found; }};
-	ImGui::bynder_view<Vector3> targetView{this, "Target", target, true, ImGui::FlagType::standard, {.speed = 0.01f}};
+	ImGui::bynder_text foundText{this, "発見", [this] { return found; }};
+	ImGui::bynder_view<Vector3> targetView{this, "ターゲット", target, true, ImGui::FlagType::standard, {.speed = 0.01f}};
 	ImGui::bynder_view<float> lookDistanceView{this, "範囲", lookDistance, true, ImGui::FlagType::standard, {.speed = 0.1f, .min = 0.0f, .max = 1000.0f}};
-	ImGui::bynder_view<float> maxYawView{this, "最大 Yaw", maxAngleYaw, true, ImGui::FlagType::degrees, {.speed = 0.1f, .min = 0.0f, .max = 180.0f, .radian = true}};
-	ImGui::bynder_view<float> maxPitchView{this, "最大 Pitch", maxAnglePitch, true, ImGui::FlagType::degrees, {.speed = 0.1f, .min = 0.0f, .max = 180.0f, .radian = true}};
-	ImGui::bynder_view<float> smoothSpeedView{this, "Smooth Speed", smoothSpeed, true, ImGui::FlagType::standard, {.speed = 0.1f, .min = 0.0f, .max = 100.0f}};
+	ImGui::bynder_view<float> maxYawView{this, "最大ヨー角", maxAngleYaw, true, ImGui::FlagType::degrees, {.speed = 0.1f, .min = 0.0f, .max = 180.0f, .radian = true}};
+	ImGui::bynder_view<float> maxPitchView{this, "最大ピッチ角", maxAnglePitch, true, ImGui::FlagType::degrees, {.speed = 0.1f, .min = 0.0f, .max = 180.0f, .radian = true}};
+	ImGui::bynder_view<float> smoothSpeedView{this, "追従の速さ", smoothSpeed, true, ImGui::FlagType::standard, {.speed = 0.1f, .min = 0.0f, .max = 100.0f}};
 
 public:
 	SETTER(target)

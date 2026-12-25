@@ -139,9 +139,9 @@ private:
 	}
 
 	// インスペクタ
-	ImGui::bynder_view<float> fovView{this, "Field of View", [this] { return GetVerticalFovDegrees(); },
+	ImGui::bynder_view<float> fovView{this, "視野角", [this] { return GetVerticalFovDegrees(); },
 		[this](float value) { SetVerticalFovDegrees(value); }, true, ImGui::FlagType::degrees, {.speed = 0.1f, .min = 10.0f, .max = 120.0f}};
-	ImGui::bynder_view<int> priorityView{this, "Priority", [this] { return priority; },
+	ImGui::bynder_view<int> priorityView{this, "優先度", [this] { return priority; },
 		[this](int value) { SetPriority(value); }, true, ImGui::FlagType::standard};
 
 	friend class Stage;

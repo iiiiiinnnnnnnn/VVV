@@ -259,7 +259,7 @@ private:
 	int selectedTrack = 0;
 	int selectedKey = -1;
 
-	// Undo
+	// 元に戻す
 	std::vector<Sequence> undoStack, redoStack;
 	bool dragUndoSaved = false;
 	bool editUndoSaved = false;

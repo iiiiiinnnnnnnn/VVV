@@ -50,7 +50,6 @@ public:
 	void GetNavigationHeightRange(float& minHeight, float& maxHeight) const;
 	float GetNavMeshMaskByUV(float u, float v) const;
 	void SetNavMeshMaskByUV(float u, float v, float value);
-	bool HasNavMeshMask() const { return navMeshMaskInitialized; }
 	Vector3 GetSurfaceNormalByUV(float u, float v, bool navigationBase = false) const;
 	float GetGrassMaskByUV(float u, float v) const;
 	int GetSurfaceLayerIndex(const Vector3& worldPosition) const;
@@ -162,7 +161,7 @@ private:
 
 		int useBaseColorTexture;
 		int dummy[3];
-		// Match the shared PBR material buffer; transmission is unused by terrain.
+		// PBRのマテリアルバッファと同じ並び 地形はtransmissionを使わない
 		float transmission = 0.0f;
 		float indexOfRefraction = 1.45f;
 		float refractionDistance = 0.0f;
@@ -206,7 +205,7 @@ private:
 		int layerCount = 0;
 		int brushPreviewMode = 0;
 		int brushFlags = 0;
-		int navMeshMaskInitialized = 0;
+		int dummy = 0;
 		Vector4 brushArea = {};
 		Vector4 brushParams = {};
 	};
@@ -302,7 +301,6 @@ private:
 
 	std::vector<Vector4> terrainPixels;
 	std::vector<float> navigationBaseHeights;
-	bool navMeshMaskInitialized = false;
 	bool terrainTextureDirty = true;
 	mutable bool terrainEditHashDirty = true;
 	mutable uint64_t terrainEditHash = 0;

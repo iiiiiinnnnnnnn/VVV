@@ -51,13 +51,13 @@ private:
 	bool preventGroundPenetration = false;
 
 	// インスペクタ
-	ImGui::bynder_view<float> visualOffsetView{this, "VMDLModel Visual Offset Y", modelVisualOffsetY, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = -2.0f, .max = 2.0f}};
-	ImGui::bynder_view<float> rayUpView{this, "Ray Up", rayUp, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = FLT_MAX}};
-	ImGui::bynder_view<float> rayDownView{this, "Ray Down", rayDown, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = FLT_MAX}};
-	ImGui::bynder_view<float> contactOffsetView{this, "Contact Offset", contactOffset, true, ImGui::FlagType::standard, {.speed = 0.001f, .min = 0.0f, .max = FLT_MAX}};
-	ImGui::bynder_view<float> maxUpView{this, "Max Up Correction", maxUpCorrection, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = FLT_MAX}};
-	ImGui::bynder_view<float> maxDownView{this, "Max Down Correction", maxDownCorrection, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = FLT_MAX}};
-	ImGui::bynder_view<bool> footDebugView{this, "Show Foot Debug", showFootDebug, true, ImGui::FlagType::onoff, {}, [this] { ApplyFootSettings(); }};
+	ImGui::bynder_view<float> visualOffsetView{this, "モデルの見た目の高さ補正", modelVisualOffsetY, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = -2.0f, .max = 2.0f}};
+	ImGui::bynder_view<float> rayUpView{this, "レイの上方向の長さ", rayUp, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = FLT_MAX}};
+	ImGui::bynder_view<float> rayDownView{this, "レイの下方向の長さ", rayDown, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = FLT_MAX}};
+	ImGui::bynder_view<float> contactOffsetView{this, "接地の浮かせ量", contactOffset, true, ImGui::FlagType::standard, {.speed = 0.001f, .min = 0.0f, .max = FLT_MAX}};
+	ImGui::bynder_view<float> maxUpView{this, "上への補正の上限", maxUpCorrection, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = FLT_MAX}};
+	ImGui::bynder_view<float> maxDownView{this, "下への補正の上限", maxDownCorrection, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = FLT_MAX}};
+	ImGui::bynder_view<bool> footDebugView{this, "足のデバッグ表示", showFootDebug, true, ImGui::FlagType::onoff, {}, [this] { ApplyFootSettings(); }};
 	void DrawFootStatus() const;
 	ImGui::bynder_custom footStatus{this, "接地状態", [this] { DrawFootStatus(); }};
 

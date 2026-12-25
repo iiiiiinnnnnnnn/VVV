@@ -98,28 +98,28 @@ private:
     // インスペクタ
     void LoadColliderFromCache();
 
-    ImGui::bynder_view<float> minXView{this, "Collision Area AABB/Min X", collisionArea.minX, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = 1.0f},
+    ImGui::bynder_view<float> minXView{this, "当たり判定の範囲/Xの下限", collisionArea.minX, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = 1.0f},
         [this] { ClampCollisionArea(); }};
-    ImGui::bynder_view<float> maxXView{this, "Collision Area AABB/Max X", collisionArea.maxX, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = 1.0f},
+    ImGui::bynder_view<float> maxXView{this, "当たり判定の範囲/Xの上限", collisionArea.maxX, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = 1.0f},
         [this] { ClampCollisionArea(); }};
-    ImGui::bynder_view<float> minZView{this, "Collision Area AABB/Min Z", collisionArea.minZ, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = 1.0f},
+    ImGui::bynder_view<float> minZView{this, "当たり判定の範囲/Zの下限", collisionArea.minZ, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = 1.0f},
         [this] { ClampCollisionArea(); }};
-    ImGui::bynder_view<float> maxZView{this, "Collision Area AABB/Max Z", collisionArea.maxZ, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = 1.0f},
+    ImGui::bynder_view<float> maxZView{this, "当たり判定の範囲/Zの上限", collisionArea.maxZ, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.0f, .max = 1.0f},
         [this] { ClampCollisionArea(); }};
-    ImGui::bynder_button resetAreaButton{this, "Collision Area AABB/Reset Full Terrain Area",
+    ImGui::bynder_button resetAreaButton{this, "当たり判定の範囲/地形全体に戻す",
         [this] { collisionArea = {}; }};
-    ImGui::bynder_button remakeButton{this, "Remake Terrain .vx Collider", [this] { RequestGpuRebuild(); }};
-    ImGui::bynder_button loadButton{this, "Load Terrain .vx Collider", [this] { LoadColliderFromCache(); }};
-    ImGui::bynder_button saveButton{this, "Save Current Terrain .vx Collider",
+    ImGui::bynder_button remakeButton{this, "地形の当たり判定(.vx)を作り直す", [this] { RequestGpuRebuild(); }};
+    ImGui::bynder_button loadButton{this, "地形の当たり判定(.vx)を読み込む", [this] { LoadColliderFromCache(); }};
+    ImGui::bynder_button saveButton{this, "今の地形の当たり判定(.vx)を保存",
         [this] { SaveCachedMesh(debugVertices, debugIndices); }};
     ImGui::bynder_custom terrainInfo{this, "地形", [this] {
         const Terrain* terrain = owner->GetComponent<Terrain>();
         if (!terrain) return;
-        ImGui::Text("HeightMap: %d x %d", terrain->Get_TerrainTextureWidth(), terrain->Get_TerrainTextureHeight());
-        ImGui::Text("VX: %s", terrain->GetColliderVertexPath().generic_string().c_str());
+        ImGui::Text("高さマップ: %d x %d", terrain->Get_TerrainTextureWidth(), terrain->Get_TerrainTextureHeight());
+        ImGui::Text("当たり判定ファイル(.vx): %s", terrain->GetColliderVertexPath().generic_string().c_str());
     }};
     ImGui::bynder_text messageText{this, "状態", [this] { return vxMessage; }};
-    ImGui::bynder_text verticesText{this, "Vertices", [this] { return std::format("{}", debugVertices.size()); }};
-    ImGui::bynder_text trianglesText{this, "Triangles", [this] { return std::format("{}", debugIndices.size() / 3); }};
+    ImGui::bynder_text verticesText{this, "頂点数", [this] { return std::format("{}", debugVertices.size()); }};
+    ImGui::bynder_text trianglesText{this, "三角形数", [this] { return std::format("{}", debugIndices.size() / 3); }};
     PhysicsMaterialViews materialViews{this, material};
 };

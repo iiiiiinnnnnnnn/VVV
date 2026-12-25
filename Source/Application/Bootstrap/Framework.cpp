@@ -236,11 +236,11 @@ int Framework::Run()
 			timer.Tick();
 
 			float elapsedTime = timer.GetDeltaTime();
-			Profiler::BeginFrame(); // BEGIN PROFILER
-			Update(elapsedTime); // UPDATE SCENE
+			Profiler::BeginFrame();
+			Update(elapsedTime);
 
-			Render(elapsedTime); // RENDER SCENE
-			Profiler::EndFrame(); // END PROFILER
+			Render(elapsedTime);
+			Profiler::EndFrame();
 
 			nextFrameTime.QuadPart += targetFrameTicks;
 			LARGE_INTEGER currentTime;
@@ -338,12 +338,11 @@ LRESULT CALLBACK Framework::HandleMessage(HWND hWnd, UINT msg, WPARAM wParam, LP
 	case WM_CREATE:
 		break;
 	case WM_ENTERSIZEMOVE:
-		// WM_EXITSIZEMOVE is sent when the user grabs the resize bars.
+		// ウィンドウ端を掴んだ
 		timer.Stop();
 		break;
 	case WM_EXITSIZEMOVE:
-		// WM_EXITSIZEMOVE is sent when the user releases the resize bars.
-		// Here we reset everything based on the new window dimensions.
+		// ウィンドウ端を離したら新しいサイズで作り直す
 		timer.Start();
 		break;
 	default:

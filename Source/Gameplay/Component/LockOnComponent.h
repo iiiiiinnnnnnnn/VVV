@@ -55,10 +55,10 @@ private:
 	bool rotationPaused = false;
 
 	// インスペクタ
-	ImGui::bynder_view<float> acquireRangeView{this, "Acquire Range", acquireRange, true, ImGui::FlagType::standard, {.speed = 0.1f, .min = 0.0f, .max = 1000.0f}};
-	ImGui::bynder_view<float> lostRangeView{this, "Lost Range", lostRange, true, ImGui::FlagType::standard, {.speed = 0.1f, .min = 0.0f, .max = 1000.0f}};
-	ImGui::bynder_view<float> rotationSpeedView{this, "Rotation Speed", rotationSpeed, true, ImGui::FlagType::standard, {.speed = 0.1f, .min = 0.0f, .max = 30.0f}};
-	ImGui::bynder_button clearButton{this, "Clear Target", [this] { ClearTarget(); }};
+	ImGui::bynder_view<float> acquireRangeView{this, "捕捉する距離", acquireRange, true, ImGui::FlagType::standard, {.speed = 0.1f, .min = 0.0f, .max = 1000.0f}};
+	ImGui::bynder_view<float> lostRangeView{this, "外れる距離", lostRange, true, ImGui::FlagType::standard, {.speed = 0.1f, .min = 0.0f, .max = 1000.0f}};
+	ImGui::bynder_view<float> rotationSpeedView{this, "回転の速さ", rotationSpeed, true, ImGui::FlagType::standard, {.speed = 0.1f, .min = 0.0f, .max = 30.0f}};
+	ImGui::bynder_button clearButton{this, "ターゲットを解除", [this] { ClearTarget(); }};
 
 public:
 	SETTER(aimActive)
@@ -69,8 +69,8 @@ public:
 
 private:
 	// 状態の表示
-	ImGui::bynder_text targetText{this, "Target", [this] { return IsTargetValid() ? target->Get_name() : std::string("None"); }};
-	ImGui::bynder_text aimText{this, "Aim Active", [this] { return aimActive; }};
-	ImGui::bynder_text pausedText{this, "Rotation Paused", [this] { return rotationPaused; }};
-	ImGui::bynder_text pauseTimeText{this, "Rotation Pause", [this] { return static_cast<float>(rotationPauseTimer.Get_remaining()); }, ImGui::FlagType::seconds};
+	ImGui::bynder_text targetText{this, "ターゲット", [this] { return IsTargetValid() ? target->Get_name() : std::string("None"); }};
+	ImGui::bynder_text aimText{this, "狙い中", [this] { return aimActive; }};
+	ImGui::bynder_text pausedText{this, "回転停止中", [this] { return rotationPaused; }};
+	ImGui::bynder_text pauseTimeText{this, "回転を止める残り時間", [this] { return static_cast<float>(rotationPauseTimer.Get_remaining()); }, ImGui::FlagType::seconds};
 };

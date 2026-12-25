@@ -1534,7 +1534,7 @@ bool MovieCameraController::DrawKeyFields(CameraKey& key)
 {
 	bool changed = ImGuiToolKit::DragPosFloat3("位置", &key.eye.x, 0.05f);
 	changed |= ImGuiToolKit::DragPosFloat3("注視点", &key.focus.x, 0.05f);
-	changed |= ImGui::SliderFloat("FOV", &key.fov, 10, 120);
+	changed |= ImGui::SliderFloat("視野角", &key.fov, 10, 120);
 	changed |= ImGui::Checkbox("このキーでカメラを切り替え", &key.cut);
 
 	return changed;
@@ -1922,7 +1922,7 @@ void MovieCameraController::DrawPlaybackControls()
 
 	ImGui::SameLine();
 	ImGui::Checkbox("ループ", &loop);
-	ImGui::Text("Time Scale: %.3f", GetMovieTimeScale(cursor));
+	ImGui::Text("時間の速さ: %.3f", GetMovieTimeScale(cursor));
 
 	float time = cursor;
 	if (ImGui::SliderFloat("時刻", &time, 0, sequence.duration, "%.3f s")) Scrub(time);

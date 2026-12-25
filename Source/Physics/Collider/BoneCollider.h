@@ -43,11 +43,11 @@ protected:
     bool freezeRotations = false;
 
     // インスペクタ
-    ImGui::bynder_text nodeIndexText{this, "NodeIndex", [this] { return std::to_string(nodeIndex); }};
-    ImGui::bynder_view<Vector3> offsetPositionView{this, "OffsetPos", [this] { return GetOffsetPosition(); },
+    ImGui::bynder_text nodeIndexText{this, "ノード番号", [this] { return std::to_string(nodeIndex); }};
+    ImGui::bynder_view<Vector3> offsetPositionView{this, "位置のずらし", [this] { return GetOffsetPosition(); },
         [this](const Vector3& value) { SetOffset(value, GetOffsetRotation()); }, true, ImGui::FlagType::standard, {.speed = 0.01f}};
-    ImGui::bynder_view<Vector3> offsetRotationView{this, "OffsetRotation", [this] { return GetOffsetRotation(); },
+    ImGui::bynder_view<Vector3> offsetRotationView{this, "回転のずらし", [this] { return GetOffsetRotation(); },
         [this](const Vector3& value) { SetOffset(GetOffsetPosition(), value); }, true, ImGui::FlagType::standard, {.speed = 0.01f}};
-    ImGui::bynder_view<bool> freezePositionsView{this, "Freeze Positions", freezePositions, true, ImGui::FlagType::onoff};
-    ImGui::bynder_view<bool> freezeRotationsView{this, "Freeze Rotations", freezeRotations, true, ImGui::FlagType::onoff};
+    ImGui::bynder_view<bool> freezePositionsView{this, "位置を固定", freezePositions, true, ImGui::FlagType::onoff};
+    ImGui::bynder_view<bool> freezeRotationsView{this, "回転を固定", freezeRotations, true, ImGui::FlagType::onoff};
 };

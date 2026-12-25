@@ -1,4 +1,4 @@
-﻿#pragma once
+#pragma once
 
 #include "Physics/Core/CollidersDef.h"
 #include "BoneCollider.h"
@@ -17,11 +17,11 @@ public:
 private:
     PxShape* CreateShape(PxPhysics* physics, PxMaterial* material) const override;
     PxTransform GetLocalPose() const override;
+
 private:
     float radius = 0.5f;
     float height = 1.0f;
 
-    // インスペクタ
-    ImGui::bynder_view<float> radiusView{this, "Radius", radius, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.01f, .max = 10.0f}, [this] { InitializeShape(); }};
-    ImGui::bynder_view<float> heightView{this, "Height", height, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.01f, .max = 10.0f}, [this] { InitializeShape(); }};
+    ImGui::bynder_view<float> radiusView{this, "半径", radius, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.01f, .max = 10.0f}, [this] { InitializeShape(); }};
+    ImGui::bynder_view<float> heightView{this, "高さ", height, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.01f, .max = 10.0f}, [this] { InitializeShape(); }};
 };

@@ -163,10 +163,10 @@ private:
 	// インスペクタ
 	ImGui::bynder_view<bool> interactableView{this, "操作可能", interactable, true, ImGui::FlagType::onoff};
 	ImGui::bynder_view<UINavigation> navigationView{this, "ナビゲーション", navigation, true, ImGui::FlagType::standard};
-	ImGui::bynder_view<bool> wrapView{this, "Wrap Navigation", wrapNavigation, true, ImGui::FlagType::onoff};
-	ImGui::bynder_text hoveredText{this, "Hovered", [this] { return pointerInside; }};
-	ImGui::bynder_text selectedText{this, "Selected", [this] { return selected; }};
-	ImGui::bynder_text pressedText{this, "Pressed", [this] { return IsPressed(); }};
+	ImGui::bynder_view<bool> wrapView{this, "端まで行ったら反対へ移動", wrapNavigation, true, ImGui::FlagType::onoff};
+	ImGui::bynder_text hoveredText{this, "カーソルが乗っている", [this] { return pointerInside; }};
+	ImGui::bynder_text selectedText{this, "選択中", [this] { return selected; }};
+	ImGui::bynder_text pressedText{this, "押下中", [this] { return IsPressed(); }};
 	ImGui::bynder_custom listenerList{this, "リスナー", [this] {
 		static const char* names[] =
 		{

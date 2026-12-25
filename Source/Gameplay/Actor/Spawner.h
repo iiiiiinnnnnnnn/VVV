@@ -57,6 +57,6 @@ public:
 private:
 	// インスペクタ
 	ImGui::bynder_text entityText{this, "生成対象", [this] { return entityName; }};
-	ImGui::bynder_text tagText{this, "SpawnTag", [this] { return spawnTag; }};
+	ImGui::bynder_text tagText{this, "出現タグ", [this] { return spawnTag; }};
 	ImGui::bynder_text countText{this, "生成数", [this] { return std::format("{}", summonedActors.size()); }};
 };

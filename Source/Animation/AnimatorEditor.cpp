@@ -296,7 +296,7 @@ ed::PinId Animator::InPin(int li, int si)
 
 ed::NodeId Animator::NodeId(int li, int si)
 {
-	return ed::NodeId(1 + li * 1000 + si); // 1-based
+	return ed::NodeId(1 + li * 1000 + si); // 1始まり
 }
 
 ed::LinkId Animator::LinkId(int li, int from, int ti)
@@ -1270,7 +1270,7 @@ void Animator::DrawStateDetail(Animator::AnimatorLayer& layer, int li)
 		}
 	}
 
-	// ---- Callbacks ----
+	// コールバック
 	ImGui::Spacing();
 	ImGui::Separator();
 	ImGui::TextColored(ImVec4(1.0f, 0.6f, 0.2f, 1.0f), "コールバック");

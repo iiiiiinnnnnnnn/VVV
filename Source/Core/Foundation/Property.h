@@ -35,6 +35,17 @@ namespace PropertyAccess
 		return this->Member.get(); \
 	}
 
+// メンバーのアドレスを取得する
+#define GETTER_ADDRESS(Member) \
+	auto* Get_##Member() \
+	{ \
+		return &this->Member; \
+	} \
+	const auto* Get_##Member() const \
+	{ \
+		return &this->Member; \
+	}
+
 // 書き換え用の参照も取得する
 #define GETTER_MUTABLE(Member) \
 	GETTER(Member) \

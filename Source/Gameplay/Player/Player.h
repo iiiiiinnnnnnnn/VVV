@@ -39,11 +39,11 @@ public:
 		PhysicsComponent* self, PhysicsComponent* other, const Vector3& point, const Vector3& normal) override;
 
 	// キャラクターコントローラーの初期設定
-	ImGui::bynder_float ccRadius{this, "CC/半径", 0.25f, false, ImGui::FlagType::standard};
-	ImGui::bynder_float ccTotalHeight{this, "CC/全高", 1.7f, false, ImGui::FlagType::standard};
-	ImGui::bynder_float ccStepOffset{this, "CC/段差許容高さ", 0.15f, false, ImGui::FlagType::standard};
-	ImGui::bynder_float ccSlopeLimitDeg{this, "CC/登坂角度", 70.0f, false, ImGui::FlagType::degrees};
-	ImGui::bynder_float ccContactOffset{this, "CC/接触オフセット", 0.05f, false, ImGui::FlagType::standard};
+	ImGui::bynder_float ccRadius{this, "キャラの当たり判定/半径", 0.25f, false, ImGui::FlagType::standard};
+	ImGui::bynder_float ccTotalHeight{this, "キャラの当たり判定/全高", 1.7f, false, ImGui::FlagType::standard};
+	ImGui::bynder_float ccStepOffset{this, "キャラの当たり判定/段差許容高さ", 0.15f, false, ImGui::FlagType::standard};
+	ImGui::bynder_float ccSlopeLimitDeg{this, "キャラの当たり判定/登坂角度", 70.0f, false, ImGui::FlagType::degrees};
+	ImGui::bynder_float ccContactOffset{this, "キャラの当たり判定/接触オフセット", 0.05f, false, ImGui::FlagType::standard};
 
 	// 役職・武器
 	enum class Role

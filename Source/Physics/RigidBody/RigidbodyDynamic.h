@@ -39,7 +39,7 @@ protected:
 	float maxDepenetrationVelocity = -1.0f;
 
 	// インスペクタ
-	ImGui::bynder_button resetVelocityButton{this, "Reset Velocity", [this] {
+	ImGui::bynder_button resetVelocityButton{this, "速度をリセット", [this] {
 		if (!rb) return;
 		rb->setLinearVelocity({0, 0, 0});
 		rb->setAngularVelocity({0, 0, 0});

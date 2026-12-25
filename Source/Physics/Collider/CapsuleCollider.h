@@ -1,3 +1,5 @@
+#pragma once
+
 #include "Physics/Core/CollidersDef.h"
 
 #include "PhysicsMaterialViews.h"
@@ -13,6 +15,7 @@ public:
     GETTER(radius)
     GETTER(height)
     GETTER(localPosition)
+
 private:
     PxTransform MakeLocalPose() const;
     void UpdateShape();
@@ -25,7 +28,7 @@ private:
 
     // インスペクタ
     PhysicsMaterialViews materialViews{this, material};
-    ImGui::bynder_view<float> radiusView{this, "Radius", radius, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.01f, .max = 100.0f}, [this] { UpdateShape(); }};
-    ImGui::bynder_view<float> heightView{this, "Height", height, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.01f, .max = 100.0f}, [this] { UpdateShape(); }};
-    ImGui::bynder_view<Vector3> localPositionView{this, "Local Position", localPosition, true, ImGui::FlagType::standard, {.speed = 0.01f}, [this] { UpdateShape(); }};
+    ImGui::bynder_view<float> radiusView{this, "半径", radius, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.01f, .max = 100.0f}, [this] { UpdateShape(); }};
+    ImGui::bynder_view<float> heightView{this, "高さ", height, true, ImGui::FlagType::standard, {.speed = 0.01f, .min = 0.01f, .max = 100.0f}, [this] { UpdateShape(); }};
+    ImGui::bynder_view<Vector3> localPositionView{this, "ローカル位置", localPosition, true, ImGui::FlagType::standard, {.speed = 0.01f}, [this] { UpdateShape(); }};
 };

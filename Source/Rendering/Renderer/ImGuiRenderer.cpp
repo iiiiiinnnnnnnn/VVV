@@ -153,7 +153,6 @@ extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(
 
 void ImGuiRenderer::Initialize(HWND hWnd, ID3D11Device* device, ID3D11DeviceContext* dc)
 {
-	// Setup Dear ImGui context
 	IMGUI_CHECKVERSION();
 	ImGui::CreateContext();
 
@@ -173,18 +172,12 @@ void ImGuiRenderer::Initialize(HWND hWnd, ID3D11Device* device, ID3D11DeviceCont
 	// 別スレッドで生成されるエディタシーンより先に設定を確定させる
 	ImGui::LoadIniSettingsFromDisk(io.IniFilename);
 
-	io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard; // Enable Keyboard Controls
-	//io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;      // Enable Gamepad Controls
+	io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard; // キーボード操作
 	io.ConfigFlags &= ~ImGuiConfigFlags_DockingEnable;
-	io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable; // Enable Multi-Viewport / Platform Windows
-														//io.ConfigViewportsNoAutoMerge = true;
-														//io.ConfigViewportsNoTaskBarIcon = true;
-														//io.ConfigViewportsNoDefaultParent = true;
-														//io.ConfigDockingAlwaysTabBar = true;
-														//io.ConfigDockingTransparentPayload = true;
+	io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
 	io.ConfigFlags |=
-		ImGuiConfigFlags_DpiEnableScaleFonts; // FIXME-DPI: THIS CURRENTLY DOESN'T WORK AS EXPECTED. DON'T USE IN USER APP!
-	io.ConfigFlags |= ImGuiConfigFlags_DpiEnableScaleViewports; // FIXME-DPI
+		ImGuiConfigFlags_DpiEnableScaleFonts;
+	io.ConfigFlags |= ImGuiConfigFlags_DpiEnableScaleViewports;
 
 	// 余白やサイズを設定し、配色は Theme.h に集約する
 	ImGuiStyle& style = ImGui::GetStyle();
@@ -219,7 +212,7 @@ void ImGuiRenderer::Initialize(HWND hWnd, ID3D11Device* device, ID3D11DeviceCont
 	style.ButtonTextAlign = ImVec2(0.5f, 0.5f);
 	style.SelectableTextAlign = ImVec2(0.0f, 0.0f);
 
-	// When viewports are enabled we tweak WindowRounding/WindowBg so platform windows can look identical to regular ones.
+	// 別ウィンドウも通常のウィンドウと同じ見た目にする
 	if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
 	{
 		style.WindowRounding = 0.0f;
@@ -228,22 +221,9 @@ void ImGuiRenderer::Initialize(HWND hWnd, ID3D11Device* device, ID3D11DeviceCont
 
 	ImGuiToolKit::Theme::ApplyYellowTheme(style);
 
-	// Setup Platform/Renderer backends
 	ImGui_ImplWin32_Init(hWnd);
 	ImGui_ImplDX11_Init(device, dc);
 
-	// Load Fonts
-	// - If no fonts are loaded, dear imgui will use the default font. You can also load multiple fonts and use ImGui::PushFont()/PopFont() to select them.
-	// - AddFontFromFileTTF() will return the ImFont* so you can store it if you need to select the font among multiple.
-	// - If the file cannot be loaded, the function will return NULL. Please handle those errors in your application (e.g. use an assertion, or display an error and quit).
-	// - The fonts will be rasterized at a given size (w/ oversampling) and stored into a texture when calling ImFontAtlas::Build()/GetTexDataAsXXXX(), which ImGui_ImplXXXX_NewFrame below will call.
-	// - Read 'docs/FONTS.md' for more instructions and details.
-	// - Remember that in C/C++ if you want to include a backslash \ in a string literal you need to write a double backslash \\ !
-	//io.Fonts->AddFontDefault();
-	//io.Fonts->AddFontFromFileTTF("../../misc/fonts/Roboto-Medium.ttf", 16.0f);
-	//io.Fonts->AddFontFromFileTTF("../../misc/fonts/Cousine-Regular.ttf", 15.0f);
-	//io.Fonts->AddFontFromFileTTF("../../misc/fonts/DroidSans.ttf", 16.0f);
-	//io.Fonts->AddFontFromFileTTF("../../misc/fonts/ProggyTiny.ttf", 10.0f);
 	ImFont* font = io.Fonts->AddFontFromFileTTF(
 		"Resources/Font/LINESeedJP.ttf", 18.0f, NULL, io.Fonts->GetGlyphRangesJapanese());
 	if (!font) io.Fonts->AddFontDefault();
@@ -309,7 +289,6 @@ void ImGuiRenderer::Render(ID3D11DeviceContext* context)
 	auto& io = ImGui::GetIO();
 	// 貯めたAlertを出す
 	ImGuiToolKit::DrawAlerts();
-	// Rendering
 	ImGui::Render();
 
 	ImDrawData* drawData = ImGui::GetDrawData();
@@ -347,7 +326,7 @@ void ImGuiRenderer::Render(ID3D11DeviceContext* context)
 			for (ImDrawVert& vertex : list->VtxBuffer) vertex.col = originalColors[index++];
 	}
 
-	// Update and Render additional Platform Windows
+	// 画面外のウィンドウの描画
 	if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable)
 	{
 		ImGui::UpdatePlatformWindows();
