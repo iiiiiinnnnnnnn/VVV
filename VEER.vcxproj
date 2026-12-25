@@ -941,6 +941,10 @@
       <PhysXRuntimeDll Include="$(ProjectDir)External\PhysX\dll\$(PlatformTarget)\$(Configuration)\*.dll" Condition="'$(Configuration)'!='Development'" />
     </ItemGroup>
     <Copy SourceFiles="@(PhysXRuntimeDll)" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
+    <ItemGroup>
+      <LicenseFile Include="$(ProjectDir)Licenses\**\*.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(LicenseFile)" DestinationFolder="$(TargetDir)Licenses\%(RecursiveDir)" SkipUnchangedFiles="true" />
   </Target>
   <Import Project="External\imgui\ImGuiSources.targets" />
   <ItemGroup>
