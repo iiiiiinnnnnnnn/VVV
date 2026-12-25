@@ -1,6 +1,7 @@
 #pragma once
 
 #include "nlohmann/json.hpp"
+#include "Core/Object/Transform.h"
 
 using json = nlohmann::json;
 
@@ -57,4 +58,16 @@ namespace DirectX::SimpleMath
 	{
 		value = { data.at(0).get<float>(), data.at(1).get<float>(), data.at(2).get<float>(), data.at(3).get<float>() };
 	}
+}
+
+inline void to_json(nlohmann::json& data, const Transform& value)
+{
+	data = {{"position", value.position}, {"rotation", value.rotation}, {"scale", value.scale}};
+}
+
+inline void from_json(const nlohmann::json& data, Transform& value)
+{
+	data.at("position").get_to(value.position);
+	data.at("rotation").get_to(value.rotation);
+	data.at("scale").get_to(value.scale);
 }

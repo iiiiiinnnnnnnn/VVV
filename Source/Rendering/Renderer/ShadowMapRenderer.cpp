@@ -1,7 +1,6 @@
 #include "ShadowMapRenderer.h"
 
 #include <ProfileKit/ProfileKit.h>
-#include <cfloat>
 
 #include "Resource/ResourceManager.h"
 #include "Rendering/Core/Graphics.h"

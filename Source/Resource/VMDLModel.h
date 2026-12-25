@@ -3,7 +3,6 @@
 #include "Core/Foundation/Property.h"
 
 #include "Rendering/Memory/MeshGeometry.h"
-#include <iosfwd>
 #include <DDSTextureLoader.h>
 
 // Cereal

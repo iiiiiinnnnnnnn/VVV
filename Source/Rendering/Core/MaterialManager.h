@@ -2,8 +2,6 @@
 
 #include "Core/Foundation/Property.h"
 
-#include <map>
-
 #include "Material.h"
 #include "Rendering/Shader/ShaderReflection.h"
 

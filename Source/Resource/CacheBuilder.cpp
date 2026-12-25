@@ -4,10 +4,6 @@
 
 #include <combaseapi.h>
 #include <compressapi.h>
-#include <format>
-#include <iostream>
-#include <map>
-#include <set>
 
 #include "Core/Foundation/Console.h"
 #include "CacheSettings.h"

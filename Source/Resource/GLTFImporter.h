@@ -1,6 +1,5 @@
 ﻿#pragma once
 
-#include <map>
 #include <tiny_gltf.h>
 
 #include "VMDLModel.h"

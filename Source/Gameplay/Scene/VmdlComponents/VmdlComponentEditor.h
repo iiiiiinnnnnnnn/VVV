@@ -1,7 +1,5 @@
 #pragma once
 
-#include <format>
-
 #include "Resource/VMDLModel.h"
 
 class VmdlEditorScene;

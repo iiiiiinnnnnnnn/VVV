@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Core/Foundation/Property.h"
-#include <cfloat>
 
 #include "Resource/VMDLModel.h"
 #include "Physics/Core/PhysicsComponent.h"

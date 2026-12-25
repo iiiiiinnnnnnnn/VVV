@@ -2,9 +2,6 @@
 
 #include <ProfileKit/ProfileKit.h>
 #include <imguizmo/ImGuizmo.h>
-#include <format>
-#include <cfloat>
-#include <iterator>
 
 #include "Gameplay/Scene/VmdlComponents/VmdlComponentEditor.h"
 #include "Application/SettingsAndDebug/PhysicsLayerManager.h"

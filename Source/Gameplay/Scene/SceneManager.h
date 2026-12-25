@@ -2,10 +2,6 @@
 
 #include "Core/Foundation/Property.h"
 
-#include <exception>
-#include <thread>
-#include <tuple>
-
 #include "Scene.h"
 #include "Physics/Core/PhysicsManager.h"
 

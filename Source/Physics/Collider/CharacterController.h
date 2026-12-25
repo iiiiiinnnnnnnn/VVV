@@ -3,8 +3,6 @@
 
 #include "Core/Foundation/Property.h"
 
-#include <bitset>
-
 #include "Physics/Core/PhysicsComponent.h"
 #include "Physics/Core/PhysicsManager.h"
 #include "Core/Object/Object.h"

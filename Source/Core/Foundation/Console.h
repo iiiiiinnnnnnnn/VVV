@@ -1,7 +1,5 @@
 #pragma once
 
-#include <format>
-
 class Console
 {
 public:

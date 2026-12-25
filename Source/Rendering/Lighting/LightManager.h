@@ -1,8 +1,6 @@
 #pragma once
 
 #include "Core/Foundation/Property.h"
-#include <deque>
-#include <ranges>
 
 #include "Light.h"
 #include "../Shader/LightData.h"

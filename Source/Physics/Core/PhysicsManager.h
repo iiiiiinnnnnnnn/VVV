@@ -1,8 +1,6 @@
 #pragma once
 
 #include "Core/Foundation/Property.h"
-#include <map>
-#include <set>
 
 // core
 #include "foundation/PxFoundation.h"

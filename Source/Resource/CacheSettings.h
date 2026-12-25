@@ -2,8 +2,6 @@
 
 #include "Core/Foundation/Console.h"
 
-#include <map>
-
 #include "ResourcePath.h"
 
 // フォルダー単位の事前読み込み設定

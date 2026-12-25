@@ -1,6 +1,5 @@
 #include "SerialViewer.h"
 
-#include <format>
 #include "IconsFontAwesome5.h"
 
 namespace

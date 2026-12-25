@@ -5,7 +5,6 @@
 #include <ProfileKit/ProfileKit.h>
 #include <xaudio2fx.h>
 #include <compressapi.h>
-#include <random>
 #include <mmdeviceapi.h>
 #include <wrl/client.h>
 

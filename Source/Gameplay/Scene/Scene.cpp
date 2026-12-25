@@ -2,7 +2,6 @@
 #include "UI/WidgetGroup.h"
 
 #include <ProfileKit/ProfileKit.h>
-#include <format>
 
 #include "IconsFontAwesome5.h"
 #include "Rendering/Renderer/ImGuiRenderer.h"

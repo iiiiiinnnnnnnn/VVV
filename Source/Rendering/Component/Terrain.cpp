@@ -3,7 +3,6 @@
 #include "Core/Foundation/Console.h"
 
 #include <ProfileKit/ProfileKit.h>
-#include <cfloat>
 
 #include "IconsFontAwesome5.h"
 #include "Gameplay/Actor/Actor.h"

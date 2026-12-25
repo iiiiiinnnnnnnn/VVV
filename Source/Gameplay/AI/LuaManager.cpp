@@ -1,8 +1,6 @@
 #include "LuaManager.h"
 
 #include <ProfileKit/ProfileKit.h>
-#include <iterator>
-#include <system_error>
 
 #include "Resource/ResourceManager.h"
 #include "Resource/ResourcePath.h"

@@ -2,8 +2,6 @@
 
 #include "Core/Foundation/Property.h"
 
-#include <deque>
-
 #include "Application/Time/Clock.h"
 #include "Core/Object/Component.h"
 #include "Resource/VMDLModel.h"

@@ -1,7 +1,5 @@
 #pragma once
 
-#include <map>
-
 #include "Resource/ResourcePath.h"
 
 namespace SoundPaths

@@ -1,7 +1,6 @@
 #include "TestPlayScene.h"
 
 #include <ProfileKit/ProfileKit.h>
-#include <format>
 #include <InputKit/InputKit.h>
 
 #include "Application/Time/GameTime.h"

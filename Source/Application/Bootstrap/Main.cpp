@@ -1,4 +1,3 @@
-#include <random>
 
 #include "Framework.h"
 
@@ -27,7 +26,6 @@ INT WINAPI wWinMain(HINSTANCE instance, HINSTANCE prev_instance, LPWSTR cmd_line
 
 	// ランダムシードを初期化
 	std::srand(std::random_device{}());
-
 
 #if defined(DEBUG) || defined(_DEBUG)
 	_CrtSetDbgFlag(_CRTDBG_ALLOC_MEM_DF | _CRTDBG_LEAK_CHECK_DF);

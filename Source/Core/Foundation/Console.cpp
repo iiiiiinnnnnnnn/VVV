@@ -1,9 +1,6 @@
 #include "Console.h"
 #include "StringUtil.h"
 
-#include <map>
-#include <thread>
-
 namespace
 {
 	struct ConsoleTab

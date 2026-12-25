@@ -1,7 +1,5 @@
 #pragma once
 
-#include <map>
-#include <tuple>
 #include "MeshGeometry.h"
 #include "Resource/Texture.h"
 #include "Rendering/Core/MaterialMap.h"

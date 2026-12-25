@@ -2,7 +2,6 @@
 #include "Gameplay/Stage/Stage.h"
 
 #include <ProfileKit/ProfileKit.h>
-#include <format>
 
 #include "Gameplay/Actor/Actor.h"
 #include "Rendering/Core/Graphics.h"

@@ -2,8 +2,6 @@
 
 #include "Core/Foundation/Property.h"
 
-#include <map>
-
 #include "VMDLModel.h"
 #include "Texture.h"
 #include "CacheSettings.h"

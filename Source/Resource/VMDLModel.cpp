@@ -4,8 +4,6 @@
 #include "Rendering/Core/MaterialManager.h"
 
 #include <ProfileKit/ProfileKit.h>
-#include <charconv>
-#include <numeric>
 
 #include "Rendering/Core/PBRRenderParams.h"
 #include "ResourceManager.h"

@@ -3,8 +3,6 @@
 #include "Rendering/Memory/GPUMemoryManager.h"
 
 #include <ProfileKit/ProfileKit.h>
-#include <format>
-#include <system_error>
 
 #include "Rendering/Core/Graphics.h"
 #include "ResourcePath.h"
