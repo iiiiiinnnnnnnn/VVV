@@ -1,10 +1,9 @@
-﻿#include "TrailRenderer.h"
+#include "TrailRenderer.h"
 
 #include <ProfileKit/ProfileKit.h>
 
 #include "Resource/ResourceManager.h"
 
-// コンストラクタ
 TrailRenderer::TrailRenderer(ID3D11Device* device)
 {
 	const D3D11_INPUT_ELEMENT_DESC inputElementDesc[] =
@@ -13,17 +12,13 @@ TrailRenderer::TrailRenderer(ID3D11Device* device)
 		{"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0},
 	};
 
-	// 頂点シェーダー
 	vertexShader = std::make_unique<Gpu::VertexShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/TrailRendererVS.cso").c_str(),
 		inputElementDesc);
 
-	// ピクセルシェーダー
 	pixelShader = std::make_unique<Gpu::PixelShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/TrailRendererPS.cso").c_str());
 
-	// 定数バッファ
 	constant = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(CbTrail));
 
-	// 頂点バッファ
 	D3D11_BUFFER_DESC desc{};
 	desc.ByteWidth = sizeof(Vertex) * VertexCapacity;
 	desc.Usage = D3D11_USAGE_DYNAMIC;
@@ -43,7 +38,6 @@ void TrailRenderer::AddPoint(const Vector3& root, const Vector3& tip, float uvY)
 	v2.uv = { 1.0f, uvY };
 }
 
-// 描画実行
 void TrailRenderer::Render(
 	ID3D11DeviceContext* dc,
 	const Matrix& view,
@@ -52,15 +46,13 @@ void TrailRenderer::Render(
 	Color endColor)
 {
 	PROFILE_FUNCTION();
-	// シェーダー設定
+
 	vertexShader->Bind(dc);
 	pixelShader->Bind(dc);
 
-	// 定数バッファ設定
 	constant->BindVS(dc, 0);
 	constant->BindPS(dc, 0);
 
-	// 定数バッファ更新
 	CbTrail cbTrail;
 	cbTrail.viewProjection = view * projection;
 	cbTrail.color = color;
@@ -68,14 +60,12 @@ void TrailRenderer::Render(
 	cbTrail.endColor = endColor;
 	constant->Update(dc, &cbTrail);
 
-	// 頂点バッファ設定
 	UINT stride = sizeof(Vertex);
 	UINT offset = 0;
 	Gpu::VertexBuffer::SetTopology(dc, D3D11_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
 	Gpu::IndexBuffer::Unbind(dc, DXGI_FORMAT_R32_UINT);
 	vertexBuffer->Bind(dc, stride, 0, offset);
 
-	// 描画
 	UINT totalVertexCount = static_cast<UINT>(vertices.size());
 	UINT start = 0;
 	UINT count = (totalVertexCount < VertexCapacity) ? totalVertexCount : VertexCapacity;

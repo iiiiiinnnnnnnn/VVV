@@ -12,7 +12,10 @@
 
 #include "CacheBuilder.h"
 
-static constexpr const char* ResourceSection = "[resources]";
+namespace
+{
+	constexpr const char* ResourceSection = "[resources]";
+}
 
 bool ResourceManager::PrepareGameResources()
 {
@@ -573,7 +576,7 @@ std::shared_ptr<Texture> ResourceManager::LoadTexture(const std::string& key, Re
 
 	const std::string resolvedPath = ResolvePath(ResolveResourcePath(key, type));
 
-	return GPUMemoryManager::Instance().LoadTexture(Game::Graphics::Instance().GetDevice(), resolvedPath);
+	return GPUMemoryManager::Instance().GetTexture(Game::Graphics::Instance().GetDevice(), resolvedPath);
 }
 
 // 実行用一覧と先読み設定をManifestから読み込む

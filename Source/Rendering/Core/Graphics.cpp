@@ -104,6 +104,9 @@ namespace Game
 		// フレームバッファ生成
 		RecreateFrameBuffers(screenWidth, screenHeight);
 
+		////////////////////////////////////////////////////////////////////////////////////////////////////
+		// 共通定数バッファ生成
+		////////////////////////////////////////////////////////////////////////////////////////////////////
 		cameraConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device.Get(), sizeof(CameraData));
 		lightConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device.Get(), sizeof(LightData));
 		fogConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device.Get(), sizeof(FogData));
@@ -111,11 +114,13 @@ namespace Game
 		skinningConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device.Get(), sizeof(SkinningData));
 		shadowConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device.Get(), sizeof(ShadowData));
 
+		// 初期値設定して更新回しておく
 		const SkinningData skinningData{};
 		UpdateSkinningData(skinningData);
 
-		// 各レンダラー生成
-		// 共通ステート
+		////////////////////////////////////////////////////////////////////////////////////////////////////
+		// 共通ステート生成
+		////////////////////////////////////////////////////////////////////////////////////////////////////
 		OpaqueBlendState = std::make_unique<Gpu::BlendState>(device.Get(), false, D3D11_BLEND_ONE, D3D11_BLEND_ZERO);
 		TransparentBlendState = std::make_unique<Gpu::BlendState>(device.Get(), true, D3D11_BLEND_SRC_ALPHA, D3D11_BLEND_INV_SRC_ALPHA);
 		AdditiveBlendState = std::make_unique<Gpu::BlendState>(device.Get(), true, D3D11_BLEND_SRC_ALPHA, D3D11_BLEND_ONE);
@@ -135,8 +140,14 @@ namespace Game
 		LinearWrapSamplerState = std::make_unique<Gpu::SamplerState>(device.Get(), D3D11_FILTER_MIN_MAG_MIP_LINEAR, D3D11_TEXTURE_ADDRESS_WRAP);
 		LinearClampSamplerState = std::make_unique<Gpu::SamplerState>(device.Get(), D3D11_FILTER_MIN_MAG_MIP_LINEAR, D3D11_TEXTURE_ADDRESS_CLAMP);
 		AnisotropicWrapSamplerState = std::make_unique<Gpu::SamplerState>(device.Get(), D3D11_FILTER_ANISOTROPIC, D3D11_TEXTURE_ADDRESS_WRAP, 16);
+		
 		RenderContext commonContext{};
 		UpdateCommonBuffers(commonContext);
+
+		////////////////////////////////////////////////////////////////////////////////////////////////////
+		// 共通レンダラー生成
+		////////////////////////////////////////////////////////////////////////////////////////////////////
+
 		primitiveRenderer = std::make_unique<PrimitiveRenderer>(device.Get());
 		debugSolidRenderer = std::make_unique<DebugSolidRenderer>(device.Get());
 		trailRenderer	  = std::make_unique<TrailRenderer>(device.Get());
@@ -146,7 +157,9 @@ namespace Game
 		shadowMapRenderer = std::make_unique<ShadowMapRenderer>(device.Get());
 		skyBoxRenderer    = std::make_unique<SkyBoxRenderer>(device.Get());
 
-		// IBLテクスチャ読み込み
+		///////////////////////////////////////////////////////////////////////////////////////////////////////
+		// IBLテクスチャ生成
+		///////////////////////////////////////////////////////////////////////////////////////////////////////
 		RefreshSkyMapList();
 		LoadSkyMap("Default");
 	}
@@ -259,13 +272,13 @@ namespace Game
 	void Graphics::UpdateShadowData(const RenderContext& rc) const
 	{
 		ShadowData data{};
-		data.lightViewProjections = rc.shadowMapData.lightViewProjections;
-		data.cascadeSplits = rc.shadowMapData.cascadeSplits;
+		data.lightViewProjections = rc.shadowMapContext.lightViewProjections;
+		data.cascadeSplits = rc.shadowMapContext.cascadeSplits;
 		const Vector3 front = rc.camera ? rc.camera->GetFront() : Vector3::Zero;
 		data.cameraFront = Vector4(front.x, front.y, front.z, 0.0f);
-		data.shadowColor = rc.shadowMapData.shadowColor;
-		data.shadowBias = rc.shadowMapData.shadowBias;
-		data.pcfKernelSize = rc.shadowMapData.pcfKernelSize;
+		data.shadowColor = rc.shadowMapContext.shadowColor;
+		data.shadowBias = rc.shadowMapContext.shadowBias;
+		data.pcfKernelSize = rc.shadowMapContext.pcfKernelSize;
 		shadowConstantBuffer->Update(immediateContext.Get(), &data);
 		MaterialManager::Instance().SetCommonBuffer(COMMON_SHADOW_SLOT, &data, sizeof(data));
 	}
@@ -548,7 +561,7 @@ namespace Game
 
 	void Graphics::DrawSkyMapGUI()
 	{
-		if (ImGui::Button("Refresh Sky Maps"))
+		if (ImGui::Button("空マップを再読込"))
 		{
 			RefreshSkyMapList();
 		}
@@ -575,7 +588,7 @@ namespace Game
 				? skyMapNames[currentIndex].c_str()
 				: skyMapName.c_str();
 
-		if (ImGui::BeginCombo("Sky Map", preview))
+		if (ImGui::BeginCombo("空マップ", preview))
 		{
 			for (int i = 0; i < static_cast<int>(skyMapNames.size()); ++i)
 			{

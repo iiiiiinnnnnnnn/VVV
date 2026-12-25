@@ -1,4 +1,5 @@
 #include "Camera.h"
+#include "Core/Foundation/MathUtil.h"
 
 #include "Core/Object/Object.h"
 #include "Core/Object/Transform.h"
@@ -6,48 +7,51 @@
 #include "Physics/Core/PhysicsComponent.h"
 #include "Physics/Core/PhysicsManager.h"
 
-// 視界を遮るのは地形とProp
-class VisibilityFilter : public physx::PxQueryFilterCallback
+namespace
 {
-public:
-	VisibilityFilter(const Object* target, const Object* cameraOwner) : target(target), cameraOwner(cameraOwner)
+	// 視界を遮るのは地形とProp
+	class VisibilityFilter : public physx::PxQueryFilterCallback
 	{
-	}
+	public:
+		VisibilityFilter(const Object* target, const Object* cameraOwner) : target(target), cameraOwner(cameraOwner)
+		{
+		}
 
-	physx::PxQueryHitType::Enum preFilter(const physx::PxFilterData&, const physx::PxShape* shape,
-		const physx::PxRigidActor* actor, physx::PxHitFlags&) override
-	{
-		// トリガーは無視
-		if (!shape || !actor || (shape->getFlags() & physx::PxShapeFlag::eTRIGGER_SHAPE))
-			return physx::PxQueryHitType::eNONE;
+		physx::PxQueryHitType::Enum preFilter(const physx::PxFilterData&, const physx::PxShape* shape,
+			const physx::PxRigidActor* actor, physx::PxHitFlags&) override
+		{
+			// トリガーは無視
+			if (!shape || !actor || (shape->getFlags() & physx::PxShapeFlag::eTRIGGER_SHAPE))
+				return physx::PxQueryHitType::eNONE;
 
-		const auto* collider = static_cast<const PhysicsComponent*>(shape->userData);
-		if (collider && (!PhysicsComponent::IsLive(collider) || !collider->Is_active()))
-			return physx::PxQueryHitType::eNONE;
+			const auto* collider = static_cast<const PhysicsComponent*>(shape->userData);
+			if (collider && (!PhysicsComponent::IsLive(collider) || !collider->Is_active()))
+				return physx::PxQueryHitType::eNONE;
 
-		// 自分と対象は無視
-		const Object* object = collider ? collider->Get_owner() : static_cast<const Object*>(actor->userData);
-		if (object &&
-			(object == target || object == cameraOwner || !object->Is_active() || object->IsPendingDestroy()))
-			return physx::PxQueryHitType::eNONE;
+			// 自分と対象は無視
+			const Object* object = collider ? collider->Get_owner() : static_cast<const Object*>(actor->userData);
+			if (object &&
+				(object == target || object == cameraOwner || !object->Is_active() || object->IsPendingDestroy()))
+				return physx::PxQueryHitType::eNONE;
 
-		const bool blocksView = actor->is<physx::PxRigidStatic>() ||
-								(collider && collider->Get_layerId() == propLayer) ||
-								(object && object->CompareTag("Prop"));
-		return blocksView ? physx::PxQueryHitType::eBLOCK : physx::PxQueryHitType::eNONE;
-	}
+			const bool blocksView = actor->is<physx::PxRigidStatic>() ||
+									(collider && collider->Get_layerId() == propLayer) ||
+									(object && object->CompareTag("Prop"));
+			return blocksView ? physx::PxQueryHitType::eBLOCK : physx::PxQueryHitType::eNONE;
+		}
 
-	physx::PxQueryHitType::Enum postFilter(const physx::PxFilterData&, const physx::PxQueryHit&,
-		const physx::PxShape*, const physx::PxRigidActor*) override
-	{
-		return physx::PxQueryHitType::eBLOCK;
-	}
+		physx::PxQueryHitType::Enum postFilter(const physx::PxFilterData&, const physx::PxQueryHit&,
+			const physx::PxShape*, const physx::PxRigidActor*) override
+		{
+			return physx::PxQueryHitType::eBLOCK;
+		}
 
-private:
-	const Object* target;
-	const Object* cameraOwner;
-	const LayerId propLayer = Layers::Get("Prop");
-};
+	private:
+		const Object* target;
+		const Object* cameraOwner;
+		const LayerId propLayer = Layers::Get("Prop");
+	};
+}
 
 Camera::Camera(Object* owner, int priority) : Component(owner), priority(priority), normalizedPriority(priority)
 {
@@ -130,7 +134,7 @@ void Camera::SetPerspectiveFov(float fovY, float aspect, float nearZ, float farZ
 // 画面内か(遮蔽物は見ない)
 bool Camera::IsInView(const Vector3& position, float radius) const
 {
-	if (!std::isfinite(position.x) || !std::isfinite(position.y) || !std::isfinite(position.z) ||
+	if (!MathUtil::IsFinite(position) ||
 		!std::isfinite(radius) || radius < 0.0f)
 		return false;
 

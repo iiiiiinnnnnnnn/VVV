@@ -19,9 +19,12 @@
 #include "Gameplay/AI/LuaManager.h"
 #include "Application/Tools/GamePadVib.h"
 
-// 垂直同期間隔設定
-static constexpr UINT PresentSyncInterval = 0;
-static constexpr double TargetFrameSeconds = 1.0 / 60.0;
+namespace
+{
+	// 垂直同期間隔設定
+	constexpr UINT PresentSyncInterval = 0;
+	constexpr double TargetFrameSeconds = 1.0 / 60.0;
+}
 
 // コンストラクタ
 Framework::Framework(HWND hWnd, const wchar_t* commandLine) : hWnd(hWnd)

@@ -1,11 +1,5 @@
 #pragma once
 
-#include <array>
-#include <cstdint>
-#include <memory>
-#include <span>
-
-
 namespace NavMeshBuilder
 {
 	using Point = std::array<float, 3>;

@@ -1,5 +1,4 @@
 #pragma once
-#include <DirectXMath.h>
 
 // 全画面描画に共通する頂点、入力レイアウト、VertexShaderを所有
 // PixelShader、定数バッファ、描画ステートは呼び出し側で設定する想定で

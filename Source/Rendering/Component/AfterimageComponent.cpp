@@ -70,7 +70,7 @@ void AfterimageComponent::OnRender(const RenderContext& rc)
 
 	ModelRenderer* renderer = Game::Graphics::Instance().GetModelRenderer();
 	for (const Afterimage& afterimage : afterimages)
-		renderer->Draw(ModelShaderId::PBR, afterimage.model, &afterimage.renderParams);
+		renderer->Draw(afterimage.model, &afterimage.renderParams);
 }
 
 void AfterimageComponent::CapturePose()
@@ -91,9 +91,9 @@ void AfterimageComponent::CapturePose()
 
 	for (const VMDLModel::Material& material : afterimage.model->Get_materials())
 	{
-		PBRMaterialParams& params = afterimage.renderParams.materials[material.name];
-		params.useBaseColorTexture = false;
-		params.transmission = 0.0f;
+		MaterialMap& params = afterimage.renderParams.materials[material.name];
+		params.Set("useBaseColorTexture", 0);
+		params.Set("transmission", 0.0f);
 	}
 	UpdateRenderParams(afterimage);
 }
@@ -107,7 +107,7 @@ void AfterimageComponent::UpdateRenderParams(Afterimage& afterimage) const
 
 	for (auto& [name, params] : afterimage.renderParams.materials)
 	{
-		params.baseColor = Color(0.08f, 0.08f, 0.08f, alpha);
-		params.emissionColor = Color(1.0f, 1.0f, 1.0f, emissiveIntensity);
+		params.Set("baseColor", Color(0.08f, 0.08f, 0.08f, alpha));
+		params.Set("emissionColor", Color(1.0f, 1.0f, 1.0f, emissiveIntensity));
 	}
 }

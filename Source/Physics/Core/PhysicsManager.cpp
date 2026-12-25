@@ -1,4 +1,4 @@
-﻿#include "PhysicsManager.h"
+#include "PhysicsManager.h"
 
 #include <ProfileKit/ProfileKit.h>
 
@@ -7,211 +7,210 @@
 #include "PhysicsComponent.h"
 #include "Application/SettingsAndDebug/PhysicsLayerManager.h"
 
-static PxFilterFlags LayerFilterShader(
-    PxFilterObjectAttributes attr0, PxFilterData fd0,
-    PxFilterObjectAttributes attr1, PxFilterData fd1,
-    PxPairFlags& pairFlags, const void*, PxU32)
+namespace
 {
-    // word2 excludes layers from simulation while scene queries still block them.
-    if ((fd0.word2 & fd1.word0) || (fd1.word2 & fd0.word0))
-        return PxFilterFlag::eSUPPRESS;
+	PxFilterFlags LayerFilterShader(
+	    PxFilterObjectAttributes attr0, PxFilterData fd0,
+	    PxFilterObjectAttributes attr1, PxFilterData fd1,
+	    PxPairFlags& pairFlags, const void*, PxU32)
+	{
+	    // word2 excludes layers from simulation while scene queries still block them.
+	    if ((fd0.word2 & fd1.word0) || (fd1.word2 & fd0.word0))
+	        return PxFilterFlag::eSUPPRESS;
 
-    int layer0 = (int)fd0.word1;
-    int layer1 = (int)fd1.word1;
+	    int layer0 = (int)fd0.word1;
+	    int layer1 = (int)fd1.word1;
 
-    // マトリックスで衝突しない組み合わせなら無視
-    if (!PhysicsLayerManager::Instance().Collides(layer0, layer1))
-        return PxFilterFlag::eSUPPRESS;
+	    // マトリックスで衝突しない組み合わせなら無視
+	    if (!PhysicsLayerManager::Instance().Collides(layer0, layer1))
+	        return PxFilterFlag::eSUPPRESS;
 
-    if (PxFilterObjectIsTrigger(attr0) || PxFilterObjectIsTrigger(attr1))
-    {
-        pairFlags = PxPairFlag::eTRIGGER_DEFAULT;
+	    if (PxFilterObjectIsTrigger(attr0) || PxFilterObjectIsTrigger(attr1))
+	    {
+	        pairFlags = PxPairFlag::eTRIGGER_DEFAULT;
 
-        return PxFilterFlag::eDEFAULT;
-    }
+	        return PxFilterFlag::eDEFAULT;
+	    }
 
-    pairFlags = PxPairFlag::eCONTACT_DEFAULT
-        | PxPairFlag::eNOTIFY_TOUCH_FOUND
-        | PxPairFlag::eNOTIFY_TOUCH_PERSISTS
-        | PxPairFlag::eNOTIFY_TOUCH_LOST
-        | PxPairFlag::eNOTIFY_CONTACT_POINTS;
-    return PxFilterFlag::eDEFAULT;
-}
+	    pairFlags = PxPairFlag::eCONTACT_DEFAULT
+	        | PxPairFlag::eNOTIFY_TOUCH_FOUND
+	        | PxPairFlag::eNOTIFY_TOUCH_PERSISTS
+	        | PxPairFlag::eNOTIFY_TOUCH_LOST
+	        | PxPairFlag::eNOTIFY_CONTACT_POINTS;
+	    return PxFilterFlag::eDEFAULT;
+	}
 
-// -------------------------------------------------------
-// CollisionEventCallback
-// -------------------------------------------------------
+	Actor* ToActor(PxActor* pxActor)
+	{
+	    if (!pxActor) return nullptr;
 
-static Actor* ToActor(PxActor* pxActor)
-{
-    if (!pxActor) return nullptr;
+	    Actor* actor = static_cast<Actor*>(pxActor->userData);
+	    if (!actor) return nullptr;
 
-    Actor* actor = static_cast<Actor*>(pxActor->userData);
-    if (!actor) return nullptr;
+	    if (actor->IsPendingDestroy()) return nullptr;
 
-    if (actor->IsPendingDestroy()) return nullptr;
+	    if (!actor->Is_active()) return nullptr;
 
-    if (!actor->Is_active()) return nullptr;
+	    return actor;
+	}
 
-    return actor;
-}
+	bool IsValidActor(Actor* actor)
+	{
+	    return actor
+	        && !actor->IsPendingDestroy()
+	        && actor->Is_active();
+	}
 
-static bool IsValidActor(Actor* actor)
-{
-    return actor
-        && !actor->IsPendingDestroy()
-        && actor->Is_active();
-}
+	PhysicsComponent* ToCollider(PxShape* shape, bool requireActor = true)
+	{
+	    if (!shape) return nullptr;
 
-static PhysicsComponent* ToCollider(PxShape* shape, bool requireActor = true)
-{
-    if (!shape) return nullptr;
+	    PhysicsComponent* collider = static_cast<PhysicsComponent*>(shape->userData);
+	    if (!PhysicsComponent::IsLive(collider) || !collider->Is_active()) return nullptr;
 
-    PhysicsComponent* collider = static_cast<PhysicsComponent*>(shape->userData);
-    if (!PhysicsComponent::IsLive(collider) || !collider->Is_active()) return nullptr;
+	    Object* owner = collider->Get_owner();
+	    if (!owner || owner->IsPendingDestroy() || !owner->Is_active()) return nullptr;
 
-    Object* owner = collider->Get_owner();
-    if (!owner || owner->IsPendingDestroy() || !owner->Is_active()) return nullptr;
+	    if (requireActor && !dynamic_cast<Actor*>(owner)) return nullptr;
 
-    if (requireActor && !dynamic_cast<Actor*>(owner)) return nullptr;
+	    return collider;
+	}
 
-    return collider;
-}
+	bool IsValidCollider(PhysicsComponent* collider, bool requireActor = true)
+	{
+	    if (!PhysicsComponent::IsLive(collider) || !collider->Is_active()) return false;
 
-static bool IsValidCollider(PhysicsComponent* collider, bool requireActor = true)
-{
-    if (!PhysicsComponent::IsLive(collider) || !collider->Is_active()) return false;
+	    Object* owner = collider->Get_owner();
 
-    Object* owner = collider->Get_owner();
+	    return owner && !owner->IsPendingDestroy() && owner->Is_active()
+	        && (!requireActor || dynamic_cast<Actor*>(owner));
+	}
 
-    return owner && !owner->IsPendingDestroy() && owner->Is_active()
-        && (!requireActor || dynamic_cast<Actor*>(owner));
-}
+	PxTransform GetShapeGlobalPose(PxActor* actor, PxShape* shape)
+	{
+	    PxRigidActor* rigidActor = actor ? actor->is<PxRigidActor>() : nullptr;
+	    if (!rigidActor || !shape) return PxTransform(PxIdentity);
 
-static PxTransform GetShapeGlobalPose(PxActor* actor, PxShape* shape)
-{
-    PxRigidActor* rigidActor = actor ? actor->is<PxRigidActor>() : nullptr;
-    if (!rigidActor || !shape) return PxTransform(PxIdentity);
+	    return PxShapeExt::getGlobalPose(*shape, *rigidActor);
+	}
 
-    return PxShapeExt::getGlobalPose(*shape, *rigidActor);
-}
+	void MakeFallbackPointNormal(
+	    PxActor* actorA,
+	    PxShape* shapeA,
+	    PxActor* actorB,
+	    PxShape* shapeB,
+	    Vector3& point,
+	    Vector3& normal)
+	{
+	    const Vector3 posA = Conv::ToVector3(GetShapeGlobalPose(actorA, shapeA).p);
+	    const Vector3 posB = Conv::ToVector3(GetShapeGlobalPose(actorB, shapeB).p);
 
-static void MakeFallbackPointNormal(
-    PxActor* actorA,
-    PxShape* shapeA,
-    PxActor* actorB,
-    PxShape* shapeB,
-    Vector3& point,
-    Vector3& normal)
-{
-    const Vector3 posA = Conv::ToVector3(GetShapeGlobalPose(actorA, shapeA).p);
-    const Vector3 posB = Conv::ToVector3(GetShapeGlobalPose(actorB, shapeB).p);
+	    point = (posA + posB) * 0.5f;
+	    normal = posB - posA;
+	    if (normal.LengthSquared() > eps)
+	        normal.Normalize();
+	    else
+	        normal = Vector3::Zero;
+	}
 
-    point = (posA + posB) * 0.5f;
-    normal = posB - posA;
-    if (normal.LengthSquared() > eps)
-        normal.Normalize();
-    else
-        normal = Vector3::Zero;
-}
+	void DispatchCollisionEnter(
+	    PhysicsComponent* a,
+	    PhysicsComponent* b,
+	    const Vector3& point,
+	    const Vector3& normal)
+	{
+	    if (!IsValidCollider(a, false) || !IsValidCollider(b, false)) return;
 
-static void DispatchCollisionEnter(
-    PhysicsComponent* a,
-    PhysicsComponent* b,
-    const Vector3& point,
-    const Vector3& normal)
-{
-    if (!IsValidCollider(a, false) || !IsValidCollider(b, false)) return;
+	    Actor* actorA = dynamic_cast<Actor*>(a->Get_owner());
+	    Actor* actorB = dynamic_cast<Actor*>(b->Get_owner());
 
-    Actor* actorA = dynamic_cast<Actor*>(a->Get_owner());
-    Actor* actorB = dynamic_cast<Actor*>(b->Get_owner());
+	    if (IsValidActor(actorA)) actorA->OnCollisionEnter(a, b, point, normal);
+	    if (IsValidCollider(a, false) && IsValidCollider(b, false) && IsValidActor(actorB))
+	        actorB->OnCollisionEnter(b, a, point, -normal);
+	}
 
-    if (IsValidActor(actorA)) actorA->OnCollisionEnter(a, b, point, normal);
-    if (IsValidCollider(a, false) && IsValidCollider(b, false) && IsValidActor(actorB))
-        actorB->OnCollisionEnter(b, a, point, -normal);
-}
+	void DispatchCollisionStay(
+	    PhysicsComponent* a,
+	    PhysicsComponent* b,
+	    const Vector3& point,
+	    const Vector3& normal)
+	{
+	    if (!IsValidCollider(a, false) || !IsValidCollider(b, false)) return;
 
-static void DispatchCollisionStay(
-    PhysicsComponent* a,
-    PhysicsComponent* b,
-    const Vector3& point,
-    const Vector3& normal)
-{
-    if (!IsValidCollider(a, false) || !IsValidCollider(b, false)) return;
+	    Actor* actorA = dynamic_cast<Actor*>(a->Get_owner());
+	    Actor* actorB = dynamic_cast<Actor*>(b->Get_owner());
 
-    Actor* actorA = dynamic_cast<Actor*>(a->Get_owner());
-    Actor* actorB = dynamic_cast<Actor*>(b->Get_owner());
+	    if (IsValidActor(actorA)) actorA->OnCollisionStay(a, b, point, normal);
+	    if (IsValidCollider(a, false) && IsValidCollider(b, false) && IsValidActor(actorB))
+	        actorB->OnCollisionStay(b, a, point, -normal);
+	}
 
-    if (IsValidActor(actorA)) actorA->OnCollisionStay(a, b, point, normal);
-    if (IsValidCollider(a, false) && IsValidCollider(b, false) && IsValidActor(actorB))
-        actorB->OnCollisionStay(b, a, point, -normal);
-}
+	void DispatchCollisionExit(
+	    PhysicsComponent* a,
+	    PhysicsComponent* b,
+	    const Vector3& point,
+	    const Vector3& normal)
+	{
+	    if (!IsValidCollider(a, false) || !IsValidCollider(b, false)) return;
 
-static void DispatchCollisionExit(
-    PhysicsComponent* a,
-    PhysicsComponent* b,
-    const Vector3& point,
-    const Vector3& normal)
-{
-    if (!IsValidCollider(a, false) || !IsValidCollider(b, false)) return;
+	    Actor* actorA = dynamic_cast<Actor*>(a->Get_owner());
+	    Actor* actorB = dynamic_cast<Actor*>(b->Get_owner());
 
-    Actor* actorA = dynamic_cast<Actor*>(a->Get_owner());
-    Actor* actorB = dynamic_cast<Actor*>(b->Get_owner());
+	    if (IsValidActor(actorA)) actorA->OnCollisionExit(a, b, point, normal);
+	    if (IsValidCollider(a, false) && IsValidCollider(b, false) && IsValidActor(actorB))
+	        actorB->OnCollisionExit(b, a, point, -normal);
+	}
 
-    if (IsValidActor(actorA)) actorA->OnCollisionExit(a, b, point, normal);
-    if (IsValidCollider(a, false) && IsValidCollider(b, false) && IsValidActor(actorB))
-        actorB->OnCollisionExit(b, a, point, -normal);
-}
+	void DispatchTriggerEnter(
+	    PhysicsComponent* trigger,
+	    PhysicsComponent* other,
+	    const Vector3& point,
+	    const Vector3& normal)
+	{
+	    if (!IsValidCollider(trigger) || !IsValidCollider(other)) return;
 
-static void DispatchTriggerEnter(
-    PhysicsComponent* trigger,
-    PhysicsComponent* other,
-    const Vector3& point,
-    const Vector3& normal)
-{
-    if (!IsValidCollider(trigger) || !IsValidCollider(other)) return;
+	    Actor* triggerActor = dynamic_cast<Actor*>(trigger->Get_owner());
+	    Actor* otherActor = dynamic_cast<Actor*>(other->Get_owner());
 
-    Actor* triggerActor = dynamic_cast<Actor*>(trigger->Get_owner());
-    Actor* otherActor = dynamic_cast<Actor*>(other->Get_owner());
+	    triggerActor->OnTriggerEnter(trigger, other, point, normal);
+	    if (!IsValidCollider(trigger) || !IsValidCollider(other)) return;
 
-    triggerActor->OnTriggerEnter(trigger, other, point, normal);
-    if (!IsValidCollider(trigger) || !IsValidCollider(other)) return;
+	    otherActor->OnTriggerEnter(other, trigger, point, -normal);
+	}
 
-    otherActor->OnTriggerEnter(other, trigger, point, -normal);
-}
+	void DispatchTriggerStay(
+	    PhysicsComponent* trigger,
+	    PhysicsComponent* other,
+	    const Vector3& point,
+	    const Vector3& normal)
+	{
+	    if (!IsValidCollider(trigger) || !IsValidCollider(other)) return;
 
-static void DispatchTriggerStay(
-    PhysicsComponent* trigger,
-    PhysicsComponent* other,
-    const Vector3& point,
-    const Vector3& normal)
-{
-    if (!IsValidCollider(trigger) || !IsValidCollider(other)) return;
+	    Actor* triggerActor = dynamic_cast<Actor*>(trigger->Get_owner());
+	    Actor* otherActor = dynamic_cast<Actor*>(other->Get_owner());
 
-    Actor* triggerActor = dynamic_cast<Actor*>(trigger->Get_owner());
-    Actor* otherActor = dynamic_cast<Actor*>(other->Get_owner());
+	    triggerActor->OnTriggerStay(trigger, other, point, normal);
+	    if (!IsValidCollider(trigger) || !IsValidCollider(other)) return;
 
-    triggerActor->OnTriggerStay(trigger, other, point, normal);
-    if (!IsValidCollider(trigger) || !IsValidCollider(other)) return;
+	    otherActor->OnTriggerStay(other, trigger, point, -normal);
+	}
 
-    otherActor->OnTriggerStay(other, trigger, point, -normal);
-}
+	void DispatchTriggerExit(
+	    PhysicsComponent* trigger,
+	    PhysicsComponent* other,
+	    const Vector3& point,
+	    const Vector3& normal)
+	{
+	    if (!IsValidCollider(trigger) || !IsValidCollider(other)) return;
 
-static void DispatchTriggerExit(
-    PhysicsComponent* trigger,
-    PhysicsComponent* other,
-    const Vector3& point,
-    const Vector3& normal)
-{
-    if (!IsValidCollider(trigger) || !IsValidCollider(other)) return;
+	    Actor* triggerActor = dynamic_cast<Actor*>(trigger->Get_owner());
+	    Actor* otherActor = dynamic_cast<Actor*>(other->Get_owner());
 
-    Actor* triggerActor = dynamic_cast<Actor*>(trigger->Get_owner());
-    Actor* otherActor = dynamic_cast<Actor*>(other->Get_owner());
+	    triggerActor->OnTriggerExit(trigger, other, point, normal);
+	    if (!IsValidCollider(trigger) || !IsValidCollider(other)) return;
 
-    triggerActor->OnTriggerExit(trigger, other, point, normal);
-    if (!IsValidCollider(trigger) || !IsValidCollider(other)) return;
-
-    otherActor->OnTriggerExit(other, trigger, point, -normal);
+	    otherActor->OnTriggerExit(other, trigger, point, -normal);
+	}
 }
 
 void CollisionEventCallback::onContact(const PxContactPairHeader& pairHeader, const PxContactPair* pairs, PxU32 nbPairs)

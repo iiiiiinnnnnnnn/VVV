@@ -4,8 +4,6 @@
 #include <map>
 #include <set>
 
-// px
-
 // core
 #include "foundation/PxFoundation.h"
 #include "common/PxTolerancesScale.h"

@@ -6,7 +6,6 @@
 
 class Texture;
 
-// 水面専用の描画コンポーネント
 class WaterRenderer : public Component
 {
 public:
@@ -41,24 +40,34 @@ private:
 	struct ConstantBuffer
 	{
 		Matrix viewProjection;
+
 		Matrix world;
+
 		Matrix inverseViewProjection;
+
 		Vector3 cameraPosition;
 		float cameraPadding;
+
 		Color shallowColor;
+
 		Color deepColor;
+
 		float waveScale;
 		float waveSpeed;
 		float waveStrength;
 		float fresnelPower;
+
 		float fresnelStrength;
 		float opacity;
 		Vector2 screenSize;
+
 		Vector2 windDirection;
 		float textureTiling;
 		float normalIntensity;
+
 		Vector3 lightPadding;
 		float shininess;
+
 		float shoreFadeDistance;
 		float shorePadding[3];
 	};

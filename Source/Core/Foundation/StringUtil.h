@@ -1,18 +1,12 @@
 #pragma once
 
-#include <cctype>
-#include <cwctype>
-#include <string>
-#include <string_view>
-#include <Windows.h>
-
 namespace StringUtil
 {
 	/// <summary>
 	/// UTF-8文字列をワイド文字列に変換する
 	/// 変換に失敗した場合は、各バイトをそのままワイド文字に移す
 	/// </summary>
-	inline std::wstring ToWide(const std::string& text)
+	inline std::wstring ToWide(std::string_view text)
 	{
 		if (text.empty()) return {};
 

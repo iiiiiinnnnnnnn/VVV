@@ -1,6 +1,4 @@
-﻿#pragma once
-
-
+#pragma once
 
 class TrailRenderer
 {
@@ -9,7 +7,6 @@ public:
 
 	void AddPoint(const Vector3& root, const Vector3& tip, float uvY = 0.0f);
 
-	// 描画実行
 	void Render(
 		ID3D11DeviceContext* dc,
 		const Matrix& view,

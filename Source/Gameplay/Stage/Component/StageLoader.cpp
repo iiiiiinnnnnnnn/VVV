@@ -23,30 +23,33 @@
 #include "Rendering/Component/VMDLModelComponent.h"
 #include "Rendering/Component/VMDL.h"
 
-static constexpr uint32_t StageDataVersion = 1;
-
-static void LoadTransformJson(const json& transformJson, Transform& transform)
+namespace
 {
-	if (transformJson.contains("position"))
-	{
-		transform.position.x = transformJson["position"].value("x", 0.0f);
-		transform.position.y = transformJson["position"].value("y", 0.0f);
-		transform.position.z = transformJson["position"].value("z", 0.0f);
-	}
+	constexpr uint32_t StageDataVersion = 1;
 
-	if (transformJson.contains("rotation"))
+	void LoadTransformJson(const json& transformJson, Transform& transform)
 	{
-		transform.rotation.x = transformJson["rotation"].value("x", 0.0f);
-		transform.rotation.y = transformJson["rotation"].value("y", 0.0f);
-		transform.rotation.z = transformJson["rotation"].value("z", 0.0f);
-		transform.rotation.w = transformJson["rotation"].value("w", 1.0f);
-	}
+		if (transformJson.contains("position"))
+		{
+			transform.position.x = transformJson["position"].value("x", 0.0f);
+			transform.position.y = transformJson["position"].value("y", 0.0f);
+			transform.position.z = transformJson["position"].value("z", 0.0f);
+		}
 
-	if (transformJson.contains("scale"))
-	{
-		transform.scale.x = transformJson["scale"].value("x", 1.0f);
-		transform.scale.y = transformJson["scale"].value("y", 1.0f);
-		transform.scale.z = transformJson["scale"].value("z", 1.0f);
+		if (transformJson.contains("rotation"))
+		{
+			transform.rotation.x = transformJson["rotation"].value("x", 0.0f);
+			transform.rotation.y = transformJson["rotation"].value("y", 0.0f);
+			transform.rotation.z = transformJson["rotation"].value("z", 0.0f);
+			transform.rotation.w = transformJson["rotation"].value("w", 1.0f);
+		}
+
+		if (transformJson.contains("scale"))
+		{
+			transform.scale.x = transformJson["scale"].value("x", 1.0f);
+			transform.scale.y = transformJson["scale"].value("y", 1.0f);
+			transform.scale.z = transformJson["scale"].value("z", 1.0f);
+		}
 	}
 }
 
@@ -165,56 +168,59 @@ bool StageLoader::SelectEditorActor(const Actor* actor)
 	return false;
 }
 
-static Color LoadWaterColor(const json& colorJson, const Color& defaultColor)
+namespace
 {
-	Color color = defaultColor;
-	color.x = colorJson.value("r", defaultColor.x);
-	color.y = colorJson.value("g", defaultColor.y);
-	color.z = colorJson.value("b", defaultColor.z);
-	color.w = colorJson.value("a", defaultColor.w);
-
-	return color;
-}
-
-static void LoadWaterSettingsJson(const json& waterJson, WaterRenderer::Settings& settings)
-{
-	if (waterJson.contains("shallowColor"))
+	Color LoadWaterColor(const json& colorJson, const Color& defaultColor)
 	{
-		settings.shallowColor = LoadWaterColor(waterJson["shallowColor"], settings.shallowColor);
-	}
-	if (waterJson.contains("deepColor"))
-	{
-		settings.deepColor = LoadWaterColor(waterJson["deepColor"], settings.deepColor);
+		Color color = defaultColor;
+		color.x = colorJson.value("r", defaultColor.x);
+		color.y = colorJson.value("g", defaultColor.y);
+		color.z = colorJson.value("b", defaultColor.z);
+		color.w = colorJson.value("a", defaultColor.w);
+
+		return color;
 	}
 
-	settings.waveScale = waterJson.value("waveScale", settings.waveScale);
-	settings.waveSpeed = waterJson.value("waveSpeed", settings.waveSpeed);
-	settings.waveStrength = waterJson.value("waveStrength", settings.waveStrength);
-	settings.fresnelPower = waterJson.value("fresnelPower", settings.fresnelPower);
-	settings.fresnelStrength = waterJson.value("fresnelStrength", settings.fresnelStrength);
-	settings.opacity = waterJson.value("opacity", settings.opacity);
-	settings.shoreFadeDistance = waterJson.value("shoreFadeDistance", settings.shoreFadeDistance);
-}
+	void LoadWaterSettingsJson(const json& waterJson, WaterRenderer::Settings& settings)
+	{
+		if (waterJson.contains("shallowColor"))
+		{
+			settings.shallowColor = LoadWaterColor(waterJson["shallowColor"], settings.shallowColor);
+		}
+		if (waterJson.contains("deepColor"))
+		{
+			settings.deepColor = LoadWaterColor(waterJson["deepColor"], settings.deepColor);
+		}
 
-static json SaveWaterColor(const Color& color)
-{
-	return {{"r", color.x}, {"g", color.y}, {"b", color.z}, {"a", color.w}};
-}
+		settings.waveScale = waterJson.value("waveScale", settings.waveScale);
+		settings.waveSpeed = waterJson.value("waveSpeed", settings.waveSpeed);
+		settings.waveStrength = waterJson.value("waveStrength", settings.waveStrength);
+		settings.fresnelPower = waterJson.value("fresnelPower", settings.fresnelPower);
+		settings.fresnelStrength = waterJson.value("fresnelStrength", settings.fresnelStrength);
+		settings.opacity = waterJson.value("opacity", settings.opacity);
+		settings.shoreFadeDistance = waterJson.value("shoreFadeDistance", settings.shoreFadeDistance);
+	}
 
-static json SaveWaterSettingsJson(const WaterRenderer::Settings& settings)
-{
-	json waterJson;
-	waterJson["shallowColor"] = SaveWaterColor(settings.shallowColor);
-	waterJson["deepColor"] = SaveWaterColor(settings.deepColor);
-	waterJson["waveScale"] = settings.waveScale;
-	waterJson["waveSpeed"] = settings.waveSpeed;
-	waterJson["waveStrength"] = settings.waveStrength;
-	waterJson["fresnelPower"] = settings.fresnelPower;
-	waterJson["fresnelStrength"] = settings.fresnelStrength;
-	waterJson["opacity"] = settings.opacity;
-	waterJson["shoreFadeDistance"] = settings.shoreFadeDistance;
+	json SaveWaterColor(const Color& color)
+	{
+		return {{"r", color.x}, {"g", color.y}, {"b", color.z}, {"a", color.w}};
+	}
 
-	return waterJson;
+	json SaveWaterSettingsJson(const WaterRenderer::Settings& settings)
+	{
+		json waterJson;
+		waterJson["shallowColor"] = SaveWaterColor(settings.shallowColor);
+		waterJson["deepColor"] = SaveWaterColor(settings.deepColor);
+		waterJson["waveScale"] = settings.waveScale;
+		waterJson["waveSpeed"] = settings.waveSpeed;
+		waterJson["waveStrength"] = settings.waveStrength;
+		waterJson["fresnelPower"] = settings.fresnelPower;
+		waterJson["fresnelStrength"] = settings.fresnelStrength;
+		waterJson["opacity"] = settings.opacity;
+		waterJson["shoreFadeDistance"] = settings.shoreFadeDistance;
+
+		return waterJson;
+	}
 }
 
 bool StageLoader::SelectEditorObjectAtRay(const Vector3& origin, const Vector3& direction)
@@ -562,7 +568,7 @@ Actor* StageLoader::CreatePropActor(PropData& propData)
 	auto actor = std::make_shared<Actor>(name + "(Spawner)", "Prop", true, propData.transform);
 	if (propData.editorPreview)
 	{
-		auto renderer = actor->AddComponent<VMDLModelComponent>(propData.model, ModelShaderId::PBR);
+		auto renderer = actor->AddComponent<VMDLModelComponent>(propData.model);
 		renderer->Set_attachmentLayerId(Layers::Get("Prop"));
 	}
 

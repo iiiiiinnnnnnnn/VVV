@@ -6,32 +6,20 @@
 #include "Rendering/Core/Graphics.h"
 #include "Application/Time/GameTime.h"
 
-ParticleSystem::ParticleSystem(ID3D11Device* device, Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> shaderResourceView, int komax, int komay, int num)
-	: komax(komax)
-	, komay(komay)
-	, numParticles(num)
+ParticleSystem::ParticleSystem(ID3D11Device* device, Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> shaderResourceView,
+	int komax, int komay, int num)
+	: particles(num), vertices(num), komax(komax), komay(komay), shaderResourceView(shaderResourceView)
 {
-	//	パーティクル情報リスト
-	data = new ParticleData[num]{};
+	for (auto& particle : particles) particle.type = -1;
 
-	//	頂点情報リスト
-	vertices = new Vertex[num];
-	ZeroMemory(vertices, sizeof(Vertex) * num);
-
-	for (int i = 0; i < numParticles; i++) { data[i].type = -1; }
-
-	//	パーティクル用画像ロード
-	this->shaderResourceView = shaderResourceView;
-
-	//	頂点バッファ作成
+	// 頂点バッファ
 	D3D11_BUFFER_DESC bd{};
-	bd.ByteWidth = sizeof(Vertex) * numParticles;
+	bd.ByteWidth = static_cast<UINT>(sizeof(Vertex) * num);
 	bd.Usage = D3D11_USAGE_DEFAULT;
 	bd.BindFlags = D3D11_BIND_VERTEX_BUFFER;
-
 	vertexBuffer = std::make_unique<Gpu::VertexBuffer>(device, bd);
 
-	//	定数バッファ生成
+	// 定数バッファ
 	D3D11_BUFFER_DESC cbd{};
 	cbd.ByteWidth = sizeof(Constants);
 	cbd.Usage = D3D11_USAGE_DEFAULT;
@@ -39,7 +27,7 @@ ParticleSystem::ParticleSystem(ID3D11Device* device, Microsoft::WRL::ComPtr<ID3D
 
 	constantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, cbd, nullptr);
 
-	//	頂点シェーダー
+	// シェーダー
 	const D3D11_INPUT_ELEMENT_DESC InputElementDesc[] =
 	{
 		{"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0},
@@ -48,132 +36,97 @@ ParticleSystem::ParticleSystem(ID3D11Device* device, Microsoft::WRL::ComPtr<ID3D
 		{"PARAMETER", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0},
 	};
 
-	vertexShader = std::make_unique<Gpu::VertexShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/GeometryParticleVS.cso").c_str(),
+	vertexShader = std::make_unique<Gpu::VertexShader>(device, ResourceManager::Instance().ResolveShaderPath(
+		"Resources/Shader/System/GeometryParticleVS.cso").c_str(),
 		InputElementDesc);
 
-	geometryShader = std::make_unique<Gpu::GeometryShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/GeometryParticleGS.cso").c_str());
+	geometryShader = std::make_unique<Gpu::GeometryShader>(device, ResourceManager::Instance().ResolveShaderPath(
+		"Resources/Shader/System/GeometryParticleGS.cso").c_str());
 
-	pixelShader = std::make_unique<Gpu::PixelShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/GeometryParticlePS.cso").c_str());
-}
-
-ParticleSystem::~ParticleSystem()
-{
-	delete[] data;
-	delete[] vertices;
+	pixelShader = std::make_unique<Gpu::PixelShader>(device, ResourceManager::Instance().ResolveShaderPath(
+		"Resources/Shader/System/GeometryParticlePS.cso").c_str());
 }
 
 void ParticleSystem::Update()
 {
 	PROFILE_FUNCTION();
-	for (int i = 0; i < numParticles; i++) {
-		if (data[i].type < 0) continue;
+	const float deltaTime = Game::Time::deltaTime;
 
-		data[i].vx += data[i].ax * Game::Time::deltaTime;
-		data[i].vy += data[i].ay * Game::Time::deltaTime;
-		data[i].vz += data[i].az * Game::Time::deltaTime;
+	for (auto& particle : particles)
+	{
+		if (particle.type < 0) continue;
 
-		data[i].x += data[i].vx * Game::Time::deltaTime;
-		data[i].y += data[i].vy * Game::Time::deltaTime;
-		data[i].z += data[i].vz * Game::Time::deltaTime;
+		particle.velocity += particle.acceleration * deltaTime;
+		particle.position += particle.velocity * deltaTime;
+		particle.lifetime.Update();
 
-		data[i].lifetime.Update();
-		if (data[i].fadeInDuration > 0.0f || data[i].fadeOutDuration > 0.0f)
+		// フェード指定がなければ 1 のまま
+		const float fadeIn = particle.fadeInDuration > 0.0f
+			? std::clamp(particle.lifetime.Get_elapsed() / particle.fadeInDuration, 0.0f, 1.0f)
+			: 1.0f;
+		const float fadeOut = particle.fadeOutDuration > 0.0f
+			? std::clamp(particle.lifetime.Get_remaining() / particle.fadeOutDuration, 0.0f, 1.0f)
+			: 1.0f;
+		particle.alpha = std::min(fadeIn, fadeOut);
+
+		// コマを進める、animeSpeed は 1 秒あたりのコマ数
+		if (particle.anime)
 		{
-			const float age = data[i].lifetime.Get_elapsed();
-			const float fadeIn = data[i].fadeInDuration > 0.0f
-				? std::clamp(age / data[i].fadeInDuration, 0.0f, 1.0f)
-				: 1.0f;
-			const float fadeOut = data[i].fadeOutDuration > 0.0f
-				? std::clamp(data[i].lifetime.Get_remaining() / data[i].fadeOutDuration, 0.0f, 1.0f)
-				: 1.0f;
-			data[i].alpha = std::min(fadeIn, fadeOut);
-		}
-		else
-		{
-			// フェード未指定なら、寿命の長さに関係なく指定された色の不透明度を保つ。
-			data[i].alpha = 1.0f;
-		}
-		// アニメ
-		if (data[i].anime)
-		{
-			data[i].type += Game::Time::deltaTime * data[i].animeSpeed;	// speedコマ/秒
+			particle.type += deltaTime * particle.animeSpeed;
 			const float frameCount = static_cast<float>(std::max(1, komax * komay));
-			while (data[i].type >= frameCount) data[i].type -= frameCount;
-			while (data[i].type < 0.0f) data[i].type += frameCount;
+			while (particle.type >= frameCount) particle.type -= frameCount;
+			while (particle.type < 0.0f) particle.type += frameCount;
 		}
 
-		// 終了判定
-		if (data[i].lifetime.Get_remaining() <= 0)
-			data[i].type = -1;
+		if (particle.lifetime.Get_remaining() <= 0) particle.type = -1;
 	}
 }
 
 void ParticleSystem::Render(const RenderContext& rc)
 {
 	PROFILE_FUNCTION();
-	ID3D11DeviceContext* immediateContext = rc.deviceContext;
+	ID3D11DeviceContext* dc = rc.deviceContext;
 
-	//定数バッファの更新
+	// 定数バッファ
 	Constants cb{};
 	cb.viewProjection = rc.camera->GetView() * rc.camera->Get_projection();
 	cb.cameraRight = rc.camera->GetRight();
 	cb.cameraUp = rc.camera->GetUp();
-	constantBuffer->Update(immediateContext, &cb);
-	constantBuffer->BindVS(immediateContext, 0);
-	constantBuffer->BindGS(immediateContext, 0);
-	constantBuffer->BindPS(immediateContext, 0);
+	constantBuffer->Update(dc, &cb);
+	constantBuffer->BindVS(dc, 0);
+	constantBuffer->BindGS(dc, 0);
+	constantBuffer->BindPS(dc, 0);
 
-	//	点描画設定
-	Gpu::VertexBuffer::SetTopology(immediateContext, D3D11_PRIMITIVE_TOPOLOGY_POINTLIST);
-
-	//	シェーダー設定
-	vertexShader->Bind(immediateContext);
-	geometryShader->Bind(immediateContext);
-	pixelShader->Bind(immediateContext);
-
-	//	入力レイアウト設定
-
-	//	テクスチャ設定
-	Gpu::PixelShader::SetShaderResources(immediateContext, 0, shaderResourceView.Get());
-
-	//	パーティクル情報を頂点バッファに転送
-	int n = 0; //パーティクル発生数
-	for (int i = 0; i < numParticles; i++)
+	// 生きているものを頂点に詰める
+	int count = 0;
+	for (const auto& particle : particles)
 	{
-		if (data[i].type < 0) continue;
+		if (particle.type < 0) continue;
 
-		vertices[n].position.x = data[i].x;
-		vertices[n].position.y = data[i].y;
-		vertices[n].position.z = data[i].z;
-		vertices[n].texcoord.x = data[i].w;
-		vertices[n].texcoord.y = data[i].h;
-		vertices[n].color = data[i].color;
-		vertices[n].color.w *= data[i].alpha;
-
-		vertices[n].param.x = 0;
-		vertices[n].param.y = data[i].type;
-		vertices[n].param.z = (float)komax;	//	横コマ数
-		vertices[n].param.w = (float)komay;	//	縦コマ数
-		++n;
+		Vertex& vertex = vertices[count++];
+		vertex.position = particle.position;
+		vertex.texcoord = particle.size;
+		vertex.color = particle.color;
+		vertex.color.w *= particle.alpha;
+		vertex.param = {0.0f, particle.type, static_cast<float>(komax), static_cast<float>(komay)};
 	}
-	//	頂点データ更新
-	vertexBuffer->Update(immediateContext, vertices);
+	vertexBuffer->Update(dc, vertices.data());
 
-	//	バーテックスバッファーをセット
-	UINT stride = sizeof(Vertex);
-	UINT offset = 0;
-	vertexBuffer->Bind(immediateContext, stride, 0, offset);
+	// 描画
+	Gpu::VertexBuffer::SetTopology(dc, D3D11_PRIMITIVE_TOPOLOGY_POINTLIST);
+	vertexShader->Bind(dc);
+	geometryShader->Bind(dc);
+	pixelShader->Bind(dc);
+	Gpu::PixelShader::SetShaderResources(dc, 0, shaderResourceView.Get());
+	vertexBuffer->Bind(dc, sizeof(Vertex), 0, 0);
+	rc.graphics->BindCommonSamplers(dc);
+	vertexBuffer->Draw(dc, count);
 
-	//	パーティクル情報分描画コール
-	rc.graphics->BindCommonSamplers(immediateContext);
-	vertexBuffer->Draw(immediateContext, n);
-
-	Gpu::PixelShader::UnbindShaderResources(immediateContext, 0);
-
-	//	シェーダ無効化
-	Gpu::VertexShader::Unbind(immediateContext);
-	Gpu::GeometryShader::Unbind(immediateContext);
-	Gpu::PixelShader::Unbind(immediateContext);
+	// 後片付け
+	Gpu::PixelShader::UnbindShaderResources(dc, 0);
+	Gpu::VertexShader::Unbind(dc);
+	Gpu::GeometryShader::Unbind(dc);
+	Gpu::PixelShader::Unbind(dc);
 }
 
 void ParticleSystem::Set(
@@ -189,28 +142,22 @@ void ParticleSystem::Set(
 	float fadeInDuration,
 	float fadeOutDuration)
 {
-	for (int i = 0; i < numParticles; i++)
+	for (auto& particle : particles)
 	{
-		if (data[i].type >= 0) continue;
-		data[i].type = (float)type;
-		data[i].x = p.x;
-		data[i].y = p.y;
-		data[i].z = p.z;
-		data[i].vx = v.x;
-		data[i].vy = v.y;
-		data[i].vz = v.z;
-		data[i].ax = f.x;
-		data[i].ay = f.y;
-		data[i].az = f.z;
-		data[i].w = size.x;
-		data[i].h = size.y;
-		data[i].alpha = 1.0f;
-		data[i].fadeInDuration = fadeInDuration;
-		data[i].fadeOutDuration = fadeOutDuration;
-		data[i].color = color;
-		data[i].lifetime.Reset(timer);
-		data[i].anime = anime;
-		data[i].animeSpeed = animeSpeed;
+		if (particle.type >= 0) continue;
+
+		particle.type = static_cast<float>(type);
+		particle.position = p;
+		particle.velocity = v;
+		particle.acceleration = f;
+		particle.size = size;
+		particle.color = color;
+		particle.alpha = 1.0f;
+		particle.lifetime.Reset(timer);
+		particle.fadeInDuration = fadeInDuration;
+		particle.fadeOutDuration = fadeOutDuration;
+		particle.anime = anime;
+		particle.animeSpeed = animeSpeed;
 		break;
 	}
 }

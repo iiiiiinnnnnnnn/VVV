@@ -31,28 +31,31 @@
 #include "IconsFontAwesome5.h"
 #include "Rendering/Effect/EffectManager.h"
 
-// 現在の向きを保ちながら、上方向だけを接地面に合わせる
-static Quaternion AlignPropRotationToSurface(const Quaternion& rotation, const Vector3& normal)
+namespace
 {
-	if (normal.LengthSquared() < 0.000001f) return rotation;
+	// 現在の向きを保ちながら、上方向だけを接地面に合わせる
+	Quaternion AlignPropRotationToSurface(const Quaternion& rotation, const Vector3& normal)
+	{
+		if (normal.LengthSquared() < 0.000001f) return rotation;
 
-	Vector3 targetUp = normal;
-	targetUp.Normalize();
-	const Matrix currentRotation = Matrix::CreateFromQuaternion(rotation);
-	const Vector3 currentUp = Vector3::TransformNormal(Vector3::Up, currentRotation);
+		Vector3 targetUp = normal;
+		targetUp.Normalize();
+		const Matrix currentRotation = Matrix::CreateFromQuaternion(rotation);
+		const Vector3 currentUp = Vector3::TransformNormal(Vector3::Up, currentRotation);
 
-	const float dot = std::clamp(currentUp.Dot(targetUp), -1.0f, 1.0f);
-	if (dot > 0.999999f) return rotation;
+		const float dot = std::clamp(currentUp.Dot(targetUp), -1.0f, 1.0f);
+		if (dot > 0.999999f) return rotation;
 
-	Vector3 axis = currentUp.Cross(targetUp);
-	if (dot < -0.999999f) axis = Vector3::TransformNormal(Vector3::UnitX, currentRotation);
-	axis.Normalize();
-	const Quaternion adjustment = Quaternion::CreateFromAxisAngle(axis, std::acos(dot));
-	Quaternion aligned =
-		Quaternion::CreateFromRotationMatrix(currentRotation * Matrix::CreateFromQuaternion(adjustment));
-	aligned.Normalize();
+		Vector3 axis = currentUp.Cross(targetUp);
+		if (dot < -0.999999f) axis = Vector3::TransformNormal(Vector3::UnitX, currentRotation);
+		axis.Normalize();
+		const Quaternion adjustment = Quaternion::CreateFromAxisAngle(axis, std::acos(dot));
+		Quaternion aligned =
+			Quaternion::CreateFromRotationMatrix(currentRotation * Matrix::CreateFromQuaternion(adjustment));
+		aligned.Normalize();
 
-	return aligned;
+		return aligned;
+	}
 }
 
 VstgEditorScene::VstgEditorScene() = default;
@@ -270,9 +273,9 @@ void VstgEditorScene::RenderPropPreview(const RenderContext& rc)
 	previewContext.camera = propPreviewCamera;
 	previewContext.depthTarget = propPreviewDepthTarget.get();
 	previewContext.lightManager = &propPreviewLights;
-	previewContext.shadowMapData = {};
+	previewContext.shadowMapContext = {};
 	previewContext.renderSettings.showDebug = false;
-	graphics.GetModelRenderer()->Draw(ModelShaderId::PBR, propPreviewModel, &propPreviewRenderParams);
+	graphics.GetModelRenderer()->Draw(propPreviewModel, &propPreviewRenderParams);
 	graphics.UpdateCommonBuffers(previewContext);
 	graphics.GetModelRenderer()->Render(previewContext);
 	graphics.UpdateCommonBuffers(rc);
@@ -287,7 +290,7 @@ void VstgEditorScene::RenderDragPreview(const RenderContext& rc)
 								  dragPreviewTransform.GetMatrix();
 	dragPreviewModel->UpdateTransform(modelTransform);
 	Game::Graphics& graphics = Game::Graphics::Instance();
-	graphics.GetModelRenderer()->Draw(ModelShaderId::PBR, dragPreviewModel, &dragPreviewRenderParams);
+	graphics.GetModelRenderer()->Draw(dragPreviewModel, &dragPreviewRenderParams);
 	graphics.GetModelRenderer()->Render(rc);
 }
 
@@ -1065,13 +1068,13 @@ void VstgEditorScene::DrawPlacementDropTarget(const ImVec2& viewportMin, const I
 			{
 				for (const VMDLModel::Material& material : dragPreviewModel->Get_materials())
 				{
-					PBRMaterialParams& params = dragPreviewRenderParams.materials[material.name];
-					params.baseColor = Color(0.15f, 0.65f, 1.0f, 0.45f);
-					params.emissionColor = Color(0.05f, 0.2f, 0.35f, 1.0f);
-					params.metalness = 0.0f;
-					params.roughness = 1.0f;
-					params.shadowStrength = 0.0f;
-					params.useBaseColorTexture = false;
+					MaterialMap& params = dragPreviewRenderParams.materials[material.name];
+					params.Set("baseColor", Color(0.15f, 0.65f, 1.0f, 0.45f));
+					params.Set("emissionColor", Color(0.05f, 0.2f, 0.35f, 1.0f));
+					params.Set("metalness", 0.0f);
+					params.Set("roughness", 1.0f);
+					params.Set("shadowStrength", 0.0f);
+					params.Set("useBaseColorTexture", 0);
 				}
 			}
 		}

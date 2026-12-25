@@ -40,7 +40,7 @@ void VMDL::BuildModelComponents(bool buildEmbeddedColliders)
 {
 	PROFILE_FUNCTION();
 	renderer = owner->AddComponent<VMDLModelComponent>(
-		model, ModelShaderId::PBR, PBRRenderParams{}, buildEmbeddedColliders);
+		model, PBRRenderParams{}, buildEmbeddedColliders);
 	renderer->Set_inspectorParent(this);
 	renderer->Set_attachmentLayerId(GetAttachmentLayer());
 	renderer->Awake();

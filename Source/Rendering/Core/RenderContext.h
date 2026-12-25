@@ -41,8 +41,8 @@ struct RenderSettings
 	Color distanceFogColor = {0.38f, 0.46f, 0.54f, 1.0f};
 };
 
-// シャドウマップ用情報
-struct ShadowMapData
+// シャドウマップの描画情報
+struct ShadowMapContext
 {
 	static constexpr int CascadeCount = ShadowData::CascadeCount;
 	std::array<ID3D11ShaderResourceView*, CascadeCount> shadowMaps{};
@@ -53,8 +53,8 @@ struct ShadowMapData
 	int pcfKernelSize = 2;
 };
 
-// IBL用情報
-struct IBLData
+// IBL の描画情報
+struct IBLContext
 {
 	ID3D11ShaderResourceView* diffuseIrradianceEnvironmentMap = nullptr;
 	ID3D11ShaderResourceView* specularPremappingRadianceEnvironmentMap = nullptr;
@@ -71,8 +71,8 @@ struct RenderContext
 	LightManager* lightManager = nullptr;
 
 	RenderSettings			renderSettings;
-	ShadowMapData			shadowMapData;
-	IBLData					iblData;
+	ShadowMapContext			shadowMapContext;
+	IBLContext					iblContext;
 	float underwaterBlend = 0.0f;
 	Matrix underwaterInverseWorld = Matrix::Identity;
 };

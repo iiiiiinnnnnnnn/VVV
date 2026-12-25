@@ -42,6 +42,15 @@ namespace Game
 			RenderTarget* workBufferA,
 			RenderTarget* workBufferB,
 			RenderTarget* outputBuffer);
+		void DrawGUI();
+
+		void ClearRuntimeEffects();
+
+		void AddRuntimeRadialBlur(float intensity);
+		void AddRuntimeChromaticAberration(float intensity);
+		void AddRuntimeVignette(float intensity, const Color& color);
+		void AddRuntimeColorTint(float intensity, const Color& color);
+
 		IS(enableBloomExtract)
 		IS(enableBloomBlur)
 		IS(enableDualEffect)
@@ -53,18 +62,9 @@ namespace Game
 		IS(enableChromaticAberration)
 		IS(enableBasicEffect)
 		IS(enableFXAA)
-		void DrawGUI();
-
-		void ClearRuntimeEffects();
-
-		void AddRuntimeRadialBlur(float intensity);
-		void AddRuntimeChromaticAberration(float intensity);
-		void AddRuntimeVignette(float intensity, const Color& color);
-		void AddRuntimeColorTint(float intensity, const Color& color);
-		GETTER(underwaterColor)
 
 	public:
-		// 下水
+		// 水中
 		void Underwater(const RenderContext& rc, ID3D11ShaderResourceView* colorMap,
 			ID3D11ShaderResourceView* depthMap);
 		bool enableUnderwater = true;
@@ -90,9 +90,9 @@ namespace Game
 		void DepthOfField(const RenderContext& rc, RenderTarget* source, RenderTarget* output);
 		bool enableDepthOfField = false;
 		float dofFocusDistance = 25.0f;
-		// ピントから最大ぼけへ移る距離幅。鮮明さを固定する帯域ではない
+		// ピントから最大ぼけまでの距離
 		float dofFocusRange = 20.0f;
-		// 半解像度の作業バッファではなく、元画像の画素数を単位とする
+		// 元画像のピクセル数
 		float dofBlurRadius = 12.0f;
 		float dofNearStrength = 1.0f;
 		float dofFarStrength = 1.0f;
@@ -125,10 +125,10 @@ namespace Game
 		static const char* TransferFunctionName(int index);
 		static const char* ColorRotationName(int index);
 
-		// Fullscreen pass
+		// 全画面描画
 		std::unique_ptr<FullScreenRenderer> fullscreenRenderer;
 
-		// DirectXTK post process objects
+		// DirectXTK
 		std::unique_ptr<DirectX::BasicPostProcess> copyEffect;
 		std::unique_ptr<DirectX::BasicPostProcess> bloomExtract;
 		std::unique_ptr<DirectX::BasicPostProcess> bloomBlur;
@@ -136,16 +136,16 @@ namespace Game
 		std::unique_ptr<DirectX::DualPostProcess> bloomCombine;
 		std::unique_ptr<DirectX::ToneMapPostProcess> toneMap;
 
-		// Bloom Extract
+		// ブルーム抽出
 		bool enableBloomExtract = true;
 		float bloomThreshold = 0.18f;
 
-		// Bloom Blur
+		// ブルームぼかし
 		bool enableBloomBlur = true;
 		float bloomBlurSize = 2.0f;
 		float bloomBlurBrightness = 0.55f;
 
-		// Dual Effect
+		// ブルーム合成
 		bool enableDualEffect = true;
 		int dualEffectIndex = DirectX::DualPostProcess::BloomCombine;
 		float bloomIntensity = 0.57f;
@@ -155,7 +155,7 @@ namespace Game
 		float mergeWeight1 = 1.0f;
 		float mergeWeight2 = 1.0f;
 
-		// Tone Mapping
+		// トーンマップ
 		bool enableToneMapping = true;
 		int toneMapOperatorIndex = DirectX::ToneMapPostProcess::ACESFilmic;
 		int transferFunctionIndex = DirectX::ToneMapPostProcess::Linear;
@@ -163,7 +163,7 @@ namespace Game
 		float exposure = 1.45f;
 		float paperWhiteNits = 200.0f;
 
-		// Color Filter
+		// カラーフィルター
 		bool enableColorFilter = true;
 		float colorFilterHueShift = 0.0f;
 		float colorFilterSaturation = 2.0f;
@@ -181,7 +181,7 @@ namespace Game
 		std::unique_ptr<Gpu::PixelShader> colorFilterPixelShader;
 		std::unique_ptr<Gpu::ConstantBuffer> colorFilterConstantBuffer;
 
-		// Radial Blur
+		// 放射ブラー
 		bool enableRadialBlur = false;
 		float radialBlurRadius = 80.0f;
 		int radialBlurSamplingCount = 8;
@@ -199,7 +199,7 @@ namespace Game
 		std::unique_ptr<Gpu::PixelShader> radialBlurPixelShader;
 		std::unique_ptr<Gpu::ConstantBuffer> radialBlurConstantBuffer;
 
-		// Vignette
+		// ビネット
 		bool enableVignette = true;
 		Color vignetteColor = {0.0f, 0.0f, 0.0f, 1.0f};
 		Vector2 vignetteCenter = {0.5f, 0.5f};
@@ -226,7 +226,7 @@ namespace Game
 		std::unique_ptr<Gpu::PixelShader> vignettePixelShader;
 		std::unique_ptr<Gpu::ConstantBuffer> vignetteConstantBuffer;
 
-		// Chromatic Aberration
+		// 色収差
 		bool enableChromaticAberration = true;
 		float chromaticAberrationAmount = 0.005f;
 		int chromaticAberrationMaxSamples = 10;
@@ -273,7 +273,7 @@ namespace Game
 		bool enableFXAA = true;
 		std::unique_ptr<Gpu::PixelShader> FXAAPixelShader;
 
-		// Final Basic Effect
+		// 最後の基本エフェクト
 		bool enableBasicEffect = false;
 		int basicEffectIndex = DirectX::BasicPostProcess::Copy;
 		float gaussianMultiplier = 1.0f;
@@ -283,11 +283,11 @@ namespace Game
 
 		bool initialized = false;
 
-		// Runtime effects
+		// 一時演出
 		float runtimeRadialBlurIntensity = 0.0f;
 		float runtimeChromaticAberrationIntensity = 0.0f;
 		float runtimeVignetteIntensity = 0.0f;
-		Color runtimeVignetteColor = {0.0f, 0.0f, 0.0f, 1.0f}; // 色付けたりするとき
+		Color runtimeVignetteColor = {0.0f, 0.0f, 0.0f, 1.0f}; // 色を付けるとき
 		float runtimeColorTintIntensity = 0.0f;
 		Color runtimeColorTint = {1.0f, 1.0f, 1.0f, 1.0f};
 

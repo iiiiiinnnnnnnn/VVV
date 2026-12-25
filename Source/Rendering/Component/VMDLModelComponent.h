@@ -21,7 +21,7 @@ class VMDLModelComponent : public Component
 {
 public:
 	VMDLModelComponent(Object* owner, std::shared_ptr<VMDLModel> model,
-		ModelShaderId shaderId = ModelShaderId::PBR, PBRRenderParams renderParams = {},
+		PBRRenderParams renderParams = {},
 		bool buildEmbeddedColliders = true);
 
 	void OnAwake() override;
@@ -41,9 +41,6 @@ public:
 	bool PlayParticleEmitter(const std::string& name, bool detached = false);
 	bool SetParticleEmitterSettings(
 		const std::string& name, const VMDLModel::VmdlParticleEmitter& settings);
-
-	GETTER(shaderId)
-	void SetMaterialParamsForAllMaterials(const PBRMaterialParams& params);
 
 	GETTER_MUTABLE(renderParams)
 	void BuildAttachments();
@@ -71,7 +68,6 @@ private:
 	void SyncPointLights();
 
 	std::shared_ptr<VMDLModel> model;
-	ModelShaderId shaderId;
 	PBRRenderParams renderParams;
 	PBRRenderParams animatedRenderParams;
 	bool autoUpdateTransform = true;
@@ -109,7 +105,6 @@ public:
 	SETTER(soundEnabled)
 	SETTER(presentationEnabled)
 	SETTER(attachmentLayerId)
-	SETTER(shaderId)
 	SETTER(buildEmbeddedTrails)
 
 private:

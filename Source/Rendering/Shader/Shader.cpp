@@ -4,68 +4,66 @@
 
 #include "CommonBufferSlots.h"
 
-static void BindMaterialSampler(ID3D11DeviceContext* context, D3D11_SHADER_VERSION_TYPE stage, uint32_t slot, ID3D11SamplerState* sampler)
+namespace
 {
-	if (slot < Game::Graphics::CommonSamplerCount || slot >= D3D11_COMMONSHADER_SAMPLER_SLOT_COUNT)
+	void BindMaterialSampler(ID3D11DeviceContext* context, D3D11_SHADER_VERSION_TYPE stage, uint32_t slot, ID3D11SamplerState* sampler)
 	{
-		Console::LogThrow("共通サンプラースロットは上書きできません");
+		switch (stage)
+		{
+			case D3D11_SHVER_VERTEX_SHADER:
+				context->VSSetSamplers(slot, 1, &sampler);
+				break;
+			case D3D11_SHVER_PIXEL_SHADER:
+				context->PSSetSamplers(slot, 1, &sampler);
+				break;
+			case D3D11_SHVER_GEOMETRY_SHADER:
+				context->GSSetSamplers(slot, 1, &sampler);
+				break;
+			default:
+				break;
+		}
 	}
 
-	switch (stage)
+	bool IsSharedShaderBuffer(uint32_t slot)
 	{
-		case D3D11_SHVER_VERTEX_SHADER:
-			context->VSSetSamplers(slot, 1, &sampler);
-			break;
-		case D3D11_SHVER_PIXEL_SHADER:
-			context->PSSetSamplers(slot, 1, &sampler);
-			break;
-		case D3D11_SHVER_GEOMETRY_SHADER:
-			context->GSSetSamplers(slot, 1, &sampler);
-			break;
-		default:
-			break;
+		return slot >= COMMON_CAMERA_SLOT && slot <= COMMON_SHADOW_SLOT;
 	}
-}
 
-static bool IsSharedShaderBuffer(uint32_t slot)
-{
-	return slot >= COMMON_CAMERA_SLOT && slot <= COMMON_SHADOW_SLOT;
-}
-
-static void BindShaderBuffer(ID3D11DeviceContext* context, D3D11_SHADER_VERSION_TYPE stage, uint32_t slot, ID3D11Buffer* buffer)
-{
-	switch (stage)
+	void BindShaderBuffer(ID3D11DeviceContext* context, D3D11_SHADER_VERSION_TYPE stage, uint32_t slot, ID3D11Buffer* buffer)
 	{
-		case D3D11_SHVER_VERTEX_SHADER:
-			context->VSSetConstantBuffers(slot, 1, &buffer);
-			break;
-		case D3D11_SHVER_PIXEL_SHADER:
-			context->PSSetConstantBuffers(slot, 1, &buffer);
-			break;
-		case D3D11_SHVER_GEOMETRY_SHADER:
-			context->GSSetConstantBuffers(slot, 1, &buffer);
-			break;
-		default:
-			break;
+		switch (stage)
+		{
+			case D3D11_SHVER_VERTEX_SHADER:
+				context->VSSetConstantBuffers(slot, 1, &buffer);
+				break;
+			case D3D11_SHVER_PIXEL_SHADER:
+				context->PSSetConstantBuffers(slot, 1, &buffer);
+				break;
+			case D3D11_SHVER_GEOMETRY_SHADER:
+				context->GSSetConstantBuffers(slot, 1, &buffer);
+				break;
+			default:
+				break;
+		}
 	}
-}
 
-static void BindShaderResource(ID3D11DeviceContext* context, D3D11_SHADER_VERSION_TYPE stage, uint32_t slot,
-	ID3D11ShaderResourceView* resource)
-{
-	switch (stage)
+	void BindShaderResource(ID3D11DeviceContext* context, D3D11_SHADER_VERSION_TYPE stage, uint32_t slot,
+		ID3D11ShaderResourceView* resource)
 	{
-		case D3D11_SHVER_VERTEX_SHADER:
-			context->VSSetShaderResources(slot, 1, &resource);
-			break;
-		case D3D11_SHVER_PIXEL_SHADER:
-			context->PSSetShaderResources(slot, 1, &resource);
-			break;
-		case D3D11_SHVER_GEOMETRY_SHADER:
-			context->GSSetShaderResources(slot, 1, &resource);
-			break;
-		default:
-			break;
+		switch (stage)
+		{
+			case D3D11_SHVER_VERTEX_SHADER:
+				context->VSSetShaderResources(slot, 1, &resource);
+				break;
+			case D3D11_SHVER_PIXEL_SHADER:
+				context->PSSetShaderResources(slot, 1, &resource);
+				break;
+			case D3D11_SHVER_GEOMETRY_SHADER:
+				context->GSSetShaderResources(slot, 1, &resource);
+				break;
+			default:
+				break;
+		}
 	}
 }
 
@@ -94,39 +92,29 @@ void ShaderProgram::InitializeGPU(ID3D11Device* device, std::span<const uint8_t>
 	{
 		const auto& buffer = reflection.Get_buffers()[i];
 		if (IsSharedShaderBuffer(buffer.slot)) continue;
-		if (!buffer.size || buffer.size > D3D11_REQ_CONSTANT_BUFFER_ELEMENT_COUNT * 16)
-			Console::LogThrow("リフレクション対象の定数バッファサイズが不正です: " + buffer.name);
-
 		D3D11_BUFFER_DESC description{};
-		description.ByteWidth = (buffer.size + 15) & ~15u;
+		description.ByteWidth = buffer.size;
 		description.Usage = D3D11_USAGE_DYNAMIC;
 		description.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
 		description.CPUAccessFlags = D3D11_CPU_ACCESS_WRITE;
-		if (FAILED(device->CreateBuffer(&description, nullptr, buffers[i].buffer.GetAddressOf())))
-			Console::LogThrow("リフレクション用定数バッファの作成に失敗しました: " + buffer.name);
+		device->CreateBuffer(&description, nullptr, buffers[i].buffer.GetAddressOf());
 	}
 }
 
 void ShaderProgram::CreateInputLayout(ID3D11Device* device, const std::string& layout)
 {
-	if (!vertexShader) Console::LogThrow("入力レイアウトには頂点シェーダーが必要です: " + path);
+	if (inputLayout) return;
 
-	if (inputLayout && inputLayoutName == layout) return;
-
-	if (inputLayout && inputLayoutName != layout)
-		Console::LogThrow("互換性のない頂点レイアウト間で頂点シェーダーが共有されています: " + path);
-
-	const auto* elements = layout == "Model" ? ShaderInputLayout::Model : layout == "Widget" ? ShaderInputLayout::Sprite : nullptr;
-	const UINT count = layout == "Model" ? 6 : layout == "Widget" ? 3 : 0;
-	if (!elements || FAILED(device->CreateInputLayout(elements, count, bytecode.data(), bytecode.size(), inputLayout.GetAddressOf())))
+	const bool model = layout == "Model";
+	const auto* elements = model ? ShaderInputLayout::Model : ShaderInputLayout::Sprite;
+	const UINT count = model ? 6 : 3;
+	if (FAILED(device->CreateInputLayout(elements, count, bytecode.data(), bytecode.size(), inputLayout.GetAddressOf())))
 		Console::LogThrow("頂点シェーダーが選択した頂点レイアウトに対応していません: " + path);
-
-	inputLayoutName = layout;
 }
 
 bool ShaderProgram::IsDrawable() const
 {
-	return pixelShader && vertex && vertex->inputLayout && pipelineError.empty() && (domain == "Model" || domain == "Widget");
+	return pixelShader && vertex && vertex->inputLayout && pipelineError.empty();
 }
 
 std::vector<const ShaderReflection::Parameter*> ShaderProgram::Get_parameters() const
@@ -150,23 +138,24 @@ std::vector<const ShaderReflection::Parameter*> ShaderProgram::Get_parameters() 
 	return result;
 }
 
-static bool ShaderCondition(const MaterialMap::Value* value)
+namespace
 {
-	if (!value) return false;
+	bool ShaderCondition(const MaterialMap::Value* value)
+	{
+		if (!value) return false;
 
-	return std::visit(
-		[](const auto& stored) -> bool {
-			using T = std::decay_t<decltype(stored)>;
-			if constexpr (std::is_arithmetic_v<T>) return stored != 0;
-			else return false;
-		},
-		*value);
+		return std::visit(
+			[](const auto& stored) -> bool {
+				using T = std::decay_t<decltype(stored)>;
+				if constexpr (std::is_arithmetic_v<T>) return stored != 0;
+				else return false;
+			},
+			*value);
+	}
 }
 
 void ShaderProgram::Bind(ID3D11DeviceContext* context, const MaterialMap& parameters, const MaterialMap& overrides)
 {
-	if (!IsDrawable()) Console::LogThrow("マテリアルシェーダー構成を利用できません: " + path + ": " + pipelineError);
-
 	vertex->BindStage(context, parameters, overrides, *this);
 
 	const auto* condition = overrides.FindValue(geometryCondition);
@@ -194,7 +183,6 @@ void ShaderProgram::BindStage(ID3D11DeviceContext* context, const MaterialMap& p
 		if (IsSharedShaderBuffer(description.slot)) continue;
 
 		auto bytes = description.initialData;
-		bytes.resize((description.size + 15) & ~15u);
 		for (const auto& parameter : description.parameters)
 		{
 			if (parameter.hidden) continue;
@@ -263,7 +251,7 @@ void ShaderProgram::BindStage(ID3D11DeviceContext* context, const MaterialMap& p
 		const auto* value = overrides.FindValue(name);
 		if ((!value || !resource.Accepts(*value)) && !resource.readOnly) value = parameters.FindValue(name);
 		const auto* texture = value && resource.Accepts(*value) ? std::get_if<MaterialTexture>(value) : nullptr;
-		if ((!texture || !texture->view) && (!texture || !texture->assigned) && !resource.readOnly)
+		if ((!texture || (!texture->view && !texture->assigned)) && !resource.readOnly)
 		{
 			const auto* fallback = pipeline.defaults.FindValue(name);
 			if (fallback && resource.Accepts(*fallback)) texture = std::get_if<MaterialTexture>(fallback);

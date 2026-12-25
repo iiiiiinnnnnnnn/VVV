@@ -3,9 +3,6 @@
 #include "Core/Foundation/Property.h"
 
 #include <d3d11shader.h>
-#include <span>
-#include <optional>
-#include <array>
 
 #include "Rendering/Core/MaterialMap.h"
 
@@ -88,7 +85,6 @@ struct ShaderProgram
 {
 	std::string path;
 	std::string domain;
-	std::string parameterNamespace;
 	std::string vertexPath;
 	std::string geometryPath;
 	std::string geometryCondition;
@@ -136,7 +132,6 @@ private:
 	Microsoft::WRL::ComPtr<ID3D11GeometryShader> geometryShader;
 	Microsoft::WRL::ComPtr<ID3D11InputLayout> inputLayout;
 
-	std::string inputLayoutName;
 	std::vector<uint8_t> bytecode;
 	std::vector<BufferState> buffers;
 };

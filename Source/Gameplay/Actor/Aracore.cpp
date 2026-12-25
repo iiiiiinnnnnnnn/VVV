@@ -676,8 +676,8 @@ void Aracore::UpdateAngryColor()
 	// 現在の色から怒り色へ、フレーム時間に依存せず滑らかに近づける
 	for (auto& material : model->Get_materials())
 	{
-		auto& baseColor = material.parameters.Get<Color>("PBR", "baseColor", Color(1, 1, 1, 1));
-		auto& emissiveColor = material.parameters.Get<Color>("PBR", "emissiveColor", Color(0, 0, 0, 1));
+		auto& baseColor = material.parameters.Get<Color>("baseColor", Color(1, 1, 1, 1));
+		auto& emissiveColor = material.parameters.Get<Color>("emissiveColor", Color(0, 0, 0, 1));
 
 		baseColor = Color::Lerp(baseColor, angryBaseColor, blend);
 		emissiveColor = Color::Lerp(emissiveColor, angryEmisColor, blend);

@@ -1,27 +1,11 @@
 #pragma once
 
-
-
-struct PBRMaterialParams
-{
-	std::optional<Color> baseColor;
-	std::optional<Color> emissionColor;
-	std::optional<Color> fresnelColor;
-	std::optional<float> metalness;
-	std::optional<float> roughness;
-	std::optional<float> transmission;
-	std::optional<float> occlusion;
-	std::optional<float> occlusionStrength;
-	std::optional<float> shadowStrength;
-	std::optional<float> fresnelPower;
-	std::optional<float> fresnelStrength;
-	std::optional<bool> isFlatShading;
-	std::optional<bool> useBaseColorTexture;
-};
+#include "Rendering/Core/MaterialMap.h"
 
 struct PBRRenderParams
 {
-	std::unordered_map<std::string, PBRMaterialParams> materials;
+	// マテリアル名ごとの上書き。マテリアルは共有なので別に持つ
+	std::unordered_map<std::string, MaterialMap> materials;
 	float dissolveAmount = 0.0f;
 	Vector3 vibrationDirection = Vector3::Zero;
 	float vibrationPower = 0.0f;

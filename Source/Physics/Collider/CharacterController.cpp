@@ -1,4 +1,5 @@
 #include "CharacterController.h"
+#include "Core/Foundation/MathUtil.h"
 #include "Gameplay/Stage/Stage.h"
 
 #include <ProfileKit/ProfileKit.h>
@@ -12,18 +13,13 @@
 
 namespace
 {
-    bool IsFinite(const Vector3& value)
-    {
-        return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
-    }
+	    bool IsUsableControllerPosition(const PxExtendedVec3& value)
+	    {
+	        constexpr double limit = static_cast<double>(std::numeric_limits<float>::max()) * 0.25;
 
-    bool IsUsableControllerPosition(const PxExtendedVec3& value)
-    {
-        constexpr double limit = static_cast<double>(std::numeric_limits<float>::max()) * 0.25;
-
-        return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z) &&
-            std::abs(value.x) < limit && std::abs(value.y) < limit && std::abs(value.z) < limit;
-    }
+	        return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z) &&
+	            std::abs(value.x) < limit && std::abs(value.y) < limit && std::abs(value.z) < limit;
+	    }
 }
 
 CharacterController::CharacterController(Object* owner, LayerId layerId, float radius, float height)
@@ -177,47 +173,50 @@ void CharacterController::SetContactOffsetKeepingPosition(float value)
     SetPosition(anchorPosition);
 }
 
-// CCShape filter: uses Layer::CollisionMatrix to automatically exclude layers
-// that should not block the player (e.g. Hair, Body). No hardcoding needed.
-struct CCShapeFilterCallback : public PxQueryFilterCallback
+namespace
 {
-    CCShapeFilterCallback(Actor* owner, int ownerLayer, const Actor* targetActor = nullptr)
-        : owner(owner), ownerLayer(ownerLayer), targetActor(targetActor) {}
+	// CCShape filter: uses Layer::CollisionMatrix to automatically exclude layers
+	// that should not block the player (e.g. Hair, Body). No hardcoding needed.
+	struct CCShapeFilterCallback : public PxQueryFilterCallback
+	{
+	    CCShapeFilterCallback(Actor* owner, int ownerLayer, const Actor* targetActor = nullptr)
+	        : owner(owner), ownerLayer(ownerLayer), targetActor(targetActor) {}
 
-    PxQueryHitType::Enum preFilter(
-        const PxFilterData& filterData, const PxShape* shape,
-        const PxRigidActor* rigidActor, PxHitFlags&) override
-    {
-        if (rigidActor && rigidActor->userData == owner) return PxQueryHitType::eNONE;
+	    PxQueryHitType::Enum preFilter(
+	        const PxFilterData& filterData, const PxShape* shape,
+	        const PxRigidActor* rigidActor, PxHitFlags&) override
+	    {
+	        if (rigidActor && rigidActor->userData == owner) return PxQueryHitType::eNONE;
 
-        if (targetActor && rigidActor && rigidActor->userData == targetActor) return PxQueryHitType::eNONE;
-		if (shape->getFlags() & PxShapeFlag::eTRIGGER_SHAPE) return PxQueryHitType::eNONE;
+	        if (targetActor && rigidActor && rigidActor->userData == targetActor) return PxQueryHitType::eNONE;
+			if (shape->getFlags() & PxShapeFlag::eTRIGGER_SHAPE) return PxQueryHitType::eNONE;
 
-        int layer = (int)shape->getSimulationFilterData().word1;
-        auto* otherCollider = static_cast<PhysicsComponent*>(shape->userData);
-        if (targetActor && PhysicsComponent::IsLive(otherCollider) && otherCollider->Get_owner() == targetActor)
-            return PxQueryHitType::eNONE;
-        if (CharacterController* characterController = owner->GetComponent<CharacterController>();
-            characterController &&
-            (characterController->IgnoresLayer(static_cast<LayerId>(layer)) ||
-             (PhysicsComponent::IsLive(otherCollider) &&
-              characterController->IgnoresCollider(*otherCollider))))
-            return PxQueryHitType::eNONE;
-        if (!PhysicsLayerManager::Instance().Collides(ownerLayer, layer)) return PxQueryHitType::eNONE;
+	        int layer = (int)shape->getSimulationFilterData().word1;
+	        auto* otherCollider = static_cast<PhysicsComponent*>(shape->userData);
+	        if (targetActor && PhysicsComponent::IsLive(otherCollider) && otherCollider->Get_owner() == targetActor)
+	            return PxQueryHitType::eNONE;
+	        if (CharacterController* characterController = owner->GetComponent<CharacterController>();
+	            characterController &&
+	            (characterController->IgnoresLayer(static_cast<LayerId>(layer)) ||
+	             (PhysicsComponent::IsLive(otherCollider) &&
+	              characterController->IgnoresCollider(*otherCollider))))
+	            return PxQueryHitType::eNONE;
+	        if (!PhysicsLayerManager::Instance().Collides(ownerLayer, layer)) return PxQueryHitType::eNONE;
 
-        return PxQueryHitType::eBLOCK;
-    }
-    PxQueryHitType::Enum postFilter(const PxFilterData&, const PxQueryHit&, const PxShape*, const PxRigidActor*) override
-    {
-        return PxQueryHitType::eBLOCK;
-    }
+	        return PxQueryHitType::eBLOCK;
+	    }
+	    PxQueryHitType::Enum postFilter(const PxFilterData&, const PxQueryHit&, const PxShape*, const PxRigidActor*) override
+	    {
+	        return PxQueryHitType::eBLOCK;
+	    }
 
-private:
-    Actor* owner = nullptr;
+	private:
+	    Actor* owner = nullptr;
 
-    int ownerLayer = 0;
-    const Actor* targetActor = nullptr;
-};
+	    int ownerLayer = 0;
+	    const Actor* targetActor = nullptr;
+	};
+}
 
 bool CharacterController::IsPathBlocked(const Vector3& destination, const Actor* targetActor) const
 {
@@ -301,7 +300,7 @@ void CharacterController::LateUpdate()
 
 void CharacterController::SetPosition(const Vector3& position)
 {
-    if (!IsFinite(position)) return;
+    if (!MathUtil::IsFinite(position)) return;
 
     if (!controller)
     {
@@ -332,7 +331,7 @@ void CharacterController::SetPosition(const Vector3& position)
 
 void CharacterController::SetFootPosition(const Vector3& position)
 {
-    if (!IsFinite(position)) return;
+    if (!MathUtil::IsFinite(position)) return;
 
     if (!controller)
     {

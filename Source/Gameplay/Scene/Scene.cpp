@@ -458,15 +458,15 @@ void Scene::Render()
 		rc.camera = &camera;
 		rc.lightManager = &lightManager;
 		rc.renderSettings = renderSettings;
-		rc.shadowMapData = shadowMapData;
-		rc.iblData = iblData;
+		rc.shadowMapContext = shadowMapContext;
+		rc.iblContext = iblContext;
 	}
 
 	// IBLデータをRenderContextに詰める
-	iblData.ggxLookUpTableMap = graphics.GetIBLGGXLUT();
-	iblData.specularPremappingRadianceEnvironmentMap = graphics.GetIBLSpecularPMREM();
-	iblData.diffuseIrradianceEnvironmentMap = graphics.GetIBLDiffuseIEM();
-	rc.iblData = iblData;
+	iblContext.ggxLookUpTableMap = graphics.GetIBLGGXLUT();
+	iblContext.specularPremappingRadianceEnvironmentMap = graphics.GetIBLSpecularPMREM();
+	iblContext.diffuseIrradianceEnvironmentMap = graphics.GetIBLDiffuseIEM();
+	rc.iblContext = iblContext;
 	graphics.UpdateCommonBuffers(rc);
 
 	// シャドウマップ描画
@@ -502,16 +502,16 @@ void Scene::Render()
 
 		graphics.GetShadowMapRenderer()->Render(rc, lightManager.GetDirectionalLight().GetDirection(), 500.0f);
 
-		for (int cascadeIndex = 0; cascadeIndex < ShadowMapData::CascadeCount; ++cascadeIndex)
+		for (int cascadeIndex = 0; cascadeIndex < ShadowMapContext::CascadeCount; ++cascadeIndex)
 		{
-			shadowMapData.shadowMaps[cascadeIndex] = graphics.GetShadowMapRenderer()->GetDepthSRV(cascadeIndex);
-			shadowMapData.lightViewProjections[cascadeIndex] =
+			shadowMapContext.shadowMaps[cascadeIndex] = graphics.GetShadowMapRenderer()->GetDepthSRV(cascadeIndex);
+			shadowMapContext.lightViewProjections[cascadeIndex] =
 				graphics.GetShadowMapRenderer()->GetLightViewProjection(cascadeIndex);
 		}
 
-		shadowMapData.cascadeSplits = graphics.GetShadowMapRenderer()->Get_cascadeSplits();
-		shadowMapData.shadowBias = graphics.GetShadowMapRenderer()->Get_comparisonBias();
-		rc.shadowMapData = shadowMapData;
+		shadowMapContext.cascadeSplits = graphics.GetShadowMapRenderer()->Get_cascadeSplits();
+		shadowMapContext.shadowBias = graphics.GetShadowMapRenderer()->Get_comparisonBias();
+		rc.shadowMapContext = shadowMapContext;
 		graphics.UpdateShadowData(rc);
 	}
 

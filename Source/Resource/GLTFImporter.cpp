@@ -11,105 +11,103 @@
 
 #include "GLTFImporter.h"
 
-#include <DirectXTex.h>
-
 #include "Texture.h"
 #include "ResourceManager.h"
 #include "ResourcePath.h"
 #include "EmbeddedResources.h"
 #include "Rendering/Lighting/LightManager.h"
 
-bool LoadImageData(
-	tinygltf::Image*, const int, std::string*, std::string*, int, int, const unsigned char*, int, void* user_pointer)
-{
-	return true;
-}
-
 namespace
 {
-struct BoneInfluence
-{
-	uint32_t index = 0;
+	bool LoadImageData(
+		tinygltf::Image*, const int, std::string*, std::string*, int, int, const unsigned char*, int, void* user_pointer)
+	{
+		return true;
+	}
 
-	float weight = 0.0f;
-};
+	struct BoneInfluence
+	{
+		uint32_t index = 0;
 
-bool BuildTriangleList(std::vector<uint32_t>& indices, int mode, size_t vertexCount)
-{
-	std::vector<uint32_t> triangles;
-
-	const auto addTriangle = [&](uint32_t a, uint32_t b, uint32_t c) {
-		if (a >= vertexCount || b >= vertexCount || c >= vertexCount) return;
-
-		if (a == b || b == c || c == a) return;
-
-		triangles.push_back(a);
-		triangles.push_back(b);
-		triangles.push_back(c);
+		float weight = 0.0f;
 	};
 
-	switch (mode)
+	bool BuildTriangleList(std::vector<uint32_t>& indices, int mode, size_t vertexCount)
 	{
-	case TINYGLTF_MODE_TRIANGLES:
-		for (size_t i = 0; i + 2 < indices.size(); i += 3) addTriangle(indices[i], indices[i + 1], indices[i + 2]);
-		break;
-	case TINYGLTF_MODE_TRIANGLE_STRIP:
-		for (size_t i = 2; i < indices.size(); ++i)
+		std::vector<uint32_t> triangles;
+
+		const auto addTriangle = [&](uint32_t a, uint32_t b, uint32_t c) {
+			if (a >= vertexCount || b >= vertexCount || c >= vertexCount) return;
+
+			if (a == b || b == c || c == a) return;
+
+			triangles.push_back(a);
+			triangles.push_back(b);
+			triangles.push_back(c);
+		};
+
+		switch (mode)
 		{
-			if ((i & 1) == 0) addTriangle(indices[i - 2], indices[i - 1], indices[i]);
-			else addTriangle(indices[i - 1], indices[i - 2], indices[i]);
+		case TINYGLTF_MODE_TRIANGLES:
+			for (size_t i = 0; i + 2 < indices.size(); i += 3) addTriangle(indices[i], indices[i + 1], indices[i + 2]);
+			break;
+		case TINYGLTF_MODE_TRIANGLE_STRIP:
+			for (size_t i = 2; i < indices.size(); ++i)
+			{
+				if ((i & 1) == 0) addTriangle(indices[i - 2], indices[i - 1], indices[i]);
+				else addTriangle(indices[i - 1], indices[i - 2], indices[i]);
+			}
+			break;
+		case TINYGLTF_MODE_TRIANGLE_FAN:
+			for (size_t i = 2; i < indices.size(); ++i) addTriangle(indices[0], indices[i - 1], indices[i]);
+			break;
+		default:
+			return false;
 		}
-		break;
-	case TINYGLTF_MODE_TRIANGLE_FAN:
-		for (size_t i = 2; i < indices.size(); ++i) addTriangle(indices[0], indices[i - 1], indices[i]);
-		break;
-	default:
-		return false;
+
+		indices = std::move(triangles);
+
+		return !indices.empty();
 	}
 
-	indices = std::move(triangles);
-
-	return !indices.empty();
-}
-
-void NormalizeBoneWeights(VMDLModel::Vertex& vertex)
-{
-	float weightSum = vertex.boneWeight.x + vertex.boneWeight.y + vertex.boneWeight.z + vertex.boneWeight.w;
-
-	if (weightSum <= 0.00001f)
+	void NormalizeBoneWeights(VMDLModel::Vertex& vertex)
 	{
-		vertex.boneWeight = {1, 0, 0, 0};
-		vertex.boneIndex = {0, 0, 0, 0};
+		float weightSum = vertex.boneWeight.x + vertex.boneWeight.y + vertex.boneWeight.z + vertex.boneWeight.w;
 
-		return;
+		if (weightSum <= 0.00001f)
+		{
+			vertex.boneWeight = {1, 0, 0, 0};
+			vertex.boneIndex = {0, 0, 0, 0};
+
+			return;
+		}
+
+		vertex.boneWeight.x /= weightSum;
+		vertex.boneWeight.y /= weightSum;
+		vertex.boneWeight.z /= weightSum;
+		vertex.boneWeight.w /= weightSum;
 	}
 
-	vertex.boneWeight.x /= weightSum;
-	vertex.boneWeight.y /= weightSum;
-	vertex.boneWeight.z /= weightSum;
-	vertex.boneWeight.w /= weightSum;
+	void PackTopBoneInfluences(VMDLModel::Vertex& vertex, const DirectX::XMUINT4& extraIndex, const Vector4& extraWeight)
+	{
+		std::array<BoneInfluence, 8> influences = {BoneInfluence{vertex.boneIndex.x, std::max(vertex.boneWeight.x, 0.0f)},
+			BoneInfluence{vertex.boneIndex.y, std::max(vertex.boneWeight.y, 0.0f)},
+			BoneInfluence{vertex.boneIndex.z, std::max(vertex.boneWeight.z, 0.0f)},
+			BoneInfluence{vertex.boneIndex.w, std::max(vertex.boneWeight.w, 0.0f)},
+			BoneInfluence{extraIndex.x, std::max(extraWeight.x, 0.0f)},
+			BoneInfluence{extraIndex.y, std::max(extraWeight.y, 0.0f)},
+			BoneInfluence{extraIndex.z, std::max(extraWeight.z, 0.0f)},
+			BoneInfluence{extraIndex.w, std::max(extraWeight.w, 0.0f)}};
+
+		std::sort(influences.begin(), influences.end(),
+			[](const BoneInfluence& a, const BoneInfluence& b) { return a.weight > b.weight; });
+
+		vertex.boneIndex = {influences[0].index, influences[1].index, influences[2].index, influences[3].index};
+		vertex.boneWeight = {influences[0].weight, influences[1].weight, influences[2].weight, influences[3].weight};
+
+		NormalizeBoneWeights(vertex);
+	}
 }
-
-void PackTopBoneInfluences(VMDLModel::Vertex& vertex, const DirectX::XMUINT4& extraIndex, const Vector4& extraWeight)
-{
-	std::array<BoneInfluence, 8> influences = {BoneInfluence{vertex.boneIndex.x, std::max(vertex.boneWeight.x, 0.0f)},
-		BoneInfluence{vertex.boneIndex.y, std::max(vertex.boneWeight.y, 0.0f)},
-		BoneInfluence{vertex.boneIndex.z, std::max(vertex.boneWeight.z, 0.0f)},
-		BoneInfluence{vertex.boneIndex.w, std::max(vertex.boneWeight.w, 0.0f)},
-		BoneInfluence{extraIndex.x, std::max(extraWeight.x, 0.0f)},
-		BoneInfluence{extraIndex.y, std::max(extraWeight.y, 0.0f)},
-		BoneInfluence{extraIndex.z, std::max(extraWeight.z, 0.0f)},
-		BoneInfluence{extraIndex.w, std::max(extraWeight.w, 0.0f)}};
-
-	std::sort(influences.begin(), influences.end(),
-		[](const BoneInfluence& a, const BoneInfluence& b) { return a.weight > b.weight; });
-
-	vertex.boneIndex = {influences[0].index, influences[1].index, influences[2].index, influences[3].index};
-	vertex.boneWeight = {influences[0].weight, influences[1].weight, influences[2].weight, influences[3].weight};
-
-	NormalizeBoneWeights(vertex);
-}
-} // namespace
 
 // コンストラクタ
 GLTFImporter::GLTFImporter(const char* filename) : filepath(ResourcePath::Path(filename))
@@ -659,8 +657,8 @@ void GLTFImporter::LoadMaterials(MaterialList& materials, ID3D11Device* device)
 		VMDLModel::Material& material = materials.emplace_back();
 		material.name = gltfMaterial.name;
 
-		auto& baseColor = material.parameters.Get<Color>("PBR", "baseColor", Color(1, 1, 1, 1));
-		auto& emissiveColor = material.parameters.Get<Color>("PBR", "emissiveColor", Color(0, 0, 0, 1));
+		auto& baseColor = material.parameters.Get<Color>("baseColor", Color(1, 1, 1, 1));
+		auto& emissiveColor = material.parameters.Get<Color>("emissiveColor", Color(0, 0, 0, 1));
 
 		baseColor.x = static_cast<float>(gltfMaterial.pbrMetallicRoughness.baseColorFactor.at(0));
 		baseColor.y = static_cast<float>(gltfMaterial.pbrMetallicRoughness.baseColorFactor.at(1));
@@ -669,11 +667,11 @@ void GLTFImporter::LoadMaterials(MaterialList& materials, ID3D11Device* device)
 		emissiveColor.x = static_cast<float>(gltfMaterial.emissiveFactor.at(0));
 		emissiveColor.y = static_cast<float>(gltfMaterial.emissiveFactor.at(1));
 		emissiveColor.z = static_cast<float>(gltfMaterial.emissiveFactor.at(2));
-		material.parameters.Get<float>("PBR", "metalness", 0.0f) =
+		material.parameters.Get<float>("metalness", 0.0f) =
 			static_cast<float>(gltfMaterial.pbrMetallicRoughness.metallicFactor);
-		material.parameters.Get<float>("PBR", "roughness", 0.0f) =
+		material.parameters.Get<float>("roughness", 0.0f) =
 			static_cast<float>(gltfMaterial.pbrMetallicRoughness.roughnessFactor);
-		material.parameters.Get<float>("PBR", "occlusionStrength", 0.0f) =
+		material.parameters.Get<float>("occlusionStrength", 0.0f) =
 			static_cast<float>(gltfMaterial.occlusionTexture.strength);
 		material.alphaCutoff = static_cast<float>(gltfMaterial.alphaCutoff);
 		if (gltfMaterial.alphaMode == "BLEND")

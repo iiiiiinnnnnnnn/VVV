@@ -14,11 +14,7 @@ public:
 	ModelRenderer() = default;
 	~ModelRenderer() = default;
 
-	void Draw(ModelShaderId shaderId, std::shared_ptr<VMDLModel> model, const PBRRenderParams* params = nullptr);
-	void DrawMeshCache(ModelShaderId shaderId, std::shared_ptr<MeshCache> meshCache, std::shared_ptr<VMDLModel> skeleton,
-	                   const PBRRenderParams* params = nullptr);
-
-	// 各マテリアルのシェーダーパスから描画パイプラインを選択する。
+	// シェーダーはマテリアルのパスで決まる
 	void Draw(std::shared_ptr<VMDLModel> model, const PBRRenderParams* params = nullptr);
 	void DrawMeshCache(std::shared_ptr<MeshCache> meshCache, std::shared_ptr<VMDLModel> skeleton, const PBRRenderParams* params = nullptr);
 
@@ -27,7 +23,6 @@ public:
 private:
 	struct DrawInfo
 	{
-		ModelShaderId shaderId;
 		std::shared_ptr<VMDLModel> model;
 		std::shared_ptr<MeshCache> meshCache;
 		const PBRRenderParams* params;

@@ -1,4 +1,5 @@
 #include "NavMeshAgent.h"
+#include "Core/Foundation/MathUtil.h"
 #include "Gameplay/Stage/Stage.h"
 
 #include <ProfileKit/ProfileKit.h>
@@ -7,11 +8,6 @@
 #include "Physics/Collider/CharacterController.h"
 #include "Application/Time/GameTime.h"
 #include "NavMeshActor.h"
-
-static bool IsFinite(const Vector3& value)
-{
-	return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
-}
 
 NavMeshAgent::NavMeshAgent(Object* owner) : Component(owner)
 {
@@ -161,7 +157,7 @@ bool NavMeshAgent::MoveToPosition(Actor* actor, const Vector3& targetPosition)
 	lastMoveDelta = Vector3::Zero;
 	currentTurnAngle = 0.0f;
 	turning = false;
-	if (!actor || !IsFinite(actor->transform.position) || !IsFinite(targetPosition))
+	if (!actor || !MathUtil::IsFinite(actor->transform.position) || !MathUtil::IsFinite(targetPosition))
 	{
 		statusMessage = "Movement stopped: Position is invalid.";
 		currentSpeed = 0.0f;
@@ -242,7 +238,7 @@ bool NavMeshAgent::MoveToPosition(Actor* actor, const Vector3& targetPosition)
 	}
 
 	const float nextPointDistance = direction.Length();
-	if (!IsFinite(nextPoint) || !std::isfinite(nextPointDistance) || nextPointDistance <= eps)
+	if (!MathUtil::IsFinite(nextPoint) || !std::isfinite(nextPointDistance) || nextPointDistance <= eps)
 	{
 		statusMessage = "Movement stopped: NavMesh returned an invalid direction.";
 		currentSpeed = 0.0f;
@@ -287,7 +283,7 @@ bool NavMeshAgent::MoveToPosition(Actor* actor, const Vector3& targetPosition)
 		lastMoveDelta.y = 0.0f;
 	}
 
-	if (!IsFinite(lastMoveDelta))
+	if (!MathUtil::IsFinite(lastMoveDelta))
 	{
 		statusMessage = "Movement stopped: Movement delta is invalid.";
 		currentSpeed = 0.0f;

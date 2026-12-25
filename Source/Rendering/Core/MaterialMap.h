@@ -4,17 +4,6 @@
 
 #include "Core/Foundation/Console.h"
 
-#include <algorithm>
-#include <array>
-#include <cstdint>
-#include <filesystem>
-#include <memory>
-#include <stdexcept>
-#include <string>
-#include <tuple>
-#include <unordered_map>
-#include <variant>
-#include <vector>
 #include <cereal/types/string.hpp>
 #include <cereal/types/vector.hpp>
 
@@ -102,26 +91,18 @@ public:
 		return found == values.end() ? nullptr : std::get_if<T>(&found->second);
 	}
 
-	template <class T> const T* Find(const std::string& shaderName, const std::string& name) const
+	// 無ければ初期値で追加する
+	template <class T> T& Get(const std::string& name, const T& defaultValue = T{})
 	{
-		if (const auto* value = Find<T>(name)) return value;
-		return Find<T>(MakeKey(shaderName, name));
-	}
-
-	template <class T> T& Get(const std::string& shaderName, const std::string& name, const T& defaultValue = T{})
-	{
-		if (const auto found = values.find(name); found != values.end())
-			if (auto* value = std::get_if<T>(&found->second)) return *value;
-
-		const auto found = values.try_emplace(MakeKey(shaderName, name), defaultValue).first;
+		const auto found = values.try_emplace(name, defaultValue).first;
 		if (auto* value = std::get_if<T>(&found->second)) return *value;
 
 		Console::LogThrow("マテリアルパラメーターの型が一致しません: " + name);
 	}
 
-	template <class T> T Get(const std::string& shaderName, const std::string& name, const T& defaultValue = T{}) const
+	template <class T> T Get(const std::string& name, const T& defaultValue = T{}) const
 	{
-		const T* value = Find<T>(shaderName, name);
+		const T* value = Find<T>(name);
 
 		return value ? *value : defaultValue;
 	}
@@ -134,11 +115,6 @@ public:
 	void Set(const std::string& name, const std::shared_ptr<Texture>& texture)
 	{
 		Set(name, MaterialTexture(texture));
-	}
-
-	template <class T> void Set(const std::string& shaderName, const std::string& name, const T& value)
-	{
-		Set(MakeKey(shaderName, name), value);
 	}
 
 	MaterialTexture& GetTexture(const std::string& name)
@@ -190,50 +166,37 @@ public:
 		if (!IsArchiveLoading(archive))
 		{
 			entries.reserve(values.size());
-			for (const auto& [key, value] : values)
+			for (const auto& [name, value] : values)
 			{
-				const auto separator = key.find("::");
-				const auto shaderName = separator == std::string::npos ? std::string{} : key.substr(0, separator);
-				const auto name = separator == std::string::npos ? key : key.substr(separator + 2);
 				const auto type = static_cast<VariableType>(value.index());
-				auto& entry = entries.emplace_back(Entry{type, name, shaderName, value});
-				const auto identity = std::to_string(shaderName.size()) + ":" + shaderName + ":" + name + ":" +
-									  std::to_string(static_cast<uint32_t>(type));
-				entry.serialIdentity = SerialNode::FieldId(identity.c_str());
+				auto& entry = entries.emplace_back(Entry{type, name, value});
+				entry.serialIdentity = SerialNode::FieldId(name.c_str());
 			}
-			std::sort(entries.begin(), entries.end(), [](const Entry& left, const Entry& right) {
-				return std::tie(left.shaderName, left.name, left.type) <
-					   std::tie(right.shaderName, right.name, right.type);
-			});
+			std::sort(entries.begin(), entries.end(),
+				[](const Entry& left, const Entry& right) { return left.name < right.name; });
 		}
 		archive(CEREAL_NVP(entries));
 		if (IsArchiveLoading(archive))
 		{
 			decltype(values) loaded;
 			for (auto& entry : entries)
-				if (!loaded.emplace(MakeKey(entry.shaderName, entry.name), std::move(entry.value)).second)
+				if (!loaded.emplace(entry.name, std::move(entry.value)).second)
 					Console::LogThrow("マテリアルパラメーターが重複しています");
 			values = std::move(loaded);
 		}
 	}
 
 private:
-	static std::string MakeKey(const std::string& shaderName, const std::string& name)
-	{
-		return shaderName.empty() ? name : shaderName + "::" + name;
-	}
-
 	struct Entry
 	{
 		VariableType type = VariableType::Bool;
 		std::string name;
-		std::string shaderName;
 		Value value = false;
 		uint64_t serialIdentity = 0;
 
 		template <class Archive> void serialize(Archive& archive)
 		{
-			archive(CEREAL_NVP(type), CEREAL_NVP(name), CEREAL_NVP(shaderName));
+			archive(CEREAL_NVP(type), CEREAL_NVP(name));
 			if (IsArchiveLoading(archive))
 			{
 				switch (type)

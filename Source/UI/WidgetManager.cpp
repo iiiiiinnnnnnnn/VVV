@@ -1,7 +1,5 @@
 #include "WidgetManager.h"
 
-#include <algorithm>
-#include <cctype>
 #include <ProfileKit/ProfileKit.h>
 
 #include "IconsFontAwesome5.h"

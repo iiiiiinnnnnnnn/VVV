@@ -1,99 +1,84 @@
 #include "Console.h"
+#include "StringUtil.h"
 
-#include <algorithm>
-#include <array>
 #include <map>
-#include <memory>
-#include <mutex>
-#include <sstream>
 #include <thread>
-#include <chrono>
-#include <iomanip>
-#include <Windows.h>
 
-struct ConsoleTab
+namespace
 {
-	HANDLE pipe = INVALID_HANDLE_VALUE;
-	~ConsoleTab() { if (pipe != INVALID_HANDLE_VALUE) CloseHandle(pipe); }
-};
-
-static std::mutex consoleMutex;
-static std::map<std::string, std::unique_ptr<ConsoleTab>> consoleTabs;
-static bool consoleStopped = true;
-static bool consoleInitialized = false;
-static unsigned int consoleTabId = 0;
-
-static std::wstring ConsoleWide(std::string_view text)
-{
-	if (text.empty()) return {};
-
-	const int size = MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
-	std::wstring result(size, L'\0');
-	MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), result.data(), size);
-
-	return result;
-}
-
-static bool StartConsoleProcess(std::wstring command, DWORD flags)
-{
-	STARTUPINFOW startup{};
-	startup.cb = sizeof(startup);
-	startup.dwFlags = STARTF_USESHOWWINDOW;
-	startup.wShowWindow = SW_SHOWMAXIMIZED;
-
-	PROCESS_INFORMATION process{};
-	if (!CreateProcessW(nullptr, command.data(), nullptr, nullptr, FALSE, flags, nullptr, nullptr, &startup, &process)) return false;
-
-	CloseHandle(process.hThread);
-	CloseHandle(process.hProcess);
-
-	return true;
-}
-
-static std::unique_ptr<ConsoleTab> OpenConsoleTab(std::string_view title)
-{
-	auto tab = std::make_unique<ConsoleTab>();
-	const std::wstring pipeName = L"\\\\.\\pipe\\Engine.Console." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(++consoleTabId);
-	tab->pipe = CreateNamedPipeW(pipeName.c_str(), PIPE_ACCESS_OUTBOUND | FILE_FLAG_OVERLAPPED,
-		PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
-		1, 65536, 65536, 0, nullptr);
-	if (tab->pipe == INVALID_HANDLE_VALUE) return {};
-
-	wchar_t executable[32768]{};
-	if (!GetModuleFileNameW(nullptr, executable, _countof(executable))) return {};
-	// タブ名に含まれる制御文字とコマンド用の記号を置き換える
-	std::wstring safeTitle = ConsoleWide(title);
-	for (auto& c : safeTitle)
+	struct ConsoleTab
 	{
-		if (c < L' ' || std::wstring_view(L"\"\\;&|<>%!^()").find(c) != std::wstring_view::npos) c = L'_';
+		HANDLE pipe = INVALID_HANDLE_VALUE;
+		~ConsoleTab() { if (pipe != INVALID_HANDLE_VALUE) CloseHandle(pipe); }
+	};
+
+	std::mutex consoleMutex;
+	std::map<std::string, std::unique_ptr<ConsoleTab>> consoleTabs;
+	bool consoleStopped = true;
+	bool consoleInitialized = false;
+	unsigned int consoleTabId = 0;
+
+	bool StartConsoleProcess(std::wstring command, DWORD flags)
+	{
+		STARTUPINFOW startup{};
+		startup.cb = sizeof(startup);
+		startup.dwFlags = STARTF_USESHOWWINDOW;
+		startup.wShowWindow = SW_SHOWMAXIMIZED;
+
+		PROCESS_INFORMATION process{};
+		if (!CreateProcessW(nullptr, command.data(), nullptr, nullptr, FALSE, flags, nullptr, nullptr, &startup, &process)) return false;
+
+		CloseHandle(process.hThread);
+		CloseHandle(process.hProcess);
+
+		return true;
 	}
 
-	const std::wstring viewer = L"\"" + std::wstring(executable) + L"\" --engine-console \"" + pipeName + L"\" \"" + safeTitle + L"\"";
-	const std::wstring terminal = L"wt.exe --maximized -w EngineConsole-" + std::to_wstring(GetCurrentProcessId()) +
-		L" new-tab --title \"" + safeTitle + L"\" --suppressApplicationTitle cmd.exe /d /s /c \"" + viewer + L"\"";
-	if (!StartConsoleProcess(terminal, CREATE_NO_WINDOW) && !StartConsoleProcess(viewer, CREATE_NEW_CONSOLE)) return {};
-
-	OVERLAPPED connection{};
-	connection.hEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
-	if (!connection.hEvent) return {};
-
-	bool connected = ConnectNamedPipe(tab->pipe, &connection) != FALSE;
-	const DWORD error = connected ? ERROR_SUCCESS : GetLastError();
-	if (error == ERROR_PIPE_CONNECTED) connected = true;
-	else if (error == ERROR_IO_PENDING)
+	std::unique_ptr<ConsoleTab> OpenConsoleTab(std::string_view title)
 	{
-		DWORD transferred = 0;
-		connected = WaitForSingleObject(connection.hEvent, 5000) == WAIT_OBJECT_0 &&
-			GetOverlappedResult(tab->pipe, &connection, &transferred, FALSE);
-		if (!connected)
+		auto tab = std::make_unique<ConsoleTab>();
+		const std::wstring pipeName = L"\\\\.\\pipe\\Engine.Console." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(++consoleTabId);
+		tab->pipe = CreateNamedPipeW(pipeName.c_str(), PIPE_ACCESS_OUTBOUND | FILE_FLAG_OVERLAPPED,
+			PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS,
+			1, 65536, 65536, 0, nullptr);
+		if (tab->pipe == INVALID_HANDLE_VALUE) return {};
+
+		wchar_t executable[32768]{};
+		if (!GetModuleFileNameW(nullptr, executable, _countof(executable))) return {};
+		// タブ名に含まれる制御文字とコマンド用の記号を置き換える
+		std::wstring safeTitle = StringUtil::ToWide(title);
+		for (auto& c : safeTitle)
 		{
-			CancelIoEx(tab->pipe, &connection);
-			GetOverlappedResult(tab->pipe, &connection, &transferred, TRUE);
+			if (c < L' ' || std::wstring_view(L"\"\\;&|<>%!^()").find(c) != std::wstring_view::npos) c = L'_';
 		}
-	}
-	CloseHandle(connection.hEvent);
 
-	return connected ? std::move(tab) : nullptr;
+		const std::wstring viewer = L"\"" + std::wstring(executable) + L"\" --engine-console \"" + pipeName + L"\" \"" + safeTitle + L"\"";
+		const std::wstring terminal = L"wt.exe --maximized -w EngineConsole-" + std::to_wstring(GetCurrentProcessId()) +
+			L" new-tab --title \"" + safeTitle + L"\" --suppressApplicationTitle cmd.exe /d /s /c \"" + viewer + L"\"";
+		if (!StartConsoleProcess(terminal, CREATE_NO_WINDOW) && !StartConsoleProcess(viewer, CREATE_NEW_CONSOLE)) return {};
+
+		OVERLAPPED connection{};
+		connection.hEvent = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+		if (!connection.hEvent) return {};
+
+		bool connected = ConnectNamedPipe(tab->pipe, &connection) != FALSE;
+		const DWORD error = connected ? ERROR_SUCCESS : GetLastError();
+		if (error == ERROR_PIPE_CONNECTED) connected = true;
+		else if (error == ERROR_IO_PENDING)
+		{
+			DWORD transferred = 0;
+			connected = WaitForSingleObject(connection.hEvent, 5000) == WAIT_OBJECT_0 &&
+				GetOverlappedResult(tab->pipe, &connection, &transferred, FALSE);
+			if (!connected)
+			{
+				CancelIoEx(tab->pipe, &connection);
+				GetOverlappedResult(tab->pipe, &connection, &transferred, TRUE);
+			}
+		}
+		CloseHandle(connection.hEvent);
+
+		return connected ? std::move(tab) : nullptr;
+	}
 }
 
 void Console::Initialize() noexcept
@@ -144,7 +129,7 @@ void Console::Write(std::string_view tab, LogType type, std::string_view message
 		std::string text = std::string(colors[index]) + "[" + names[index] + "] " + std::string(message);
 		while (!text.empty() && (text.back() == '\n' || text.back() == '\r')) text.pop_back();
 		text += "\x1b[0m\r\n";
-		OutputDebugStringW(ConsoleWide(text).c_str());
+		OutputDebugStringW(StringUtil::ToWide(text).c_str());
 
 		auto [found, inserted] = consoleTabs.try_emplace(std::string(tab));
 		if (inserted) found->second = OpenConsoleTab(tab);
@@ -200,57 +185,60 @@ void Console::Write(std::string_view tab, LogType type, std::string_view message
 	}
 }
 
-struct ConsolePlacement
+namespace
 {
-	std::wstring title;
-	DWORD gameProcessId = 0;
-	HWND console = nullptr;
-	HWND game = nullptr;
-};
-
-// 表示中のコンソールとゲームのウィンドウを探す
-static BOOL CALLBACK FindPlacementWindows(HWND window, LPARAM parameter)
-{
-	auto& placement = *reinterpret_cast<ConsolePlacement*>(parameter);
-	if (!IsWindowVisible(window)) return TRUE;
-
-	wchar_t className[128]{};
-	GetClassNameW(window, className, _countof(className));
-	const std::wstring_view name = className;
-
-	if (name == L"ApplicationWindow")
+	struct ConsolePlacement
 	{
-		DWORD processId = 0;
-		GetWindowThreadProcessId(window, &processId);
-		if (processId == placement.gameProcessId) placement.game = window;
-	}
-	else if (name == L"CASCADIA_HOSTING_WINDOW_CLASS" || name == L"ConsoleWindowClass")
+		std::wstring title;
+		DWORD gameProcessId = 0;
+		HWND console = nullptr;
+		HWND game = nullptr;
+	};
+
+	// 表示中のコンソールとゲームのウィンドウを探す
+	BOOL CALLBACK FindPlacementWindows(HWND window, LPARAM parameter)
 	{
-		wchar_t windowTitle[1024]{};
-		GetWindowTextW(window, windowTitle, _countof(windowTitle));
-		if (windowTitle == placement.title) placement.console = window;
-	}
+		auto& placement = *reinterpret_cast<ConsolePlacement*>(parameter);
+		if (!IsWindowVisible(window)) return TRUE;
 
-	return TRUE;
-}
+		wchar_t className[128]{};
+		GetClassNameW(window, className, _countof(className));
+		const std::wstring_view name = className;
 
-// ゲームを最前面にして、コンソールはそのすぐ後ろ(起動前のウィンドウより手前)に置く
-static void PlaceConsoleBehindGame(std::stop_token stop, ConsolePlacement placement)
-{
-	// 両方出てから約2秒は、後から出たコンソールに前を取られないように並べ直す
-	for (int remaining = 20; remaining > 0 && !stop.stop_requested();)
-	{
-		placement.console = placement.game = nullptr;
-		EnumWindows(FindPlacementWindows, reinterpret_cast<LPARAM>(&placement));
-
-		if (placement.console && placement.game)
+		if (name == L"ApplicationWindow")
 		{
-			// 他のアプリに切り替えていたら奪わない
-			if (GetForegroundWindow() == placement.console) SetForegroundWindow(placement.game);
-			SetWindowPos(placement.console, placement.game, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-			--remaining;
+			DWORD processId = 0;
+			GetWindowThreadProcessId(window, &processId);
+			if (processId == placement.gameProcessId) placement.game = window;
 		}
-		std::this_thread::sleep_for(std::chrono::milliseconds(100));
+		else if (name == L"CASCADIA_HOSTING_WINDOW_CLASS" || name == L"ConsoleWindowClass")
+		{
+			wchar_t windowTitle[1024]{};
+			GetWindowTextW(window, windowTitle, _countof(windowTitle));
+			if (windowTitle == placement.title) placement.console = window;
+		}
+
+		return TRUE;
+	}
+
+	// ゲームを最前面にして、コンソールはそのすぐ後ろ(起動前のウィンドウより手前)に置く
+	void PlaceConsoleBehindGame(std::stop_token stop, ConsolePlacement placement)
+	{
+		// 両方出てから約2秒は、後から出たコンソールに前を取られないように並べ直す
+		for (int remaining = 20; remaining > 0 && !stop.stop_requested();)
+		{
+			placement.console = placement.game = nullptr;
+			EnumWindows(FindPlacementWindows, reinterpret_cast<LPARAM>(&placement));
+
+			if (placement.console && placement.game)
+			{
+				// 他のアプリに切り替えていたら奪わない
+				if (GetForegroundWindow() == placement.console) SetForegroundWindow(placement.game);
+				SetWindowPos(placement.console, placement.game, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+				--remaining;
+			}
+			std::this_thread::sleep_for(std::chrono::milliseconds(100));
+		}
 	}
 }
 

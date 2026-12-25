@@ -10,43 +10,46 @@
 #include "Rendering/Component/Terrain.h"
 #include "Physics/Navigation/NavMeshActor.h"
 
-static void SaveLight(const Light& light, VstgLight& data)
+namespace
 {
-	data.name = light.Get_name();
-	data.active = light.Is_active();
-	data.color = light.Get_color();
-	data.intensity = light.Get_intensity();
-	data.position = light.transform.position;
-	data.rotation = light.transform.rotation;
-}
+	void SaveLight(const Light& light, VstgLight& data)
+	{
+		data.name = light.Get_name();
+		data.active = light.Is_active();
+		data.color = light.Get_color();
+		data.intensity = light.Get_intensity();
+		data.position = light.transform.position;
+		data.rotation = light.transform.rotation;
+	}
 
-static void LoadLight(const VstgLight& data, Light& light)
-{
-	light.Set_name(data.name);
-	light.Set_active(data.active);
-	light.Set_color(data.color);
-	light.Set_intensity(data.intensity);
-	light.transform.position = data.position;
-	light.transform.rotation = data.rotation;
-}
+	void LoadLight(const VstgLight& data, Light& light)
+	{
+		light.Set_name(data.name);
+		light.Set_active(data.active);
+		light.Set_color(data.color);
+		light.Set_intensity(data.intensity);
+		light.transform.position = data.position;
+		light.transform.rotation = data.rotation;
+	}
 
-// 並び順が同じライトは識別子を引き継いで、知らない項目を残す
-template <class T> static void KeepIdentities(const std::vector<T>& previous, std::vector<T>& current)
-{
-	for (size_t i = 0; i < previous.size() && i < current.size(); ++i)
-		current[i].serialIdentity = previous[i].serialIdentity;
-}
+	// 並び順が同じライトは識別子を引き継いで、知らない項目を残す
+	template <class T> void KeepIdentities(const std::vector<T>& previous, std::vector<T>& current)
+	{
+		for (size_t i = 0; i < previous.size() && i < current.size(); ++i)
+			current[i].serialIdentity = previous[i].serialIdentity;
+	}
 
-// 識別子を除いた中身のハッシュ
-static void HashNode(const SerialNode& node, size_t& hash)
-{
-	const std::hash<std::string_view> stringHash;
-	const auto combine = [&](std::string_view value) {
-		hash ^= stringHash(value) + 0x9e3779b9 + (hash << 6) + (hash >> 2);
-	};
-	combine(node.name);
-	combine({reinterpret_cast<const char*>(node.data.data()), node.data.size()});
-	for (const auto& child : node.children) HashNode(child, hash);
+	// 識別子を除いた中身のハッシュ
+	void HashNode(const SerialNode& node, size_t& hash)
+	{
+		const std::hash<std::string_view> stringHash;
+		const auto combine = [&](std::string_view value) {
+			hash ^= stringHash(value) + 0x9e3779b9 + (hash << 6) + (hash >> 2);
+		};
+		combine(node.name);
+		combine({reinterpret_cast<const char*>(node.data.data()), node.data.size()});
+		for (const auto& child : node.children) HashNode(child, hash);
+	}
 }
 
 bool VSTG::Load(const std::filesystem::path& path)
@@ -116,11 +119,6 @@ void VSTG::WriteSerial(SerialNode& root)
 	};
 	writeJson("stage", stageJson);
 	writeJson("terrainSettings", terrainSettingsJson);
-	if (auto* settings = root.Find(SerialNode::FieldId("terrainSettings")))
-	{
-		std::erase_if(
-			settings->children, [](const SerialNode& field) { return field.id == SerialNode::FieldId("decals"); });
-	}
 	writeJson("navigationSettings", navMeshSettingsJson);
 
 	SerialData archive(root, SerialData::Mode::Write);

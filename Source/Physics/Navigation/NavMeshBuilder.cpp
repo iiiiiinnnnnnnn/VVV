@@ -1,22 +1,20 @@
 #include "NavMeshBuilder.h"
 
-#include <algorithm>
-#include <cmath>
-#include <cstddef>
-#include <vector>
-
 #include "Recast.h"
 #include "DetourAlloc.h"
 #include "DetourNavMesh.h"
 #include "DetourNavMeshBuilder.h"
 
-static bool HasWalkableCells(const rcHeightfield& field, int border)
+namespace
 {
-	for (int z = border; z < field.height - border; ++z)
-		for (int x = border; x < field.width - border; ++x)
-			for (const rcSpan* span = field.spans[z * field.width + x]; span; span = span->next)
-				if (span->area != RC_NULL_AREA) return true;
-	return false;
+	bool HasWalkableCells(const rcHeightfield& field, int border)
+	{
+		for (int z = border; z < field.height - border; ++z)
+			for (int x = border; x < field.width - border; ++x)
+				for (const rcSpan* span = field.spans[z * field.width + x]; span; span = span->next)
+					if (span->area != RC_NULL_AREA) return true;
+		return false;
+	}
 }
 
 void NavMeshBuilder::DataDeleter::operator()(unsigned char* data) const

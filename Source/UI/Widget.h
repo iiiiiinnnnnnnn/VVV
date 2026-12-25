@@ -1,9 +1,5 @@
 #pragma once
 
-#include <memory>
-#include <type_traits>
-#include <utility>
-
 #include "Core/Foundation/Property.h"
 
 #include "Core/Object/Object.h"

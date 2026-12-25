@@ -3,7 +3,6 @@
 #include "Core/Foundation/Console.h"
 
 #include <ProfileKit/ProfileKit.h>
-#include <DirectXTex.h>
 #include <cfloat>
 
 #include "IconsFontAwesome5.h"
@@ -15,7 +14,7 @@
 #include "Application/Time/GameTime.h"
 #include "Physics/Collider/TerrainMeshCollider.h"
 #include "Physics/Navigation/NavMeshActor.h"
-#include "Resource/Texture.h"
+#include "Resource/MipmapTexture.h"
 #include "Resource/ResourceManager.h"
 #include "Resource/ResourcePath.h"
 #include "Rendering/Effect/Effect.h"
@@ -122,11 +121,9 @@ void Terrain::SetHeightScaler(float value)
 	MarkTerrainMeshDirty();
 }
 
-
 void Terrain::InitializeGpuResources()
 {
 	ID3D11Device* device = Game::Graphics::Instance().GetDevice();
-
 
 	materialConstantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(CbMaterial));
 
@@ -500,13 +497,13 @@ void Terrain::Render(const RenderContext& rc)
 	ID3D11ShaderResourceView* brushSrv = preview ? preview->texture : nullptr;
 	Gpu::PixelShader::SetShaderResources(dc, 1, brushSrv);
 
-	Gpu::PixelShader::SetShaderResources(dc, 8, rc.shadowMapData.shadowMaps);
+	Gpu::PixelShader::SetShaderResources(dc, 8, rc.shadowMapContext.shadowMaps);
 
 	ID3D11ShaderResourceView* iblSrvs[] =
 	{
-		rc.iblData.ggxLookUpTableMap,
-		rc.iblData.specularPremappingRadianceEnvironmentMap,
-		rc.iblData.diffuseIrradianceEnvironmentMap,
+		rc.iblContext.ggxLookUpTableMap,
+		rc.iblContext.specularPremappingRadianceEnvironmentMap,
+		rc.iblContext.diffuseIrradianceEnvironmentMap,
 	};
 	Gpu::PixelShader::SetShaderResources(dc, 17, iblSrvs);
 
@@ -526,7 +523,6 @@ void Terrain::Render(const RenderContext& rc)
 	Gpu::PixelShader::SetShaderResources(dc, 20, terrainBaseColorSrvs);
 	Gpu::PixelShader::SetShaderResources(dc, 36, terrainNormalSrvs);
 	BindDecals(dc);
-
 
 	rc.graphics->BindCommonSamplers(dc);
 	indexBuffer->Draw(dc, indexCount);
@@ -550,12 +546,11 @@ void Terrain::Render(const RenderContext& rc)
 
 	Gpu::PixelShader::UnbindShaderResources(dc, 0);
 	Gpu::PixelShader::UnbindShaderResources(dc, 1);
-	Gpu::PixelShader::UnbindShaderResources(dc, 8, ShadowMapData::CascadeCount);
+	Gpu::PixelShader::UnbindShaderResources(dc, 8, ShadowMapContext::CascadeCount);
 	Gpu::PixelShader::UnbindShaderResources(dc, 17, 3);
 	Gpu::PixelShader::UnbindShaderResources(dc, 20, MaxTerrainLayers);
 	Gpu::PixelShader::UnbindShaderResources(dc, 36, MaxTerrainLayers);
 	Gpu::PixelShader::UnbindShaderResources(dc, 52, MaxTerrainDecals);
-
 
 	Gpu::VertexShader::Unbind(dc);
 	Gpu::PixelShader::Unbind(dc);

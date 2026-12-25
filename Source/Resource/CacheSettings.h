@@ -2,15 +2,7 @@
 
 #include "Core/Foundation/Console.h"
 
-#include <algorithm>
-#include <cctype>
-#include <filesystem>
-#include <fstream>
 #include <map>
-#include <sstream>
-#include <stdexcept>
-#include <string>
-#include <windows.h>
 
 #include "ResourcePath.h"
 

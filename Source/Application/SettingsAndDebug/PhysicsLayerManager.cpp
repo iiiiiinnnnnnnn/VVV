@@ -1,7 +1,6 @@
 #include "PhysicsLayerManager.h"
 #include "Core/Foundation/Console.h"
 
-#include <cereal/cereal.hpp>
 #include <cereal/archives/binary.hpp>
 #include <cereal/types/string.hpp>
 #include <cereal/types/vector.hpp>
@@ -13,9 +12,12 @@
 #include "Resource/ResourceManager.h"
 #include "Resource/ResourcePath.h"
 
-std::filesystem::path GetPhysicsLayerPath()
+namespace
 {
-	return ResourceManager::Instance().ResolveEditPath("PhysicsLayers", ResourceManager::ResourceType::PhysicsLayers);
+	std::filesystem::path GetPhysicsLayerPath()
+	{
+		return ResourceManager::Instance().ResolveEditPath("PhysicsLayers", ResourceManager::ResourceType::PhysicsLayers);
+	}
 }
 
 template<class Archive>

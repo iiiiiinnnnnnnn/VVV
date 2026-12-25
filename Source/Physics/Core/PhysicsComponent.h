@@ -1,4 +1,3 @@
-// PhysicsComponent.h
 #pragma once
 
 #include "Core/Foundation/Property.h"
@@ -21,6 +20,10 @@ public:
 		liveComponents.erase(this);
 	}
 
+	GETTER(name)
+	GETTER(owner)
+	GETTER(layerId)
+
 	static bool IsLive(const PhysicsComponent* collider)
 	{
 		if (!collider) return false;
@@ -28,15 +31,14 @@ public:
 		return liveComponents.contains(collider);
 	}
 
-	GETTER(layerId)
 	virtual bool IgnoresLayer(LayerId id) const { return false; }
+
 	virtual bool IgnoresCollider(const PhysicsComponent& other) const
 	{
 		return IgnoresLayer(other.Get_layerId());
 	}
-	GETTER(name)
+
 	bool CompareName(std::string_view value) const { return name == value; }
-	GETTER(owner)
 
 protected:
 	LayerId layerId = 0;
@@ -48,5 +50,5 @@ private:
 
 public:
 	SETTER(layerId)
-	SETTER(name)
+		SETTER(name)
 };

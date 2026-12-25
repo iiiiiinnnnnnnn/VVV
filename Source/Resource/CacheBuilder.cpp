@@ -1,20 +1,13 @@
 #include "CacheBuilder.h"
+#include "Core/Foundation/StringUtil.h"
+#include "ResourcePath.h"
 
 #include <combaseapi.h>
 #include <compressapi.h>
-#include <DirectXTex.h>
-#include <algorithm>
-#include <array>
-#include <chrono>
-#include <cctype>
-#include <cstdint>
 #include <format>
-#include <fstream>
 #include <iostream>
 #include <map>
 #include <set>
-#include <sstream>
-#include <stdexcept>
 
 #include "Core/Foundation/Console.h"
 #include "CacheSettings.h"
@@ -23,447 +16,420 @@
 
 namespace
 {
-namespace fs = std::filesystem;
+	namespace fs = std::filesystem;
 
-struct Entry
-{
-	std::string type, updated;
-	fs::path relative;
-
-	bool preload = false;
-};
-
-struct Asset
-{
-	fs::path source;
-	std::vector<std::pair<int, fs::path>> soundVariants;
-	Entry entry;
-
-	bool rebuild = false;
-	bool sound = false;
-};
-
-using Manifest = std::map<std::string, Entry>;
-
-struct ComScope
-{
-	HRESULT result = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-	~ComScope()
+	struct Entry
 	{
-		if (SUCCEEDED(result)) CoUninitialize();
-	}
-};
-// パスをUTF-8に変換
-std::string Text(const fs::path& path)
-{
-	const auto value = path.generic_u8string();
+		std::string type, updated;
+		fs::path relative;
 
-	return {value.begin(), value.end()};
-}
-
-fs::path Path(const std::string& text)
-{
-	return fs::path(std::u8string(text.begin(), text.end()));
-}
-
-std::string Lower(std::string value)
-{
-	std::transform(
-		value.begin(), value.end(), value.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-	return value;
-}
-
-std::string Trim(const std::string& value)
-{
-	const auto first = value.find_first_not_of(" \t\r\n");
-	if (first == std::string::npos) return {};
-
-	return value.substr(first, value.find_last_not_of(" \t\r\n") - first + 1);
-}
-
-// 出力用の相対パスを検証
-fs::path RelativePath(const std::string& value)
-{
-	const fs::path path = Path(value);
-	if (path.empty() || path.is_absolute() || path.has_root_name() ||
-		value.find_first_of(":*?\r\n\t") != std::string::npos)
-		Console::LogThrow("相対パスが不正です: " + value);
-	for (const auto& part : path)
-		if (part == "..") Console::LogThrow("親フォルダーを参照するパスは使用できません: " + value);
-	return path.lexically_normal();
-}
-
-fs::path Destination(const fs::path& root, const fs::path& relative)
-{
-	return root / RelativePath(Text(relative));
-}
-
-// 生成済みvxの形式とサイズを検証
-void ValidateVx(const fs::path& path)
-{
-	std::ifstream input(path, std::ios::binary);
-	std::array<uint32_t, 4> header{};
-	input.read(reinterpret_cast<char*>(header.data()), sizeof(header));
-	if (!input || header[0] != 0x58565656 || header[1] != 3 || !header[2] || !header[3] || header[3] % 3)
-		Console::LogThrow("地形vxヘッダーが不正です: " + Text(path));
-	// 現行v3は72バイトのヘッダー、頂点float3、インデックスuint32
-	const uint64_t expected = 72ull + uint64_t(header[2]) * 12 + uint64_t(header[3]) * 4;
-	if (fs::file_size(path) != expected) Console::LogThrow("地形vxサイズが不正です: " + Text(path));
-}
-
-// 素材の更新時刻を端数まで記録
-std::string Updated(const fs::path& path)
-{
-	return std::format("{:%FT%TZ}", std::chrono::clock_cast<std::chrono::system_clock>(fs::last_write_time(path)));
-}
-
-bool IsExcluded(const fs::path& relative)
-{
-	for (const auto& part : relative)
-		if (Lower(Text(part)).starts_with("ninclude_")) return true;
-	const auto name = Lower(Text(relative.filename()));
-	const auto extension = Lower(Text(relative.extension()));
-	if (name == "resourcemanifest.ini" || name == "resources.ini" || name == "cached" || name == "nothing" ||
-		name == "editor.ini")
-		return true;
-	if (extension == ".glb" || extension == ".gltf" || extension == ".bat" || extension == ".exe" ||
-		extension == ".pdb" || extension == ".tmp" || extension == ".wav")
-		return true;
-	return extension == ".dds" && Lower(Text(relative)).starts_with("terrain/layers/");
-}
-
-int IndexedWaveVariant(const fs::path& path, const std::string& baseStem)
-{
-	const std::string stem = Text(path.stem());
-	if (Lower(stem) == Lower(baseStem)) return 0;
-
-	if (stem.size() <= baseStem.size() + 2 || Lower(stem.substr(0, baseStem.size())) != Lower(baseStem) ||
-		stem[baseStem.size()] != '[' || stem.back() != ']')
-		return -1;
-	const std::string number = stem.substr(baseStem.size() + 1, stem.size() - baseStem.size() - 2);
-	if (number.empty() ||
-		!std::all_of(number.begin(), number.end(), [](unsigned char c) { return std::isdigit(c) != 0; }))
-		return -1;
-	try
-	{
-		const unsigned long value = std::stoul(number);
-
-		return value <= static_cast<unsigned long>(std::numeric_limits<int32_t>::max()) ? static_cast<int>(value) : -1;
-	}
-	catch (...)
-	{
-		return -1;
-	}
-}
-
-std::vector<std::pair<int, fs::path>> FindSoundVariants(const fs::path& sourceRoot, const std::string& registeredPath)
-{
-	fs::path relative = Path(registeredPath);
-	if (relative.is_absolute()) relative = fs::weakly_canonical(relative).lexically_relative(sourceRoot);
-	else
-	{
-		auto iterator = relative.begin();
-		if (iterator != relative.end() && Lower(Text(*iterator)) == "resources")
-		{
-			fs::path withoutRoot;
-
-			for (++iterator; iterator != relative.end(); ++iterator) withoutRoot /= *iterator;
-			relative = withoutRoot;
-		}
-	}
-	if (Lower(Text(relative.extension())) != ".wav")
-		Console::LogThrow("音声トラックにはWAVを指定してください: " + registeredPath);
-	const fs::path selected = sourceRoot / relative;
-	std::string baseStem = Text(selected.stem());
-
-	const size_t bracket = baseStem.rfind('[');
-	if (bracket != std::string::npos && baseStem.back() == ']')
-	{
-		const std::string number = baseStem.substr(bracket + 1, baseStem.size() - bracket - 2);
-		if (!number.empty() &&
-			std::all_of(number.begin(), number.end(), [](unsigned char c) { return std::isdigit(c) != 0; }))
-			baseStem.resize(bracket);
-	}
-
-	std::map<int, fs::path> variants;
-	const fs::path directory = selected.parent_path();
-	if (!fs::is_directory(directory)) Console::LogThrow("音声トラックのフォルダーがありません: " + Text(directory));
-	for (const auto& file : fs::directory_iterator(directory))
-	{
-		if (!file.is_regular_file() || Lower(Text(file.path().extension())) != ".wav") continue;
-
-		const int variant = IndexedWaveVariant(file.path(), baseStem);
-		if (variant < 0) continue;
-		if (!variants.emplace(variant, file.path()).second)
-			Console::LogThrow("音声バリエーションが重複しています: " + std::to_string(variant) + ": " + registeredPath);
-	}
-	if (variants.empty()) Console::LogThrow("Sound track WAVが見つかりません: " + registeredPath);
-
-	return {variants.begin(), variants.end()};
-}
-
-std::string SoundUpdated(const Asset& asset)
-{
-	std::ostringstream value;
-
-	for (const auto& [variant, path] : asset.soundVariants)
-		value << variant << ':' << Text(path) << ':' << Updated(path) << ':' << fs::file_size(path) << ';';
-	return value.str();
-}
-
-std::vector<uint8_t> ReadBytes(const fs::path& path)
-{
-	std::ifstream input(path, std::ios::binary | std::ios::ate);
-	if (!input) Console::LogThrow("音声を読み込めません: " + Text(path));
-
-	const auto size = input.tellg();
-	if (size <= 0 || static_cast<uint64_t>(size) > std::numeric_limits<uint32_t>::max())
-		Console::LogThrow("音声サイズが不正です: " + Text(path));
-	std::vector<uint8_t> bytes(static_cast<size_t>(size));
-	input.seekg(0);
-	if (!input.read(reinterpret_cast<char*>(bytes.data()), size))
-		Console::LogThrow("音声の読み込みに失敗しました: " + Text(path));
-	if (bytes.size() < 12 || std::memcmp(bytes.data(), "RIFF", 4) != 0 || std::memcmp(bytes.data() + 8, "WAVE", 4) != 0)
-		Console::LogThrow("WAVデータが不正です: " + Text(path));
-	return bytes;
-}
-
-void WriteVSound(const Asset& asset, const fs::path& destination)
-{
-	COMPRESSOR_HANDLE compressor = nullptr;
-	if (!CreateCompressor(COMPRESS_ALGORITHM_XPRESS_HUFF, nullptr, &compressor))
-		Console::LogThrow("音声圧縮器の初期化に失敗しました");
-	struct CompressorScope
-	{
-		COMPRESSOR_HANDLE value;
-		~CompressorScope()
-		{
-			if (value) CloseCompressor(value);
-		}
-	} scope{compressor};
-
-	std::vector<VSound::Entry> entries;
-	std::vector<std::vector<uint8_t>> compressedBlocks;
-	entries.reserve(asset.soundVariants.size());
-	compressedBlocks.reserve(asset.soundVariants.size());
-	uint64_t offset =
-		sizeof(uint32_t) * 3 + asset.soundVariants.size() * (sizeof(int32_t) + sizeof(uint32_t) * 2 + sizeof(uint64_t));
-	for (const auto& [variant, path] : asset.soundVariants)
-	{
-		const auto source = ReadBytes(path);
-		SIZE_T required = 0;
-		Compress(compressor, source.data(), source.size(), nullptr, 0, &required);
-		if (required == 0) Console::LogThrow("音声圧縮サイズの計算に失敗しました: " + Text(path));
-
-		std::vector<uint8_t> compressed(required);
-		SIZE_T written = 0;
-		if (!Compress(compressor, source.data(), source.size(), compressed.data(), compressed.size(), &written))
-			Console::LogThrow("音声の圧縮に失敗しました: " + Text(path));
-		compressed.resize(written);
-		entries.push_back(
-			{variant, static_cast<uint32_t>(source.size()), static_cast<uint32_t>(compressed.size()), offset});
-		offset += compressed.size();
-		compressedBlocks.push_back(std::move(compressed));
-	}
-
-	std::ofstream output(destination, std::ios::binary | std::ios::trunc);
-	if (!output) Console::LogThrow("VSNDを書き込めません: " + Text(destination));
-
-	const uint32_t magic = VSound::Magic;
-	const uint32_t version = VSound::Version;
-	const uint32_t count = static_cast<uint32_t>(entries.size());
-	output.write(reinterpret_cast<const char*>(&magic), sizeof(magic));
-	output.write(reinterpret_cast<const char*>(&version), sizeof(version));
-	output.write(reinterpret_cast<const char*>(&count), sizeof(count));
-
-	for (const auto& entry : entries)
-	{
-		output.write(reinterpret_cast<const char*>(&entry.variant), sizeof(entry.variant));
-		output.write(reinterpret_cast<const char*>(&entry.uncompressedSize), sizeof(entry.uncompressedSize));
-		output.write(reinterpret_cast<const char*>(&entry.compressedSize), sizeof(entry.compressedSize));
-		output.write(reinterpret_cast<const char*>(&entry.offset), sizeof(entry.offset));
-	}
-
-	for (const auto& block : compressedBlocks)
-		output.write(reinterpret_cast<const char*>(block.data()), static_cast<std::streamsize>(block.size()));
-	if (!output) Console::LogThrow("VSNDの書き込みに失敗しました: " + Text(destination));
-}
-
-std::vector<Asset> Collect(const fs::path& sourceRoot)
-{
-	std::map<std::string, Asset> assets;
-	std::set<std::string> typedKeys;
-
-	auto add = [&](const fs::path& root, const fs::path& path, bool prebuilt) {
-		const auto relative = path.lexically_relative(root);
-		if (!prebuilt && IsExcluded(relative)) return;
-
-		const auto extension = Lower(Text(relative.extension()));
-		const bool mipmap = !prebuilt && Lower(Text(relative)).starts_with("terrain/layers/");
-		if (mipmap && extension != ".png" && extension != ".jpg" && extension != ".jpeg" && extension != ".tga" &&
-			extension != ".bmp" && extension != ".hdr")
-			Console::LogThrow("非対応の地形画像です: " + Text(path));
-		if (prebuilt) ValidateVx(path);
-		Entry entry{mipmap ? "mipmap" : extension == ".vmdl" ? "model" : "file", {}, relative};
-		if (mipmap) entry.relative.replace_extension(".dds");
-		const auto key = Lower(Text(entry.relative));
-		if (assets.contains(key)) Console::LogThrow("出力先が重複しています: " + key);
-
-		if (entry.type != "file")
-		{
-			auto typedPath = entry.relative;
-			typedPath.replace_extension();
-			if (!typedKeys.insert(Lower(Text(typedPath))).second)
-				Console::LogThrow("リソース検索キーが重複しています: " + Text(typedPath));
-		}
-
-		assets.emplace(key, Asset{path, {}, entry});
+		bool preload = false;
 	};
 
-	for (const auto& file : fs::recursive_directory_iterator(sourceRoot))
-		if (file.is_regular_file()) add(sourceRoot, file.path(), Lower(Text(file.path().extension())) == ".vx");
-
-	if (fs::is_directory(sourceRoot / "Sound"))
+	struct Asset
 	{
-		std::set<std::string> groups;
+		fs::path source;
+		std::vector<std::pair<int, fs::path>> soundVariants;
+		Entry entry;
 
-		for (const auto& file : fs::recursive_directory_iterator(sourceRoot / "Sound"))
+		bool rebuild = false;
+		bool sound = false;
+	};
+
+	using Manifest = std::map<std::string, Entry>;
+
+	struct ComScope
+	{
+		HRESULT result = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+		~ComScope()
 		{
-			if (!file.is_regular_file() || Lower(Text(file.path().extension())) != ".wav") continue;
+			if (SUCCEEDED(result)) CoUninitialize();
+		}
+	};
+	std::string Trim(const std::string& value)
+	{
+		const auto first = value.find_first_not_of(" \t\r\n");
+		if (first == std::string::npos) return {};
 
-			const auto relative = SoundPaths::Group(file.path()).lexically_relative(sourceRoot);
-			bool excluded = false;
+		return value.substr(first, value.find_last_not_of(" \t\r\n") - first + 1);
+	}
 
-			for (const auto& part : relative)
-				if (Lower(Text(part)).starts_with("ninclude_")) excluded = true;
-			if (!excluded) groups.insert(Text(relative));
+	// 出力用の相対パスを検証
+	fs::path RelativePath(const std::string& value)
+	{
+		const fs::path path = ResourcePath::Path(value);
+		if (path.empty() || path.is_absolute() || path.has_root_name() ||
+			value.find_first_of(":*?\r\n\t") != std::string::npos)
+			Console::LogThrow("相対パスが不正です: " + value);
+		for (const auto& part : path)
+			if (part == "..") Console::LogThrow("親フォルダーを参照するパスは使用できません: " + value);
+		return path.lexically_normal();
+	}
+
+	fs::path Destination(const fs::path& root, const fs::path& relative)
+	{
+		return root / RelativePath(ResourcePath::Text(relative));
+	}
+
+	// 生成済みvxの形式とサイズを検証
+	void ValidateVx(const fs::path& path)
+	{
+		std::ifstream input(path, std::ios::binary);
+		std::array<uint32_t, 4> header{};
+		input.read(reinterpret_cast<char*>(header.data()), sizeof(header));
+		if (!input || header[0] != 0x58565656 || header[1] != 3 || !header[2] || !header[3] || header[3] % 3)
+			Console::LogThrow("地形vxヘッダーが不正です: " + ResourcePath::Text(path));
+		// 現行v3は72バイトのヘッダー、頂点float3、インデックスuint32
+		const uint64_t expected = 72ull + uint64_t(header[2]) * 12 + uint64_t(header[3]) * 4;
+		if (fs::file_size(path) != expected) Console::LogThrow("地形vxサイズが不正です: " + ResourcePath::Text(path));
+	}
+
+	// 素材の更新時刻を端数まで記録
+	std::string Updated(const fs::path& path)
+	{
+		return std::format("{:%FT%TZ}", std::chrono::clock_cast<std::chrono::system_clock>(fs::last_write_time(path)));
+	}
+
+	bool IsExcluded(const fs::path& relative)
+	{
+		for (const auto& part : relative)
+			if (StringUtil::ToLower(ResourcePath::Text(part)).starts_with("ninclude_")) return true;
+		const auto name = StringUtil::ToLower(ResourcePath::Text(relative.filename()));
+		const auto extension = StringUtil::ToLower(ResourcePath::Text(relative.extension()));
+		if (name == "resourcemanifest.ini" || name == "resources.ini" || name == "cached" || name == "nothing" ||
+			name == "editor.ini")
+			return true;
+		if (extension == ".glb" || extension == ".gltf" || extension == ".bat" || extension == ".exe" ||
+			extension == ".pdb" || extension == ".tmp" || extension == ".wav")
+			return true;
+		return extension == ".dds" && StringUtil::ToLower(ResourcePath::Text(relative)).starts_with("terrain/layers/");
+	}
+
+	int IndexedWaveVariant(const fs::path& path, const std::string& baseStem)
+	{
+		const std::string stem = ResourcePath::Text(path.stem());
+		if (StringUtil::ToLower(stem) == StringUtil::ToLower(baseStem)) return 0;
+
+		if (stem.size() <= baseStem.size() + 2 || StringUtil::ToLower(stem.substr(0, baseStem.size())) != StringUtil::ToLower(baseStem) ||
+			stem[baseStem.size()] != '[' || stem.back() != ']')
+			return -1;
+		const std::string number = stem.substr(baseStem.size() + 1, stem.size() - baseStem.size() - 2);
+		if (number.empty() ||
+			!std::all_of(number.begin(), number.end(), [](unsigned char c) { return std::isdigit(c) != 0; }))
+			return -1;
+		try
+		{
+			const unsigned long value = std::stoul(number);
+
+			return value <= static_cast<unsigned long>(std::numeric_limits<int32_t>::max()) ? static_cast<int>(value) : -1;
+		}
+		catch (...)
+		{
+			return -1;
+		}
+	}
+
+	std::vector<std::pair<int, fs::path>> FindSoundVariants(const fs::path& sourceRoot, const std::string& registeredPath)
+	{
+		fs::path relative = ResourcePath::Path(registeredPath);
+		if (relative.is_absolute()) relative = fs::weakly_canonical(relative).lexically_relative(sourceRoot);
+		else
+		{
+			auto iterator = relative.begin();
+			if (iterator != relative.end() && StringUtil::ToLower(ResourcePath::Text(*iterator)) == "resources")
+			{
+				fs::path withoutRoot;
+
+				for (++iterator; iterator != relative.end(); ++iterator) withoutRoot /= *iterator;
+				relative = withoutRoot;
+			}
+		}
+		if (StringUtil::ToLower(ResourcePath::Text(relative.extension())) != ".wav")
+			Console::LogThrow("音声トラックにはWAVを指定してください: " + registeredPath);
+		const fs::path selected = sourceRoot / relative;
+		std::string baseStem = ResourcePath::Text(selected.stem());
+
+		const size_t bracket = baseStem.rfind('[');
+		if (bracket != std::string::npos && baseStem.back() == ']')
+		{
+			const std::string number = baseStem.substr(bracket + 1, baseStem.size() - bracket - 2);
+			if (!number.empty() &&
+				std::all_of(number.begin(), number.end(), [](unsigned char c) { return std::isdigit(c) != 0; }))
+				baseStem.resize(bracket);
 		}
 
-		for (const auto& soundPath : groups)
+		std::map<int, fs::path> variants;
+		const fs::path directory = selected.parent_path();
+		if (!fs::is_directory(directory)) Console::LogThrow("音声トラックのフォルダーがありません: " + ResourcePath::Text(directory));
+		for (const auto& file : fs::directory_iterator(directory))
 		{
-			Asset asset;
-			asset.sound = true;
-			asset.soundVariants = FindSoundVariants(sourceRoot, "Resources/" + soundPath);
-			asset.source = asset.soundVariants.front().second;
-			asset.entry.type = "file";
-			asset.entry.relative = Path(soundPath);
-			asset.entry.relative.replace_extension(VSound::Extension);
+			if (!file.is_regular_file() || StringUtil::ToLower(ResourcePath::Text(file.path().extension())) != ".wav") continue;
 
-			const auto key = Lower(Text(asset.entry.relative));
+			const int variant = IndexedWaveVariant(file.path(), baseStem);
+			if (variant < 0) continue;
+			if (!variants.emplace(variant, file.path()).second)
+				Console::LogThrow("音声バリエーションが重複しています: " + std::to_string(variant) + ": " + registeredPath);
+		}
+		if (variants.empty()) Console::LogThrow("Sound track WAVが見つかりません: " + registeredPath);
+
+		return {variants.begin(), variants.end()};
+	}
+
+	std::string SoundUpdated(const Asset& asset)
+	{
+		std::ostringstream value;
+
+		for (const auto& [variant, path] : asset.soundVariants)
+			value << variant << ':' << ResourcePath::Text(path) << ':' << Updated(path) << ':' << fs::file_size(path) << ';';
+		return value.str();
+	}
+
+	std::vector<uint8_t> ReadBytes(const fs::path& path)
+	{
+		auto file = BinaryFile::Read(path, std::numeric_limits<uint32_t>::max());
+		if (!file.Is_valid()) Console::LogThrow("音声の読み込みに失敗しました: " + ResourcePath::Text(path));
+
+		auto bytes = file.TakeData();
+		if (bytes.size() < 12 || std::memcmp(bytes.data(), "RIFF", 4) != 0 || std::memcmp(bytes.data() + 8, "WAVE", 4) != 0)
+			Console::LogThrow("WAVデータが不正です: " + ResourcePath::Text(path));
+		return bytes;
+	}
+
+	void WriteVSound(const Asset& asset, const fs::path& destination)
+	{
+		COMPRESSOR_HANDLE compressor = nullptr;
+		if (!CreateCompressor(COMPRESS_ALGORITHM_XPRESS_HUFF, nullptr, &compressor))
+			Console::LogThrow("音声圧縮器の初期化に失敗しました");
+		struct CompressorScope
+		{
+			COMPRESSOR_HANDLE value;
+			~CompressorScope()
+			{
+				if (value) CloseCompressor(value);
+			}
+		} scope{compressor};
+
+		std::vector<VSound::Entry> entries;
+		std::vector<std::vector<uint8_t>> compressedBlocks;
+		entries.reserve(asset.soundVariants.size());
+		compressedBlocks.reserve(asset.soundVariants.size());
+		uint64_t offset =
+			sizeof(uint32_t) * 3 + asset.soundVariants.size() * (sizeof(int32_t) + sizeof(uint32_t) * 2 + sizeof(uint64_t));
+		for (const auto& [variant, path] : asset.soundVariants)
+		{
+			const auto source = ReadBytes(path);
+			SIZE_T required = 0;
+			Compress(compressor, source.data(), source.size(), nullptr, 0, &required);
+			if (required == 0) Console::LogThrow("音声圧縮サイズの計算に失敗しました: " + ResourcePath::Text(path));
+
+			std::vector<uint8_t> compressed(required);
+			SIZE_T written = 0;
+			if (!Compress(compressor, source.data(), source.size(), compressed.data(), compressed.size(), &written))
+				Console::LogThrow("音声の圧縮に失敗しました: " + ResourcePath::Text(path));
+			compressed.resize(written);
+			entries.push_back(
+				{variant, static_cast<uint32_t>(source.size()), static_cast<uint32_t>(compressed.size()), offset});
+			offset += compressed.size();
+			compressedBlocks.push_back(std::move(compressed));
+		}
+
+		std::ofstream output(destination, std::ios::binary | std::ios::trunc);
+		if (!output) Console::LogThrow("VSNDを書き込めません: " + ResourcePath::Text(destination));
+
+		const uint32_t magic = VSound::Magic;
+		const uint32_t version = VSound::Version;
+		const uint32_t count = static_cast<uint32_t>(entries.size());
+		output.write(reinterpret_cast<const char*>(&magic), sizeof(magic));
+		output.write(reinterpret_cast<const char*>(&version), sizeof(version));
+		output.write(reinterpret_cast<const char*>(&count), sizeof(count));
+
+		for (const auto& entry : entries)
+		{
+			output.write(reinterpret_cast<const char*>(&entry.variant), sizeof(entry.variant));
+			output.write(reinterpret_cast<const char*>(&entry.uncompressedSize), sizeof(entry.uncompressedSize));
+			output.write(reinterpret_cast<const char*>(&entry.compressedSize), sizeof(entry.compressedSize));
+			output.write(reinterpret_cast<const char*>(&entry.offset), sizeof(entry.offset));
+		}
+
+		for (const auto& block : compressedBlocks)
+			output.write(reinterpret_cast<const char*>(block.data()), static_cast<std::streamsize>(block.size()));
+		if (!output) Console::LogThrow("VSNDの書き込みに失敗しました: " + ResourcePath::Text(destination));
+	}
+
+	std::vector<Asset> Collect(const fs::path& sourceRoot)
+	{
+		std::map<std::string, Asset> assets;
+		std::set<std::string> typedKeys;
+
+		auto add = [&](const fs::path& root, const fs::path& path, bool prebuilt) {
+			const auto relative = path.lexically_relative(root);
+			if (!prebuilt && IsExcluded(relative)) return;
+
+			const auto extension = StringUtil::ToLower(ResourcePath::Text(relative.extension()));
+			const bool mipmap = !prebuilt && StringUtil::ToLower(ResourcePath::Text(relative)).starts_with("terrain/layers/");
+			if (mipmap && extension != ".png" && extension != ".jpg" && extension != ".jpeg" && extension != ".tga" &&
+				extension != ".bmp" && extension != ".hdr")
+				Console::LogThrow("非対応の地形画像です: " + ResourcePath::Text(path));
+			if (prebuilt) ValidateVx(path);
+			Entry entry{mipmap ? "mipmap" : extension == ".vmdl" ? "model" : "file", {}, relative};
+			if (mipmap) entry.relative.replace_extension(".dds");
+			const auto key = StringUtil::ToLower(ResourcePath::Text(entry.relative));
 			if (assets.contains(key)) Console::LogThrow("出力先が重複しています: " + key);
 
-			assets.emplace(key, std::move(asset));
+			if (entry.type != "file")
+			{
+				auto typedPath = entry.relative;
+				typedPath.replace_extension();
+				if (!typedKeys.insert(StringUtil::ToLower(ResourcePath::Text(typedPath))).second)
+					Console::LogThrow("リソース検索キーが重複しています: " + ResourcePath::Text(typedPath));
+			}
+
+			assets.emplace(key, Asset{path, {}, entry});
+		};
+
+		for (const auto& file : fs::recursive_directory_iterator(sourceRoot))
+			if (file.is_regular_file()) add(sourceRoot, file.path(), StringUtil::ToLower(ResourcePath::Text(file.path().extension())) == ".vx");
+
+		if (fs::is_directory(sourceRoot / "Sound"))
+		{
+			std::set<std::string> groups;
+
+			for (const auto& file : fs::recursive_directory_iterator(sourceRoot / "Sound"))
+			{
+				if (!file.is_regular_file() || StringUtil::ToLower(ResourcePath::Text(file.path().extension())) != ".wav") continue;
+
+				const auto relative = SoundPaths::Group(file.path()).lexically_relative(sourceRoot);
+				bool excluded = false;
+
+				for (const auto& part : relative)
+					if (StringUtil::ToLower(ResourcePath::Text(part)).starts_with("ninclude_")) excluded = true;
+				if (!excluded) groups.insert(ResourcePath::Text(relative));
+			}
+
+			for (const auto& soundPath : groups)
+			{
+				Asset asset;
+				asset.sound = true;
+				asset.soundVariants = FindSoundVariants(sourceRoot, "Resources/" + soundPath);
+				asset.source = asset.soundVariants.front().second;
+				asset.entry.type = "file";
+				asset.entry.relative = ResourcePath::Path(soundPath);
+				asset.entry.relative.replace_extension(VSound::Extension);
+
+				const auto key = StringUtil::ToLower(ResourcePath::Text(asset.entry.relative));
+				if (assets.contains(key)) Console::LogThrow("出力先が重複しています: " + key);
+
+				assets.emplace(key, std::move(asset));
+			}
 		}
+
+		std::vector<Asset> result;
+
+		for (auto& [key, asset] : assets) result.push_back(std::move(asset));
+
+		return result;
 	}
 
-	std::vector<Asset> result;
-
-	for (auto& [key, asset] : assets) result.push_back(std::move(asset));
-
-	return result;
-}
-
-Manifest ReadManifest(const fs::path& output)
-{
-	Manifest entries;
-
-	const auto path = Destination(output, "ResourceManifest.ini");
-	if (!fs::exists(path)) return entries;
-
-	std::ifstream input(path);
-	if (!input) Console::LogThrow("ResourceManifest.iniを読み込めません");
-
-	Entry* current = nullptr;
-
-	bool inResources = false;
-	std::string line;
-
-	while (std::getline(input, line))
+	Manifest ReadManifest(const fs::path& output)
 	{
-		if (line.starts_with("\xef\xbb\xbf")) line.erase(0, 3);
-		line = Trim(line);
-		if (line.empty() || line[0] == ';' || line[0] == '#') continue;
-		if (line[0] == '[')
+		Manifest entries;
+
+		const auto path = Destination(output, "ResourceManifest.ini");
+		if (!fs::exists(path)) return entries;
+
+		std::ifstream input(path);
+		if (!input) Console::LogThrow("ResourceManifest.iniを読み込めません");
+
+		Entry* current = nullptr;
+
+		bool inResources = false;
+		std::string line;
+
+		while (std::getline(input, line))
 		{
-			inResources = line == "[resources]";
-			current = nullptr;
-			continue;
+			if (line.starts_with("\xef\xbb\xbf")) line.erase(0, 3);
+			line = Trim(line);
+			if (line.empty() || line[0] == ';' || line[0] == '#') continue;
+			if (line[0] == '[')
+			{
+				inResources = line == "[resources]";
+				current = nullptr;
+				continue;
+			}
+			if (!inResources) continue;
+
+			const auto separator = line.find('=');
+			if (separator == std::string::npos) Console::LogThrow("ResourceManifest.iniの項目が不正です");
+
+			const auto type = line.substr(0, separator);
+			const auto value = line.substr(separator + 1);
+			if (type == "updated")
+			{
+				if (current) current->updated = value;
+				continue;
+			}
+			if (type == "preload")
+			{
+				if (!current || (value != "0" && value != "1"))
+					Console::LogThrow("ResourceManifest.iniの先読み項目が不正です");
+				current->preload = value == "1";
+				continue;
+			}
+			if ((type != "model" && type != "mipmap" && type != "file") || !value.starts_with("Resources/"))
+				Console::LogThrow("ResourceManifest.iniのリソースが不正です: " + value);
+			const auto relative = RelativePath(value.substr(10));
+			if (StringUtil::ToLower(ResourcePath::Text(relative)) == "resourcemanifest.ini")
+				Console::LogThrow("ResourceManifest.ini自身は登録できません");
+
+			Destination(output, relative);
+
+			auto [found, inserted] = entries.emplace(StringUtil::ToLower(ResourcePath::Text(relative)), Entry{type, {}, relative});
+			if (!inserted) Console::LogThrow("ResourceManifest.iniのリソースが重複しています: " + value);
+
+			current = &found->second;
 		}
-		if (!inResources) continue;
+		if (!input.eof()) Console::LogThrow("ResourceManifest.iniの読み込みに失敗しました");
 
-		const auto separator = line.find('=');
-		if (separator == std::string::npos) Console::LogThrow("ResourceManifest.iniの項目が不正です");
-
-		const auto type = line.substr(0, separator);
-		const auto value = line.substr(separator + 1);
-		if (type == "updated")
-		{
-			if (current) current->updated = value;
-			continue;
-		}
-		if (type == "preload")
-		{
-			if (!current || (value != "0" && value != "1"))
-				Console::LogThrow("ResourceManifest.iniの先読み項目が不正です");
-			current->preload = value == "1";
-			continue;
-		}
-		if ((type != "model" && type != "mipmap" && type != "file") || !value.starts_with("Resources/"))
-			Console::LogThrow("ResourceManifest.iniのリソースが不正です: " + value);
-		const auto relative = RelativePath(value.substr(10));
-		if (Lower(Text(relative)) == "resourcemanifest.ini")
-			Console::LogThrow("ResourceManifest.ini自身は登録できません");
-
-		Destination(output, relative);
-
-		auto [found, inserted] = entries.emplace(Lower(Text(relative)), Entry{type, {}, relative});
-		if (!inserted) Console::LogThrow("ResourceManifest.iniのリソースが重複しています: " + value);
-
-		current = &found->second;
+		return entries;
 	}
-	if (!input.eof()) Console::LogThrow("ResourceManifest.iniの読み込みに失敗しました");
 
-	return entries;
-}
-
-std::string ManifestText(const Manifest& entries)
-{
-	std::ostringstream text;
-	text << "[resources]\n";
-
-	for (const auto& [key, entry] : entries)
-		text << entry.type << "=Resources/" << Text(entry.relative) << "\nupdated=" << entry.updated
-			 << "\npreload=" << entry.preload << '\n';
-	return text.str();
-}
-// 一時ファイルから置換、失敗時は旧ファイルを維持
-void ReplaceFile(const fs::path& temporary, const fs::path& destination)
-{
-	if (!MoveFileExW(temporary.c_str(), destination.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
-		Console::LogThrow(
-			"ファイルを置き換えられません: " + Text(destination) + " (" + std::to_string(GetLastError()) + ")");
-}
-
-void WriteText(const fs::path& path, const std::string& text)
-{
-	if (fs::exists(path))
+	std::string ManifestText(const Manifest& entries)
 	{
-		std::ifstream current(path, std::ios::binary);
-		const std::string old((std::istreambuf_iterator<char>(current)), {});
-		if (old == text) return;
+		std::ostringstream text;
+		text << "[resources]\n";
+
+		for (const auto& [key, entry] : entries)
+			text << entry.type << "=Resources/" << ResourcePath::Text(entry.relative) << "\nupdated=" << entry.updated
+				 << "\npreload=" << entry.preload << '\n';
+		return text.str();
+	}
+	// 一時ファイルから置換、失敗時は旧ファイルを維持
+	void ReplaceFile(const fs::path& temporary, const fs::path& destination)
+	{
+		if (!MoveFileExW(temporary.c_str(), destination.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+			Console::LogThrow(
+				"ファイルを置き換えられません: " + ResourcePath::Text(destination) + " (" + std::to_string(GetLastError()) + ")");
 	}
 
-	fs::create_directories(path.parent_path());
-	const fs::path temporary = path.wstring() + L".cachebuilder.tmp";
-	std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
-	output.write(text.data(), static_cast<std::streamsize>(text.size()));
-	output.close();
-	if (!output) Console::LogThrow("書き込みに失敗しました: " + Text(temporary));
+	void WriteText(const fs::path& path, const std::string& text)
+	{
+		if (fs::exists(path))
+		{
+			std::ifstream current(path, std::ios::binary);
+			const std::string old((std::istreambuf_iterator<char>(current)), {});
+			if (old == text) return;
+		}
 
-	ReplaceFile(temporary, path);
+		fs::create_directories(path.parent_path());
+		const fs::path temporary = path.wstring() + L".cachebuilder.tmp";
+		std::ofstream output(temporary, std::ios::binary | std::ios::trunc);
+		output.write(text.data(), static_cast<std::streamsize>(text.size()));
+		output.close();
+		if (!output) Console::LogThrow("書き込みに失敗しました: " + ResourcePath::Text(temporary));
+
+		ReplaceFile(temporary, path);
+	}
 }
-
-} // namespace
 
 HRESULT CacheBuilder::CreateDDSCache(const fs::path& source, const fs::path& destination)
 {
@@ -474,7 +440,7 @@ HRESULT CacheBuilder::CreateDDSCache(const fs::path& source, const fs::path& des
 	DirectX::TexMetadata metadata{};
 	DirectX::ScratchImage image, mipmaps;
 
-	const auto extension = Lower(Text(source.extension()));
+	const auto extension = StringUtil::ToLower(ResourcePath::Text(source.extension()));
 	HRESULT result;
 	if (extension == ".dds")
 		result = DirectX::LoadFromDDSFile(source.c_str(), DirectX::DDS_FLAGS_NONE, &metadata, image);
@@ -518,9 +484,9 @@ std::vector<std::string> CacheBuilder::Build(
 	for (auto& asset : assets)
 	{
 		auto& entry = asset.entry;
-		entry.preload = settings.Get("Resources/" + Text(entry.relative));
+		entry.preload = settings.Get("Resources/" + ResourcePath::Text(entry.relative));
 
-		const auto key = Lower(Text(entry.relative));
+		const auto key = StringUtil::ToLower(ResourcePath::Text(entry.relative));
 		const auto destination = Destination(output, entry.relative);
 		entry.updated = asset.sound ? SoundUpdated(asset) : Updated(asset.source);
 
@@ -556,7 +522,7 @@ std::vector<std::string> CacheBuilder::Build(
 		{
 			fs::create_directories(destination.parent_path());
 
-			const auto temporary = Destination(output, Path(Text(entry.relative) + ".cachebuilder.tmp"));
+			const auto temporary = Destination(output, ResourcePath::Path(ResourcePath::Text(entry.relative) + ".cachebuilder.tmp"));
 			if (asset.sound)
 			{
 				WriteVSound(asset, temporary);
@@ -565,7 +531,7 @@ std::vector<std::string> CacheBuilder::Build(
 			else if (entry.type == "mipmap")
 			{
 				if (FAILED(CreateDDSCache(asset.source, temporary)))
-					Console::LogThrow("DDSの生成に失敗しました: " + Text(asset.source));
+					Console::LogThrow("DDSの生成に失敗しました: " + ResourcePath::Text(asset.source));
 				++converted;
 			}
 			else
@@ -575,10 +541,10 @@ std::vector<std::string> CacheBuilder::Build(
 			}
 			if (!asset.sound) fs::last_write_time(temporary, fs::last_write_time(asset.source));
 			ReplaceFile(temporary, destination);
-			changed.push_back("Resources/" + Text(entry.relative));
+			changed.push_back("Resources/" + ResourcePath::Text(entry.relative));
 		}
 		else ++skipped;
-		next.emplace(Lower(Text(entry.relative)), entry);
+		next.emplace(StringUtil::ToLower(ResourcePath::Text(entry.relative)), entry);
 	}
 	// 管理対象だったファイルだけを整理
 	for (const auto& [key, entry] : previous)
@@ -588,22 +554,22 @@ std::vector<std::string> CacheBuilder::Build(
 		const auto stale = Destination(output, entry.relative);
 		if (!fs::exists(stale))
 		{
-			changed.push_back("Resources/" + Text(entry.relative));
+			changed.push_back("Resources/" + ResourcePath::Text(entry.relative));
 			continue;
 		}
-		if (!fs::is_regular_file(stale)) Console::LogThrow("旧出力がファイルではありません: " + Text(stale));
+		if (!fs::is_regular_file(stale)) Console::LogThrow("旧出力がファイルではありません: " + ResourcePath::Text(stale));
 
-		const auto extension = Lower(Text(stale.extension()));
+		const auto extension = StringUtil::ToLower(ResourcePath::Text(stale.extension()));
 		if (extension == ".cso")
 		{
 			auto retained = entry;
-			retained.preload = settings.Get("Resources/" + Text(entry.relative));
+			retained.preload = settings.Get("Resources/" + ResourcePath::Text(entry.relative));
 			next.emplace(key, std::move(retained));
 			continue;
 		}
 
 		fs::remove(stale);
-		changed.push_back("Resources/" + Text(entry.relative));
+		changed.push_back("Resources/" + ResourcePath::Text(entry.relative));
 		++removed;
 	}
 
@@ -618,6 +584,6 @@ std::vector<std::string> CacheBuilder::ListResources(const fs::path& sourceRoot)
 	std::vector<std::string> result;
 
 	for (const auto& asset : Collect(fs::weakly_canonical(fs::absolute(sourceRoot))))
-		result.push_back("Resources/" + Text(asset.entry.relative));
+		result.push_back("Resources/" + ResourcePath::Text(asset.entry.relative));
 	return result;
 }

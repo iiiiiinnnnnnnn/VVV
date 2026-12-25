@@ -26,6 +26,7 @@ void WaterRenderer::OnAwake()
 		{"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0},
 		{"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0},
 	};
+
 	vertexShader = std::make_unique<Gpu::VertexShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/WaterSurfaceVS.cso").c_str(),
 		elements);
 	pixelShader = std::make_unique<Gpu::PixelShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/WaterSurfacePS.cso").c_str());
@@ -87,6 +88,7 @@ void WaterRenderer::ApplyUnderwaterContext(RenderContext& rc) const
 	const Matrix inverseWorld = transform->GetMatrix().Invert();
 	const Vector3 localEye = Vector3::Transform(rc.camera->GetEye(), inverseWorld);
 	if (std::abs(localEye.x) > 0.5f || std::abs(localEye.z) > 0.5f || localEye.y >= 0.0f) return;
+
 	// 水面直下の10cmで効果を滑らかに立ち上げる。波の細かな上下では切り替えない。
 	const Vector3 surface = Vector3::Transform({localEye.x, 0.0f, localEye.z}, transform->GetMatrix());
 
@@ -157,7 +159,7 @@ void WaterRenderer::OnRender(const RenderContext& rc)
 		normalTexture ? normalTexture->Get_shaderResourceView().Get() : nullptr,
 		heightTexture ? heightTexture->Get_shaderResourceView().Get() : nullptr,
 		foamTexture ? foamTexture->Get_shaderResourceView().Get() : nullptr,
-		rc.iblData.specularPremappingRadianceEnvironmentMap,
+		rc.iblContext.specularPremappingRadianceEnvironmentMap,
 		rc.depthTarget ? rc.depthTarget->GetSRV() : nullptr,
 	};
 	Gpu::VertexShader::SetShaderResources(rc.deviceContext, 1, waterTextures[1]);

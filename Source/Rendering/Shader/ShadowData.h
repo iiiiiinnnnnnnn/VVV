@@ -1,7 +1,5 @@
 #pragma once
 
-#include <array>
-
 struct ShadowData
 {
 	static constexpr int CascadeCount = 4;

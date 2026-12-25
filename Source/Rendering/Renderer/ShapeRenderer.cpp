@@ -1,24 +1,17 @@
-﻿#include "ShapeRenderer.h"
+#include "ShapeRenderer.h"
 
 #include "Resource/ResourceManager.h"
 
-// コンストラクタ
 ShapeRenderer::ShapeRenderer(ID3D11Device* device)
 {
-	// 入力レイアウト
 	const D3D11_INPUT_ELEMENT_DESC inputElementDesc[] =
 	{
 		{"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, D3D11_APPEND_ALIGNED_ELEMENT, D3D11_INPUT_PER_VERTEX_DATA, 0},
 	};
 
-	// 頂点シェーダー
 	vertexShader = std::make_unique<Gpu::VertexShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/ShapeRendererVS.cso").c_str(),
 		inputElementDesc);
-
-	// ピクセルシェーダー
 	pixelShader = std::make_unique<Gpu::PixelShader>(device, ResourceManager::Instance().ResolveShaderPath("Resources/Shader/System/ShapeRendererPS.cso").c_str());
-
-	// 定数バッファ
 	constantBuffer = std::make_unique<Gpu::ConstantBuffer>(device, sizeof(CbMesh));
 
 	// 箱メッシュ生成

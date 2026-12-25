@@ -1,5 +1,4 @@
-﻿#pragma once
-
+#pragma once
 
 struct VmdlEditorLayoutSettings
 {
@@ -54,6 +53,6 @@ public:
 	static VmdlEditorLayoutSettings& GetVmdlEditorLayoutSettings();
 	static VstgEditorSettings& GetVstgEditorSettings();
 	static GameEditorLayoutSettings& GetGameEditorLayoutSettings();
-	static void SaveSettings();
 
+	static void SaveSettings();
 };

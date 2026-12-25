@@ -1,8 +1,6 @@
-// SkyBoxRenderer.h
 #pragma once
 
 #include "Core/Foundation/Property.h"
-
 #include "Gameplay/Camera/Camera.h"
 
 namespace Game { class Graphics; }

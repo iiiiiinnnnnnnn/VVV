@@ -22,6 +22,7 @@ public:
 	          const WidgetRenderParams* params = nullptr);
 
 	void Render(const RenderContext& rc);
+
 	GETTER(alpha)
 	GETTER(transform)
 

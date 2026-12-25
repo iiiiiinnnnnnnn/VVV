@@ -1,10 +1,5 @@
 #include "UIFont.h"
 
-#include <algorithm>
-#include <cmath>
-#include <fstream>
-#include <mutex>
-
 #define STB_TRUETYPE_IMPLEMENTATION
 #include <stb_truetype.h>
 
@@ -45,21 +40,10 @@ UIFont::UIFont(const std::string& path)
 	const auto& resources = ResourceManager::Instance();
 	const auto resolved = resources.ResolvePath(
 		resources.ResolveResourcePath(path, ResourceManager::ResourceType::Font));
-	std::ifstream stream(resolved, std::ios::binary | std::ios::ate);
-	if (!stream) return;
+	auto file = BinaryFile::Read(resolved);
+	if (!file.Is_valid() || !file.Get_size()) return;
 
-	const std::streamsize length = stream.tellg();
-	if (length <= 0) return;
-
-	stream.seekg(0, std::ios::beg);
-	fontData.resize(static_cast<size_t>(length));
-	if (!stream.read(reinterpret_cast<char*>(fontData.data()), length))
-	{
-		fontData.clear();
-
-		return;
-	}
-
+	fontData = file.TakeData();
 	fontOffset = stbtt_GetFontOffsetForIndex(fontData.data(), 0);
 	stbtt_fontinfo info{};
 	if (fontOffset < 0 || !stbtt_InitFont(&info, fontData.data(), fontOffset))

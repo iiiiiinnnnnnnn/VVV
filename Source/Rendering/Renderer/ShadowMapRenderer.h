@@ -12,7 +12,7 @@ class Terrain;
 class ShadowMapRenderer
 {
 public:
-    static constexpr int CascadeCount = ShadowMapData::CascadeCount;
+    static constexpr int CascadeCount = ShadowMapContext::CascadeCount;
 
     ShadowMapRenderer(ID3D11Device* device, UINT shadowMapSize = 1024 * 4);
     ~ShadowMapRenderer() = default;

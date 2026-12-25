@@ -2,9 +2,6 @@
 
 #include "Core/Foundation/Console.h"
 
-#include <cereal/cereal.hpp>
-#include <cstring>
-
 enum class SerialKind : uint32_t
 {
 	Object = 1,
@@ -52,7 +49,6 @@ class SerialDocument
 public:
 	SerialNode root;
 	std::string type;
-	static bool IsCurrent(std::istream& stream);
 	void Load(std::istream& stream, const char* expectedType);
 	void Save(const std::filesystem::path& path) const;
 };
@@ -85,7 +81,7 @@ private:
 	std::shared_ptr<SerialDocument> serialDocument;
 };
 
-// 旧形式(JSON)の値を読む
+// JSON の値を読む
 json ReadSerialJson(SerialNode& node);
 
 class SerialData;
@@ -318,20 +314,6 @@ template <class T> void WriteSerialValue(SerialNode& node, T& value)
 template <class T> void ReadSerialValue(SerialNode& node, T& value)
 {
 	using U = std::remove_cv_t<T>;
-	// 旧形式は値がJSON文字列、ベクトルや色がその配列
-	if constexpr (!SerialVector<U>::enabled && requires(const json& source) { source.get<U>(); })
-	{
-		constexpr auto expected = SerialValueKind<U>();
-		const bool isVector = expected == SerialKind::Float2 || expected == SerialKind::Float3 ||
-							  expected == SerialKind::Float4;
-		if (node.kind == SerialKind::Json || (isVector && node.kind == SerialKind::Array))
-		{
-			value = ReadSerialJson(node).template get<U>();
-			node.understood = true;
-			node.error.clear();
-			return;
-		}
-	}
 	if constexpr (SerialVector<U>::enabled)
 	{
 		using E = typename SerialVector<U>::Element;

@@ -3,113 +3,116 @@
 #include <format>
 #include "IconsFontAwesome5.h"
 
-class SerialViewerText
+namespace
 {
-public:
-	static const char* Kind(SerialKind kind)
+	class SerialViewerText
 	{
-		switch (kind)
+	public:
+		static const char* Kind(SerialKind kind)
 		{
-		case SerialKind::Object:
-			return "Object";
-		case SerialKind::Array:
-			return "Array";
-		case SerialKind::PackedArray:
-			return "Packed Array";
-		case SerialKind::Bytes:
-			return "Bytes";
-		case SerialKind::String:
-			return "String";
-		case SerialKind::Boolean:
-			return "Bool";
-		case SerialKind::Signed:
-			return "Int";
-		case SerialKind::Unsigned:
-			return "UInt";
-		case SerialKind::Float:
-			return "Float";
-		case SerialKind::Double:
-			return "Double";
-		case SerialKind::Float2:
-			return "Float2";
-		case SerialKind::Float3:
-			return "Float3";
-		case SerialKind::Float4:
-			return "Float4";
-		case SerialKind::UInt4:
-			return "UInt4";
-		case SerialKind::Matrix:
-			return "Matrix";
-		case SerialKind::Json:
-			return "JSON Value";
-		default:
-			return "Unknown";
-		}
-	}
-	static std::string Value(const SerialNode& node)
-	{
-		if (node.kind == SerialKind::Object || node.kind == SerialKind::Array)
-			return std::format("{} items", node.children.size());
-		if (node.kind == SerialKind::String || node.kind == SerialKind::Json)
-			return std::string(node.data.begin(), node.data.begin() + std::min<size_t>(node.data.size(), 120));
-		if (node.data.empty()) return {};
-
-		if ((node.kind == SerialKind::Signed || node.kind == SerialKind::Unsigned || node.kind == SerialKind::Boolean) && node.data.size() == 8)
-		{
-			uint64_t value;
-			std::memcpy(&value, node.data.data(), 8);
-			if (node.kind == SerialKind::Boolean) return value ? "true" : "false";
-
-			if (node.kind == SerialKind::Signed) return std::to_string(static_cast<int64_t>(value));
-
-			return std::to_string(value);
-		}
-		if (node.kind == SerialKind::Float && node.data.size() == 4)
-		{
-			float value;
-			std::memcpy(&value, node.data.data(), 4);
-
-			return std::format("{:.6g}", value);
-		}
-		if (node.kind == SerialKind::Double && node.data.size() == 8)
-		{
-			double value;
-			std::memcpy(&value, node.data.data(), 8);
-
-			return std::format("{:.6g}", value);
-		}
-		if (node.kind == SerialKind::Float2 || node.kind == SerialKind::Float3 ||
-			node.kind == SerialKind::Float4 || node.kind == SerialKind::Matrix || node.kind == SerialKind::UInt4)
-		{
-			std::string text;
-			for (size_t offset = 0; offset + 4 <= node.data.size(); offset += 4)
+			switch (kind)
 			{
-				if (offset) text += ", ";
-				if (node.kind == SerialKind::UInt4)
-				{
-					uint32_t value;
-					std::memcpy(&value, node.data.data() + offset, 4);
-					text += std::to_string(value);
-				}
-				else
-				{
-					float value;
-					std::memcpy(&value, node.data.data() + offset, 4);
-					text += std::format("{:.6g}", value);
-				}
+			case SerialKind::Object:
+				return "Object";
+			case SerialKind::Array:
+				return "Array";
+			case SerialKind::PackedArray:
+				return "Packed Array";
+			case SerialKind::Bytes:
+				return "Bytes";
+			case SerialKind::String:
+				return "String";
+			case SerialKind::Boolean:
+				return "Bool";
+			case SerialKind::Signed:
+				return "Int";
+			case SerialKind::Unsigned:
+				return "UInt";
+			case SerialKind::Float:
+				return "Float";
+			case SerialKind::Double:
+				return "Double";
+			case SerialKind::Float2:
+				return "Float2";
+			case SerialKind::Float3:
+				return "Float3";
+			case SerialKind::Float4:
+				return "Float4";
+			case SerialKind::UInt4:
+				return "UInt4";
+			case SerialKind::Matrix:
+				return "Matrix";
+			case SerialKind::Json:
+				return "JSON Value";
+			default:
+				return "Unknown";
 			}
-			return text;
 		}
-		if (node.kind == SerialKind::PackedArray && node.data.size() >= 16)
+		static std::string Value(const SerialNode& node)
 		{
-			uint64_t count;
-			std::memcpy(&count, node.data.data() + 8, 8);
+			if (node.kind == SerialKind::Object || node.kind == SerialKind::Array)
+				return std::format("{} items", node.children.size());
+			if (node.kind == SerialKind::String || node.kind == SerialKind::Json)
+				return std::string(node.data.begin(), node.data.begin() + std::min<size_t>(node.data.size(), 120));
+			if (node.data.empty()) return {};
 
-			return std::format("{} values", count);
+			if ((node.kind == SerialKind::Signed || node.kind == SerialKind::Unsigned || node.kind == SerialKind::Boolean) && node.data.size() == 8)
+			{
+				uint64_t value;
+				std::memcpy(&value, node.data.data(), 8);
+				if (node.kind == SerialKind::Boolean) return value ? "true" : "false";
+
+				if (node.kind == SerialKind::Signed) return std::to_string(static_cast<int64_t>(value));
+
+				return std::to_string(value);
+			}
+			if (node.kind == SerialKind::Float && node.data.size() == 4)
+			{
+				float value;
+				std::memcpy(&value, node.data.data(), 4);
+
+				return std::format("{:.6g}", value);
+			}
+			if (node.kind == SerialKind::Double && node.data.size() == 8)
+			{
+				double value;
+				std::memcpy(&value, node.data.data(), 8);
+
+				return std::format("{:.6g}", value);
+			}
+			if (node.kind == SerialKind::Float2 || node.kind == SerialKind::Float3 ||
+				node.kind == SerialKind::Float4 || node.kind == SerialKind::Matrix || node.kind == SerialKind::UInt4)
+			{
+				std::string text;
+				for (size_t offset = 0; offset + 4 <= node.data.size(); offset += 4)
+				{
+					if (offset) text += ", ";
+					if (node.kind == SerialKind::UInt4)
+					{
+						uint32_t value;
+						std::memcpy(&value, node.data.data() + offset, 4);
+						text += std::to_string(value);
+					}
+					else
+					{
+						float value;
+						std::memcpy(&value, node.data.data() + offset, 4);
+						text += std::format("{:.6g}", value);
+					}
+				}
+				return text;
+			}
+			if (node.kind == SerialKind::PackedArray && node.data.size() >= 16)
+			{
+				uint64_t count;
+				std::memcpy(&count, node.data.data() + 8, 8);
+
+				return std::format("{} values", count);
+			}
+			return std::format("{} bytes", node.data.size());
 		}
-		return std::format("{} bytes", node.data.size());
-	}
-};
+	};
+}
 
 bool SerialViewer::DrawNode(SerialNode& node, size_t depth, std::vector<uint64_t>& path, bool arrayElement)
 {

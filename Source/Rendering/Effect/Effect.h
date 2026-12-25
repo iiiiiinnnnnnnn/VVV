@@ -2,8 +2,6 @@
 
 #include "Core/Foundation/Property.h"
 
-#include <DirectXMath.h>
-
 #pragma push_macro("Log")
 #undef Log
 #include <Effekseer.h>
@@ -17,23 +15,22 @@ class Effect
 public:
 	~Effect();
 
-	// 再生
-	Effekseer::Handle Play(const Vector3& position, float scale = 1.0f);
-	void SetBillboard(bool value);
-	IS(billboard)
+	bool Is_valid() const { return effekseerEffect != nullptr; }
 
-	// 停止
+	// 再生と停止
+	Effekseer::Handle Play(const Vector3& position, float scale = 1.0f);
 	void Stop(Effekseer::Handle handle);
 	void StopRoot(Effekseer::Handle handle);
 
-	// 座標設定
+	// 再生中の設定
+	void SetTransform(Effekseer::Handle handle, const Matrix& transform);
 	void SetPosition(Effekseer::Handle handle, const Vector3& position);
-
-	// スケール設定
 	void SetScale(Effekseer::Handle handle, const Vector3& scale);
 	void Set_alpha(Effekseer::Handle handle, float alpha);
-	void SetTransform(Effekseer::Handle handle, const Matrix& transform);
-	bool Is_valid() const { return effekseerEffect != nullptr; }
+
+	// ビルボード
+	void SetBillboard(bool value);
+	IS(billboard)
 
 private:
 	friend class EffectManager;

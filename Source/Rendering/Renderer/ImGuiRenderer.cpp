@@ -8,145 +8,145 @@
 #include "Resource/EmbeddedResources.h"
 #include "Resource/ResourceManager.h"
 
-// 再起動時に元のUI読み込み
 namespace
 {
-VmdlEditorLayoutSettings vmdlEditorLayoutSettings;
-VstgEditorSettings vstgEditorSettings;
-GameEditorLayoutSettings gameEditorLayoutSettings;
+	// 再起動時に元のUI読み込み
+	VmdlEditorLayoutSettings vmdlEditorLayoutSettings;
+	VstgEditorSettings vstgEditorSettings;
+	GameEditorLayoutSettings gameEditorLayoutSettings;
 
-void RegisterGameEditorSettingsHandler()
-{
-	ImGuiSettingsHandler handler;
-	handler.TypeName = "GameEditor";
-	handler.TypeHash = ImHashStr(handler.TypeName);
-	handler.UserData = &gameEditorLayoutSettings;
-	handler.ReadInitFn = [](ImGuiContext*, ImGuiSettingsHandler* value) {
-		*static_cast<GameEditorLayoutSettings*>(value->UserData) = {};
-	};
-	handler.ReadOpenFn = [](ImGuiContext*, ImGuiSettingsHandler* value, const char* name) -> void* {
-		if (std::string_view(name) != "Layout") return nullptr;
+	void RegisterGameEditorSettingsHandler()
+	{
+		ImGuiSettingsHandler handler;
+		handler.TypeName = "GameEditor";
+		handler.TypeHash = ImHashStr(handler.TypeName);
+		handler.UserData = &gameEditorLayoutSettings;
+		handler.ReadInitFn = [](ImGuiContext*, ImGuiSettingsHandler* value) {
+			*static_cast<GameEditorLayoutSettings*>(value->UserData) = {};
+		};
+		handler.ReadOpenFn = [](ImGuiContext*, ImGuiSettingsHandler* value, const char* name) -> void* {
+			if (std::string_view(name) != "Layout") return nullptr;
 
-		auto* settings = static_cast<GameEditorLayoutSettings*>(value->UserData);
-		settings->loaded = true;
+			auto* settings = static_cast<GameEditorLayoutSettings*>(value->UserData);
+			settings->loaded = true;
 
-		return settings;
-	};
-	handler.ReadLineFn = [](ImGuiContext*, ImGuiSettingsHandler*, void* entry, const char* line) {
-		auto* settings = static_cast<GameEditorLayoutSettings*>(entry);
-		if (sscanf_s(line, "LeftWidth=%f", &settings->leftWidth) == 1) return;
+			return settings;
+		};
+		handler.ReadLineFn = [](ImGuiContext*, ImGuiSettingsHandler*, void* entry, const char* line) {
+			auto* settings = static_cast<GameEditorLayoutSettings*>(entry);
+			if (sscanf_s(line, "LeftWidth=%f", &settings->leftWidth) == 1) return;
 
-		if (sscanf_s(line, "RightWidth=%f", &settings->rightWidth) == 1) return;
+			if (sscanf_s(line, "RightWidth=%f", &settings->rightWidth) == 1) return;
 
-		if (sscanf_s(line, "PanelHeight=%f", &settings->panelHeight) == 1) return;
+			if (sscanf_s(line, "PanelHeight=%f", &settings->panelHeight) == 1) return;
 
-		if (sscanf_s(line, "HierarchyTab=%d", &settings->hierarchyTab) == 1) return;
+			if (sscanf_s(line, "HierarchyTab=%d", &settings->hierarchyTab) == 1) return;
 
-		if (sscanf_s(line, "InspectorTab=%d", &settings->inspectorTab) == 1) return;
+			if (sscanf_s(line, "InspectorTab=%d", &settings->inspectorTab) == 1) return;
 
-		sscanf_s(line, "SceneSettingsPage=%d", &settings->sceneSettingsPage);
-	};
-	handler.WriteAllFn = [](ImGuiContext*, ImGuiSettingsHandler* value, ImGuiTextBuffer* output) {
-		const auto* settings = static_cast<GameEditorLayoutSettings*>(value->UserData);
-		if (!settings->loaded) return;
+			sscanf_s(line, "SceneSettingsPage=%d", &settings->sceneSettingsPage);
+		};
+		handler.WriteAllFn = [](ImGuiContext*, ImGuiSettingsHandler* value, ImGuiTextBuffer* output) {
+			const auto* settings = static_cast<GameEditorLayoutSettings*>(value->UserData);
+			if (!settings->loaded) return;
 
-		output->append("[GameEditor][Layout]\n");
-		output->appendf("LeftWidth=%.3f\nRightWidth=%.3f\nPanelHeight=%.3f\n",
-			settings->leftWidth, settings->rightWidth, settings->panelHeight);
-		output->appendf("HierarchyTab=%d\nInspectorTab=%d\nSceneSettingsPage=%d\n\n",
-			settings->hierarchyTab, settings->inspectorTab, settings->sceneSettingsPage);
-	};
-	ImGui::AddSettingsHandler(&handler);
+			output->append("[GameEditor][Layout]\n");
+			output->appendf("LeftWidth=%.3f\nRightWidth=%.3f\nPanelHeight=%.3f\n",
+				settings->leftWidth, settings->rightWidth, settings->panelHeight);
+			output->appendf("HierarchyTab=%d\nInspectorTab=%d\nSceneSettingsPage=%d\n\n",
+				settings->hierarchyTab, settings->inspectorTab, settings->sceneSettingsPage);
+		};
+		ImGui::AddSettingsHandler(&handler);
+	}
+
+	void RegisterVstgEditorSettingsHandler()
+	{
+		ImGuiSettingsHandler handler;
+		handler.TypeName = "VstgEditor";
+		handler.TypeHash = ImHashStr(handler.TypeName);
+		handler.UserData = &vstgEditorSettings;
+		handler.ReadInitFn = [](ImGuiContext*, ImGuiSettingsHandler* value) {
+			*static_cast<VstgEditorSettings*>(value->UserData) = {};
+		};
+		handler.ReadOpenFn = [](ImGuiContext*, ImGuiSettingsHandler* value, const char* name) -> void* {
+			if (std::string_view(name) != "Settings") return nullptr;
+
+			auto* settings = static_cast<VstgEditorSettings*>(value->UserData);
+			settings->loaded = true;
+
+			return settings;
+		};
+		handler.ReadLineFn = [](ImGuiContext*, ImGuiSettingsHandler*, void* entry, const char* line) {
+			auto* settings = static_cast<VstgEditorSettings*>(entry);
+			if (sscanf_s(line, "InspectorWidth=%f", &settings->inspectorWidth) == 1) return;
+
+			if (sscanf_s(line, "HierarchyWidth=%f", &settings->hierarchyWidth) == 1) return;
+
+			constexpr std::string_view prefix = "RecentStagePath=";
+			if (std::string_view(line).starts_with(prefix))
+				static_cast<VstgEditorSettings*>(entry)->recentStagePath = line + prefix.size();
+		};
+		handler.WriteAllFn = [](ImGuiContext*, ImGuiSettingsHandler* value, ImGuiTextBuffer* output) {
+			const auto* settings = static_cast<VstgEditorSettings*>(value->UserData);
+			if (!settings->loaded) return;
+
+			output->append("[VstgEditor][Settings]\n");
+			output->appendf("InspectorWidth=%.3f\nHierarchyWidth=%.3f\n", settings->inspectorWidth, settings->hierarchyWidth);
+			output->appendf("RecentStagePath=%s\n\n", settings->recentStagePath.c_str());
+		};
+		ImGui::AddSettingsHandler(&handler);
+	}
+
+	void RegisterVmdlEditorSettingsHandler()
+	{
+		ImGuiSettingsHandler handler;
+		handler.TypeName = "VmdlEditor";
+		handler.TypeHash = ImHashStr(handler.TypeName);
+		handler.UserData = &vmdlEditorLayoutSettings;
+		handler.ReadInitFn = [](ImGuiContext*, ImGuiSettingsHandler* value) {
+			static_cast<VmdlEditorLayoutSettings*>(value->UserData)->loaded = false;
+		};
+		handler.ReadOpenFn = [](ImGuiContext*, ImGuiSettingsHandler* value, const char* name) -> void* {
+			if (std::string_view(name) != "Layout") return nullptr;
+
+			auto* settings = static_cast<VmdlEditorLayoutSettings*>(value->UserData);
+			settings->loaded = true;
+
+			return settings;
+		};
+		handler.ReadLineFn = [](ImGuiContext*, ImGuiSettingsHandler*, void* entry, const char* line) {
+			auto* settings = static_cast<VmdlEditorLayoutSettings*>(entry);
+			if (sscanf_s(line, "InspectorWidth=%f", &settings->inspectorWidth) == 1) return;
+
+			if (sscanf_s(line, "HierarchyWidth=%f", &settings->hierarchyWidth) == 1) return;
+
+			int maximized = 0;
+			if (sscanf_s(line, "Window=%d,%d,%d,%d,%d", &settings->windowX,
+					&settings->windowY, &settings->windowWidth, &settings->windowHeight,
+					&maximized) == 5)
+			{
+				settings->windowMaximized = maximized != 0;
+
+				return;
+			}
+			constexpr std::string_view prefix = "RecentModelPath=";
+			if (std::string_view(line).starts_with(prefix))
+				settings->recentModelPath = line + prefix.size();
+		};
+		handler.WriteAllFn = [](ImGuiContext*, ImGuiSettingsHandler* value, ImGuiTextBuffer* output) {
+			const auto* settings = static_cast<VmdlEditorLayoutSettings*>(value->UserData);
+			if (!settings->loaded) return;
+
+			output->append("[VmdlEditor][Layout]\n");
+			output->appendf("InspectorWidth=%.3f\nHierarchyWidth=%.3f\n", settings->inspectorWidth, settings->hierarchyWidth);
+			output->appendf("Window=%d,%d,%d,%d,%d\n", settings->windowX, settings->windowY,
+				settings->windowWidth, settings->windowHeight,
+				settings->windowMaximized ? 1 : 0);
+			output->appendf("RecentModelPath=%s\n\n", settings->recentModelPath.c_str());
+		};
+		ImGui::AddSettingsHandler(&handler);
+	}
 }
-
-void RegisterVstgEditorSettingsHandler()
-{
-	ImGuiSettingsHandler handler;
-	handler.TypeName = "VstgEditor";
-	handler.TypeHash = ImHashStr(handler.TypeName);
-	handler.UserData = &vstgEditorSettings;
-	handler.ReadInitFn = [](ImGuiContext*, ImGuiSettingsHandler* value) {
-		*static_cast<VstgEditorSettings*>(value->UserData) = {};
-	};
-	handler.ReadOpenFn = [](ImGuiContext*, ImGuiSettingsHandler* value, const char* name) -> void* {
-		if (std::string_view(name) != "Settings") return nullptr;
-
-		auto* settings = static_cast<VstgEditorSettings*>(value->UserData);
-		settings->loaded = true;
-
-		return settings;
-	};
-	handler.ReadLineFn = [](ImGuiContext*, ImGuiSettingsHandler*, void* entry, const char* line) {
-		auto* settings = static_cast<VstgEditorSettings*>(entry);
-		if (sscanf_s(line, "InspectorWidth=%f", &settings->inspectorWidth) == 1) return;
-
-		if (sscanf_s(line, "HierarchyWidth=%f", &settings->hierarchyWidth) == 1) return;
-
-		constexpr std::string_view prefix = "RecentStagePath=";
-		if (std::string_view(line).starts_with(prefix))
-			static_cast<VstgEditorSettings*>(entry)->recentStagePath = line + prefix.size();
-	};
-	handler.WriteAllFn = [](ImGuiContext*, ImGuiSettingsHandler* value, ImGuiTextBuffer* output) {
-		const auto* settings = static_cast<VstgEditorSettings*>(value->UserData);
-		if (!settings->loaded) return;
-
-		output->append("[VstgEditor][Settings]\n");
-		output->appendf("InspectorWidth=%.3f\nHierarchyWidth=%.3f\n", settings->inspectorWidth, settings->hierarchyWidth);
-		output->appendf("RecentStagePath=%s\n\n", settings->recentStagePath.c_str());
-	};
-	ImGui::AddSettingsHandler(&handler);
-}
-
-void RegisterVmdlEditorSettingsHandler()
-{
-	ImGuiSettingsHandler handler;
-	handler.TypeName = "VmdlEditor";
-	handler.TypeHash = ImHashStr(handler.TypeName);
-	handler.UserData = &vmdlEditorLayoutSettings;
-	handler.ReadInitFn = [](ImGuiContext*, ImGuiSettingsHandler* value) {
-		static_cast<VmdlEditorLayoutSettings*>(value->UserData)->loaded = false;
-	};
-	handler.ReadOpenFn = [](ImGuiContext*, ImGuiSettingsHandler* value, const char* name) -> void* {
-		if (std::string_view(name) != "Layout") return nullptr;
-
-		auto* settings = static_cast<VmdlEditorLayoutSettings*>(value->UserData);
-		settings->loaded = true;
-
-		return settings;
-	};
-	handler.ReadLineFn = [](ImGuiContext*, ImGuiSettingsHandler*, void* entry, const char* line) {
-		auto* settings = static_cast<VmdlEditorLayoutSettings*>(entry);
-		if (sscanf_s(line, "InspectorWidth=%f", &settings->inspectorWidth) == 1) return;
-
-		if (sscanf_s(line, "HierarchyWidth=%f", &settings->hierarchyWidth) == 1) return;
-
-		int maximized = 0;
-		if (sscanf_s(line, "Window=%d,%d,%d,%d,%d", &settings->windowX,
-				&settings->windowY, &settings->windowWidth, &settings->windowHeight,
-				&maximized) == 5)
-		{
-			settings->windowMaximized = maximized != 0;
-
-			return;
-		}
-		constexpr std::string_view prefix = "RecentModelPath=";
-		if (std::string_view(line).starts_with(prefix))
-			settings->recentModelPath = line + prefix.size();
-	};
-	handler.WriteAllFn = [](ImGuiContext*, ImGuiSettingsHandler* value, ImGuiTextBuffer* output) {
-		const auto* settings = static_cast<VmdlEditorLayoutSettings*>(value->UserData);
-		if (!settings->loaded) return;
-
-		output->append("[VmdlEditor][Layout]\n");
-		output->appendf("InspectorWidth=%.3f\nHierarchyWidth=%.3f\n", settings->inspectorWidth, settings->hierarchyWidth);
-		output->appendf("Window=%d,%d,%d,%d,%d\n", settings->windowX, settings->windowY,
-			settings->windowWidth, settings->windowHeight,
-			settings->windowMaximized ? 1 : 0);
-		output->appendf("RecentModelPath=%s\n\n", settings->recentModelPath.c_str());
-	};
-	ImGui::AddSettingsHandler(&handler);
-}
-} // namespace
 
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(
 	HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
@@ -277,26 +277,29 @@ void ImGuiRenderer::NewFrame()
 	ImGui::NewFrame();
 }
 
-// 再集合成をLinearの16Floatにしたので描画時にSRGから変換する関数
-static ImU32 SRGBCONV(ImU32 color)
+namespace
 {
-	static const auto linear = []
+	// 再集合成をLinearの16Floatにしたので描画時にSRGから変換する関数
+	ImU32 SRGBCONV(ImU32 color)
 	{
-		std::array<ImU32, 256> values{};
-		for (ImU32 channel = 0; channel < values.size(); ++channel)
+		static const auto linear = []
 		{
-			const float srgb = static_cast<float>(channel) / 255.0f;
-			const float value = srgb <= 0.04045f ? srgb / 12.92f : std::pow((srgb + 0.055f) / 1.055f, 2.4f);
-			values[channel] = static_cast<ImU32>(value * 255.0f + 0.5f);
-		}
-		return values;
-	}();
+			std::array<ImU32, 256> values{};
+			for (ImU32 channel = 0; channel < values.size(); ++channel)
+			{
+				const float srgb = static_cast<float>(channel) / 255.0f;
+				const float value = srgb <= 0.04045f ? srgb / 12.92f : std::pow((srgb + 0.055f) / 1.055f, 2.4f);
+				values[channel] = static_cast<ImU32>(value * 255.0f + 0.5f);
+			}
+			return values;
+		}();
 
-	// アルファは被覆率なので変換しない。RGB の並びは ImGui のパック設定に従う
-	return (color & IM_COL32_A_MASK) |
-		(linear[(color >> IM_COL32_R_SHIFT) & 0xff] << IM_COL32_R_SHIFT) |
-		(linear[(color >> IM_COL32_G_SHIFT) & 0xff] << IM_COL32_G_SHIFT) |
-		(linear[(color >> IM_COL32_B_SHIFT) & 0xff] << IM_COL32_B_SHIFT);
+		// アルファは被覆率なので変換しない。RGB の並びは ImGui のパック設定に従う
+		return (color & IM_COL32_A_MASK) |
+			(linear[(color >> IM_COL32_R_SHIFT) & 0xff] << IM_COL32_R_SHIFT) |
+			(linear[(color >> IM_COL32_G_SHIFT) & 0xff] << IM_COL32_G_SHIFT) |
+			(linear[(color >> IM_COL32_B_SHIFT) & 0xff] << IM_COL32_B_SHIFT);
+	}
 }
 
 void ImGuiRenderer::Render(ID3D11DeviceContext* context)

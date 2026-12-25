@@ -190,7 +190,7 @@ void PostProcessController::ApplyTo(Game::PostProcess& postProcess) const
 	}
 
 	if (poisonVignetteIntensity > 0.001f)
-		postProcess.AddRuntimeVignette(poisonVignetteIntensity, postProcess.Get_underwaterColor());
+		postProcess.AddRuntimeVignette(poisonVignetteIntensity, postProcess.underwaterColor);
 
 	const float justDodge = Get_intensity(justDodgeTimer.Get_remaining(), justDodgeDuration, justDodgePower, 0.12f,
 		Easing::Type::OutQuad, Easing::Type::OutCubic);

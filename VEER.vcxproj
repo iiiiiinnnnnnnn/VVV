@@ -223,6 +223,7 @@
     <ClCompile Include="Source\Application\Bootstrap\Framework.cpp" />
     <ClCompile Include="Source\Gameplay\Camera\FreeCameraController.cpp" />
     <ClCompile Include="Source\Resource\GLTFImporter.cpp" />
+    <ClCompile Include="Source\Rendering\Memory\GPUMemoryManager.cpp" />
     <ClCompile Include="Source\Rendering\Renderer\FullScreenRenderer.cpp" />
     <ClCompile Include="Source\Rendering\Core\Graphics.cpp" />
     <ClCompile Include="Source\Rendering\Renderer\ImGuiRenderer.cpp" />
@@ -240,10 +241,7 @@
     <ClCompile Include="Source\Rendering\Renderer\ModelRenderer.cpp" />
     <ClCompile Include="Source\Physics\Navigation\NavMeshAgent.cpp" />
     <ClCompile Include="Source\Physics\Navigation\NavMeshActor.cpp" />
-    <ClCompile Include="Source\Physics\Navigation\NavMeshBuilder.cpp">
-      <PrecompiledHeader>NotUsing</PrecompiledHeader>
-      <ForcedIncludeFiles />
-    </ClCompile>
+    <ClCompile Include="Source\Physics\Navigation\NavMeshBuilder.cpp" />
     <ClCompile Include="Source\Rendering\Shader\GamePostProcess.cpp" />
     <ClCompile Include="Source\Gameplay\Stage\Stage01.cpp" />
     <ClCompile Include="Source\Gameplay\Stage\Stage.cpp" />
@@ -294,6 +292,7 @@
     <ClCompile Include="Source\UI\UIFont.cpp" />
     <ClCompile Include="Source\Resource\ImageData.cpp" />
     <ClCompile Include="Source\Resource\Texture.cpp" />
+    <ClCompile Include="Source\Resource\MipmapTexture.cpp" />
     <ClCompile Include="Source\Application\Time\GameTime.cpp" />
     <ClCompile Include="Source\Gameplay\Camera\ThirdPersonCameraController.cpp" />
     <ClCompile Include="Source\Gameplay\Camera\MovieCameraController.cpp" />
@@ -403,7 +402,6 @@
     <ClInclude Include="Source\Rendering\Renderer\PrimitiveRenderer.h" />
     <ClInclude Include="Source\Rendering\Core\RenderContext.h" />
     <ClInclude Include="Source\Rendering\Core\WidgetRenderParams.h" />
-    <ClInclude Include="Source\Rendering\Core\ModelShaderId.h" />
     <ClInclude Include="Source\Rendering\Core\PBRRenderParams.h" />
     <ClInclude Include="Source\Rendering\Core\Material.h" />
     <ClCompile Include="Source\Rendering\Core\MaterialMap.cpp" />
@@ -443,6 +441,7 @@
     <ClInclude Include="Source\Rendering\Memory\MeshGeometry.h" />
     <ClInclude Include="Source\Rendering\Memory\GPUMemoryManager.h" />
     <ClInclude Include="Source\Resource\Texture.h" />
+    <ClInclude Include="Source\Resource\MipmapTexture.h" />
     <ClInclude Include="Source\Application\Time\Clock.h" />
     <ClInclude Include="Source\Application\Time\GameTime.h" />
     <ClInclude Include="Source\Gameplay\Camera\ThirdPersonCameraController.h" />
@@ -988,6 +987,7 @@
   <ItemGroup>
     <ClInclude Include="Source\Core\Foundation\BinaryFile.h" />
     <ClInclude Include="Source\Core\Foundation\StringUtil.h" />
+    <ClInclude Include="Source\Core\Foundation\MathUtil.h" />
     <ClInclude Include="Source\Gameplay\Camera\CameraMoveSpeedOverlay.h" />
   </ItemGroup>
   <ItemGroup>

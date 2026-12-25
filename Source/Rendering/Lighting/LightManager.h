@@ -7,16 +7,26 @@
 #include "Light.h"
 #include "../Shader/LightData.h"
 
-// 普通に管理する用のライトデータ
 class LightManager
 {
 public:
 	LightManager();
 
+	// 全体
 	void Update();
 	void Render(const RenderContext& rc);
 	void DrawDebug() const;
 	void DrawGUI();
+
+	void ClearLights();
+	int GetLightCount() const;
+	bool CanAddLight() const { return GetLightCount() < LightData::MaxLights; }
+	LightData Convert() const;
+
+	// ディレクショナルライト
+	DirectionalLight* AddDirectionalLight();
+	auto Get_directionalLights() { return std::ranges::subrange(directionalLights.begin(), directionalLights.end()); }
+	GETTER(directionalLights)
 
 	DirectionalLight& GetDirectionalLight()
 	{
@@ -32,80 +42,49 @@ public:
 		return directionalLights.front();
 	}
 
-	auto Get_pointLights()
-	{
-		return std::ranges::subrange(pointLights.begin(), pointLights.end());
-	}
-
-	GETTER(pointLights)
-
-	auto Get_spotLights()
-	{
-		return std::ranges::subrange(spotLights.begin(), spotLights.end());
-	}
-
-	GETTER(spotLights)
-
-	auto Get_areaLights()
-	{
-		return std::ranges::subrange(areaLights.begin(), areaLights.end());
-	}
-
-	GETTER(areaLights)
-
-	GETTER_MUTABLE(ambientColor)
-
-	void SetDirectionalLight(
-		const DirectionalLight& light)
+	void SetDirectionalLight(const DirectionalLight& light)
 	{
 		auto& directionalLight = GetDirectionalLight();
-		directionalLight.Set_name(
-			light.Get_name());
-
-		directionalLight.Set_active(
-			light.Is_active());
-
-		directionalLight.Set_color(
-			light.Get_color());
-
-		directionalLight.Set_intensity(
-			light.Get_intensity());
-
-		directionalLight.transform =
-			light.transform;
-
+		directionalLight.Set_name(light.Get_name());
+		directionalLight.Set_active(light.Is_active());
+		directionalLight.Set_color(light.Get_color());
+		directionalLight.Set_intensity(light.Get_intensity());
+		directionalLight.transform = light.transform;
 	}
 
-	int GetLightCount() const;
-	bool CanAddLight() const { return GetLightCount() < LightData::MaxLights; }
-	auto Get_directionalLights() { return std::ranges::subrange(directionalLights.begin(), directionalLights.end()); }
-	GETTER(directionalLights)
-	DirectionalLight* AddDirectionalLight();
+	// ポイントライト
 	PointLight* AddPointLight();
-	SpotLight* AddSpotLight();
-	AreaLight* AddAreaLight();
+	auto Get_pointLights() { return std::ranges::subrange(pointLights.begin(), pointLights.end()); }
+	GETTER(pointLights)
 	bool RegisterAttachedPointLight(const std::shared_ptr<PointLight>& light);
 	void ClearAttachedPointLights() { attachedPointLights.clear(); }
-	void ClearLights();
 
-	LightData Convert() const;
+	// スポットライト
+	SpotLight* AddSpotLight();
+	auto Get_spotLights() { return std::ranges::subrange(spotLights.begin(), spotLights.end()); }
+	GETTER(spotLights)
+
+	// エリアライト
+	AreaLight* AddAreaLight();
+	auto Get_areaLights() { return std::ranges::subrange(areaLights.begin(), areaLights.end()); }
+	GETTER(areaLights)
+
+	// 環境光
+	GETTER_MUTABLE(ambientColor)
 
 private:
+	// 追加してもポインタが壊れないように deque
 	std::deque<DirectionalLight> directionalLights;
 
 	std::deque<PointLight> pointLights;
-	std::vector<std::weak_ptr<PointLight>> attachedPointLights;
+	std::vector<std::weak_ptr<PointLight>> attachedPointLights; // モデルに付いたライト
+
 	std::deque<SpotLight> spotLights;
+
 	std::deque<AreaLight> areaLights;
 
-	Color ambientColor =
-	{
-		1.0f,
-		1.0f,
-		1.0f,
-		1.0f
-	};
+	Color ambientColor = {1.0f, 1.0f, 1.0f, 1.0f};
 
 public:
-	SETTER(ambientColor)
+	SETTER(ambientColor) // 変数の宣言より後に置く
 };

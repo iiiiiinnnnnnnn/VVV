@@ -1,4 +1,5 @@
 #include "MovieCameraController.h"
+#include "Core/Foundation/MathUtil.h"
 #include "Core/Foundation/Console.h"
 
 #include <ProfileKit/ProfileKit.h>
@@ -26,132 +27,135 @@
 #include "Resource/ResourceManager.h"
 #include "Resource/ResourcePath.h"
 
-// MovieTrackLabels と同じ順
-enum MovieTrack
+namespace
 {
-	CameraTrack,
-	PlayerTrack,
-	BossTrack,
-	PlayerMotionTrack,
-	BossMotionTrack,
-	EffectTrack,
-	ParticleTrack,
-	TimeScaleTrack,
-	SoundTrack,
-	VibrationTrack
-};
-
-static constexpr const char* MovieTrackLabels[] = {"Camera", "Player / Position", "Boss / Position", "Player / Motion",
-	"Boss / Motion", "Post Effects", "Particles", "Time Scale", "Sounds", "Vibrations"};
-static constexpr int MovieTrackCount = IM_ARRAYSIZE(MovieTrackLabels);
-static constexpr const char* MovieFileName = "BossDefeat.vmovie";
-// 本編のQTEはここで締め切り
-static constexpr float MovieQteLimit = 2.250f;
-
-// 同じ時刻に何個も置けるキー
-template <class Key>
-static constexpr bool MovieEventKey =
-	std::is_same_v<Key, MovieCameraController::ParticleKey> || std::is_same_v<Key, MovieCameraController::SoundKey> ||
-	std::is_same_v<Key, MovieCameraController::VibrationKey>;
-
-static float MovieKeyBlend(float time, float begin, float end, int easing)
-{
-	if (end <= begin) return 0.0f;
-
-	return Easing::Evaluate((time - begin) / (end - begin), static_cast<Easing::Type>(easing));
-}
-
-template <class Key> static size_t MovieKeyIndex(const std::vector<Key>& keys, float time)
-{
-	const auto next =
-		std::upper_bound(keys.begin(), keys.end(), time, [](float value, const Key& key) { return value < key.time; });
-	return next == keys.begin() ? 0 : static_cast<size_t>(next - keys.begin() - 1);
-}
-
-template <class Key> static void StoreMovieKey(std::vector<Key>& keys, const Key& key)
-{
-	if constexpr (MovieEventKey<Key>)
+	// MovieTrackLabels と同じ順
+	enum MovieTrack
 	{
-		// 同時刻は後ろに追加
-		const auto position = std::upper_bound(
-			keys.begin(), keys.end(), key.time, [](float time, const Key& other) { return time < other.time; });
-		keys.insert(position, key);
-	}
-	else
-	{
-		// 同時刻は上書き
-		const auto found = std::min_element(keys.begin(), keys.end(),
-			[&](const Key& a, const Key& b) { return std::abs(a.time - key.time) < std::abs(b.time - key.time); });
-		if (found != keys.end() && std::abs(found->time - key.time) < 0.001f) *found = key;
-		else keys.push_back(key);
-		std::sort(keys.begin(), keys.end(), [](const Key& a, const Key& b) { return a.time < b.time; });
-	}
-}
+		CameraTrack,
+		PlayerTrack,
+		BossTrack,
+		PlayerMotionTrack,
+		BossMotionTrack,
+		EffectTrack,
+		ParticleTrack,
+		TimeScaleTrack,
+		SoundTrack,
+		VibrationTrack
+	};
 
-// トラック番号に対応するキー配列を渡す
-template <class Sequence, class Visitor> static void VisitMovieTrack(Sequence& sequence, int track, Visitor&& visit)
-{
-	switch (track)
-	{
-	case CameraTrack: visit(sequence.cameras); break;
-	case PlayerTrack: visit(sequence.player); break;
-	case BossTrack: visit(sequence.boss); break;
-	case PlayerMotionTrack: visit(sequence.playerMotions); break;
-	case BossMotionTrack: visit(sequence.bossMotions); break;
-	case EffectTrack: visit(sequence.effects); break;
-	case ParticleTrack: visit(sequence.particles); break;
-	case TimeScaleTrack: visit(sequence.timeScales); break;
-	case SoundTrack: visit(sequence.sounds); break;
-	case VibrationTrack: visit(sequence.vibrations); break;
-	}
-}
+	constexpr const char* MovieTrackLabels[] = {"Camera", "Player / Position", "Boss / Position", "Player / Motion",
+		"Boss / Motion", "Post Effects", "Particles", "Time Scale", "Sounds", "Vibrations"};
+	constexpr int MovieTrackCount = IM_ARRAYSIZE(MovieTrackLabels);
+	constexpr const char* MovieFileName = "BossDefeat.vmovie";
+	// 本編のQTEはここで締め切り
+	constexpr float MovieQteLimit = 2.250f;
 
-// 前後のキーを追い越さない時刻にする(index < 0 は新規キー)
-template <class Key>
-static float ClampMovieKeyTime(const std::vector<Key>& keys, int index, float time, float duration)
-{
-	float minimum = 0.0f;
-	float maximum = duration;
-	if (index > 0)
+	// 同じ時刻に何個も置けるキー
+	template <class Key>
+	constexpr bool MovieEventKey =
+		std::is_same_v<Key, MovieCameraController::ParticleKey> || std::is_same_v<Key, MovieCameraController::SoundKey> ||
+		std::is_same_v<Key, MovieCameraController::VibrationKey>;
+
+	float MovieKeyBlend(float time, float begin, float end, int easing)
 	{
-		minimum = keys[index - 1].time;
-		if (!MovieEventKey<Key>) minimum = std::nextafter(minimum, std::numeric_limits<float>::infinity());
-	}
-	if (index >= 0 && index + 1 < static_cast<int>(keys.size()))
-	{
-		maximum = keys[index + 1].time;
-		if (!MovieEventKey<Key>) maximum = std::nextafter(maximum, -std::numeric_limits<float>::infinity());
+		if (end <= begin) return 0.0f;
+
+		return Easing::Evaluate((time - begin) / (end - begin), static_cast<Easing::Type>(easing));
 	}
 
-	return std::clamp(time, minimum, maximum);
-}
+	template <class Key> size_t MovieKeyIndex(const std::vector<Key>& keys, float time)
+	{
+		const auto next =
+			std::upper_bound(keys.begin(), keys.end(), time, [](float value, const Key& key) { return value < key.time; });
+		return next == keys.begin() ? 0 : static_cast<size_t>(next - keys.begin() - 1);
+	}
 
-// 指定時刻の位置と向き
-static void SampleMovieActor(
-	const std::vector<MovieCameraController::ActorKey>& keys, float time, Vector3& position, float& yaw)
-{
-	const size_t index = MovieKeyIndex(keys, time);
-	const auto& a = keys[index];
-	const auto& b = keys[std::min(index + 1, keys.size() - 1)];
-	const float blend = MovieKeyBlend(time, a.time, b.time, a.easing);
-	position = Vector3::Lerp(a.position, b.position, blend);
-	yaw = a.yaw + std::remainder(b.yaw - a.yaw, 360.0f) * blend;
-}
+	template <class Key> void StoreMovieKey(std::vector<Key>& keys, const Key& key)
+	{
+		if constexpr (MovieEventKey<Key>)
+		{
+			// 同時刻は後ろに追加
+			const auto position = std::upper_bound(
+				keys.begin(), keys.end(), key.time, [](float time, const Key& other) { return time < other.time; });
+			keys.insert(position, key);
+		}
+		else
+		{
+			// 同時刻は上書き
+			const auto found = std::min_element(keys.begin(), keys.end(),
+				[&](const Key& a, const Key& b) { return std::abs(a.time - key.time) < std::abs(b.time - key.time); });
+			if (found != keys.end() && std::abs(found->time - key.time) < 0.001f) *found = key;
+			else keys.push_back(key);
+			std::sort(keys.begin(), keys.end(), [](const Key& a, const Key& b) { return a.time < b.time; });
+		}
+	}
 
-static SoundSystem::PlayOptions ToPlayOptions(const MovieCameraController::SoundKey& key)
-{
-	SoundSystem::PlayOptions options;
-	options.volume = key.volume;
-	options.pitch = key.pitch;
-	options.pan = key.pan;
-	options.loop = key.loop;
+	// トラック番号に対応するキー配列を渡す
+	template <class Sequence, class Visitor> void VisitMovieTrack(Sequence& sequence, int track, Visitor&& visit)
+	{
+		switch (track)
+		{
+		case CameraTrack: visit(sequence.cameras); break;
+		case PlayerTrack: visit(sequence.player); break;
+		case BossTrack: visit(sequence.boss); break;
+		case PlayerMotionTrack: visit(sequence.playerMotions); break;
+		case BossMotionTrack: visit(sequence.bossMotions); break;
+		case EffectTrack: visit(sequence.effects); break;
+		case ParticleTrack: visit(sequence.particles); break;
+		case TimeScaleTrack: visit(sequence.timeScales); break;
+		case SoundTrack: visit(sequence.sounds); break;
+		case VibrationTrack: visit(sequence.vibrations); break;
+		}
+	}
 
-	return options;
-}
+	// 前後のキーを追い越さない時刻にする(index < 0 は新規キー)
+	template <class Key>
+	float ClampMovieKeyTime(const std::vector<Key>& keys, int index, float time, float duration)
+	{
+		float minimum = 0.0f;
+		float maximum = duration;
+		if (index > 0)
+		{
+			minimum = keys[index - 1].time;
+			if (!MovieEventKey<Key>) minimum = std::nextafter(minimum, std::numeric_limits<float>::infinity());
+		}
+		if (index >= 0 && index + 1 < static_cast<int>(keys.size()))
+		{
+			maximum = keys[index + 1].time;
+			if (!MovieEventKey<Key>) maximum = std::nextafter(maximum, -std::numeric_limits<float>::infinity());
+		}
 
-static float MovieAspect()
-{
-	return std::max(Game::Graphics::ScreenWidth, 1.0f) / std::max(Game::Graphics::ScreenHeight, 1.0f);
+		return std::clamp(time, minimum, maximum);
+	}
+
+	// 指定時刻の位置と向き
+	void SampleMovieActor(
+		const std::vector<MovieCameraController::ActorKey>& keys, float time, Vector3& position, float& yaw)
+	{
+		const size_t index = MovieKeyIndex(keys, time);
+		const auto& a = keys[index];
+		const auto& b = keys[std::min(index + 1, keys.size() - 1)];
+		const float blend = MovieKeyBlend(time, a.time, b.time, a.easing);
+		position = Vector3::Lerp(a.position, b.position, blend);
+		yaw = a.yaw + std::remainder(b.yaw - a.yaw, 360.0f) * blend;
+	}
+
+	SoundSystem::PlayOptions ToPlayOptions(const MovieCameraController::SoundKey& key)
+	{
+		SoundSystem::PlayOptions options;
+		options.volume = key.volume;
+		options.pitch = key.pitch;
+		options.pan = key.pan;
+		options.loop = key.loop;
+
+		return options;
+	}
+
+	float MovieAspect()
+	{
+		return std::max(Game::Graphics::ScreenWidth, 1.0f) / std::max(Game::Graphics::ScreenHeight, 1.0f);
+	}
 }
 
 MovieCameraController::MovieCameraController(Object* owner) : CameraController(owner)
@@ -214,7 +218,7 @@ bool MovieCameraController::Begin(Stage& value, Actor& player, Actor* boss, Game
 			model->ApplyInitialMorphs();
 
 			auto* renderer =
-				temporaryBoss->AddComponent<VMDLModelComponent>(model, ModelShaderId::PBR, PBRRenderParams{}, false);
+				temporaryBoss->AddComponent<VMDLModelComponent>(model, PBRRenderParams{}, false);
 			renderer->SetModelYawOffset(DirectX::XM_PI);
 			renderer->Set_autoUpdateTransform(false);
 			stage->Get_actorManager().Register(temporaryBoss);
@@ -930,102 +934,100 @@ void MovieCameraController::HandleEditorShortcuts()
 	if (!io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_K, false)) RegisterKey();
 }
 
-static Vector3 ReadMovieVector(const json& value)
+namespace
 {
-	if (!value.is_array() || value.size() != 3) Console::LogThrow("ムービーのベクトルが不正です");
+	Vector3 ReadMovieVector(const json& value)
+	{
+		if (!value.is_array() || value.size() != 3) Console::LogThrow("ムービーのベクトルが不正です");
 
-	return value.get<Vector3>();
-}
+		return value.get<Vector3>();
+	}
 
-static bool MovieFinite(const Vector3& value)
-{
-	return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
-}
+	// 壊れた値は保存も読み込みもしない
+	void ValidateMovieSequence(const MovieCameraController::Sequence& movie)
+	{
+		if (!std::isfinite(movie.duration) || movie.duration < 0.05f || movie.duration > 3600.0f ||
+			!std::isfinite(movie.qteStart) || !std::isfinite(movie.qteEnd) || movie.qteStart < 0.0f ||
+			movie.qteEnd <= movie.qteStart || movie.qteEnd > movie.duration)
+			Console::LogThrow("ムービーの長さまたはQTE区間が不正です");
+		const auto validate = [&](const auto& keys, bool required) {
+			if ((required && keys.empty()) || keys.size() > 10000) Console::LogThrow("ムービーのキー数が不正です");
 
-// 壊れた値は保存も読み込みもしない
-static void ValidateMovieSequence(const MovieCameraController::Sequence& movie)
-{
-	if (!std::isfinite(movie.duration) || movie.duration < 0.05f || movie.duration > 3600.0f ||
-		!std::isfinite(movie.qteStart) || !std::isfinite(movie.qteEnd) || movie.qteStart < 0.0f ||
-		movie.qteEnd <= movie.qteStart || movie.qteEnd > movie.duration)
-		Console::LogThrow("ムービーの長さまたはQTE区間が不正です");
-	const auto validate = [&](const auto& keys, bool required) {
-		if ((required && keys.empty()) || keys.size() > 10000) Console::LogThrow("ムービーのキー数が不正です");
+			float previous = -1.0f;
 
-		float previous = -1.0f;
-
-		for (const auto& key : keys)
-		{
-			using Key = std::decay_t<decltype(key)>;
-			if (!std::isfinite(key.time) || key.time < 0.0f || key.time > movie.duration || key.time < previous ||
-				(key.time == previous && !MovieEventKey<Key>))
-				Console::LogThrow("ムービーのキー時刻は重複せず昇順で再生区間内に指定してください");
-			previous = key.time;
-			if constexpr (std::is_same_v<Key, MovieCameraController::CameraKey>)
+			for (const auto& key : keys)
 			{
-				if (!MovieFinite(key.eye) || !MovieFinite(key.focus) ||
-					(key.focus - key.eye).LengthSquared() < 0.000001f || !std::isfinite(key.fov) || key.fov < 10.0f ||
-					key.fov > 120.0f)
-					Console::LogThrow("ムービーのカメラキーが不正です");
+				using Key = std::decay_t<decltype(key)>;
+				if (!std::isfinite(key.time) || key.time < 0.0f || key.time > movie.duration || key.time < previous ||
+					(key.time == previous && !MovieEventKey<Key>))
+					Console::LogThrow("ムービーのキー時刻は重複せず昇順で再生区間内に指定してください");
+				previous = key.time;
+				if constexpr (std::is_same_v<Key, MovieCameraController::CameraKey>)
+				{
+					if (!MathUtil::IsFinite(key.eye) || !MathUtil::IsFinite(key.focus) ||
+						(key.focus - key.eye).LengthSquared() < 0.000001f || !std::isfinite(key.fov) || key.fov < 10.0f ||
+						key.fov > 120.0f)
+						Console::LogThrow("ムービーのカメラキーが不正です");
+				}
+				else if constexpr (std::is_same_v<Key, MovieCameraController::ActorKey>)
+				{
+					if (!MathUtil::IsFinite(key.position) || !std::isfinite(key.yaw))
+						Console::LogThrow("ムービーのアクターキーが不正です");
+				}
+				else if constexpr (std::is_same_v<Key, MovieCameraController::TimeScaleKey>)
+				{
+					if (!std::isfinite(key.scale) || key.scale < 0.01f || key.scale > 10.0f)
+						Console::LogThrow("ムービーの時間スケールが不正です");
+				}
+				else if constexpr (std::is_same_v<Key, MovieCameraController::ParticleKey>)
+				{
+					if (key.path.size() > 1024 || !std::isfinite(key.duration) || key.duration <= 0.0f ||
+						key.duration > 3600.0f || !MathUtil::IsFinite(key.position) || !MathUtil::IsFinite(key.rotation) ||
+						!MathUtil::IsFinite(key.scale) || key.scale.x <= 0.0f || key.scale.y <= 0.0f || key.scale.z <= 0.0f ||
+						!std::isfinite(key.speed) || key.speed < 0.0f || key.speed > 10.0f || key.target < 0 ||
+						key.target > 2)
+						Console::LogThrow("ムービーのパーティクルキーが不正です");
+				}
+				else if constexpr (std::is_same_v<Key, MovieCameraController::SoundKey>)
+				{
+					if (key.path.size() > 1024 || !std::isfinite(key.duration) || key.duration <= 0.0f ||
+						key.duration > 3600.0f || !std::isfinite(key.volume) || key.volume < 0.0f || key.volume > 4.0f ||
+						!std::isfinite(key.pitch) || key.pitch < 0.01f || key.pitch > 2.0f || !std::isfinite(key.pan) ||
+						key.pan < -1.0f || key.pan > 1.0f)
+						Console::LogThrow("ムービーのサウンドキーが不正です");
+				}
+				else if constexpr (std::is_same_v<Key, MovieCameraController::VibrationKey>)
+				{
+					if (!std::isfinite(key.duration) || key.duration <= 0.0f || key.duration > 3600.0f ||
+						!std::isfinite(key.power) || key.power < 0.0f || key.power > 1.0f)
+						Console::LogThrow("ムービーの振動キーが不正です");
+				}
+				else if constexpr (std::is_same_v<Key, MovieCameraController::EffectKey>)
+				{
+					Game::PostProcess::ValidateMovieSettings(key.settings);
+				}
+				else
+				{
+					if (!std::isfinite(key.offset) || key.offset < 0.0f || !std::isfinite(key.speed) || key.speed < 0.0f ||
+						key.animation.size() > 512)
+						Console::LogThrow("ムービーのモーションキーが不正です");
+				}
+				if constexpr (!std::is_same_v<Key, MovieCameraController::MotionKey> && !MovieEventKey<Key>)
+					if (key.easing < 0 || key.easing >= static_cast<int>(Easing::Type::Count))
+						Console::LogThrow("ムービーのイージングが不正です");
 			}
-			else if constexpr (std::is_same_v<Key, MovieCameraController::ActorKey>)
-			{
-				if (!MovieFinite(key.position) || !std::isfinite(key.yaw))
-					Console::LogThrow("ムービーのアクターキーが不正です");
-			}
-			else if constexpr (std::is_same_v<Key, MovieCameraController::TimeScaleKey>)
-			{
-				if (!std::isfinite(key.scale) || key.scale < 0.01f || key.scale > 10.0f)
-					Console::LogThrow("ムービーの時間スケールが不正です");
-			}
-			else if constexpr (std::is_same_v<Key, MovieCameraController::ParticleKey>)
-			{
-				if (key.path.size() > 1024 || !std::isfinite(key.duration) || key.duration <= 0.0f ||
-					key.duration > 3600.0f || !MovieFinite(key.position) || !MovieFinite(key.rotation) ||
-					!MovieFinite(key.scale) || key.scale.x <= 0.0f || key.scale.y <= 0.0f || key.scale.z <= 0.0f ||
-					!std::isfinite(key.speed) || key.speed < 0.0f || key.speed > 10.0f || key.target < 0 ||
-					key.target > 2)
-					Console::LogThrow("ムービーのパーティクルキーが不正です");
-			}
-			else if constexpr (std::is_same_v<Key, MovieCameraController::SoundKey>)
-			{
-				if (key.path.size() > 1024 || !std::isfinite(key.duration) || key.duration <= 0.0f ||
-					key.duration > 3600.0f || !std::isfinite(key.volume) || key.volume < 0.0f || key.volume > 4.0f ||
-					!std::isfinite(key.pitch) || key.pitch < 0.01f || key.pitch > 2.0f || !std::isfinite(key.pan) ||
-					key.pan < -1.0f || key.pan > 1.0f)
-					Console::LogThrow("ムービーのサウンドキーが不正です");
-			}
-			else if constexpr (std::is_same_v<Key, MovieCameraController::VibrationKey>)
-			{
-				if (!std::isfinite(key.duration) || key.duration <= 0.0f || key.duration > 3600.0f ||
-					!std::isfinite(key.power) || key.power < 0.0f || key.power > 1.0f)
-					Console::LogThrow("ムービーの振動キーが不正です");
-			}
-			else if constexpr (std::is_same_v<Key, MovieCameraController::EffectKey>)
-			{
-				Game::PostProcess::ValidateMovieSettings(key.settings);
-			}
-			else
-			{
-				if (!std::isfinite(key.offset) || key.offset < 0.0f || !std::isfinite(key.speed) || key.speed < 0.0f ||
-					key.animation.size() > 512)
-					Console::LogThrow("ムービーのモーションキーが不正です");
-			}
-			if constexpr (!std::is_same_v<Key, MovieCameraController::MotionKey> && !MovieEventKey<Key>)
-				if (key.easing < 0 || key.easing >= static_cast<int>(Easing::Type::Count))
-					Console::LogThrow("ムービーのイージングが不正です");
-		}
-	};
-	validate(movie.cameras, true);
-	validate(movie.player, true);
-	validate(movie.boss, true);
-	validate(movie.playerMotions, false);
-	validate(movie.bossMotions, false);
-	validate(movie.effects, true);
-	validate(movie.particles, false);
-	validate(movie.timeScales, false);
-	validate(movie.sounds, false);
-	validate(movie.vibrations, false);
+		};
+		validate(movie.cameras, true);
+		validate(movie.player, true);
+		validate(movie.boss, true);
+		validate(movie.playerMotions, false);
+		validate(movie.bossMotions, false);
+		validate(movie.effects, true);
+		validate(movie.particles, false);
+		validate(movie.timeScales, false);
+		validate(movie.sounds, false);
+		validate(movie.vibrations, false);
+	}
 }
 
 bool MovieCameraController::Save(const std::filesystem::path& path)
@@ -1161,13 +1163,9 @@ bool MovieCameraController::Load(const std::filesystem::path& path)
 			candidate.sounds.push_back({item.at("time").get<float>(), item.at("path").get<std::string>(),
 				item.at("duration").get<float>(), item.at("volume").get<float>(), item.at("pitch").get<float>(),
 				item.at("pan").get<float>(), item.at("loop").get<bool>()});
-		// 古いファイルには振動が無い
-		if (root.contains("vibrations"))
-		{
-			for (const auto& item : root.at("vibrations"))
-				candidate.vibrations.push_back(
-					{item.at("time").get<float>(), item.at("duration").get<float>(), item.at("power").get<float>()});
-		}
+		for (const auto& item : root.at("vibrations"))
+			candidate.vibrations.push_back(
+				{item.at("time").get<float>(), item.at("duration").get<float>(), item.at("power").get<float>()});
 
 		ValidateMovieSequence(candidate);
 		Game::PostProcess effectSettings;

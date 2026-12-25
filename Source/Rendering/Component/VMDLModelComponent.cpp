@@ -1,7 +1,6 @@
 #include "VMDLModelComponent.h"
 
 #include <ProfileKit/ProfileKit.h>
-#include <cstring>
 
 // VMDLModelComponent.cpp
 #include "Animation/Animator.h"
@@ -29,19 +28,19 @@
 
 namespace
 {
-Vector3 AttachmentPosition(
-	const VMDLModel& model, int nodeIndex, const VMDLModel::VmdlComponentTransform& transform, const Vector3& fallback)
-{
-	if (nodeIndex < 0 || nodeIndex >= static_cast<int>(model.Get_nodes().size())) return fallback;
+	Vector3 AttachmentPosition(
+		const VMDLModel& model, int nodeIndex, const VMDLModel::VmdlComponentTransform& transform, const Vector3& fallback)
+	{
+		if (nodeIndex < 0 || nodeIndex >= static_cast<int>(model.Get_nodes().size())) return fallback;
 
-	return model.GetScaledAttachmentTransform(transform.ToMatrix() * model.Get_nodes()[nodeIndex].worldTransform)
-		.Translation();
-}
+		return model.GetScaledAttachmentTransform(transform.ToMatrix() * model.Get_nodes()[nodeIndex].worldTransform)
+			.Translation();
+	}
 }
 
-VMDLModelComponent::VMDLModelComponent(Object* owner, std::shared_ptr<VMDLModel> model, ModelShaderId shaderId,
+VMDLModelComponent::VMDLModelComponent(Object* owner, std::shared_ptr<VMDLModel> model,
 	PBRRenderParams renderParams, bool buildEmbeddedColliders)
-	: Component(owner), model(model), shaderId(shaderId), renderParams(std::move(renderParams)),
+	: Component(owner), model(model), renderParams(std::move(renderParams)),
 	  buildEmbeddedColliders(buildEmbeddedColliders)
 {
 }
@@ -673,11 +672,11 @@ void VMDLModelComponent::Render(const RenderContext& rc)
 			model->ApplyMaterialAnimation(nextAnimationIndex >= 0 ? nextAnimationIndex : animationIndex,
 				nextAnimationIndex >= 0 ? nextTime : time, animatedRenderParams);
 		auto* modelRenderer = Game::Graphics::Instance().GetModelRenderer();
-		modelRenderer->Draw(shaderId, model, &animatedRenderParams);
+		modelRenderer->Draw(model, &animatedRenderParams);
 		for (const auto& [slot, meshCache] : meshCaches)
-			modelRenderer->DrawMeshCache(shaderId, meshCache, model, &animatedRenderParams);
+			modelRenderer->DrawMeshCache(meshCache, model, &animatedRenderParams);
 		for (const auto& [groupIndex, meshCache] : externalMeshCaches)
-			modelRenderer->DrawMeshCache(shaderId, meshCache, model, &animatedRenderParams);
+			modelRenderer->DrawMeshCache(meshCache, model, &animatedRenderParams);
 	}
 }
 
@@ -772,13 +771,6 @@ void VMDLModelComponent::UnequipMeshCache(const std::string& slot)
 {
 	// 参照を外してGPUメモリも解放
 	meshCaches.erase(slot);
-}
-
-void VMDLModelComponent::SetMaterialParamsForAllMaterials(const PBRMaterialParams& params)
-{
-	if (!model) return;
-
-	for (const VMDLModel::Material& material : model->Get_materials()) renderParams.materials[material.name] = params;
 }
 
 void VMDLModelComponent::DrawModelTree()
@@ -916,19 +908,20 @@ void VMDLModelComponent::DrawModelTree()
 				const auto it = renderParams.materials.find(material.name);
 				if (it != renderParams.materials.end())
 				{
-					const PBRMaterialParams& params = it->second;
+					const MaterialMap& params = it->second;
 					ImGui::SeparatorText("インスタンスの上書き");
-					if (params.baseColor)
-						ImGui::Text("基本色: %.3f, %.3f, %.3f, %.3f", params.baseColor->x, params.baseColor->y,
-							params.baseColor->z, params.baseColor->w);
-					if (params.emissionColor)
-						ImGui::Text("発光色: %.3f, %.3f, %.3f, %.3f", params.emissionColor->x, params.emissionColor->y,
-							params.emissionColor->z, params.emissionColor->w);
-					if (params.metalness) ImGui::Text("金属度: %.3f", *params.metalness);
-					if (params.roughness) ImGui::Text("粗さ: %.3f", *params.roughness);
-					if (params.occlusion) ImGui::Text("遮蔽率: %.3f", *params.occlusion);
-					if (params.occlusionStrength) ImGui::Text("遮蔽の強さ: %.3f", *params.occlusionStrength);
-					if (params.shadowStrength) ImGui::Text("影の強さ: %.3f", *params.shadowStrength);
+					const auto color = [&](const char* label, const char* name) {
+						if (const auto* value = params.Find<Color>(name))
+							ImGui::Text("%s: %.3f, %.3f, %.3f, %.3f", label, value->x, value->y, value->z, value->w);
+					};
+					const auto number = [&](const char* label, const char* name) {
+						if (const auto* value = params.Find<float>(name)) ImGui::Text("%s: %.3f", label, *value);
+					};
+					color("基本色", "baseColor");
+					color("発光色", "emissionColor");
+					number("金属度", "metalness");
+					number("粗さ", "roughness");
+					number("影の強さ", "shadowStrength");
 				}
 				ImGui::TreePop();
 			}

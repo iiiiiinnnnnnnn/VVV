@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Core/Foundation/Property.h"
-#include <DirectXTex.h>
 
 // CPU側で保持・加工する画像データ
 class ImageData

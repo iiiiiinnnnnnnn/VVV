@@ -9,57 +9,60 @@
 #include "Gameplay/Actor/CrystalPart.h"
 #include "Physics/Core/PhysicsComponent.h"
 
-// カメラ衝突判定フィルター
-class CameraCollisionFilter : public PxQueryFilterCallback
+namespace
 {
-public:
-	CameraCollisionFilter(const Object* player) : player(player)
+	// カメラ衝突判定フィルター
+	class CameraCollisionFilter : public PxQueryFilterCallback
 	{
-	}
-
-	PxQueryHitType::Enum preFilter(
-		const PxFilterData&, const PxShape* shape, const PxRigidActor* actor, PxHitFlags&) override
-	{
-		// トリガーは無視
-		if (!shape || !actor || (shape->getFlags() & PxShapeFlag::eTRIGGER_SHAPE)) return PxQueryHitType::eNONE;
-
-		const auto* collider = static_cast<const PhysicsComponent*>(shape->userData);
-		if (collider && (!PhysicsComponent::IsLive(collider) || !collider->Is_active())) return PxQueryHitType::eNONE;
-
-		const Object* owner = collider ? collider->Get_owner() : static_cast<const Object*>(actor->userData);
-		if (owner && (owner == player || !owner->Is_active() || owner->IsPendingDestroy()))
-			return PxQueryHitType::eNONE;
-		if (dynamic_cast<const CrystalPart*>(owner)) return PxQueryHitType::eNONE;
-
-		// 破片、攻撃判定、草はすり抜ける
-		if (collider)
+	public:
+		CameraCollisionFilter(const Object* player) : player(player)
 		{
-			const auto& layerName = PhysicsLayerManager::Instance().GetLayerName(collider->Get_layerId());
-			if (layerName == "CrystalPart" || layerName.find("Atk") != std::string::npos ||
-				layerName == "DestroyGrass" || layerName == "GrassMap")
-				return PxQueryHitType::eNONE;
 		}
-		if (actor->is<PxRigidStatic>()) return PxQueryHitType::eBLOCK;
 
-		if ((collider && collider->Get_layerId() == propLayer) || (owner && owner->CompareTag("Prop")))
+		PxQueryHitType::Enum preFilter(
+			const PxFilterData&, const PxShape* shape, const PxRigidActor* actor, PxHitFlags&) override
+		{
+			// トリガーは無視
+			if (!shape || !actor || (shape->getFlags() & PxShapeFlag::eTRIGGER_SHAPE)) return PxQueryHitType::eNONE;
+
+			const auto* collider = static_cast<const PhysicsComponent*>(shape->userData);
+			if (collider && (!PhysicsComponent::IsLive(collider) || !collider->Is_active())) return PxQueryHitType::eNONE;
+
+			const Object* owner = collider ? collider->Get_owner() : static_cast<const Object*>(actor->userData);
+			if (owner && (owner == player || !owner->Is_active() || owner->IsPendingDestroy()))
+				return PxQueryHitType::eNONE;
+			if (dynamic_cast<const CrystalPart*>(owner)) return PxQueryHitType::eNONE;
+
+			// 破片、攻撃判定、草はすり抜ける
+			if (collider)
+			{
+				const auto& layerName = PhysicsLayerManager::Instance().GetLayerName(collider->Get_layerId());
+				if (layerName == "CrystalPart" || layerName.find("Atk") != std::string::npos ||
+					layerName == "DestroyGrass" || layerName == "GrassMap")
+					return PxQueryHitType::eNONE;
+			}
+			if (actor->is<PxRigidStatic>()) return PxQueryHitType::eBLOCK;
+
+			if ((collider && collider->Get_layerId() == propLayer) || (owner && owner->CompareTag("Prop")))
+				return PxQueryHitType::eBLOCK;
+			return PxQueryHitType::eNONE;
+		}
+
+		PxQueryHitType::Enum postFilter(
+			const PxFilterData&, const PxQueryHit&, const PxShape*, const PxRigidActor*) override
+		{
 			return PxQueryHitType::eBLOCK;
-		return PxQueryHitType::eNONE;
-	}
+		}
 
-	PxQueryHitType::Enum postFilter(
-		const PxFilterData&, const PxQueryHit&, const PxShape*, const PxRigidActor*) override
+	private:
+		const Object* player;
+		const LayerId propLayer = Layers::Get("Prop");
+	};
+
+	float SmoothStep(float t)
 	{
-		return PxQueryHitType::eBLOCK;
+		return t * t * (3.0f - 2.0f * t);
 	}
-
-private:
-	const Object* player;
-	const LayerId propLayer = Layers::Get("Prop");
-};
-
-static float SmoothStep(float t)
-{
-	return t * t * (3.0f - 2.0f * t);
 }
 
 ThirdPersonCameraController::ThirdPersonCameraController(Object* owner, Player* character) : CameraController(owner)

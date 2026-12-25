@@ -16,45 +16,45 @@
 
 namespace
 {
-class ThreadSceneContextScope
-{
-public:
-	ThreadSceneContextScope(PhysicsSceneContext* context)
+	class ThreadSceneContextScope
 	{
-		PhysicsManager::Instance().Set_threadSceneContext(context);
-	}
+	public:
+		ThreadSceneContextScope(PhysicsSceneContext* context)
+		{
+			PhysicsManager::Instance().Set_threadSceneContext(context);
+		}
 
-	~ThreadSceneContextScope()
-	{
-		PhysicsManager::Instance().Set_threadSceneContext(nullptr);
-	}
+		~ThreadSceneContextScope()
+		{
+			PhysicsManager::Instance().Set_threadSceneContext(nullptr);
+		}
 
-	ThreadSceneContextScope(const ThreadSceneContextScope&) = delete;
+		ThreadSceneContextScope(const ThreadSceneContextScope&) = delete;
 
-	ThreadSceneContextScope& operator=(const ThreadSceneContextScope&) = delete;
-};
+		ThreadSceneContextScope& operator=(const ThreadSceneContextScope&) = delete;
+	};
 
-std::string GetExceptionMessage(const std::exception_ptr& exception)
-{
-	if (!exception)
+	std::string GetExceptionMessage(const std::exception_ptr& exception)
 	{
-		return {};
-	}
+		if (!exception)
+		{
+			return {};
+		}
 
-	try
-	{
-		std::rethrow_exception(exception);
-	}
-	catch (const std::exception& e)
-	{
-		return e.what();
-	}
-	catch (...)
-	{
-		return "Unknown exception occurred while loading scene.";
+		try
+		{
+			std::rethrow_exception(exception);
+		}
+		catch (const std::exception& e)
+		{
+			return e.what();
+		}
+		catch (...)
+		{
+			return "Unknown exception occurred while loading scene.";
+		}
 	}
 }
-} // namespace
 
 SceneManager::~SceneManager()
 {

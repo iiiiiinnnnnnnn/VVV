@@ -1,8 +1,6 @@
 #include "Material.h"
 #include "Core/Foundation/Console.h"
 
-#include <fstream>
-
 #include "MaterialManager.h"
 #include "CommonBufferSlots.h"
 #include "Application/Tools/Dialog.h"
@@ -10,117 +8,120 @@
 #include "Resource/ResourceManager.h"
 #include "Resource/ResourcePath.h"
 
-static bool DrawMaterialValue(const char* label, MaterialMap::Value& value, bool readOnly = false)
+namespace
 {
-	if (readOnly)
-		if (const auto* matrix = std::get_if<Matrix>(&value))
-		{
-			if (ImGui::TreeNode(label))
+	bool DrawMaterialValue(const char* label, MaterialMap::Value& value, bool readOnly = false)
+	{
+		if (readOnly)
+			if (const auto* matrix = std::get_if<Matrix>(&value))
 			{
-				for (const auto& row : matrix->m)
-					ImGui::Text("%.4f  %.4f  %.4f  %.4f", row[0], row[1], row[2], row[3]);
-				ImGui::TreePop();
-			}
-			return false;
-		}
-	if (readOnly) ImGui::BeginDisabled();
-	const bool changed = std::visit(
-		[&](auto& stored) -> bool {
-			using T = std::decay_t<decltype(stored)>;
-			if constexpr (std::is_same_v<T, bool>) return ImGui::Checkbox(label, &stored);
-			else if constexpr (std::is_same_v<T, int>) return ImGui::InputInt(label, &stored);
-			else if constexpr (std::is_same_v<T, uint32_t>) return ImGui::InputScalar(label, ImGuiDataType_U32, &stored);
-			else if constexpr (std::is_same_v<T, float>) return ImGui::DragFloat(label, &stored, 0.01f);
-			else if constexpr (std::is_same_v<T, Vector2>) return ImGui::DragFloat2(label, &stored.x, 0.01f);
-			else if constexpr (std::is_same_v<T, Vector3>) return ImGui::DragFloat3(label, &stored.x, 0.01f);
-			else if constexpr (std::is_same_v<T, Color>)
-				return ImGui::ColorEdit4(label, &stored.x, ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR);
-			else if constexpr (std::is_same_v<T, Vector4>)
-			{
-				const std::string name = label;
-				if (name.find("color") != std::string::npos || name.find("Color") != std::string::npos)
-					return ImGui::ColorEdit4(label, &stored.x, ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR);
-				return ImGui::DragFloat4(label, &stored.x, 0.01f);
-			}
-			else if constexpr (std::is_same_v<T, MaterialSampler>)
-			{
-				int selected = static_cast<int>(stored);
-				if (!ImGui::Combo(label, &selected, MaterialSamplerNames.data(), static_cast<int>(MaterialSamplerNames.size())))
-					return false;
-				stored = static_cast<MaterialSampler>(selected);
-
-				return true;
-			}
-			else if constexpr (std::is_same_v<T, std::string>) return ImGui::InputText(label, &stored);
-			else if constexpr (std::is_same_v<T, Matrix>)
-			{
-				bool changed = false;
 				if (ImGui::TreeNode(label))
 				{
-					for (int row = 0; row < 4; ++row)
-					{
-						ImGui::PushID(row);
-						changed |= ImGui::InputFloat4("##row", stored.m[row]);
-						ImGui::PopID();
-					}
+					for (const auto& row : matrix->m)
+						ImGui::Text("%.4f  %.4f  %.4f  %.4f", row[0], row[1], row[2], row[3]);
 					ImGui::TreePop();
 				}
-				return changed;
+				return false;
 			}
-			else
-			{
-				bool changed = false;
-				ImGui::PushID(label);
-				struct PopTextureId
+		if (readOnly) ImGui::BeginDisabled();
+		const bool changed = std::visit(
+			[&](auto& stored) -> bool {
+				using T = std::decay_t<decltype(stored)>;
+				if constexpr (std::is_same_v<T, bool>) return ImGui::Checkbox(label, &stored);
+				else if constexpr (std::is_same_v<T, int>) return ImGui::InputInt(label, &stored);
+				else if constexpr (std::is_same_v<T, uint32_t>) return ImGui::InputScalar(label, ImGuiDataType_U32, &stored);
+				else if constexpr (std::is_same_v<T, float>) return ImGui::DragFloat(label, &stored, 0.01f);
+				else if constexpr (std::is_same_v<T, Vector2>) return ImGui::DragFloat2(label, &stored.x, 0.01f);
+				else if constexpr (std::is_same_v<T, Vector3>) return ImGui::DragFloat3(label, &stored.x, 0.01f);
+				else if constexpr (std::is_same_v<T, Color>)
+					return ImGui::ColorEdit4(label, &stored.x, ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR);
+				else if constexpr (std::is_same_v<T, Vector4>)
 				{
-					~PopTextureId()
-					{
-						ImGui::PopID();
-					}
-				} popTextureId;
-				ImGui::TextUnformatted(label);
-				ImGui::TextDisabled("%s", stored.fileName.empty() ? (stored.assigned ? "埋め込み" : "なし") : stored.fileName.c_str());
-				if (stored.view) ImGui::Image(reinterpret_cast<ImTextureID>(stored.view.Get()), ImVec2(64, 64));
-				if (ImGui::Button("テクスチャを選択"))
-				{
-					std::string path;
-					if (Dialog::OpenFileName(path, "Texture\0*.dds;*.png;*.jpg;*.jpeg;*.tga;*.bmp;*.hdr\0\0", "Material Texture") ==
-						DialogResult::OK)
-					{
-						MaterialTexture replacement(std::make_shared<Texture>(Game::Graphics::Instance().GetDevice(), path.c_str(), true));
-						replacement.fileName = ResourceManager::PortableResourcePath(ResourcePath::Path(path));
-						stored = std::move(replacement);
-						changed = true;
-					}
+					const std::string name = label;
+					if (name.find("color") != std::string::npos || name.find("Color") != std::string::npos)
+						return ImGui::ColorEdit4(label, &stored.x, ImGuiColorEditFlags_Float | ImGuiColorEditFlags_HDR);
+					return ImGui::DragFloat4(label, &stored.x, 0.01f);
 				}
-				ImGui::SameLine();
-				if (ImGui::Button("解除"))
+				else if constexpr (std::is_same_v<T, MaterialSampler>)
 				{
-					stored = MaterialTexture{};
-					changed = true;
+					int selected = static_cast<int>(stored);
+					if (!ImGui::Combo(label, &selected, MaterialSamplerNames.data(), static_cast<int>(MaterialSamplerNames.size())))
+						return false;
+					stored = static_cast<MaterialSampler>(selected);
+
+					return true;
 				}
-				if (stored.assigned && stored.view)
+				else if constexpr (std::is_same_v<T, std::string>) return ImGui::InputText(label, &stored);
+				else if constexpr (std::is_same_v<T, Matrix>)
 				{
-					ImGui::SameLine();
-					if (ImGui::Button("DDSを書き出し"))
+					bool changed = false;
+					if (ImGui::TreeNode(label))
+					{
+						for (int row = 0; row < 4; ++row)
+						{
+							ImGui::PushID(row);
+							changed |= ImGui::InputFloat4("##row", stored.m[row]);
+							ImGui::PopID();
+						}
+						ImGui::TreePop();
+					}
+					return changed;
+				}
+				else
+				{
+					bool changed = false;
+					ImGui::PushID(label);
+					struct PopTextureId
+					{
+						~PopTextureId()
+						{
+							ImGui::PopID();
+						}
+					} popTextureId;
+					ImGui::TextUnformatted(label);
+					ImGui::TextDisabled("%s", stored.fileName.empty() ? (stored.assigned ? "埋め込み" : "なし") : stored.fileName.c_str());
+					if (stored.view) ImGui::Image(reinterpret_cast<ImTextureID>(stored.view.Get()), ImVec2(64, 64));
+					if (ImGui::Button("テクスチャを選択"))
 					{
 						std::string path;
-						if (Dialog::SaveFileName(path, "DDS Texture\0*.dds\0\0", "Export Material Texture", "dds") == DialogResult::OK)
+						if (Dialog::OpenFileName(path, "Texture\0*.dds;*.png;*.jpg;*.jpeg;*.tga;*.bmp;*.hdr\0\0", "Material Texture") ==
+							DialogResult::OK)
 						{
-							const auto bytes = stored.CaptureDDS();
-							std::ofstream output(ResourcePath::Path(path), std::ios::binary | std::ios::trunc);
-							output.write(reinterpret_cast<const char*>(bytes.data()), bytes.size());
-							output.close();
-							if (!output) Console::LogThrow("マテリアルテクスチャの書き出しに失敗しました");
+							MaterialTexture replacement(std::make_shared<Texture>(Game::Graphics::Instance().GetDevice(), path.c_str(), true));
+							replacement.fileName = ResourceManager::PortableResourcePath(ResourcePath::Path(path));
+							stored = std::move(replacement);
+							changed = true;
 						}
 					}
+					ImGui::SameLine();
+					if (ImGui::Button("解除"))
+					{
+						stored = MaterialTexture{};
+						changed = true;
+					}
+					if (stored.assigned && stored.view)
+					{
+						ImGui::SameLine();
+						if (ImGui::Button("DDSを書き出し"))
+						{
+							std::string path;
+							if (Dialog::SaveFileName(path, "DDS Texture\0*.dds\0\0", "Export Material Texture", "dds") == DialogResult::OK)
+							{
+								const auto bytes = stored.CaptureDDS();
+								std::ofstream output(ResourcePath::Path(path), std::ios::binary | std::ios::trunc);
+								output.write(reinterpret_cast<const char*>(bytes.data()), bytes.size());
+								output.close();
+								if (!output) Console::LogThrow("マテリアルテクスチャの書き出しに失敗しました");
+							}
+						}
+					}
+					return changed;
 				}
-				return changed;
-			}
-		},
-		value);
-	if (readOnly) ImGui::EndDisabled();
-	return !readOnly && changed;
+			},
+			value);
+		if (readOnly) ImGui::EndDisabled();
+		return !readOnly && changed;
+	}
 }
 
 bool Material::DrawGUI(const char* domain)

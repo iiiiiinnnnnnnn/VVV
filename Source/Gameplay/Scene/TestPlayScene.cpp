@@ -474,7 +474,7 @@ void TestPlayScene::OnDrawGUI()
 
 Scene::MouseCursorMode TestPlayScene::GetMouseCursorMode() const
 {
-	return movieCamera && movieCamera->Is_editing() ? MouseCursorMode::VisibleFree : MouseCursorMode::HiddenLocked;
+	return MouseCursorMode::HiddenLocked;
 }
 
 /* ムービーの再生中は

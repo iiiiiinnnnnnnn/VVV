@@ -6,7 +6,7 @@
 #include "Resource/ResourceManager.h"
 #include "Resource/ResourcePath.h"
 #include "Resource/ImageData.h"
-#include "Resource/Texture.h"
+#include "Resource/MipmapTexture.h"
 #include "Resource/EmbeddedResources.h"
 #include "Rendering/Core/Graphics.h"
 

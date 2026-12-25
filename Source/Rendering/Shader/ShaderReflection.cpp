@@ -11,9 +11,7 @@ bool ShaderReflection::Parameter::Accepts(const MaterialMap::Value& value) const
 {
 	if (!defaultValue) return false;
 
-	// サンプラーの種類と番号を確認
-	if (const auto* sampler = std::get_if<MaterialSampler>(&value))
-		return typeName == "Sampler" && static_cast<size_t>(*sampler) < MaterialSamplerNames.size();
+	if (std::holds_alternative<MaterialSampler>(value)) return typeName == "Sampler";
 
 	if (texture)
 	{
@@ -50,15 +48,10 @@ bool ShaderReflection::Parameter::Write(std::span<uint8_t> bytes, const Material
 			{
 				// シェーダーのboolは4バイトで渡す
 				const uint32_t bits = stored ? 1u : 0u;
-
-				if (size < sizeof(bits)) return false;
-
 				std::memcpy(destination, &bits, sizeof(bits));
 			}
 			else if constexpr (std::is_same_v<T, Matrix>)
 			{
-				if (size < sizeof(Matrix)) return false;
-
 				// 行列の並びをシェーダー側に合わせる
 				const Matrix matrix = variableClass == D3D_SVC_MATRIX_COLUMNS ? stored.Transpose() : stored;
 				std::memcpy(destination, &matrix, sizeof(matrix));
@@ -68,8 +61,6 @@ bool ShaderReflection::Parameter::Write(std::span<uint8_t> bytes, const Material
 				return false;
 			else
 			{
-				if (size < sizeof(T)) return false;
-
 				std::memcpy(destination, &stored, sizeof(T));
 			}
 
@@ -121,8 +112,6 @@ std::optional<MaterialMap::Value> ShaderReflection::Parameter::Read(std::span<co
 	{
 		float values[4]{};
 
-		if (columns > 4 || size < columns * sizeof(float)) return std::nullopt;
-
 		std::memcpy(values, data, columns * sizeof(float));
 
 		switch (columns)
@@ -139,7 +128,7 @@ std::optional<MaterialMap::Value> ShaderReflection::Parameter::Read(std::span<co
 	}
 
 	// 整数とboolは4バイトで読む
-	if (columns != 1 || size < 4) return std::nullopt;
+	if (columns != 1) return std::nullopt;
 
 	uint32_t bits = 0;
 	std::memcpy(&bits, data, sizeof(bits));
@@ -148,13 +137,7 @@ std::optional<MaterialMap::Value> ShaderReflection::Parameter::Read(std::span<co
 
 	if (scalarType == D3D_SVT_UINT) return bits;
 
-	if (scalarType == D3D_SVT_INT)
-	{
-		int value = 0;
-		std::memcpy(&value, &bits, sizeof(value));
-
-		return value;
-	}
+	if (scalarType == D3D_SVT_INT) return static_cast<int>(bits);
 
 	return std::nullopt;
 }
@@ -164,15 +147,13 @@ void ShaderReflection::AddType(ConstantBuffer& buffer, ID3D11ShaderReflectionTyp
 	uint32_t offset, uint32_t size, std::span<const uint8_t> defaults, bool arrayElement)
 {
 	D3D11_SHADER_TYPE_DESC description{};
-	if (FAILED(type->GetDesc(&description))) Console::LogThrow("シェーダー変数のリフレクションに失敗しました: " + name);
+	type->GetDesc(&description);
 
 	// 配列は要素ごとに分ける
 	if (description.Elements && !arrayElement)
 	{
 		// 要素の間隔を16バイト単位にそろえる
 		const uint32_t stride = ((size + description.Elements - 1) / description.Elements + 15) & ~15u;
-		if (!stride || (description.Elements - 1) * static_cast<uint64_t>(stride) >= size)
-			Console::LogThrow("リフレクション対象の配列サイズが不正です: " + name);
 
 		for (uint32_t i = 0; i < description.Elements; ++i)
 			AddType(buffer, type, name + "[" + std::to_string(i) + "]", offset + i * stride,
@@ -188,21 +169,16 @@ void ShaderReflection::AddType(ConstantBuffer& buffer, ID3D11ShaderReflectionTyp
 		{
 			auto* member = type->GetMemberTypeByIndex(i);
 			D3D11_SHADER_TYPE_DESC memberDescription{};
-			if (FAILED(member->GetDesc(&memberDescription)))
-				Console::LogThrow("シェーダー構造体のリフレクションに失敗しました");
+			member->GetDesc(&memberDescription);
 
 			// 次のメンバーの位置から、このメンバーの範囲を求める
 			uint32_t end = size;
 			if (i + 1 < description.Members)
 			{
 				D3D11_SHADER_TYPE_DESC next{};
-				if (FAILED(type->GetMemberTypeByIndex(i + 1)->GetDesc(&next)))
-					Console::LogThrow("シェーダー構造体のリフレクションに失敗しました");
+				type->GetMemberTypeByIndex(i + 1)->GetDesc(&next);
 				end = next.Offset;
 			}
-
-			if (memberDescription.Offset > end || end > size)
-				Console::LogThrow("リフレクション対象の構造体レイアウトが不正です");
 
 			AddType(buffer, member, name + "." + type->GetMemberTypeName(i), offset + memberDescription.Offset,
 				end - memberDescription.Offset, defaults);
@@ -252,21 +228,15 @@ void ShaderReflection::Load(std::span<const uint8_t> bytecode, const std::vector
 		Console::LogThrow("CSOに読み取り可能なリフレクション情報がありません");
 
 	D3D11_SHADER_DESC shader{};
-	if (FAILED(reflection->GetDesc(&shader))) Console::LogThrow("シェーダーのリフレクションに失敗しました");
+	reflection->GetDesc(&shader);
 
 	stage = static_cast<D3D11_SHADER_VERSION_TYPE>(D3D11_SHVER_GET_TYPE(shader.Version));
-
-	buffers.clear();
-	resources.clear();
-	inputs.clear();
-	outputs.clear();
 
 	// シェーダーの入力を記録する
 	for (uint32_t i = 0; i < shader.InputParameters; ++i)
 	{
 		D3D11_SIGNATURE_PARAMETER_DESC parameter{};
-		if (FAILED(reflection->GetInputParameterDesc(i, &parameter)))
-			Console::LogThrow("シェーダー入力のリフレクションに失敗しました");
+		reflection->GetInputParameterDesc(i, &parameter);
 
 		inputs.push_back({parameter.SemanticName, parameter.SemanticIndex, parameter.Mask, parameter.ReadWriteMask,
 			parameter.ComponentType, parameter.SystemValueType});
@@ -276,8 +246,7 @@ void ShaderReflection::Load(std::span<const uint8_t> bytecode, const std::vector
 	for (uint32_t i = 0; i < shader.OutputParameters; ++i)
 	{
 		D3D11_SIGNATURE_PARAMETER_DESC parameter{};
-		if (FAILED(reflection->GetOutputParameterDesc(i, &parameter)))
-			Console::LogThrow("シェーダー出力のリフレクションに失敗しました");
+		reflection->GetOutputParameterDesc(i, &parameter);
 
 		outputs.push_back({parameter.SemanticName, parameter.SemanticIndex, parameter.Mask, parameter.ReadWriteMask,
 			parameter.ComponentType, parameter.SystemValueType});
@@ -288,7 +257,8 @@ void ShaderReflection::Load(std::span<const uint8_t> bytecode, const std::vector
 	{
 		auto* source = reflection->GetConstantBufferByIndex(i);
 		D3D11_SHADER_BUFFER_DESC description{};
-		if (FAILED(source->GetDesc(&description)) || description.Type != D3D_CT_CBUFFER) continue;
+		source->GetDesc(&description);
+		if (description.Type != D3D_CT_CBUFFER) continue;
 
 		D3D11_SHADER_INPUT_BIND_DESC binding{};
 		if (FAILED(reflection->GetResourceBindingDescByName(description.Name, &binding))) continue;
@@ -307,15 +277,12 @@ void ShaderReflection::Load(std::span<const uint8_t> bytecode, const std::vector
 		{
 			auto* variable = source->GetVariableByIndex(j);
 			D3D11_SHADER_VARIABLE_DESC data{};
-			if (FAILED(variable->GetDesc(&data))) Console::LogThrow("定数バッファのリフレクションに失敗しました");
+			variable->GetDesc(&data);
 
 			// シェーダーで使っていない変数は省く
 			if (!(data.uFlags & D3D_SVF_USED)) continue;
 
 			auto& defaults = buffer.initialData;
-
-			if (data.StartOffset > defaults.size() || data.Size > defaults.size() - data.StartOffset)
-				Console::LogThrow("リフレクション対象の変数範囲が不正です");
 
 			// CSOに初期値があればコピーする
 			if (data.DefaultValue) std::memcpy(defaults.data() + data.StartOffset, data.DefaultValue, data.Size);
@@ -330,8 +297,7 @@ void ShaderReflection::Load(std::span<const uint8_t> bytecode, const std::vector
 	for (uint32_t i = 0; i < shader.BoundResources; ++i)
 	{
 		D3D11_SHADER_INPUT_BIND_DESC binding{};
-		if (FAILED(reflection->GetResourceBindingDesc(i, &binding)))
-			Console::LogThrow("シェーダーリソースのリフレクションに失敗しました");
+		reflection->GetResourceBindingDesc(i, &binding);
 
 		if (binding.Type == D3D_SIT_CBUFFER) continue;
 
@@ -339,20 +305,12 @@ void ShaderReflection::Load(std::span<const uint8_t> bytecode, const std::vector
 		// 共通サンプラーのスロットは予約済み
 		const bool commonSampler = sampler && binding.BindPoint < Game::Graphics::CommonSamplerCount;
 
-		if (sampler)
+		if (commonSampler)
 		{
 			static constexpr std::array<const char*, Game::Graphics::CommonSamplerCount> names = {
 				"linearWrap", "linearClamp", "pointWrap", "pointClamp", "anisotropicWrap"};
-
-			if (!binding.BindCount || binding.BindPoint >= D3D11_COMMONSHADER_SAMPLER_SLOT_COUNT ||
-				binding.BindCount > D3D11_COMMONSHADER_SAMPLER_SLOT_COUNT - binding.BindPoint)
-				Console::LogThrow("サンプラースロットが不正です: " + std::string(binding.Name));
-
-			if (commonSampler)
-			{
-				if (binding.BindCount != 1 || std::string(binding.Name) != names[binding.BindPoint])
-					Console::LogThrow("共通サンプラースロットは予約されています: " + std::string(binding.Name));
-			}
+			if (binding.BindCount != 1 || std::string(binding.Name) != names[binding.BindPoint])
+				Console::LogThrow("共通サンプラースロットは予約されています: " + std::string(binding.Name));
 		}
 
 		// リソースの配列も1つずつ登録する

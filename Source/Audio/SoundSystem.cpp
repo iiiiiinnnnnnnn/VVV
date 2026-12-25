@@ -1,10 +1,10 @@
 #include "SoundSystem.h"
+#include "Core/Foundation/StringUtil.h"
 #include "Core/Foundation/Console.h"
 
 #include <ProfileKit/ProfileKit.h>
 #include <xaudio2fx.h>
 #include <compressapi.h>
-#include <cstring>
 #include <random>
 #include <mmdeviceapi.h>
 #include <wrl/client.h>
@@ -19,93 +19,90 @@
 
 namespace
 {
-constexpr UINT32 SpatialSampleRate = 48000;
+	constexpr UINT32 SpatialSampleRate = 48000;
 
-bool HasActiveOutputDevice()
-{
-	struct ComScope
+	bool HasActiveOutputDevice()
 	{
-		HRESULT result = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-		~ComScope()
+		struct ComScope
 		{
-			if (SUCCEEDED(result)) CoUninitialize();
-		}
-	};
-	thread_local const ComScope com;
-	if (FAILED(com.result) && com.result != RPC_E_CHANGED_MODE) return false;
+			HRESULT result = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+			~ComScope()
+			{
+				if (SUCCEEDED(result)) CoUninitialize();
+			}
+		};
+		thread_local const ComScope com;
+		if (FAILED(com.result) && com.result != RPC_E_CHANGED_MODE) return false;
 
-	Microsoft::WRL::ComPtr<IMMDeviceEnumerator> enumerator;
-	HRESULT result = CoCreateInstance(
-		__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(enumerator.GetAddressOf()));
-	if (FAILED(result)) return false;
+		Microsoft::WRL::ComPtr<IMMDeviceEnumerator> enumerator;
+		HRESULT result = CoCreateInstance(
+			__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(enumerator.GetAddressOf()));
+		if (FAILED(result)) return false;
 
-	Microsoft::WRL::ComPtr<IMMDevice> device;
-	if (FAILED(enumerator->GetDefaultAudioEndpoint(eRender, eConsole, device.GetAddressOf()))) return false;
+		Microsoft::WRL::ComPtr<IMMDevice> device;
+		if (FAILED(enumerator->GetDefaultAudioEndpoint(eRender, eConsole, device.GetAddressOf()))) return false;
 
-	DWORD state = 0;
+		DWORD state = 0;
 
-	return SUCCEEDED(device->GetState(&state)) && (state & DEVICE_STATE_ACTIVE);
+		return SUCCEEDED(device->GetState(&state)) && (state & DEVICE_STATE_ACTIVE);
+	}
+
+	const Camera* listenerOverride = nullptr;
+
+	// 現在のカメラを聞き手にする
+	const Camera* GetListenerCamera()
+	{
+		if (listenerOverride) return listenerOverride;
+
+		Scene* scene = SceneManager::Instance().GetCurrentScene();
+		Stage* stage = scene ? scene->GetCurrentStage() : nullptr;
+		const Camera* camera = stage ? stage->GetActiveCamera() : nullptr;
+
+		return camera && camera->Is_active() ? camera : nullptr;
+	}
+
+	// 不正な3D設定を除外
+	bool IsValidSpatialOptions(const SoundSystem::SpatialOptions& options)
+	{
+		return std::isfinite(options.volume) && options.volume > 0.0f && std::isfinite(options.pitch) &&
+			   options.pitch > 0.0f && std::isfinite(options.minDistance) && options.minDistance >= 0.0f &&
+			   std::isfinite(options.maxDistance) && options.maxDistance > options.minDistance &&
+			   std::isfinite(options.lowPassHz) && options.lowPassHz > 0.0f && std::isfinite(options.farLowPassHz) &&
+			   options.farLowPassHz > 0.0f && std::isfinite(options.reverbMix) && options.reverbMix >= 0.0f &&
+			   options.reverbMix <= 1.0f;
+	}
+
+	// 可聴範囲の境界で滑らかに減衰
+	float GetDistanceGain(float distance, const SoundSystem::SpatialOptions& options)
+	{
+		if (!std::isfinite(distance) || distance >= options.maxDistance) return 0.0f;
+
+		if (distance <= options.minDistance) return 1.0f;
+
+		const float t = (distance - options.minDistance) / (options.maxDistance - options.minDistance);
+
+		return (1.0f - t) * (1.0f - t) * (1.0f + 2.0f * t);
+	}
+
+	// 座標をX3DAudio形式に変換
+	X3DAUDIO_VECTOR ToAudioVector(const Vector3& value)
+	{
+		return {value.x, value.y, value.z};
+	}
+
+	// RIFF識別子を比較
+	bool IsFourCC(const std::array<char, 4>& value, const char (&expected)[5])
+	{
+		return std::memcmp(value.data(), expected, value.size()) == 0;
+	}
+
+	// 音声エラーをデバッガーに出力
+	// キャッシュ用にパスを正規化
+	std::string MakeSoundKey(const std::filesystem::path& path)
+	{
+		return StringUtil::ToLower(ResourcePath::Text(path.lexically_normal()));
+	}
 }
-
-const Camera* listenerOverride = nullptr;
-
-// 現在のカメラを聞き手にする
-const Camera* GetListenerCamera()
-{
-	if (listenerOverride) return listenerOverride;
-
-	Scene* scene = SceneManager::Instance().GetCurrentScene();
-	Stage* stage = scene ? scene->GetCurrentStage() : nullptr;
-	const Camera* camera = stage ? stage->GetActiveCamera() : nullptr;
-
-	return camera && camera->Is_active() ? camera : nullptr;
-}
-
-// 不正な3D設定を除外
-bool IsValidSpatialOptions(const SoundSystem::SpatialOptions& options)
-{
-	return std::isfinite(options.volume) && options.volume > 0.0f && std::isfinite(options.pitch) &&
-		   options.pitch > 0.0f && std::isfinite(options.minDistance) && options.minDistance >= 0.0f &&
-		   std::isfinite(options.maxDistance) && options.maxDistance > options.minDistance &&
-		   std::isfinite(options.lowPassHz) && options.lowPassHz > 0.0f && std::isfinite(options.farLowPassHz) &&
-		   options.farLowPassHz > 0.0f && std::isfinite(options.reverbMix) && options.reverbMix >= 0.0f &&
-		   options.reverbMix <= 1.0f;
-}
-
-// 可聴範囲の境界で滑らかに減衰
-float GetDistanceGain(float distance, const SoundSystem::SpatialOptions& options)
-{
-	if (!std::isfinite(distance) || distance >= options.maxDistance) return 0.0f;
-
-	if (distance <= options.minDistance) return 1.0f;
-
-	const float t = (distance - options.minDistance) / (options.maxDistance - options.minDistance);
-
-	return (1.0f - t) * (1.0f - t) * (1.0f + 2.0f * t);
-}
-
-// 座標をX3DAudio形式に変換
-X3DAUDIO_VECTOR ToAudioVector(const Vector3& value)
-{
-	return {value.x, value.y, value.z};
-}
-
-// RIFF識別子を比較
-bool IsFourCC(const std::array<char, 4>& value, const char (&expected)[5])
-{
-	return std::memcmp(value.data(), expected, value.size()) == 0;
-}
-
-// 音声エラーをデバッガーに出力
-// キャッシュ用にパスを正規化
-std::string MakeSoundKey(const std::filesystem::path& path)
-{
-	std::string key = ResourcePath::Text(path.lexically_normal());
-	std::transform(key.begin(), key.end(), key.begin(),
-		[](unsigned char value) { return static_cast<char>(std::tolower(value)); });
-	return key;
-}
-} // namespace
 
 struct SoundSystem::SoundData
 {

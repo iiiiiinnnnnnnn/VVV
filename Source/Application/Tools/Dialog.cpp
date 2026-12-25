@@ -1,42 +1,43 @@
 ﻿#include "Dialog.h"
 
-#include <cstring>
-
-static std::string lastPath;
-
-static std::wstring DialogToWide(const char* text, UINT codePage, int length = -1)
+namespace
 {
-	if (!text) return {};
+	std::string lastPath;
 
-	const int count = MultiByteToWideChar(codePage, 0, text, length, nullptr, 0);
-	if (!count) return {};
-
-	std::wstring result(count, L'\0');
-	MultiByteToWideChar(codePage, 0, text, length, result.data(), count);
-
-	return result;
-}
-
-static std::wstring DialogFilterToWide(const char* filter)
-{
-	const char* end = filter;
-	while (*end) end += strlen(end) + 1;
-	return DialogToWide(filter, CP_UTF8, static_cast<int>(end - filter + 1));
-}
-
-static bool CopyDialogPath(const wchar_t* source, char* destination, int size, bool multiSelect = false)
-{
-	const wchar_t* end = source + wcslen(source);
-	if (multiSelect)
+	std::wstring DialogToWide(const char* text, UINT codePage, int length = -1)
 	{
-		++end;
-		while (*end) end += wcslen(end) + 1;
-	}
-	const int length = static_cast<int>(end - source + 1);
-	const int count = WideCharToMultiByte(CP_ACP, 0, source, length, nullptr, 0, nullptr, nullptr);
-	if (!count || count > size) return false;
+		if (!text) return {};
 
-	return WideCharToMultiByte(CP_ACP, 0, source, length, destination, size, nullptr, nullptr) != 0;
+		const int count = MultiByteToWideChar(codePage, 0, text, length, nullptr, 0);
+		if (!count) return {};
+
+		std::wstring result(count, L'\0');
+		MultiByteToWideChar(codePage, 0, text, length, result.data(), count);
+
+		return result;
+	}
+
+	std::wstring DialogFilterToWide(const char* filter)
+	{
+		const char* end = filter;
+		while (*end) end += strlen(end) + 1;
+		return DialogToWide(filter, CP_UTF8, static_cast<int>(end - filter + 1));
+	}
+
+	bool CopyDialogPath(const wchar_t* source, char* destination, int size, bool multiSelect = false)
+	{
+		const wchar_t* end = source + wcslen(source);
+		if (multiSelect)
+		{
+			++end;
+			while (*end) end += wcslen(end) + 1;
+		}
+		const int length = static_cast<int>(end - source + 1);
+		const int count = WideCharToMultiByte(CP_ACP, 0, source, length, nullptr, 0, nullptr, nullptr);
+		if (!count || count > size) return false;
+
+		return WideCharToMultiByte(CP_ACP, 0, source, length, destination, size, nullptr, nullptr) != 0;
+	}
 }
 
 // [ファイルを開く]ダイアログボックスを表示

@@ -37,21 +37,6 @@ void LightManager::ClearLights()
 	AddDirectionalLight();
 }
 
-bool LightManager::RegisterAttachedPointLight(const std::shared_ptr<PointLight>& light)
-{
-	if (!light || light->IsPendingDestroy()) return false;
-
-	for (const auto& existing : attachedPointLights)
-		if (existing.lock() == light) return true;
-	if (!CanAddLight()) return false;
-
-	light->Awake();
-	light->Start();
-	attachedPointLights.emplace_back(light);
-
-	return true;
-}
-
 DirectionalLight* LightManager::AddDirectionalLight()
 {
 	if (!CanAddLight()) return nullptr;
@@ -72,6 +57,21 @@ PointLight* LightManager::AddPointLight()
 	pointLights.back().Start();
 
 	return &pointLights.back();
+}
+
+bool LightManager::RegisterAttachedPointLight(const std::shared_ptr<PointLight>& light)
+{
+	if (!light || light->IsPendingDestroy()) return false;
+
+	for (const auto& existing : attachedPointLights)
+		if (existing.lock() == light) return true;
+	if (!CanAddLight()) return false;
+
+	light->Awake();
+	light->Start();
+	attachedPointLights.emplace_back(light);
+
+	return true;
 }
 
 SpotLight* LightManager::AddSpotLight()
@@ -292,6 +292,7 @@ void LightManager::DrawGUI()
 	}
 }
 
+// コンスタントバッファで使うLightDataに変換
 LightData LightManager::Convert() const
 {
 	LightData cbLightData{};

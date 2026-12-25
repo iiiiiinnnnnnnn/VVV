@@ -573,6 +573,9 @@
     <ClCompile Include="Source\Resource\GLTFImporter.cpp">
       <Filter>Source\Resource</Filter>
     </ClCompile>
+    <ClCompile Include="Source\Rendering\Memory\GPUMemoryManager.cpp">
+      <Filter>Source\Rendering\Memory</Filter>
+    </ClCompile>
     <ClCompile Include="Source\Rendering\Renderer\FullScreenRenderer.cpp">
       <Filter>Source\Rendering\Renderer</Filter>
     </ClCompile>
@@ -775,6 +778,9 @@
       <Filter>Source\Resource</Filter>
     </ClCompile>
     <ClCompile Include="Source\Resource\Texture.cpp">
+      <Filter>Source\Resource</Filter>
+    </ClCompile>
+    <ClCompile Include="Source\Resource\MipmapTexture.cpp">
       <Filter>Source\Resource</Filter>
     </ClCompile>
     <ClCompile Include="Source\Application\Time\GameTime.cpp">
@@ -1157,9 +1163,6 @@
     <ClInclude Include="Source\Rendering\Core\WidgetRenderParams.h">
       <Filter>Source\Rendering\Core</Filter>
     </ClInclude>
-    <ClInclude Include="Source\Rendering\Core\ModelShaderId.h">
-      <Filter>Source\Rendering\Core</Filter>
-    </ClInclude>
     <ClInclude Include="Source\Rendering\Core\PBRRenderParams.h">
       <Filter>Source\Rendering\Core</Filter>
     </ClInclude>
@@ -1277,6 +1280,9 @@
     <ClInclude Include="Source\Resource\Texture.h">
       <Filter>Source\Resource</Filter>
     </ClInclude>
+    <ClInclude Include="Source\Resource\MipmapTexture.h">
+      <Filter>Source\Resource</Filter>
+    </ClInclude>
     <ClInclude Include="Source\Application\Time\Clock.h">
       <Filter>Source\Application\Time</Filter>
     </ClInclude>
@@ -1326,6 +1332,9 @@
       <Filter>Source\Core\Foundation</Filter>
     </ClInclude>
     <ClInclude Include="Source\Core\Foundation\StringUtil.h">
+      <Filter>Source\Core\Foundation</Filter>
+    </ClInclude>
+    <ClInclude Include="Source\Core\Foundation\MathUtil.h">
       <Filter>Source\Core\Foundation</Filter>
     </ClInclude>
     <ClInclude Include="Source\Gameplay\Camera\CameraMoveSpeedOverlay.h">

@@ -9,14 +9,14 @@
 
 namespace
 {
-// エラー文字列を設定して失敗を返す
-bool FailMeshCacheSave(std::string* error, const std::string& message)
-{
-	if (error) *error = message;
+	// エラー文字列を設定して失敗を返す
+	bool FailMeshCacheSave(std::string* error, const std::string& message)
+	{
+		if (error) *error = message;
 
-	return false;
+		return false;
+	}
 }
-} // namespace
 
 void MeshCache::SyncMaterialsFrom(const VMDLModel& source)
 {
@@ -28,7 +28,6 @@ void MeshCache::SyncMaterialsFrom(const VMDLModel& source)
 			[&](const VMDLModel::Material& material) { return material.name == target.name; });
 		if (found == sourceMaterials.end()) continue;
 
-		target.shaderId = found->shaderId;
 		target.shaderPath = found->shaderPath;
 		target.assetPath = found->assetPath;
 		target.shader = found->shader;
@@ -55,7 +54,7 @@ MeshCache::MeshCache(
 	input.read(reinterpret_cast<char*>(&sourceSize), sizeof(sourceSize));
 	input.read(reinterpret_cast<char*>(&compressedSize), sizeof(compressedSize));
 	static constexpr std::array<char, 8> expected = {'M', 'E', 'S', 'H', 'C', 'C', 'H', '\0'};
-	if (!input || magic != expected || (version != 1 && version != 2 && version != 3) || sourceSize == 0 ||
+	if (!input || magic != expected || version != 5 || sourceSize == 0 ||
 		sourceSize > std::numeric_limits<uint32_t>::max() || compressedSize == 0)
 		Console::LogThrow("MeshCacheヘッダーが不正です");
 	std::vector<uint8_t> compressedData(static_cast<size_t>(compressedSize));
@@ -81,55 +80,25 @@ MeshCache::MeshCache(
 	// 保存データを復元
 	std::vector<std::string> meshNodeNames;
 	std::vector<std::vector<std::string>> boneNodeNames;
-	std::vector<VMDLModel::MaterialPbrSettings> pbrSettings;
-	std::vector<VMDLModel::MaterialVMatSettings> vmatSettings;
 	std::istringstream stream(std::string(reinterpret_cast<const char*>(sourceData.data()), sourceData.size()),
 		std::ios::binary | std::ios::in);
 	{
 		cereal::BinaryInputArchive archive(stream);
-		archive(materials, meshes, meshNodeNames, boneNodeNames);
-		if (version == 1) archive(pbrSettings, vmatSettings);
-		else
+		std::vector<MaterialMap> parameters;
+		std::vector<std::string> shaderPaths, assetPaths;
+		archive(materials, meshes, meshNodeNames, boneNodeNames, parameters, shaderPaths, assetPaths);
+		if (parameters.size() != materials.size() || shaderPaths.size() != materials.size() || assetPaths.size() != materials.size())
+			Console::LogThrow("MeshCacheのマテリアルデータが不正です");
+		for (size_t i = 0; i < materials.size(); ++i)
 		{
-			std::vector<MaterialMap> parameters;
-			std::vector<ModelShaderId> shaderIds;
-			archive(parameters, shaderIds);
-			std::vector<std::string> shaderPaths, assetPaths;
-			if (version >= 3) archive(shaderPaths, assetPaths);
-			if (version >= 3 && (shaderPaths.size() != materials.size() || assetPaths.size() != materials.size()))
-				Console::LogThrow("MeshCacheのシェーダーパスが不正です");
-			if (parameters.size() != materials.size() || shaderIds.size() != materials.size())
-				Console::LogThrow("MeshCacheのマテリアルデータが不正です");
-			for (size_t i = 0; i < materials.size(); ++i)
-			{
-				parameters[i].ApplyDefaults(materials[i].parameters);
-				materials[i].parameters = std::move(parameters[i]);
-				materials[i].shaderId = shaderIds[i];
-				if (version >= 3)
-				{
-					materials[i].shaderPath = shaderPaths[i];
-					materials[i].assetPath = assetPaths[i];
-				}
-			}
+			parameters[i].ApplyDefaults(materials[i].parameters);
+			materials[i].parameters = std::move(parameters[i]);
+			materials[i].shaderPath = shaderPaths[i];
+			materials[i].assetPath = assetPaths[i];
 		}
 	}
 	if (meshes.size() != meshNodeNames.size() || meshes.size() != boneNodeNames.size())
 		Console::LogThrow("MeshCacheの関連付けデータが不正です");
-	for (size_t i = 0; i < materials.size(); ++i)
-	{
-		if (i < pbrSettings.size())
-		{
-			materials[i].parameters.Get<float>("PBR", "occlusion", 1.0f) = pbrSettings[i].occlusion;
-			materials[i].parameters.Get<float>("PBR", "shadowStrength", 1.0f) = pbrSettings[i].shadowStrength;
-		}
-		if (i < vmatSettings.size())
-		{
-			materials[i].parameters.Get<Color>("PBR", "fresnelColor", Color(1, 1, 1, 0)) = vmatSettings[i].fresnelColor;
-			materials[i].parameters.Get<float>("PBR", "fresnelPower", 0.0f) = vmatSettings[i].fresnelPower;
-			materials[i].parameters.Get<float>("PBR", "fresnelStrength", 0.0f) = vmatSettings[i].fresnelStrength;
-			materials[i].parameters.Get<int>("PBR", "isFlatShading", 0) = vmatSettings[i].isFlatShading;
-		}
-	}
 
 	// 本体の骨へ接続
 	if (skeleton.Get_nodes().empty()) Console::LogThrow("MeshCacheのスケルトンが空です");
@@ -232,7 +201,6 @@ bool MeshCache::Save(const std::filesystem::path& filepath, const VMDLModel& sou
 		std::vector<std::string> meshNodeNames;
 		std::vector<std::vector<std::string>> boneNodeNames;
 		std::vector<MaterialMap> parameters;
-		std::vector<ModelShaderId> shaderIds;
 		std::vector<std::string> shaderPaths, assetPaths;
 		std::unordered_map<int, int> materialRemap;
 		cacheMeshes.reserve(meshIndices.size());
@@ -300,7 +268,6 @@ bool MeshCache::Save(const std::filesystem::path& filepath, const VMDLModel& sou
 
 				cacheMaterials.push_back(std::move(cacheMaterial));
 				parameters.push_back(material.parameters);
-				shaderIds.push_back(material.shaderId);
 				shaderPaths.push_back(material.shaderPath);
 				assetPaths.push_back(material.assetPath);
 			}
@@ -329,7 +296,7 @@ bool MeshCache::Save(const std::filesystem::path& filepath, const VMDLModel& sou
 		std::ostringstream sourceStream(std::ios::binary | std::ios::out);
 		{
 			cereal::BinaryOutputArchive archive(sourceStream);
-			archive(cacheMaterials, cacheMeshes, meshNodeNames, boneNodeNames, parameters, shaderIds, shaderPaths,
+			archive(cacheMaterials, cacheMeshes, meshNodeNames, boneNodeNames, parameters, shaderPaths,
 				assetPaths);
 		}
 
@@ -365,7 +332,7 @@ bool MeshCache::Save(const std::filesystem::path& filepath, const VMDLModel& sou
 			if (!output) Console::LogThrow("MeshCacheの出力先を開けません");
 
 			static constexpr std::array<char, 8> magic = {'M', 'E', 'S', 'H', 'C', 'C', 'H', '\0'};
-			const uint32_t version = 3;
+			const uint32_t version = 5;
 			const uint64_t sourceSize = sourceData.size();
 			const uint64_t storedCompressedSize = compressedData.size();
 			output.write(magic.data(), magic.size());

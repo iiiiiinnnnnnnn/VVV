@@ -78,7 +78,6 @@
     },
     "FunkyPS.cso": {
       "domain": "Model",
-      "parameterNamespace": "Funky",
       "readOnlyBuffers": [
         "CbVibration"
       ],
@@ -304,7 +303,6 @@
     },
     "PBRPS.cso": {
       "domain": "Model",
-      "parameterNamespace": "PBR",
       "readOnlyBuffers": [
         "CbVibration"
       ],

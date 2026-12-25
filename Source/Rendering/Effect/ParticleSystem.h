@@ -5,53 +5,17 @@
 #include "Core/Object/Component.h"
 #include "Rendering/Core/RenderContext.h"
 
+// ジオメトリシェーダーで板にするパーティクル
 class ParticleSystem
 {
-private:
-	struct Vertex
-	{
-		Vector3 position;	//	位置
-		Vector2 texcoord;	//	UV
-		Color color;		//	頂点色		
-		Vector4 param;		//	汎用パラメータ
-	};
-
-	struct ParticleData
-	{
-		float x, y, z;
-		float w, h;
-		float aw, ah;
-		float vx, vy, vz;
-		float ax, ay, az;
-		float alpha;
-		float fadeInDuration;
-		float fadeOutDuration;
-		Color color;
-		Countdown lifetime{0.0f};
-		float type;
-
-		bool anime;
-		float animeSpeed;
-	};
-
-	//	定数バッファのデータ定義
-	struct Constants
-	{
-		Matrix viewProjection;
-		Vector3 cameraRight;
-		float dummy0;
-		Vector3 cameraUp;
-		float dummy1;
-	};
-
 public:
-	ParticleSystem(ID3D11Device* device, Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> shaderResourceView, int komax = 1, int komay = 1, int num = 1000);
+	ParticleSystem(ID3D11Device* device, Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> shaderResourceView,
+		int komax = 1, int komay = 1, int num = 1000);
 
-	~ParticleSystem();
 	void Update();
-
 	void Render(const RenderContext& rc);
 
+	// 空いている枠に 1 つ出す
 	void Set(
 		int type,
 		float timer,
@@ -63,21 +27,63 @@ public:
 		float animeSpeed = 24.0f,
 		Color color = Color(0.35f, 0.9f, 1.0f, 1.0f),
 		float fadeInDuration = 0.0f,
-		float fadeOutDuration = 0.0f
-	);
+		float fadeOutDuration = 0.0f);
 
 private:
-	ParticleData* data;	//	パーティクル情報
-	Vertex* vertices;		//	頂点バッファ書き込み情報
-	int numParticles = 0;	//	パーティクル数
-	int komax, komay;		//	Textureの縦横分割数
+	struct Vertex
+	{
+		Vector3 position;
+		Vector2 texcoord; // 大きさを入れている
+		Color color;
+		Vector4 param;    // y コマ番号、z 横コマ数、w 縦コマ数
+	};
 
+	struct ParticleData
+	{
+		float type; // コマ番号、負なら空き
+
+		// 動き
+		Vector3 position;
+		Vector3 velocity;
+		Vector3 acceleration;
+
+		// 見た目
+		Vector2 size;
+		Color color;
+		float alpha;
+
+		// 寿命とフェード
+		Countdown lifetime{0.0f};
+		float fadeInDuration;
+		float fadeOutDuration;
+
+		// コマアニメ
+		bool anime;
+		float animeSpeed;
+	};
+
+	struct Constants
+	{
+		Matrix viewProjection;
+		Vector3 cameraRight;
+		float dummy0;
+		Vector3 cameraUp;
+		float dummy1;
+	};
+
+	// パーティクル
+	std::vector<ParticleData> particles;
+	std::vector<Vertex> vertices; // 頂点バッファへの転送用
+
+	// テクスチャの分割数
+	int komax;
+	int komay;
+
+	// 描画
 	std::unique_ptr<Gpu::VertexBuffer> vertexBuffer;
 	std::unique_ptr<Gpu::ConstantBuffer> constantBuffer;
-
 	std::unique_ptr<Gpu::VertexShader> vertexShader;
 	std::unique_ptr<Gpu::GeometryShader> geometryShader;
 	std::unique_ptr<Gpu::PixelShader> pixelShader;
-
 	Microsoft::WRL::ComPtr<ID3D11ShaderResourceView> shaderResourceView;
 };

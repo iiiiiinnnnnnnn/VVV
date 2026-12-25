@@ -204,8 +204,8 @@ protected:
 	static RenderSettings previewRenderSettings;
 	Game::PostProcess postProcess;
 	RenderSettings renderSettings;
-	ShadowMapData shadowMapData;
-	IBLData iblData;
+	ShadowMapContext shadowMapContext;
+	IBLContext iblContext;
 
 	WidgetManager widgetManager;
 

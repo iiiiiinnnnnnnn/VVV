@@ -4,17 +4,14 @@
 
 #include "Rendering/Memory/MeshGeometry.h"
 #include <iosfwd>
-#include <DirectXTex.h>
 #include <DDSTextureLoader.h>
 
 // Cereal
-#include <cereal/cereal.hpp>
 #include <cereal/archives/binary.hpp>
 #include <cereal/types/string.hpp>
 #include <cereal/types/vector.hpp>
 #include <cereal/types/utility.hpp>
 
-#include "Rendering/Core/ModelShaderId.h"
 #include "Rendering/Core/Material.h"
 #include "SerialArchive.h"
 #include "Core/Foundation/Easing.h"
@@ -626,24 +623,6 @@ public:
 	using AlphaMode = ::AlphaMode;
 	using Material = ::Material;
 
-	struct MaterialPbrSettings
-	{
-		float occlusion = 1.0f;
-		float shadowStrength = 1.0f;
-
-		template <class Archive> void serialize(Archive& archive);
-	};
-
-	struct MaterialVMatSettings
-	{
-		Color fresnelColor = {1, 1, 1, 0};
-		float fresnelPower = 0.0f;
-		float fresnelStrength = 0.0f;
-		int isFlatShading = false;
-
-		template <class Archive> void serialize(Archive& archive);
-	};
-
 	// VMDL側で保持するマテリアル調整値
 	struct VmdlMaterialData
 	{
@@ -660,7 +639,6 @@ public:
 		std::string roughnessTextureFileName;
 		std::vector<uint8_t> metalnessTextureDDS;
 		std::vector<uint8_t> roughnessTextureDDS;
-		ModelShaderId shaderId = ModelShaderId::PBR;
 	};
 
 	struct VmdlMaterialKeyframe

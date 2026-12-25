@@ -2,9 +2,6 @@
 
 #include "Core/Foundation/Property.h"
 
-
-#include <DirectXTex.h>
-
 #include "Application/Time/Clock.h"
 #include "Core/Object/Transform.h"
 #include "Core/Object/Component.h"
@@ -83,7 +80,6 @@ public:
 	void SetHeightScaler(float value);
 
 	GETTER_NAMED(tesselation_constant.tilling_scale, tilingScale)
-
 
 	GETTER(TerrainTextureWidth)
 	GETTER(TerrainTextureHeight)

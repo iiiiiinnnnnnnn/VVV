@@ -8,85 +8,88 @@
 #include "Rendering/Core/Graphics.h"
 #include "Application/Time/GameTime.h"
 
-Vector3 SafeNormalize(const Vector3& value, const Vector3& fallback)
+namespace
 {
-	Vector3 result = value;
-	if (result.LengthSquared() <= 0.000001f) return fallback;
-
-	result.Normalize();
-
-	return result;
-}
-
-Quaternion MakeRotationBetweenDirections(const Vector3& fromDirection, const Vector3& toDirection)
-{
-	Vector3 from = SafeNormalize(fromDirection, {0.0f, 0.0f, 1.0f});
-	Vector3 to = SafeNormalize(toDirection, from);
-
-	float dot = from.Dot(to);
-	dot = std::clamp(dot, -1.0f, 1.0f);
-
-	if (dot > 0.9999f)
+	Vector3 SafeNormalize(const Vector3& value, const Vector3& fallback)
 	{
-		return Quaternion::Identity;
-	}
+		Vector3 result = value;
+		if (result.LengthSquared() <= 0.000001f) return fallback;
 
-	if (dot < -0.9999f)
-	{
-		Vector3 axis = Vector3(1.0f, 0.0f, 0.0f).Cross(from);
-
-		if (axis.LengthSquared() <= 0.000001f)
-		{
-			axis = Vector3(0.0f, 1.0f, 0.0f).Cross(from);
-		}
-
-		axis = SafeNormalize(axis, {0.0f, 1.0f, 0.0f});
-
-		Quaternion result = Quaternion::CreateFromAxisAngle(axis, DirectX::XM_PI);
 		result.Normalize();
 
 		return result;
 	}
 
-	Vector3 axis = from.Cross(to);
-	axis = SafeNormalize(axis, {0.0f, 1.0f, 0.0f});
+	Quaternion MakeRotationBetweenDirections(const Vector3& fromDirection, const Vector3& toDirection)
+	{
+		Vector3 from = SafeNormalize(fromDirection, {0.0f, 0.0f, 1.0f});
+		Vector3 to = SafeNormalize(toDirection, from);
 
-	float angle = acosf(dot);
+		float dot = from.Dot(to);
+		dot = std::clamp(dot, -1.0f, 1.0f);
 
-	Quaternion result = Quaternion::CreateFromAxisAngle(axis, angle);
-	result.Normalize();
+		if (dot > 0.9999f)
+		{
+			return Quaternion::Identity;
+		}
 
-	return result;
-}
+		if (dot < -0.9999f)
+		{
+			Vector3 axis = Vector3(1.0f, 0.0f, 0.0f).Cross(from);
 
-Matrix MakeBoneDebugTransform(const Vector3& start, const Vector3& end, float& length)
-{
-	Vector3 dir = end - start;
-	length = dir.Length();
+			if (axis.LengthSquared() <= 0.000001f)
+			{
+				axis = Vector3(0.0f, 1.0f, 0.0f).Cross(from);
+			}
 
-	if (length <= 0.0001f) return Matrix::Identity;
+			axis = SafeNormalize(axis, {0.0f, 1.0f, 0.0f});
 
-	dir /= length;
+			Quaternion result = Quaternion::CreateFromAxisAngle(axis, DirectX::XM_PI);
+			result.Normalize();
 
-	Vector3 up = {0.0f, 1.0f, 0.0f};
-	if (fabsf(dir.Dot(up)) > 0.99f) up = {1.0f, 0.0f, 0.0f};
+			return result;
+		}
 
-	Vector3 right = up.Cross(dir);
-	right.Normalize();
+		Vector3 axis = from.Cross(to);
+		axis = SafeNormalize(axis, {0.0f, 1.0f, 0.0f});
 
-	up = dir.Cross(right);
-	up.Normalize();
+		float angle = acosf(dot);
 
-	DirectX::XMMATRIX world;
-	world.r[0] = DirectX::XMVectorScale(DirectX::XMLoadFloat3(&right), length);
-	world.r[1] = DirectX::XMVectorScale(DirectX::XMLoadFloat3(&up), length);
-	world.r[2] = DirectX::XMVectorScale(DirectX::XMLoadFloat3(&dir), length);
-	world.r[3] = DirectX::XMVectorSet(start.x, start.y, start.z, 1.0f);
+		Quaternion result = Quaternion::CreateFromAxisAngle(axis, angle);
+		result.Normalize();
 
-	Matrix result;
-	DirectX::XMStoreFloat4x4(&result, world);
+		return result;
+	}
 
-	return result;
+	Matrix MakeBoneDebugTransform(const Vector3& start, const Vector3& end, float& length)
+	{
+		Vector3 dir = end - start;
+		length = dir.Length();
+
+		if (length <= 0.0001f) return Matrix::Identity;
+
+		dir /= length;
+
+		Vector3 up = {0.0f, 1.0f, 0.0f};
+		if (fabsf(dir.Dot(up)) > 0.99f) up = {1.0f, 0.0f, 0.0f};
+
+		Vector3 right = up.Cross(dir);
+		right.Normalize();
+
+		up = dir.Cross(right);
+		up.Normalize();
+
+		DirectX::XMMATRIX world;
+		world.r[0] = DirectX::XMVectorScale(DirectX::XMLoadFloat3(&right), length);
+		world.r[1] = DirectX::XMVectorScale(DirectX::XMLoadFloat3(&up), length);
+		world.r[2] = DirectX::XMVectorScale(DirectX::XMLoadFloat3(&dir), length);
+		world.r[3] = DirectX::XMVectorSet(start.x, start.y, start.z, 1.0f);
+
+		Matrix result;
+		DirectX::XMStoreFloat4x4(&result, world);
+
+		return result;
+	}
 }
 
 SpringBone::SpringBone(Object* owner, LayerId layerId, VMDLModel* model, std::vector<std::string> boneContainNames)

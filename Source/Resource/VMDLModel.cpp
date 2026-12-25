@@ -5,8 +5,6 @@
 
 #include <ProfileKit/ProfileKit.h>
 #include <charconv>
-#include <cstring>
-#include <initializer_list>
 #include <numeric>
 
 #include "Rendering/Core/PBRRenderParams.h"
@@ -19,173 +17,165 @@
 
 namespace
 {
-
-std::string ToUpperAscii(std::string value)
-{
-	std::transform(
-		value.begin(), value.end(), value.begin(), [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
-	return value;
-}
-
-// ノード名とマテリアル名からGLB内で安定するメッシュキーを作る
-std::vector<std::string> BuildMeshBindingKeys(const std::vector<VMDLModel::Mesh>& meshes,
-	const std::vector<VMDLModel::Node>& nodes, const std::vector<VMDLModel::Material>& materials)
-{
-	std::unordered_map<std::string, int> occurrences;
-	std::vector<std::string> keys;
-	keys.reserve(meshes.size());
-
-	for (const auto& mesh : meshes)
+	// ノード名とマテリアル名からGLB内で安定するメッシュキーを作る
+	std::vector<std::string> BuildMeshBindingKeys(const std::vector<VMDLModel::Mesh>& meshes,
+		const std::vector<VMDLModel::Node>& nodes, const std::vector<VMDLModel::Material>& materials)
 	{
-		const std::string nodeName = mesh.nodeIndex >= 0 && mesh.nodeIndex < static_cast<int>(nodes.size())
-										 ? nodes[mesh.nodeIndex].name
-										 : std::string{};
-		const std::string materialName =
-			mesh.materialIndex >= 0 && mesh.materialIndex < static_cast<int>(materials.size())
-				? materials[mesh.materialIndex].name
-				: std::string{};
-		const std::string base = std::to_string(nodeName.size()) + ':' + nodeName + '|' +
-								 std::to_string(materialName.size()) + ':' + materialName;
-		const int occurrence = occurrences[base]++;
-		keys.push_back(base + '|' + std::to_string(occurrence));
+		std::unordered_map<std::string, int> occurrences;
+		std::vector<std::string> keys;
+		keys.reserve(meshes.size());
+
+		for (const auto& mesh : meshes)
+		{
+			const std::string nodeName = mesh.nodeIndex >= 0 && mesh.nodeIndex < static_cast<int>(nodes.size())
+											 ? nodes[mesh.nodeIndex].name
+											 : std::string{};
+			const std::string materialName =
+				mesh.materialIndex >= 0 && mesh.materialIndex < static_cast<int>(materials.size())
+					? materials[mesh.materialIndex].name
+					: std::string{};
+			const std::string base = std::to_string(nodeName.size()) + ':' + nodeName + '|' +
+									 std::to_string(materialName.size()) + ':' + materialName;
+			const int occurrence = occurrences[base]++;
+			keys.push_back(base + '|' + std::to_string(occurrence));
+		}
+
+		return keys;
 	}
 
-	return keys;
-}
-
-std::string NormalizeNodeMatchName(std::string_view value)
-{
-	std::string normalized;
-	normalized.reserve(value.size());
-
-	for (const unsigned char c : value)
+	std::string NormalizeNodeMatchName(std::string_view value)
 	{
-		if (c >= 0x80) normalized.push_back(static_cast<char>(c));
-		else if (std::isalnum(c)) normalized.push_back(static_cast<char>(std::toupper(c)));
+		std::string normalized;
+		normalized.reserve(value.size());
+
+		for (const unsigned char c : value)
+		{
+			if (c >= 0x80) normalized.push_back(static_cast<char>(c));
+			else if (std::isalnum(c)) normalized.push_back(static_cast<char>(std::toupper(c)));
+		}
+
+		return normalized;
 	}
 
-	return normalized;
-}
-
-bool HasNodeSide(const std::string& name, bool left)
-{
-	const std::string upper = ToUpperAscii(name);
-	const char* longSide = left ? "LEFT" : "RIGHT";
-	const char shortSide = left ? 'L' : 'R';
-	if (upper.find(longSide) != std::string::npos) return true;
-
-	const std::array<std::string, 6> patterns = {
-		std::string("_") + shortSide + "_",
-		std::string(".") + shortSide + ".",
-		std::string("-") + shortSide + "-",
-		std::string(1, shortSide) + "_",
-		std::string(1, shortSide) + ".",
-		std::string(1, shortSide) + "-",
-	};
-
-	for (const std::string& pattern : patterns)
+	bool HasNodeSide(const std::string& name, bool left)
 	{
-		if (upper.starts_with(pattern) || upper.find(pattern) != std::string::npos) return true;
-	}
-	if (upper.ends_with(std::string("_") + shortSide) || upper.ends_with(std::string(".") + shortSide) ||
-		upper.ends_with(std::string("-") + shortSide))
-		return true;
-	return name.find(reinterpret_cast<const char*>(left ? "左" : "右")) != std::string::npos;
-}
+		const std::string upper = StringUtil::ToUpper(name);
+		const char* longSide = left ? "LEFT" : "RIGHT";
+		const char shortSide = left ? 'L' : 'R';
+		if (upper.find(longSide) != std::string::npos) return true;
 
-bool HasNodeRegion(const std::string& name, bool front)
-{
-	const std::string normalized = NormalizeNodeMatchName(name);
-	if (front)
-	{
-		return normalized.find("FRONT") != std::string::npos || normalized.find("FORE") != std::string::npos ||
-			   name.find(reinterpret_cast<const char*>("前")) != std::string::npos;
+		const std::array<std::string, 6> patterns = {
+			std::string("_") + shortSide + "_",
+			std::string(".") + shortSide + ".",
+			std::string("-") + shortSide + "-",
+			std::string(1, shortSide) + "_",
+			std::string(1, shortSide) + ".",
+			std::string(1, shortSide) + "-",
+		};
+
+		for (const std::string& pattern : patterns)
+		{
+			if (upper.starts_with(pattern) || upper.find(pattern) != std::string::npos) return true;
+		}
+		if (upper.ends_with(std::string("_") + shortSide) || upper.ends_with(std::string(".") + shortSide) ||
+			upper.ends_with(std::string("-") + shortSide))
+			return true;
+		return name.find(reinterpret_cast<const char*>(left ? "左" : "右")) != std::string::npos;
 	}
 
-	return normalized.find("BACK") != std::string::npos || normalized.find("HIND") != std::string::npos ||
-		   normalized.find("REAR") != std::string::npos ||
-		   name.find(reinterpret_cast<const char*>("後")) != std::string::npos;
-}
-
-int FindBestIkNode(const std::vector<VMDLModel::Node>& nodes, std::initializer_list<const char*> keywords, int side,
-	int region, int preferredParent, int legNumber = 0)
-{
-	int bestIndex = -1;
-	int bestScore = -1;
-
-	for (int nodeIndex = 0; nodeIndex < static_cast<int>(nodes.size()); ++nodeIndex)
+	bool HasNodeRegion(const std::string& name, bool front)
 	{
-		const auto& node = nodes[nodeIndex];
-		const std::string normalized = NormalizeNodeMatchName(node.name);
+		const std::string normalized = NormalizeNodeMatchName(name);
+		if (front)
+		{
+			return normalized.find("FRONT") != std::string::npos || normalized.find("FORE") != std::string::npos ||
+				   name.find(reinterpret_cast<const char*>("前")) != std::string::npos;
+		}
 
-		int score = -1;
-		int priority = static_cast<int>(keywords.size());
+		return normalized.find("BACK") != std::string::npos || normalized.find("HIND") != std::string::npos ||
+			   normalized.find("REAR") != std::string::npos ||
+			   name.find(reinterpret_cast<const char*>("後")) != std::string::npos;
+	}
 
-		for (const char* keyword : keywords)
-		{
-			const std::string normalizedKeyword = NormalizeNodeMatchName(keyword);
-			if (!normalizedKeyword.empty() && normalized.find(normalizedKeyword) != std::string::npos)
-				score = std::max(score, priority * 20 + static_cast<int>(normalizedKeyword.size()));
-			--priority;
-		}
-		if (score < 0) continue;
+	int FindBestIkNode(const std::vector<VMDLModel::Node>& nodes, std::initializer_list<const char*> keywords, int side,
+		int region, int preferredParent, int legNumber = 0)
+	{
+		int bestIndex = -1;
+		int bestScore = -1;
 
-		if (side != 0)
+		for (int nodeIndex = 0; nodeIndex < static_cast<int>(nodes.size()); ++nodeIndex)
 		{
-			const bool expectedSide = HasNodeSide(node.name, side < 0);
-			const bool oppositeSide = HasNodeSide(node.name, side > 0);
-			if (oppositeSide && !expectedSide) continue;
-			if (expectedSide) score += 100;
-		}
-		if (region != 0)
-		{
-			const bool expectedRegion = HasNodeRegion(node.name, region < 0);
-			const bool oppositeRegion = HasNodeRegion(node.name, region > 0);
-			if (oppositeRegion && !expectedRegion) continue;
-			if (expectedRegion) score += 60;
-		}
-		if (legNumber > 0)
-		{
-			const std::string number = std::to_string(legNumber);
-			if (normalized.find("LEG" + number) != std::string::npos ||
-				normalized.find(number + "LEG") != std::string::npos)
-				score += 80;
-		}
-		if (preferredParent >= 0)
-		{
-			if (node.parentIndex == preferredParent) score += 120;
-			else
+			const auto& node = nodes[nodeIndex];
+			const std::string normalized = NormalizeNodeMatchName(node.name);
+
+			int score = -1;
+			int priority = static_cast<int>(keywords.size());
+
+			for (const char* keyword : keywords)
 			{
-				int parentIndex = node.parentIndex;
+				const std::string normalizedKeyword = NormalizeNodeMatchName(keyword);
+				if (!normalizedKeyword.empty() && normalized.find(normalizedKeyword) != std::string::npos)
+					score = std::max(score, priority * 20 + static_cast<int>(normalizedKeyword.size()));
+				--priority;
+			}
+			if (score < 0) continue;
 
-				while (
-					parentIndex >= 0 && parentIndex < static_cast<int>(nodes.size()) && parentIndex != preferredParent)
-					parentIndex = nodes[parentIndex].parentIndex;
-				if (parentIndex == preferredParent) score += 40;
+			if (side != 0)
+			{
+				const bool expectedSide = HasNodeSide(node.name, side < 0);
+				const bool oppositeSide = HasNodeSide(node.name, side > 0);
+				if (oppositeSide && !expectedSide) continue;
+				if (expectedSide) score += 100;
+			}
+			if (region != 0)
+			{
+				const bool expectedRegion = HasNodeRegion(node.name, region < 0);
+				const bool oppositeRegion = HasNodeRegion(node.name, region > 0);
+				if (oppositeRegion && !expectedRegion) continue;
+				if (expectedRegion) score += 60;
+			}
+			if (legNumber > 0)
+			{
+				const std::string number = std::to_string(legNumber);
+				if (normalized.find("LEG" + number) != std::string::npos ||
+					normalized.find(number + "LEG") != std::string::npos)
+					score += 80;
+			}
+			if (preferredParent >= 0)
+			{
+				if (node.parentIndex == preferredParent) score += 120;
+				else
+				{
+					int parentIndex = node.parentIndex;
+
+					while (
+						parentIndex >= 0 && parentIndex < static_cast<int>(nodes.size()) && parentIndex != preferredParent)
+						parentIndex = nodes[parentIndex].parentIndex;
+					if (parentIndex == preferredParent) score += 40;
+				}
+			}
+			if (score > bestScore)
+			{
+				bestScore = score;
+				bestIndex = nodeIndex;
 			}
 		}
-		if (score > bestScore)
-		{
-			bestScore = score;
-			bestIndex = nodeIndex;
-		}
+
+		return bestIndex;
 	}
 
-	return bestIndex;
+	bool AssignIkNodeReference(std::string& target, const std::vector<VMDLModel::Node>& nodes, int nodeIndex)
+	{
+		if (nodeIndex < 0 || nodeIndex >= static_cast<int>(nodes.size())) return false;
+
+		const std::string reference = std::to_string(nodeIndex) + ":" + nodes[nodeIndex].name;
+		if (target == reference) return false;
+
+		target = reference;
+
+		return true;
+	}
 }
-
-bool AssignIkNodeReference(std::string& target, const std::vector<VMDLModel::Node>& nodes, int nodeIndex)
-{
-	if (nodeIndex < 0 || nodeIndex >= static_cast<int>(nodes.size())) return false;
-
-	const std::string reference = std::to_string(nodeIndex) + ":" + nodes[nodeIndex].name;
-	if (target == reference) return false;
-
-	target = reference;
-
-	return true;
-}
-} // namespace
 
 void VMDLModel::BuildEmbeddedDDSFromFileOrSRV(ID3D11Device* device, const std::filesystem::path& dirpath,
 	const std::string& textureFileName, ID3D11ShaderResourceView* srv, std::vector<uint8_t>& outDDS)
@@ -338,9 +328,9 @@ std::vector<uint8_t> VMDLModel::PackMetalnessRoughnessTexture(const Material& ma
 
 	const auto* output = packed.GetImage(0, 0, 0);
 	const auto roughness =
-		static_cast<uint8_t>(std::clamp(material.parameters.Get<float>("PBR", "roughness", 0.0f), 0.0f, 1.0f) * 255.0f);
+		static_cast<uint8_t>(std::clamp(material.parameters.Get<float>("roughness", 0.0f), 0.0f, 1.0f) * 255.0f);
 	const auto metalness =
-		static_cast<uint8_t>(std::clamp(material.parameters.Get<float>("PBR", "metalness", 0.0f), 0.0f, 1.0f) * 255.0f);
+		static_cast<uint8_t>(std::clamp(material.parameters.Get<float>("metalness", 0.0f), 0.0f, 1.0f) * 255.0f);
 	for (size_t y = 0; y < height; ++y)
 		for (size_t x = 0; x < width; ++x)
 		{
@@ -396,7 +386,7 @@ void VMDLModel::CreateSRVFromEmbeddedDDSOrFile(ID3D11Device* device, const std::
 	if (!embeddedDDS.empty())
 	{
 		srv = GPUMemoryManager::Instance()
-				  .LoadTexture(device, embeddedDDS.data(), embeddedDDS.size())
+				  .GetTexture(device, embeddedDDS.data(), embeddedDDS.size())
 				  ->Get_shaderResourceView();
 
 		return;
@@ -404,7 +394,7 @@ void VMDLModel::CreateSRVFromEmbeddedDDSOrFile(ID3D11Device* device, const std::
 
 	if (textureFileName.empty())
 	{
-		srv = GPUMemoryManager::Instance().LoadTexture(device, dummyColor)->Get_shaderResourceView();
+		srv = GPUMemoryManager::Instance().GetTexture(device, dummyColor)->Get_shaderResourceView();
 
 		return;
 	}
@@ -412,7 +402,7 @@ void VMDLModel::CreateSRVFromEmbeddedDDSOrFile(ID3D11Device* device, const std::
 	std::filesystem::path texturePath = dirpath / ResourcePath::Path(textureFileName);
 
 	srv = GPUMemoryManager::Instance()
-			  .LoadTexture(device, ResourcePath::Text(texturePath), true)
+			  .GetTexture(device, ResourcePath::Text(texturePath), true)
 			  ->Get_shaderResourceView();
 }
 
@@ -697,30 +687,30 @@ bool VMDLModel::ResetMaterialToGLB(size_t materialIndex)
 	if (!glbMaterial) return false;
 
 	Material& material = materials[materialIndex];
-	material.parameters.Get<Color>("PBR", "baseColor", Color(1, 1, 1, 1)) =
-		glbMaterial->parameters.Get<Color>("PBR", "baseColor", Color(1, 1, 1, 1));
-	material.parameters.Get<Color>("PBR", "emissiveColor", Color(0, 0, 0, 1)) =
-		glbMaterial->parameters.Get<Color>("PBR", "emissiveColor", Color(0, 0, 0, 1));
-	material.parameters.Get<float>("PBR", "metalness", 0.0f) =
-		glbMaterial->parameters.Get<float>("PBR", "metalness", 0.0f);
-	material.parameters.Get<float>("PBR", "roughness", 0.0f) =
-		glbMaterial->parameters.Get<float>("PBR", "roughness", 0.0f);
-	material.parameters.Get<float>("PBR", "occlusion", 1.0f) =
-		glbMaterial->parameters.Get<float>("PBR", "occlusion", 1.0f);
-	material.parameters.Get<float>("PBR", "occlusionStrength", 0.0f) =
-		glbMaterial->parameters.Get<float>("PBR", "occlusionStrength", 0.0f);
-	material.parameters.Get<float>("PBR", "shadowStrength", 1.0f) =
-		glbMaterial->parameters.Get<float>("PBR", "shadowStrength", 1.0f);
+	material.parameters.Get<Color>("baseColor", Color(1, 1, 1, 1)) =
+		glbMaterial->parameters.Get<Color>("baseColor", Color(1, 1, 1, 1));
+	material.parameters.Get<Color>("emissiveColor", Color(0, 0, 0, 1)) =
+		glbMaterial->parameters.Get<Color>("emissiveColor", Color(0, 0, 0, 1));
+	material.parameters.Get<float>("metalness", 0.0f) =
+		glbMaterial->parameters.Get<float>("metalness", 0.0f);
+	material.parameters.Get<float>("roughness", 0.0f) =
+		glbMaterial->parameters.Get<float>("roughness", 0.0f);
+	material.parameters.Get<float>("occlusion", 1.0f) =
+		glbMaterial->parameters.Get<float>("occlusion", 1.0f);
+	material.parameters.Get<float>("occlusionStrength", 0.0f) =
+		glbMaterial->parameters.Get<float>("occlusionStrength", 0.0f);
+	material.parameters.Get<float>("shadowStrength", 1.0f) =
+		glbMaterial->parameters.Get<float>("shadowStrength", 1.0f);
 	material.alphaCutoff = glbMaterial->alphaCutoff;
 	material.alphaMode = glbMaterial->alphaMode;
-	material.parameters.Get<Color>("PBR", "fresnelColor", Color(1, 1, 1, 0)) =
-		glbMaterial->parameters.Get<Color>("PBR", "fresnelColor", Color(1, 1, 1, 0));
-	material.parameters.Get<float>("PBR", "fresnelPower", 0.0f) =
-		glbMaterial->parameters.Get<float>("PBR", "fresnelPower", 0.0f);
-	material.parameters.Get<float>("PBR", "fresnelStrength", 0.0f) =
-		glbMaterial->parameters.Get<float>("PBR", "fresnelStrength", 0.0f);
-	material.parameters.Get<int>("PBR", "isFlatShading", 0) =
-		glbMaterial->parameters.Get<int>("PBR", "isFlatShading", 0);
+	material.parameters.Get<Color>("fresnelColor", Color(1, 1, 1, 0)) =
+		glbMaterial->parameters.Get<Color>("fresnelColor", Color(1, 1, 1, 0));
+	material.parameters.Get<float>("fresnelPower", 0.0f) =
+		glbMaterial->parameters.Get<float>("fresnelPower", 0.0f);
+	material.parameters.Get<float>("fresnelStrength", 0.0f) =
+		glbMaterial->parameters.Get<float>("fresnelStrength", 0.0f);
+	material.parameters.Get<int>("isFlatShading", 0) =
+		glbMaterial->parameters.Get<int>("isFlatShading", 0);
 
 	return true;
 }
@@ -1370,7 +1360,6 @@ bool VMDLModel::RestoreExternalMeshes(int meshIndex, const std::filesystem::path
 		const bool cachedVisible = restored.isDraw;
 		Material restoredMaterial = cache.materials[restored.materialIndex];
 		const Material& currentMaterial = materials[targetMaterialIndex];
-		restoredMaterial.shaderId = currentMaterial.shaderId;
 		restoredMaterial.shaderPath = currentMaterial.shaderPath;
 		restoredMaterial.assetPath = currentMaterial.assetPath;
 		restoredMaterial.shader = currentMaterial.shader;
@@ -1443,7 +1432,6 @@ VMDLModel::VMDLModel(const VMDLModel& other, RenderPoseCloneTag)
 	{
 		Material& target = materials.emplace_back();
 		target.name = source.name;
-		target.shaderId = source.shaderId;
 		target.shaderPath = source.shaderPath;
 		target.assetPath = source.assetPath;
 		target.shader = source.shader;
@@ -1658,27 +1646,28 @@ int VMDLModel::GetAnimationIndex(const char* name) const
 		}
 	}
 
-	const std::string message = "animationが見つかりません: " + std::string(name);
-	Console::LogThrow(message);
-
+	// 無ければ-1。必要かは呼び出し側で決める
 	return -1;
 }
 
-static void UpdateNodeTransform(VMDLModel::Node& node, const Matrix& parentGlobal, const Matrix& worldTransform)
+namespace
 {
-	Matrix S = Matrix::CreateScale(node.scale);
-	Matrix R = Matrix::CreateFromQuaternion(node.rotation);
-	Matrix T = Matrix::CreateTranslation(node.position);
-	Matrix localTransform = S * R * T;
-	Matrix globalTransform = localTransform * parentGlobal;
-
-	node.localTransform = localTransform;
-	node.globalTransform = globalTransform;
-	node.worldTransform = globalTransform * worldTransform;
-
-	for (VMDLModel::Node* child : node.children)
+	void UpdateNodeTransform(VMDLModel::Node& node, const Matrix& parentGlobal, const Matrix& worldTransform)
 	{
-		UpdateNodeTransform(*child, globalTransform, worldTransform);
+		Matrix S = Matrix::CreateScale(node.scale);
+		Matrix R = Matrix::CreateFromQuaternion(node.rotation);
+		Matrix T = Matrix::CreateTranslation(node.position);
+		Matrix localTransform = S * R * T;
+		Matrix globalTransform = localTransform * parentGlobal;
+
+		node.localTransform = localTransform;
+		node.globalTransform = globalTransform;
+		node.worldTransform = globalTransform * worldTransform;
+
+		for (VMDLModel::Node* child : node.children)
+		{
+			UpdateNodeTransform(*child, globalTransform, worldTransform);
+		}
 	}
 }
 
@@ -1713,13 +1702,13 @@ int VMDLModel::GetMorphIndex(const char* name) const
 {
 	if (!name) return -1;
 
-	const std::string normalizedName = ToUpperAscii(name);
+	const std::string normalizedName = StringUtil::ToUpper(name);
 
 	const auto& morphs = vmdlExtensionData.morphs;
 
 	for (int i = 0; i < static_cast<int>(morphs.size()); ++i)
 	{
-		if (ToUpperAscii(morphs[i].name) == normalizedName) return i;
+		if (StringUtil::ToUpper(morphs[i].name) == normalizedName) return i;
 	}
 
 	return -1;
@@ -1736,7 +1725,7 @@ void VMDLModel::NormalizeMorphNames()
 	for (int oldIndex = 0; oldIndex < static_cast<int>(morphs.size()); ++oldIndex)
 	{
 		VmdlMorph& morph = morphs[oldIndex];
-		morph.name = ToUpperAscii(morph.name);
+		morph.name = StringUtil::ToUpper(morph.name);
 		if (morph.name.empty()) morph.name = "MORPH";
 
 		const auto found = nameToIndex.find(morph.name);
@@ -1775,49 +1764,49 @@ void VMDLModel::NormalizeAttachmentNames()
 {
 	for (VmdlRigidBody& rigidBody : vmdlExtensionData.rigidBodies)
 	{
-		rigidBody.name = ToUpperAscii(rigidBody.name);
+		rigidBody.name = StringUtil::ToUpper(rigidBody.name);
 		if (rigidBody.name.empty()) rigidBody.name = "RIGIDBODY";
 	}
 
 	for (VmdlCollider& collider : vmdlExtensionData.colliders)
 	{
-		collider.name = ToUpperAscii(collider.name);
+		collider.name = StringUtil::ToUpper(collider.name);
 		if (collider.name.empty()) collider.name = "COLLIDER";
 	}
 
 	for (VmdlSpring& spring : vmdlExtensionData.springs)
 	{
-		spring.name = ToUpperAscii(spring.name);
+		spring.name = StringUtil::ToUpper(spring.name);
 		if (spring.name.empty()) spring.name = "SPRING";
 	}
 
 	for (VmdlSpringCollider& springCollider : vmdlExtensionData.springColliders)
 	{
-		springCollider.name = ToUpperAscii(springCollider.name);
+		springCollider.name = StringUtil::ToUpper(springCollider.name);
 		if (springCollider.name.empty()) springCollider.name = "SPRING COLLIDER";
 	}
 
 	for (VmdlTrail& trail : vmdlTrailData.trails)
 	{
-		trail.name = ToUpperAscii(trail.name);
+		trail.name = StringUtil::ToUpper(trail.name);
 		if (trail.name.empty()) trail.name = "TRAIL";
 	}
 
 	for (VmdlParticleEmitter& emitter : vmdlParticleData.emitters)
 	{
-		emitter.name = ToUpperAscii(emitter.name);
+		emitter.name = StringUtil::ToUpper(emitter.name);
 		if (emitter.name.empty()) emitter.name = "PARTICLE";
 	}
 
 	for (VmdlSoundSource& source : vmdlSoundData.sources)
 	{
-		source.name = ToUpperAscii(source.name);
+		source.name = StringUtil::ToUpper(source.name);
 		if (source.name.empty()) source.name = "SOUND SOURCE";
 	}
 
 	for (VmdlPointLight& light : vmdlLightData.pointLights)
 	{
-		light.name = ToUpperAscii(light.name);
+		light.name = StringUtil::ToUpper(light.name);
 		if (light.name.empty()) light.name = "POINT LIGHT";
 	}
 }
@@ -2491,10 +2480,10 @@ void VMDLModel::ApplyMaterialAnimation(int animationIndex, float time, PBRRender
 		if (!value) continue;
 
 		auto& material = params.materials[materials[i].name];
-		material.baseColor = value->baseColor;
-		material.emissionColor = value->emissiveColor;
-		material.metalness = value->metalness;
-		material.roughness = value->roughness;
+		material.Set("baseColor", Color(value->baseColor));
+		material.Set("emissionColor", Color(value->emissiveColor));
+		material.Set("metalness", float(value->metalness));
+		material.Set("roughness", float(value->roughness));
 	}
 }
 
@@ -2515,10 +2504,10 @@ void VMDLModel::RecordMaterialKey(int animationIndex, int materialIndex, float t
 
 	const auto& material = materials[materialIndex];
 	const VmdlMaterialKeyframe value{std::clamp(time, 0.0f, animations[animationIndex].secondsLength),
-		material.parameters.Get<Color>("PBR", "baseColor", Color(1, 1, 1, 1)),
-		material.parameters.Get<Color>("PBR", "emissiveColor", Color(0, 0, 0, 1)),
-		material.parameters.Get<float>("PBR", "metalness", 0.0f),
-		material.parameters.Get<float>("PBR", "roughness", 0.0f)};
+		material.parameters.Get<Color>("baseColor", Color(1, 1, 1, 1)),
+		material.parameters.Get<Color>("emissiveColor", Color(0, 0, 0, 1)),
+		material.parameters.Get<float>("metalness", 0.0f),
+		material.parameters.Get<float>("roughness", 0.0f)};
 	auto key = std::find_if(found->keys.begin(), found->keys.end(),
 		[&](const auto& candidate) { return std::abs(candidate.seconds - value.seconds) < 0.0005f; });
 	if (key == found->keys.end()) found->keys.push_back(value);
@@ -2593,7 +2582,6 @@ std::vector<VMDLModel::VmdlMaterialData> VMDLModel::CaptureVmdlMaterialData() co
 		auto& value = result.emplace_back();
 		value.name = material.name;
 		value.parameters = material.parameters;
-		value.shaderId = material.shaderId;
 		value.shaderPath = material.shaderPath;
 		value.assetPath = material.assetPath;
 		value.alphaCutoff = material.alphaCutoff;
@@ -2628,7 +2616,6 @@ void VMDLModel::ApplyVmdlMaterialData(const std::vector<VmdlMaterialData>& data)
 		if (found == lookup.end()) continue;
 
 		const VmdlMaterialData& value = *found->second;
-		material.shaderId = value.shaderId;
 		material.shaderPath = value.shaderPath;
 		material.assetPath = value.assetPath;
 		material.shader.reset();
@@ -2636,10 +2623,6 @@ void VMDLModel::ApplyVmdlMaterialData(const std::vector<VmdlMaterialData>& data)
 		material.alphaMode = value.alphaMode;
 
 		auto parameters = value.parameters;
-		const auto shaderPath = material.shaderPath.empty()
-									? (material.shaderId == ModelShaderId::Funky ? "FunkyPS.cso" : "PBRPS.cso")
-									: material.shaderPath;
-		MaterialManager::Instance().MigrateParameters(parameters, shaderPath);
 		parameters.ApplyDefaults(material.parameters);
 		material.parameters = std::move(parameters);
 		material.parameters.GetTexture("metalnessMap").fileName = value.metalnessTextureFileName;
@@ -2655,7 +2638,7 @@ bool VMDLModel::ReplaceGLBCache(const std::filesystem::path& filepath, float sam
 {
 	if (error) error->clear();
 	// 入力を確認
-	std::string extension = ToUpperAscii(ResourcePath::Text(filepath.extension()));
+	std::string extension = StringUtil::ToUpper(ResourcePath::Text(filepath.extension()));
 	if ((extension != ".GLB" && extension != ".GLTF") || !std::filesystem::exists(filepath))
 	{
 		if (error) *error = "The selected GLB file does not exist.";
@@ -2673,14 +2656,14 @@ bool VMDLModel::ReplaceGLBCache(const std::filesystem::path& filepath, float sam
 			materials.begin(), materials.end(), [&](const Material& value) { return value.name == material.name; });
 		if (old == materials.end()) continue;
 
-		material.parameters.Get<float>("PBR", "transmission", 0.0f) =
-			old->parameters.Get<float>("PBR", "transmission", 0.0f);
-		material.parameters.Get<float>("PBR", "indexOfRefraction", 1.5f) =
-			old->parameters.Get<float>("PBR", "indexOfRefraction", 1.5f);
-		material.parameters.Get<float>("PBR", "refractionDistance", 0.18f) =
-			old->parameters.Get<float>("PBR", "refractionDistance", 0.18f);
-		material.parameters.Get<float>("PBR", "crystalRoughness", 0.12f) =
-			old->parameters.Get<float>("PBR", "crystalRoughness", 0.12f);
+		material.parameters.Get<float>("transmission", 0.0f) =
+			old->parameters.Get<float>("transmission", 0.0f);
+		material.parameters.Get<float>("indexOfRefraction", 1.5f) =
+			old->parameters.Get<float>("indexOfRefraction", 1.5f);
+		material.parameters.Get<float>("refractionDistance", 0.18f) =
+			old->parameters.Get<float>("refractionDistance", 0.18f);
+		material.parameters.Get<float>("crystalRoughness", 0.12f) =
+			old->parameters.Get<float>("crystalRoughness", 0.12f);
 	}
 
 	// VMSHの紐づけをメッシュ番号ではなく安定キーで新GLBへ移す

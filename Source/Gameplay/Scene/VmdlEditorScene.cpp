@@ -38,47 +38,42 @@
 #include "Resource/MeshCache.h"
 #include "Rendering/Renderer/ImGuiRenderer.h"
 
-constexpr float PreviewMinCameraDistance = 0.1f;
-constexpr float PreviewMaxCameraDistance = 100000.0f;
+using VmdlComponentEditor::Count;
 
-template <typename T> int Count(const T& values)
+namespace
 {
-	return static_cast<int>(values.size());
-}
+	constexpr float PreviewMinCameraDistance = 0.1f;
+	constexpr float PreviewMaxCameraDistance = 100000.0f;
 
-template <typename T, size_t Size> constexpr int Count(const T (&)[Size])
-{
-	return static_cast<int>(Size);
-}
-
-std::string MakeVmshFileLabel(const std::string& source)
-{
-	std::string result;
-	result.reserve(std::min<size_t>(source.size(), 48));
-
-	for (unsigned char c : source)
+	std::string MakeVmshFileLabel(const std::string& source)
 	{
-		if (result.size() >= 48) break;
-		if (std::isalnum(c) || c == '_' || c == '-') result.push_back(c);
-		else if (std::isspace(c) && !result.empty() && result.back() != '_') result.push_back('_');
+		std::string result;
+		result.reserve(std::min<size_t>(source.size(), 48));
+
+		for (unsigned char c : source)
+		{
+			if (result.size() >= 48) break;
+			if (std::isalnum(c) || c == '_' || c == '-') result.push_back(c);
+			else if (std::isspace(c) && !result.empty() && result.back() != '_') result.push_back('_');
+		}
+
+		return result.empty() ? "mesh" : result;
 	}
 
-	return result.empty() ? "mesh" : result;
-}
-
-bool IsSameFilePath(const std::filesystem::path& left, const std::filesystem::path& right)
-{
-	std::error_code error;
-	if (std::filesystem::exists(left, error) && std::filesystem::exists(right, error) &&
-		std::filesystem::equivalent(left, right, error))
-		return true;
-	error.clear();
-	const std::wstring normalizedLeft =
-		std::filesystem::weakly_canonical(std::filesystem::absolute(left), error).wstring();
-	error.clear();
-	const std::wstring normalizedRight =
-		std::filesystem::weakly_canonical(std::filesystem::absolute(right), error).wstring();
-	return CompareStringOrdinal(normalizedLeft.c_str(), -1, normalizedRight.c_str(), -1, TRUE) == CSTR_EQUAL;
+	bool IsSameFilePath(const std::filesystem::path& left, const std::filesystem::path& right)
+	{
+		std::error_code error;
+		if (std::filesystem::exists(left, error) && std::filesystem::exists(right, error) &&
+			std::filesystem::equivalent(left, right, error))
+			return true;
+		error.clear();
+		const std::wstring normalizedLeft =
+			std::filesystem::weakly_canonical(std::filesystem::absolute(left), error).wstring();
+		error.clear();
+		const std::wstring normalizedRight =
+			std::filesystem::weakly_canonical(std::filesystem::absolute(right), error).wstring();
+		return CompareStringOrdinal(normalizedLeft.c_str(), -1, normalizedRight.c_str(), -1, TRUE) == CSTR_EQUAL;
+	}
 }
 
 VmdlEditorScene::VmdlEditorScene() : VmdlEditorScene(std::filesystem::path{})
@@ -920,9 +915,9 @@ void VmdlEditorScene::RenderPreview()
 	rc.renderSettings.distanceFogEnabled = false;
 	rc.lightManager = &editorLights;
 	graphics.UpdateCommonBuffers(rc);
-	rc.iblData.diffuseIrradianceEnvironmentMap = graphics.GetIBLDiffuseIEM();
-	rc.iblData.specularPremappingRadianceEnvironmentMap = graphics.GetIBLSpecularPMREM();
-	rc.iblData.ggxLookUpTableMap = graphics.GetIBLGGXLUT();
+	rc.iblContext.diffuseIrradianceEnvironmentMap = graphics.GetIBLDiffuseIEM();
+	rc.iblContext.specularPremappingRadianceEnvironmentMap = graphics.GetIBLSpecularPMREM();
+	rc.iblContext.ggxLookUpTableMap = graphics.GetIBLGGXLUT();
 	if (model)
 	{
 		model->UpdateTransform(Matrix::Identity);
@@ -931,14 +926,14 @@ void VmdlEditorScene::RenderPreview()
 
 	graphics.GetShadowMapRenderer()->Render(rc, editorLights.GetDirectionalLight().GetDirection(), 500.0f);
 
-	for (int i = 0; i < ShadowMapData::CascadeCount; ++i)
+	for (int i = 0; i < ShadowMapContext::CascadeCount; ++i)
 	{
-		rc.shadowMapData.shadowMaps[i] = graphics.GetShadowMapRenderer()->GetDepthSRV(i);
-		rc.shadowMapData.lightViewProjections[i] = graphics.GetShadowMapRenderer()->GetLightViewProjection(i);
+		rc.shadowMapContext.shadowMaps[i] = graphics.GetShadowMapRenderer()->GetDepthSRV(i);
+		rc.shadowMapContext.lightViewProjections[i] = graphics.GetShadowMapRenderer()->GetLightViewProjection(i);
 	}
 
-	rc.shadowMapData.cascadeSplits = graphics.GetShadowMapRenderer()->Get_cascadeSplits();
-	rc.shadowMapData.shadowBias = graphics.GetShadowMapRenderer()->Get_comparisonBias();
+	rc.shadowMapContext.cascadeSplits = graphics.GetShadowMapRenderer()->Get_cascadeSplits();
+	rc.shadowMapContext.shadowBias = graphics.GetShadowMapRenderer()->Get_comparisonBias();
 	graphics.UpdateShadowData(rc);
 	rc.depthTarget = previewDepthTarget.get();
 	previewSceneTarget->Clear(dc, 0, 0, 0, 1.0f);
@@ -1012,14 +1007,14 @@ void VmdlEditorScene::RenderPreview()
 			{
 				for (const VMDLModel::Material& material : model->Get_materials())
 				{
-					params.materials[material.name] = {
-						.baseColor = solidColor,
-						.useBaseColorTexture = false,
-					};
+					MaterialMap& values = params.materials[material.name];
+					values = MaterialMap();
+					values.Set("baseColor", Color(solidColor));
+					values.Set("useBaseColorTexture", 0);
 				}
 			}
 			if (renderSettings.shadingMode != ShadingMode::Shading)
-				for (const auto& material : model->Get_materials()) params.materials[material.name].transmission = 0.0f;
+				for (const auto& material : model->Get_materials()) params.materials[material.name].Set("transmission", 0.0f);
 			graphics.GetModelRenderer()->Draw(model, &params);
 
 			for (const auto& [groupIndex, cache] : externalMeshPreviewCaches)

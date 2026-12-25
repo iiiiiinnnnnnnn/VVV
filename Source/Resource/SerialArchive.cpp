@@ -82,103 +82,93 @@ void SerialNode::MarkUnderstood()
 	for (auto& child : children) child.MarkUnderstood();
 }
 
-class SerialWire
+namespace
 {
-public:
-	inline static constexpr std::array<char, 8> magic = {'V', 'S', 'E', 'R', 'I', 'A', 'L', '\0'};
-	static constexpr uint64_t maximumBytes = 2ull * 1024 * 1024 * 1024;
-	template <class T> static void Write(std::ostream& stream, const T& value)
+	class SerialWire
 	{
-		stream.write(reinterpret_cast<const char*>(&value), sizeof(value));
-		if (!stream) Console::LogThrow("シリアルデータの保存に失敗しました");
-	}
-
-	template <class T> static T Read(std::istream& stream)
-	{
-		T value{};
-		stream.read(reinterpret_cast<char*>(&value), sizeof(value));
-		if (!stream) Console::LogThrow("シリアルデータが途中で切れています");
-
-		return value;
-	}
-
-	static void WriteNode(std::ostream& stream, const SerialNode& node)
-	{
-		Write(stream, node.id);
-		Write(stream, static_cast<uint32_t>(node.kind));
-		Write(stream, static_cast<uint32_t>(node.name.size()));
-		stream.write(node.name.data(), node.name.size());
-		Write(stream, node.ByteSize());
-		if (node.kind == SerialKind::Object || node.kind == SerialKind::Array)
+	public:
+		inline static constexpr std::array<char, 8> magic = {'V', 'S', 'E', 'R', 'I', 'A', 'L', '\0'};
+		static constexpr uint64_t maximumBytes = 2ull * 1024 * 1024 * 1024;
+		template <class T> static void Write(std::ostream& stream, const T& value)
 		{
-			Write(stream, static_cast<uint64_t>(node.children.size()));
-
-			for (const auto& child : node.children) WriteNode(stream, child);
+			stream.write(reinterpret_cast<const char*>(&value), sizeof(value));
+			if (!stream) Console::LogThrow("シリアルデータの保存に失敗しました");
 		}
-		else if (!node.data.empty()) stream.write(reinterpret_cast<const char*>(node.data.data()), node.data.size());
-		if (!stream) Console::LogThrow("シリアルデータの書き込みに失敗しました");
-	}
 
-	static SerialNode ReadNode(std::istream& stream, uint64_t end, size_t depth, size_t& count)
-	{
-		const auto position = static_cast<uint64_t>(stream.tellg());
-		if (depth > 64 || ++count > 1000000 || position > end || end - position < 24)
-			Console::LogThrow("シリアルノードの範囲が不正です");
-		SerialNode node;
-		node.id = Read<uint64_t>(stream);
-		node.kind = static_cast<SerialKind>(Read<uint32_t>(stream));
-
-		const auto nameSize = Read<uint32_t>(stream);
-		if (nameSize > 4096 || nameSize > end - position - 24) Console::LogThrow("シリアル名の長さが不正です");
-
-		node.name.resize(nameSize);
-		stream.read(node.name.data(), nameSize);
-
-		const auto size = Read<uint64_t>(stream);
-		const auto start = static_cast<uint64_t>(stream.tellg());
-		if (start > end || size > end - start) Console::LogThrow("シリアルデータ長が不正です");
-
-		const auto payloadEnd = start + size;
-		if (node.kind == SerialKind::Object || node.kind == SerialKind::Array)
+		template <class T> static T Read(std::istream& stream)
 		{
-			if (size < 8) Console::LogThrow("シリアルオブジェクトが不正です");
+			T value{};
+			stream.read(reinterpret_cast<char*>(&value), sizeof(value));
+			if (!stream) Console::LogThrow("シリアルデータが途中で切れています");
 
-			const auto children = Read<uint64_t>(stream);
-			if (children > (size - 8) / 24 || children > 1000000 - count) Console::LogThrow("シリアル項目数が不正です");
+			return value;
+		}
 
-			std::unordered_set<uint64_t> ids;
-
-			for (uint64_t i = 0; i < children; ++i)
+		static void WriteNode(std::ostream& stream, const SerialNode& node)
+		{
+			Write(stream, node.id);
+			Write(stream, static_cast<uint32_t>(node.kind));
+			Write(stream, static_cast<uint32_t>(node.name.size()));
+			stream.write(node.name.data(), node.name.size());
+			Write(stream, node.ByteSize());
+			if (node.kind == SerialKind::Object || node.kind == SerialKind::Array)
 			{
-				auto child = ReadNode(stream, payloadEnd, depth + 1, count);
-				if (!ids.insert(child.id).second) Console::LogThrow("シリアルIDが重複しています");
+				Write(stream, static_cast<uint64_t>(node.children.size()));
 
-				node.children.push_back(std::move(child));
+				for (const auto& child : node.children) WriteNode(stream, child);
 			}
+			else if (!node.data.empty()) stream.write(reinterpret_cast<const char*>(node.data.data()), node.data.size());
+			if (!stream) Console::LogThrow("シリアルデータの書き込みに失敗しました");
 		}
-		else
+
+		static SerialNode ReadNode(std::istream& stream, uint64_t end, size_t depth, size_t& count)
 		{
-			node.data.resize(static_cast<size_t>(size));
-			if (size) stream.read(reinterpret_cast<char*>(node.data.data()), static_cast<std::streamsize>(size));
+			const auto position = static_cast<uint64_t>(stream.tellg());
+			if (depth > 64 || ++count > 1000000 || position > end || end - position < 24)
+				Console::LogThrow("シリアルノードの範囲が不正です");
+			SerialNode node;
+			node.id = Read<uint64_t>(stream);
+			node.kind = static_cast<SerialKind>(Read<uint32_t>(stream));
+
+			const auto nameSize = Read<uint32_t>(stream);
+			if (nameSize > 4096 || nameSize > end - position - 24) Console::LogThrow("シリアル名の長さが不正です");
+
+			node.name.resize(nameSize);
+			stream.read(node.name.data(), nameSize);
+
+			const auto size = Read<uint64_t>(stream);
+			const auto start = static_cast<uint64_t>(stream.tellg());
+			if (start > end || size > end - start) Console::LogThrow("シリアルデータ長が不正です");
+
+			const auto payloadEnd = start + size;
+			if (node.kind == SerialKind::Object || node.kind == SerialKind::Array)
+			{
+				if (size < 8) Console::LogThrow("シリアルオブジェクトが不正です");
+
+				const auto children = Read<uint64_t>(stream);
+				if (children > (size - 8) / 24 || children > 1000000 - count) Console::LogThrow("シリアル項目数が不正です");
+
+				std::unordered_set<uint64_t> ids;
+
+				for (uint64_t i = 0; i < children; ++i)
+				{
+					auto child = ReadNode(stream, payloadEnd, depth + 1, count);
+					if (!ids.insert(child.id).second) Console::LogThrow("シリアルIDが重複しています");
+
+					node.children.push_back(std::move(child));
+				}
+			}
+			else
+			{
+				node.data.resize(static_cast<size_t>(size));
+				if (size) stream.read(reinterpret_cast<char*>(node.data.data()), static_cast<std::streamsize>(size));
+			}
+			if (!stream || static_cast<uint64_t>(stream.tellg()) != payloadEnd)
+				Console::LogThrow("シリアルデータのサイズが一致しません");
+
+			return node;
 		}
-		if (!stream || static_cast<uint64_t>(stream.tellg()) != payloadEnd)
-			Console::LogThrow("シリアルデータのサイズが一致しません");
-
-		return node;
-	}
-};
-
-bool SerialDocument::IsCurrent(std::istream& stream)
-{
-	const auto position = stream.tellg();
-	std::array<char, 8> magic{};
-	stream.read(magic.data(), magic.size());
-
-	const bool result = stream.gcount() == magic.size() && magic == SerialWire::magic;
-	stream.clear();
-	stream.seekg(position);
-
-	return result;
+	};
 }
 
 void SerialDocument::Load(std::istream& stream, const char* expectedType)

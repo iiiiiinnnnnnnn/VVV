@@ -1,7 +1,6 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
-#include <DirectXTex.h>
 #include "Core/Foundation/Console.h"
 
 #include "VMDLModel.h"
@@ -94,11 +93,11 @@ bool VMDLModel::ExportGlb(const std::filesystem::path& filepath, std::string* er
 
 		for (const Material& material : glbMaterials)
 		{
-			const auto& baseColor = material.parameters.Get<Color>("PBR", "baseColor", Color(1, 1, 1, 1));
-			const auto& emissiveColor = material.parameters.Get<Color>("PBR", "emissiveColor", Color(0, 0, 0, 1));
+			const auto& baseColor = material.parameters.Get<Color>("baseColor", Color(1, 1, 1, 1));
+			const auto& emissiveColor = material.parameters.Get<Color>("emissiveColor", Color(0, 0, 0, 1));
 			json pbr = {{"baseColorFactor", {baseColor.x, baseColor.y, baseColor.z, baseColor.w}},
-				{"metallicFactor", material.parameters.Get<float>("PBR", "metalness", 0.0f)},
-				{"roughnessFactor", material.parameters.Get<float>("PBR", "roughness", 0.0f)}};
+				{"metallicFactor", material.parameters.Get<float>("metalness", 0.0f)},
+				{"roughnessFactor", material.parameters.Get<float>("roughness", 0.0f)}};
 			json output = {{"name", material.name},
 				{"emissiveFactor", {emissiveColor.x, emissiveColor.y, emissiveColor.z}},
 				{"alphaMode", material.alphaMode == AlphaMode::Blend  ? "BLEND"
@@ -125,7 +124,7 @@ bool VMDLModel::ExportGlb(const std::filesystem::path& filepath, std::string* er
 			texture = addTexture(material.parameters.GetTexture("occlusionMap").dds);
 			if (texture >= 0)
 				output["occlusionTexture"] = {
-					{"index", texture}, {"strength", material.parameters.Get<float>("PBR", "occlusionStrength", 0.0f)}};
+					{"index", texture}, {"strength", material.parameters.Get<float>("occlusionStrength", 0.0f)}};
 			output["pbrMetallicRoughness"] = pbr;
 			gltf["materials"].push_back(output);
 		}

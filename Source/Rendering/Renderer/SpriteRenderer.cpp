@@ -15,69 +15,72 @@ SpriteRenderer::SpriteRenderer(ID3D11Device* device)
 	vertexBuffer = std::make_unique<Gpu::VertexBuffer>(device, description, nullptr);
 }
 
-static float WidgetMaterialFloat(const Material& material, const char* name, float fallback)
+namespace
 {
-	if (const auto* value = material.parameters.Find<float>(name)) return *value;
-
-	if (material.shader)
-		if (const auto* value = material.shader->defaults.Find<float>(name)) return *value;
-	return fallback;
-}
-
-static MaterialMap WidgetDrawParameters(const Material& material, const WidgetRenderParams* params, ID3D11ShaderResourceView* source,
-                                        Vector2 textureSize, const Color& tint, bool decodeSrgb)
-{
-	MaterialMap result;
-	Color color = Color(1, 1, 1, 1);
-	if (const auto* value = material.parameters.Find<Color>("color")) color = *value;
-	else if (const auto* value = material.parameters.Find<Vector4>("color")) color = Color(value->x, value->y, value->z, value->w);
-	result.Set("color", color * tint);
-	result.Set("decodeSrgb", decodeSrgb ? 1.0f : 0.0f);
-	result.Set("textureSize", textureSize);
-	result.Set("texcel", Vector2(textureSize.x > 0 ? 1.0f / textureSize.x : 0, textureSize.y > 0 ? 1.0f / textureSize.y : 0));
-	MaterialTexture texture;
-	texture.view = source;
-	texture.assigned = source != nullptr;
-	result.Set("widgetTexture", texture);
-	if (params)
+	float WidgetMaterialFloat(const Material& material, const char* name, float fallback)
 	{
-		result.Set("waveSpeed", params->wave.speed);
-		result.Set("frequency", params->wave.frequency);
-		result.Set("minAlpha", std::clamp(params->wave.minAlpha, 0.0f, 1.0f));
-		result.Set("center", params->vignette.center);
-		result.Set("intensity", params->vignette.intensity);
-		result.Set("smoothness", params->vignette.smoothness);
-		result.Set("rounded", params->vignette.rounded ? 1.0f : 0.0f);
-		result.Set("roundness", params->vignette.roundness);
-		result.Set("useTextureAlpha", params->dissolve.useTextureAlpha ? 1.0f : 0.0f);
-		result.Set("amount", params->dissolve.mask ? std::clamp(params->dissolve.amount, 0.0f, 1.0f) : 0.0f);
-		result.Set("maskScale", std::clamp(params->dissolve.maskScale, 0.01f, 10.0f));
-		result.Set("softness", std::clamp(params->dissolve.softness, 0.0f, 0.5f));
-		result.Set("maskTexture", params->dissolve.mask);
+		if (const auto* value = material.parameters.Find<float>(name)) return *value;
+
+		if (material.shader)
+			if (const auto* value = material.shader->defaults.Find<float>(name)) return *value;
+		return fallback;
 	}
-	if (material.shader && material.shader->parameterProvider == "GaussianKernel")
-	{
-		int kernel = std::clamp(static_cast<int>(WidgetMaterialFloat(material, "kernel_size", 5)), 1, 25);
-		if (!(kernel % 2)) ++kernel;
-		const float sigma = std::max(WidgetMaterialFloat(material, "sigma", 20), 0.0001f);
-		std::vector<Vector4> weights;
 
-		float sum = 0;
-		for (int y = -kernel / 2; y <= kernel / 2; ++y)
-			for (int x = -kernel / 2; x <= kernel / 2; ++x)
-			{
-				const float weight = std::exp(-static_cast<float>(x * x + y * y) / (2 * sigma * sigma));
-				weights.emplace_back(static_cast<float>(x), static_cast<float>(y), weight, 0);
-				sum += weight;
-			}
-		result.Set("kernel_size", static_cast<float>(kernel));
-		for (size_t i = 0; i < weights.size(); ++i)
+	MaterialMap WidgetDrawParameters(const Material& material, const WidgetRenderParams* params, ID3D11ShaderResourceView* source,
+	                                        Vector2 textureSize, const Color& tint, bool decodeSrgb)
+	{
+		MaterialMap result;
+		Color color = Color(1, 1, 1, 1);
+		if (const auto* value = material.parameters.Find<Color>("color")) color = *value;
+		else if (const auto* value = material.parameters.Find<Vector4>("color")) color = Color(value->x, value->y, value->z, value->w);
+		result.Set("color", color * tint);
+		result.Set("decodeSrgb", decodeSrgb ? 1.0f : 0.0f);
+		result.Set("textureSize", textureSize);
+		result.Set("texcel", Vector2(textureSize.x > 0 ? 1.0f / textureSize.x : 0, textureSize.y > 0 ? 1.0f / textureSize.y : 0));
+		MaterialTexture texture;
+		texture.view = source;
+		texture.assigned = source != nullptr;
+		result.Set("widgetTexture", texture);
+		if (params)
 		{
-			weights[i].z /= sum;
-			result.Set("weights[" + std::to_string(i) + "]", weights[i]);
+			result.Set("waveSpeed", params->wave.speed);
+			result.Set("frequency", params->wave.frequency);
+			result.Set("minAlpha", std::clamp(params->wave.minAlpha, 0.0f, 1.0f));
+			result.Set("center", params->vignette.center);
+			result.Set("intensity", params->vignette.intensity);
+			result.Set("smoothness", params->vignette.smoothness);
+			result.Set("rounded", params->vignette.rounded ? 1.0f : 0.0f);
+			result.Set("roundness", params->vignette.roundness);
+			result.Set("useTextureAlpha", params->dissolve.useTextureAlpha ? 1.0f : 0.0f);
+			result.Set("amount", params->dissolve.mask ? std::clamp(params->dissolve.amount, 0.0f, 1.0f) : 0.0f);
+			result.Set("maskScale", std::clamp(params->dissolve.maskScale, 0.01f, 10.0f));
+			result.Set("softness", std::clamp(params->dissolve.softness, 0.0f, 0.5f));
+			result.Set("maskTexture", params->dissolve.mask);
 		}
+		if (material.shader && material.shader->parameterProvider == "GaussianKernel")
+		{
+			int kernel = std::clamp(static_cast<int>(WidgetMaterialFloat(material, "kernel_size", 5)), 1, 25);
+			if (!(kernel % 2)) ++kernel;
+			const float sigma = std::max(WidgetMaterialFloat(material, "sigma", 20), 0.0001f);
+			std::vector<Vector4> weights;
+
+			float sum = 0;
+			for (int y = -kernel / 2; y <= kernel / 2; ++y)
+				for (int x = -kernel / 2; x <= kernel / 2; ++x)
+				{
+					const float weight = std::exp(-static_cast<float>(x * x + y * y) / (2 * sigma * sigma));
+					weights.emplace_back(static_cast<float>(x), static_cast<float>(y), weight, 0);
+					sum += weight;
+				}
+			result.Set("kernel_size", static_cast<float>(kernel));
+			for (size_t i = 0; i < weights.size(); ++i)
+			{
+				weights[i].z /= sum;
+				result.Set("weights[" + std::to_string(i) + "]", weights[i]);
+			}
+		}
+		return result;
 	}
-	return result;
 }
 
 // 頂点計算（Texture版）

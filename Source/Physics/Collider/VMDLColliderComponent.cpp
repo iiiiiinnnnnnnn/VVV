@@ -8,11 +8,11 @@
 
 namespace
 {
-Matrix MakeColliderWorld(const VMDLModel& model, const Matrix& nodeWorld, const Matrix& offset)
-{
-	return model.GetScaledAttachmentTransform(offset * nodeWorld);
+	Matrix MakeColliderWorld(const VMDLModel& model, const Matrix& nodeWorld, const Matrix& offset)
+	{
+		return model.GetScaledAttachmentTransform(offset * nodeWorld);
+	}
 }
-} // namespace
 
 VMDLColliderComponent::VMDLColliderComponent(Object* owner, LayerId layerId, VMDLModel* model,
 	int nodeIndex, int shapeType, const Vector3& size, const Matrix& offset, PxMaterial* material,
